@@ -125,6 +125,19 @@ Environ 6 à 9 sessions, sans Opus (estimation grossière). R6 (fiche à collect
 
 **P2 livré (29/11, 2.0.18)** : coût réel 1 session, deux agents Sonnet 5.5 (high puis medium, environ 450 000 tokens), estimé 1 session en medium. Apporte qui a raidé une chaîne et qui elle a raidé, son rang d'implication, et des paires fragiles signalées. Critère d'abandon appliqué : 2 paires réciproques sur 22, liste simple.
 
+**P3 fait (29/11), critère tenu : 156 bilans complets sur 188 raids encore dans le détail (83 %, la moitié exigée).** Coût réel : moins d'1 session, un agent Sonnet 5.5 high (environ 125 000 tokens), conforme. Lecture seule ; SQL du prototype dans `.claude/worktrees/p3-bilan-raid/prototype/` (non versionné). Chiffres rapportés par l'agent, non revérifiés par une seconde requête ; seulement 3 jours de relevés.
+
+- Échecs (32) : live coupé avant +30 min (18), pas en live assez tôt avant (11), relevés manquants (2), écoute incomplète (1).
+- **Viewers avant, pic, à +30 min : faisables.** Attribuables au raid seulement s'il fait au moins 10 % de l'audience : pour les raids de plus de 100 viewers, 19 sur 20 dépassent le bruit habituel de la chaîne (0 sur 6 sous 10 %). Sous 100 viewers : pas attribuable (petits échantillons).
+- **Messages par minute :** à afficher sans les attribuer au raid.
+- **Viewers actifs revenus ensuite :** non mesurable aujourd'hui (un seul raid entre chaînes suivies dans la fenêtre des présences, recul de 2 h 30).
+
+| Chantier | Contenu | Fichiers | Modèle, effort | Vérification | Abandon |
+|---|---|---|---|---|---|
+| P3 bis (1 session, proposé) | Bilan des viewers d'un raid reçu : table `raid_bilan` calculée chaque nuit (moins de 1 Mo par mois), affichage dans « Par chaîne » ; « lisible » seulement si le raid fait au moins 10 % de l'audience et si la hausse dépasse le bruit de la chaîne ; sans le retour des viewers | `schema.sql`, `scripts/cron_rollup.sql` à vérifier, `channel/`, `legacy.js`, `CALCULS.md` | Sonnet 5.5, high | Base mémoire, `/verifier` ; mêmes chiffres que le prototype sur les vraies lignes ; rien en base sans « applique » | Calcul trop lourd pour la nuit : on s'arrête |
+
+Chaque nuit sans ce calcul perd des bilans (relevés gardés 3 jours). Le retour des viewers demanderait une cohorte temporaire (à ajouter à `CONFORMITE.md` et `forget_user`) : pas maintenant.
+
 ### Plan de départ : relecture du 29/11
 
 Les documents d'origine complets sont dans l'historique git (le commit `db5c19c` du 25/11 les avait allégés) : `git show f5d3f7b:plan.md.txt` et `git show "f5d3f7b:# Twitch Analytics Roadmap - Complet.txt"`. Lus le 29/11 sur demande, sur le Bureau : `fiche technique.txt` (résumé du projet, rien de nouveau pour le plan ; à actualiser avant tout envoi à une agence, avec P5) et « idée.txt » (autre projet, sans rapport avec Overlap, non repris).
