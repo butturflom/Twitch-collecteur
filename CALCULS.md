@@ -30,7 +30,7 @@ Du plus solide au plus fragile. Un chiffre vaut au mieux ce que vaut sa source l
 | 1 | Messages | Chat lu en direct (`minutes`) | Volume exact pendant l'écoute | Trous si le collecteur s'arrête ; commandes `!` comprises, bots connus exclus |
 | 2 | **Viewers actifs** | Pseudos hachés ayant écrit (`presence`) | Qui participe | Les silencieux sont invisibles ; un message suffit |
 | 2 | Subs, bits, raids reçus | Annonces du chat (`events`, `raid_events`) | Faits datés | Seulement chez les chaînes suivies |
-| 3 | Viewers en commun, passages | Croisement des empreintes (`presence`, `switches`) | Liens entre chaînes suivies | Rien sur les chaînes non suivies |
+| 3 | Viewers en commun, passages | Croisement des empreintes (`presence`, `switches`, et par jour `daily_overlap_matrix`) | Liens entre chaînes suivies | Rien sur les chaînes non suivies |
 | 4 | Esquisses des viewers uniques | `daily_hll` | Uniques sur 7, 30, 90 jours | ± 2,3 % ; aujourd'hui exclu |
 | 5 | Types de messages, ambiance | Règles de mots (`words`, `minutes.k`) | Indication | Classement automatique, non vérifié sur échantillon |
 | 5 | Part due aux raids, scores | Déduction | Ordre de grandeur | Voir n° 5 et 8 |
@@ -38,6 +38,8 @@ Du plus solide au plus fragile. Un chiffre vaut au mieux ce que vaut sa source l
 **Conservation observée en base le 27/11** : présences 2 jours, relevés et événements environ 3 jours, minutes environ 5,5 jours ; rollups depuis le 23/11 (jamais purgés).
 
 **Vocabulaire à tenir partout** : « viewers » = nombre annoncé par Twitch ; « viewers actifs » = personnes qui ont écrit. Ne jamais les additionner ni les diviser sans le dire.
+
+**Ce que pèse la règle « un message suffit »** (mesure en lecture seule du 29/11 sur les journées des 27 et 28 ; la règle ne change pas) : avec un seuil de 2 messages par chaîne, les viewers actifs baisseraient de 38 à 40 % (28/11 : 150 564 → 90 424 avec 2 messages sur au moins une chaîne), les communs par paire de 50 à 53 % (28/11 : 7 605 → 3 554), les paires non vides passeraient de 680 à 472 ; la part des actifs sur 2 chats ou plus irait de 3,9 à 3,2 % le 28 (de 4,7 à 4,0 % le 27). Le classement change très peu : 9 puis 10 paires communes sur le top 10 des paires d'au moins 20 communs avec 1 message, corrélation des parts 0,99. En une phrase : le niveau des chiffres (nombres de viewers actifs et de communs) dépend beaucoup de la règle, mais l'ordre des paires n'en dépend presque pas ; comparer des paires est donc plus sûr que citer un effectif.
 
 ## 3. Dictionnaire
 
@@ -119,9 +121,32 @@ La page ne porte que sur les chaînes suivies et affichées (voir « Chaînes co
 | Types de messages, ambiance | règles, tranches de 10 min | ⚠️ précision non mesurée |
 | Moments à clipper | au moins 2,5 fois la médiane des 20 min d'avant, 10 messages au moins | ✅ |
 | Net Reach, cannibalisation (Rosters) | réunion ; 1 − réunion ÷ somme | ✅ |
+| Chevauchement sur la durée (Rosters, rapport mensuel) | par paire, médiane sur les journées de : communs du jour ÷ actifs du jour de la plus petite des deux ; détail ci-dessous | ✅ à partir de 7 journées |
 | Comparaison : viewers moyens | moyenne des moyennes quotidiennes | ⚠️ un jour court pèse autant qu'un long |
 | Carte : taille | viewers en direct (nombre annoncé par Twitch, relu toutes les 10 s) ; rayon = racine, par rapport à la chaîne la plus regardée de la carte ; hors ligne : taille fixe (2.0.7) | ✅ rafraîchi au rythme des relevés du collecteur (2 min) |
 | Carte : liens, groupes, étoile, passages | viewers actifs de tout le détail gardé, depuis le début commun (sans période) ; liens choisis par ressemblance, épaisseur = communs ÷ la plus petite (2.0.7) | ⚠️ la profondeur dépend de la rétention de `config.json` |
+
+### Chevauchement sur la durée (Rosters, 2.0.17)
+
+Formule dans `app/src/lib/overlap-days.ts` (écran, PDF, CSV), recopiée dans `scripts/rapport-mensuel.mjs` : les changer ensemble. Sources : `daily_streamer_rollup` (viewers actifs par chaîne et par jour) et `daily_overlap_matrix` (communs par paire et par jour), remplies chaque nuit, jamais purgées.
+
+| Chiffre | Formule |
+|---|---|
+| Fenêtre | journées terminées, heure de Paris, aujourd'hui exclu : 7, 30 ou 90 jours ; 30 quand « Période affichée » est choisie (rapport mensuel : le nombre de jours demandé) |
+| Journées agrégées | journées de la fenêtre où au moins une chaîne du roster a une ligne ; sous 7, aucun chiffre n'est montré |
+| Journée qui compte pour une paire | les deux chaînes ont une ligne ce jour-là, avec au moins 20 viewers actifs chacune |
+| Valeur du jour | communs ÷ le plus petit des deux nombres d'actifs du jour ; paire absente de la matrice : 0 |
+| Part en commun | médiane des valeurs du jour (moyenne des deux du milieu si leur nombre est pair), avec le minimum, le maximum et le nombre de journées |
+| En commun par jour | médiane du nombre de communs sur les mêmes journées, zéros compris, arrondie à l'entier |
+| Paires retenues | au moins 7 journées qui comptent ; le nombre de paires écartées est affiché. Classées par part médiane, puis par communs. Écran : 5 ; PDF et rapport mensuel : 10 ; CSV : toutes |
+
+Limites :
+- viewers actifs seulement (un message suffit, les silencieux sont invisibles) ;
+- « en commun » : a écrit chez les deux le même jour. Quelqu'un qui passe d'une chaîne à l'autre d'un jour à l'autre n'est pas compté, et les jours ne s'additionnent pas ;
+- la plus petite des deux chaînes peut changer d'un jour à l'autre ;
+- les journées où une chaîne est sous 20 actifs (le plus souvent sans live) sont écartées : la part décrit les jours d'activité des deux ;
+- le filtre de langue ne s'applique pas ; à l’écran, PDF et CSV du tableau de bord, une chaîne plus suivie est écartée, comme pour le Net Reach ; le rapport mensuel, lui, prend toutes les chaînes du client ;
+- une journée non agrégée (collecteur ou tâche de nuit arrêtés) manque simplement : N le montre.
 
 ### Live du jour (Par chaîne, 2.0.10)
 

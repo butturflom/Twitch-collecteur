@@ -4,7 +4,8 @@
 // rapport.html, rapport.csv et rapport.pdf (Chrome ou Edge en mode sans fenêtre, s'il est installé).
 // Mêmes chiffres que le rapport de roster du tableau de bord : period_reach (viewers uniques, estimation HyperLogLog à ± 2,3 %), plus
 // l'activité par chaîne (channel_history), la fidélité du chat (channel_stickiness), les alertes de rythme (channels_rhythm, mêmes
-// seuils que app/src/lib/rhythm.ts) et les passages entre chaînes. Rien n'est inventé : pas de sponsors, de démographie ni de prédiction.
+// seuils que app/src/lib/rhythm.ts), le chevauchement sur la durée (rollups quotidiens, même calcul que app/src/lib/overlap-days.ts)
+// et les passages entre chaînes. Rien n'est inventé : pas de sponsors, de démographie ni de prédiction.
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
@@ -32,6 +33,18 @@ async function rpc(fn, body) {
   if (!r.ok) throw new Error(`${fn} : ${r.status} ${t.slice(0, 160)}${/PGRST202|404/.test(t) ? ' (relancer schema.sql dans Supabase)' : ''}`);
   return JSON.parse(t);
 }
+async function lireTout(chemin) { // PostgREST rend au plus 1 000 lignes par réponse : on avance jusqu'à une réponse vide
+  const lignes = [];
+  for (let page = 0; page < 200; page++) {
+    const r = await fetch(cfg.supabaseUrl.replace(/\/+$/, '') + '/rest/v1/' + chemin + '&limit=1000&offset=' + lignes.length, { headers });
+    const t = await r.text();
+    if (!r.ok) throw new Error(`${chemin.split('?')[0]} : ${r.status} ${t.slice(0, 160)}`);
+    const lot = JSON.parse(t);
+    if (!lot.length) return lignes;
+    lignes.push(...lot);
+  }
+  throw new Error(`${chemin.split('?')[0]} : trop de lignes à lire`);
+}
 async function enLots(items, taille, f) { // peu d'appels en parallèle : on ne charge pas la base du client
   const out = [];
   for (let i = 0; i < items.length; i += taille) out.push(...(await Promise.all(items.slice(i, i + taille).map(f))));
@@ -51,6 +64,53 @@ const pct = x => (x * 100).toLocaleString('fr-FR', { maximumFractionDigits: 1 })
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const evol = (cur, prev, ok) => (!ok || !(prev > 0)) ? '—' : (cur >= prev ? '+' : '−') + Math.abs(Math.round((cur - prev) / prev * 100)) + ' %';
 
+/* ---------- chevauchement sur la durée (copie de app/src/lib/overlap-days.ts : les garder alignés) ---------- */
+const OVERLAP_MIN_ACTIVES = 20, OVERLAP_MIN_DAYS = 7, OVERLAP_PDF_PAIRS = 10;
+function median(values) { // moyenne des deux valeurs du milieu quand leur nombre est pair
+  const s = [...values].sort((x, y) => x - y), m = Math.floor(s.length / 2);
+  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+}
+const pairKey = (a, b) => (a < b ? `${a} ${b}` : `${b} ${a}`); // l'ordre a/b de la base n'est pas supposé
+function overlapDays(chans, actives, shared, minDays = OVERLAP_MIN_DAYS) {
+  const list = [...new Set(chans)].sort();
+  const inList = new Set(list);
+  const byChan = new Map(list.map(c => [c, new Map()]));
+  const allDays = new Set();
+  for (const r of actives) {
+    if (!inList.has(r.c)) continue;
+    allDays.add(r.d);
+    byChan.get(r.c).set(r.d, r.unique_chatters);
+  }
+  const dates = [...allDays].sort();
+  const out = { days: dates.length, from: dates[0] ?? null, to: dates[dates.length - 1] ?? null, pairs: [], excluded: 0 };
+  if (dates.length < minDays) return out;
+  const common = new Map(shared.map(r => [`${r.d} ${pairKey(r.a, r.b)}`, r.shared_viewers]));
+  for (let i = 0; i < list.length; i++)
+    for (let j = i + 1; j < list.length; j++) {
+      const a = list[i], b = list[j];
+      const shares = [], counts = [];
+      for (const [d, na] of byChan.get(a)) {
+        const nb = byChan.get(b).get(d);
+        if (nb === undefined || na < OVERLAP_MIN_ACTIVES || nb < OVERLAP_MIN_ACTIVES) continue;
+        const n = common.get(`${d} ${pairKey(a, b)}`) ?? 0; // la matrice ne garde que les paires avec au moins un commun
+        counts.push(n);
+        shares.push(n / Math.min(na, nb));
+      }
+      if (!shares.length || shares.length < minDays) { out.excluded++; continue; }
+      out.pairs.push({ a, b, median: median(shares), min: Math.min(...shares), max: Math.max(...shares), shared: Math.round(median(counts)), days: shares.length });
+    }
+  out.pairs.sort((x, y) => y.median - x.median || y.shared - x.shared || x.a.localeCompare(y.a) || x.b.localeCompare(y.b));
+  return out;
+}
+const pl = n => (n > 1 ? 's' : '');
+const overlapText = {
+  definition: `Part en commun par jour : viewers actifs (au moins un message) de la plus petite des deux chaînes ce jour-là, vus aussi chez l'autre ; médiane des journées où les deux ont au moins ${OVERLAP_MIN_ACTIVES} viewers actifs. Journées terminées, heure de Paris. Les jours ne s'additionnent pas.`,
+  notEnough: days => `${days} journée${pl(days)} agrégée${pl(days)} sur ${OVERLAP_MIN_DAYS} nécessaires.`,
+  coverage: r => `${r.days} journée${pl(r.days)} agrégée${pl(r.days)} (${r.from} → ${r.to})`,
+  excluded: n => `${n} paire${pl(n)} écartée${pl(n)} : moins de ${OVERLAP_MIN_DAYS} journées où les deux chaînes ont au moins ${OVERLAP_MIN_ACTIVES} viewers actifs.`,
+  none: `Aucune paire n'a ${OVERLAP_MIN_DAYS} journées qui comptent.`,
+};
+
 /* ---------- collecte ---------- */
 console.log(`Client « ${roster.nom || path.basename(dossier)} » : ${chaines.length} chaîne(s), ${JOURS} jours (du ${d0} au ${moins(aujourdhui, 1)}).`);
 const reach = await rpc('period_reach', { chans: chaines, days: JOURS });
@@ -59,6 +119,15 @@ const det = await enLots(chaines, 5, async c => {
   const [h, s] = await Promise.all([rpc('channel_history', { ch: c, days: 2 * JOURS }), rpc('channel_stickiness', { ch: c, days: JOURS }).catch(() => null)]);
   return { c, h, s };
 });
+
+// null : roster d'une seule chaîne, pas de paire
+let chevauchement = null;
+if (chaines.length >= 2) {
+  const liste = 'in.(' + chaines.map(encodeURIComponent).join(',') + ')', fenetre = `d=gte.${d0}&d=lt.${aujourdhui}`;
+  const actifsJour = await lireTout(`daily_streamer_rollup?select=d,c,unique_chatters&c=${liste}&${fenetre}&order=d.asc,c.asc`);
+  const communsJour = await lireTout(`daily_overlap_matrix?select=d,a,b,shared_viewers&a=${liste}&b=${liste}&${fenetre}&order=d.asc,a.asc,b.asc`);
+  chevauchement = overlapDays(chaines, actifsJour, communsJour);
+}
 
 const nParChaine = new Map((reach.chans || []).map(x => [x.c, x.n]));
 const net = reach.net || 0;
@@ -102,6 +171,21 @@ const topPaires = [...paires].sort((a, b) => b[1] - a[1]).slice(0, 10);
 const topAilleurs = [...versAilleurs].sort((a, b) => b[1] - a[1]).slice(0, 8);
 
 /* ---------- HTML ---------- */
+function htmlChevauchement() {
+  const o = chevauchement;
+  if (!o) return '';
+  const titreSection = '<h2>Chevauchement sur la durée</h2>';
+  const note = t => `<p class="note">${esc(t)}</p>`;
+  if (o.days < OVERLAP_MIN_DAYS) return titreSection + note(`Sur ${JOURS} jours. ${overlapText.notEnough(o.days)}`);
+  const vues = o.pairs.slice(0, OVERLAP_PDF_PAIRS);
+  const table = vues.length
+    ? `<table><thead><tr><th>Paire de chaînes</th><th>Part en commun par jour (médiane)</th><th>Journées</th><th>Min – max</th><th>En commun par jour</th></tr></thead><tbody>${vues.map(p => `<tr><td class="name">${esc(p.a)} · ${esc(p.b)}</td><td>${pct(p.median)}</td><td>${num(p.days)}</td><td>${pct(p.min)} – ${pct(p.max)}</td><td>${num(p.shared)}</td></tr>`).join('')}</tbody></table>`
+    : note(overlapText.none);
+  return titreSection + `<p class="note" style="margin:0 0 2.5mm">${esc(`Sur ${JOURS} jours : ${overlapText.coverage(o)}.`)}</p>` + table
+    + (o.pairs.length > vues.length ? note(`Les ${vues.length} paires les plus fortes sur ${o.pairs.length} ; toutes sont dans le CSV.`) : '')
+    + (o.excluded ? note(overlapText.excluded(o.excluded)) : '')
+    + note(`${overlapText.definition} « En commun par jour » : médiane du nombre de viewers en commun.`);
+}
 const titre = roster.nom || path.basename(dossier);
 const est = '≈ ';
 const kpi = (l, v, h = '') => `<div class="kpi"><div class="l">${esc(l)}</div><div class="v">${esc(v)}</div>${h ? `<div class="h">${esc(h)}</div>` : ''}</div>`;
@@ -162,6 +246,8 @@ ${lignes.map(l => {
 </tbody></table>
 <p class="note"><b>Viewers moy.</b> : moyenne des viewers moyens des jours où la chaîne était en live. <b>Évol.</b> : comparaison avec les ${JOURS} jours d'avant, affichée seulement si cette période précédente est assez couverte. <b>Fidélité</b> : score sur 100 = part des viewers actifs qui ne partent pas écrire chez une autre chaîne suivie dans les 3 h ; « quart haut » ou « quart bas » la situe parmi les chaînes suivies (si elles sont au moins 4 avec 200 viewers actifs). « — » : moins de 200 viewers actifs.</p>
 
+${htmlChevauchement()}
+
 <h2>Rythme récent</h2>
 ${rythmeRoster.length ? `<table><thead><tr><th>Chaîne</th><th>7 derniers jours</th><th>Jours d'avant</th><th>Écart</th></tr></thead><tbody>${rythmeRoster.map(r => `<tr><td class="name">${esc(r.c)}</td><td>${num(r.recent)}</td><td>${num(r.base)}</td><td class="${r.up ? 'up' : 'down'}">${r.up ? '↑ décolle' : '↓ ralentit'} ${(r.rel > 0 ? '+' : '−') + Math.abs(Math.round(r.rel * 100))} %</td></tr>`).join('')}</tbody></table>
 <p class="note">Viewers actifs par jour. Alerte seulement si l'écart dépasse 15 % et sort des variations habituelles de la chaîne (au moins 14 journées agrégées).</p>` : `<p class="note">Aucune chaîne du roster ne sort nettement de son rythme habituel (ou moins de 14 journées agrégées).</p>`}
@@ -189,6 +275,19 @@ const lignesCsv = [
   }),
   [], ['Passage', 'Nombre'], ...topPaires.map(([k, n]) => [k, n]),
 ];
+if (chevauchement) {
+  const o = chevauchement, p1 = x => Math.round(x * 1000) / 10;
+  lignesCsv.push([], ['Chevauchement sur la durée', `Sur ${JOURS} jours`]);
+  if (o.days < OVERLAP_MIN_DAYS) lignesCsv.push([overlapText.notEnough(o.days)]);
+  else {
+    lignesCsv.push(['Journées couvertes', overlapText.coverage(o)], ['Méthode', overlapText.definition]);
+    if (o.excluded) lignesCsv.push([overlapText.excluded(o.excluded)]);
+    if (o.pairs.length) lignesCsv.push(
+      ['Chaîne A', 'Chaîne B', 'Part en commun par jour, médiane (%)', 'Journées', 'Minimum (%)', 'Maximum (%)', 'Viewers en commun par jour, médiane'],
+      ...o.pairs.map(p => [p.a, p.b, p1(p.median), p.days, p1(p.min), p1(p.max), p.shared]));
+    else lignesCsv.push([overlapText.none]);
+  }
+}
 const csv = '\uFEFF' + lignesCsv.map(r => r.map(cell).join(';')).join('\r\n');
 
 /* ---------- écriture ---------- */

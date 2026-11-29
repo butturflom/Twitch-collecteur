@@ -544,6 +544,29 @@ function reachDemo(chans: string[], days: number): PeriodReach {
   return { from: d(Math.min(days, 12)), to: d(1), days: Math.min(days, 12), net: Math.round(gross * 0.82), chans: per }
 }
 
+// Chevauchement sur la durée : lignes fictives des rollups quotidiens (12 journées terminées, comme reachDemo). kamet0 n'a que
+// 6 journées à 20 viewers actifs ou plus : ses paires sont écartées. Une chaîne hors démo reçoit des chiffres tirés de son nom.
+// &chevauchement=court : 5 journées seulement ; =erreur : lecture impossible (&histo=non : pas de base)
+function overlapRowsDemo(chans: string[], days: number, mode: string | null) {
+  const n = Math.min(days, mode === "court" ? 5 : 12)
+  const hash = (s: string) => [...s].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) % 9973, 7)
+  const actives: { d: string; c: string; unique_chatters: number }[] = []
+  const shared: { d: string; a: string; b: string; shared_viewers: number }[] = []
+  for (let back = n; back >= 1; back--) {
+    const d = new Date(Date.now() - back * 86400000).toLocaleDateString("sv-SE", { timeZone: "Europe/Paris" })
+    const day = chans.map((c) => ({ c, u: c === "kamet0" && back > 6 ? 8 : 600 + (hash(c) % 2400) + ((back * 53 + hash(c)) % 200) }))
+    for (const x of day) actives.push({ d, c: x.c, unique_chatters: x.u })
+    for (let i = 0; i < day.length; i++)
+      for (let j = i + 1; j < day.length; j++) {
+        const [a, b] = [day[i], day[j]].sort((x, y) => (x.c < y.c ? -1 : 1))
+        const rate = (1 + (hash(a.c + b.c) % 14)) / 100
+        const v = Math.round(Math.min(a.u, b.u) * rate * (0.7 + ((back * 7 + hash(b.c)) % 10) / 16))
+        if (v > 0) shared.push({ d, a: a.c, b: b.c, shared_viewers: v })
+      }
+  }
+  return { actives, shared }
+}
+
 // Fidélité du chat : la part de viewers actifs partis ailleurs dépend de la chaîne (haut, milieu, bas du classement fictif des chaînes suivies) ;
 // &sticky=bas ou &sticky=haut force le rang, &sticky=petit : petite chaîne (sous 200 viewers actifs, pas de score), &sticky=peu : trop peu de viewers actifs pour mesurer
 function stickyDemo(c: string, n: number, mode: string | null): ChannelSticky {
@@ -614,6 +637,11 @@ export function installDemo() {
       if (chans[0] !== "*") return reachDemo(chans, days)
       const n = historyDays(days) // réseau entier : cohérent avec les journées de « Jour par jour »
       return { from: dayStr(n), to: dayStr(1), days: n, net: Math.round(24_100 * (1 + Math.sqrt(n))), chans: [] }
+    }
+    window.overlapRows = async (chans, days) => {
+      const mode = new URLSearchParams(location.search).get("chevauchement")
+      if (mode === "erreur") throw new Error("Supabase 500 (démo)")
+      return histo() === "non" ? null : overlapRowsDemo(chans, days, mode)
     }
     // &sticky=bas|haut : chaîne en bas ou en haut du classement de fidélité ; &sticky=peu : trop peu de viewers actifs (&histo=non couvre aussi la fidélité)
     const sticky = () => new URLSearchParams(location.search).get("sticky")

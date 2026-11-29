@@ -12,6 +12,7 @@ import { cn } from "@/lib/utils"
 import { useRostersData, usePeriodInfo, type PeriodReach, type RosterChannel } from "@/legacy/bridge"
 import { Compare } from "@/components/compare/compare"
 import { printRosterReport, rosterCsv } from "./roster-report"
+import { OVERLAP_MIN_ACTIVES, OVERLAP_MIN_DAYS, OVERLAP_SCREEN_PAIRS, overlapDays, overlapText, type OverlapDays } from "@/lib/overlap-days"
 
 /** Types pour les rosters */
 export interface Roster {
@@ -174,6 +175,94 @@ function useEstimate(channels: string[], win: number): Est {
 }
 
 const pct = (x: number) => (x * 100).toLocaleString("fr-FR", { maximumFractionDigits: 1 }) + " %"
+
+type OverlapState = { s: "loading" } | { s: "none" } | { s: "error"; msg: string } | { s: "ok"; r: OverlapDays }
+/** Chevauchement sur la durée d'un roster. days : la fenêtre ; forced : « Période affichée » est choisie, le bloc prend 30 jours. */
+export type Overlap = OverlapState & { days: number; forced: boolean }
+
+export const overlapWindow = (o: Overlap) =>
+  o.forced ? `Sur ${o.days} jours (la « période affichée » ne s'applique pas à ce bloc)` : `Sur ${o.days} jours`
+export const overlapStatus = (o: Overlap) =>
+  o.s === "loading" ? "Lecture des journées agrégées…"
+  : o.s === "error" ? `Chevauchement illisible : ${o.msg}`
+  : "Ce bloc demande la base Supabase à jour (Réglages → Source des données, puis schema.sql à rejouer)."
+
+/** Lit les rollups quotidiens des chaînes du roster ; null tant que le roster a moins de 2 chaînes. */
+function useOverlap(channels: string[], win: number): Overlap | null {
+  const days = win || 30
+  const key = `${days}|${channels.join(",")}`
+  const enough = channels.length >= 2
+  const [st, setSt] = useState<{ key: string; v: OverlapState }>({ key: "", v: { s: "loading" } })
+  useEffect(() => {
+    if (!enough) return
+    let live = true
+    const done = (v: OverlapState) => { if (live) setSt({ key, v }) }
+    done({ s: "loading" })
+    const f = window.overlapRows
+    if (!f) done({ s: "none" })
+    else
+      f(channels, days).then(
+        (rows) => done(rows ? { s: "ok", r: overlapDays(channels, rows.actives, rows.shared) } : { s: "none" }),
+        (e) => done({ s: "error", msg: String(e?.message ?? e) })
+      )
+    return () => { live = false }
+  }, [key])
+  if (!enough) return null
+  // un résultat d'une autre fenêtre ou d'une autre liste n'est jamais montré ni exporté
+  return { ...(st.key === key ? st.v : { s: "loading" as const }), days, forced: !win }
+}
+
+/** Les paires les plus fortes sur la durée. La carte est étroite : les noms longs passent à la ligne, jamais hors du cadre. */
+function OverlapCard({ o }: { o: Overlap }) {
+  const r = o.s === "ok" ? o.r : null
+  const shown = r?.pairs.slice(0, OVERLAP_SCREEN_PAIRS) ?? []
+  const rest = (r?.pairs.length ?? 0) - shown.length
+  return (
+    <div className="mt-3 rounded-lg border border-border bg-card p-4">
+      <h5 className="text-sm font-medium text-dusk">Chevauchement sur la durée</h5>
+      <p className="mt-1 text-xs text-dusk">{overlapWindow(o)}.</p>
+      {!r ? (
+        <p role="status" className="mt-2 text-xs text-muted-foreground [overflow-wrap:anywhere]">{overlapStatus(o)}</p>
+      ) : r.days < OVERLAP_MIN_DAYS ? (
+        <p className="mt-2 text-xs text-muted-foreground">{overlapText.notEnough(r.days)}</p>
+      ) : (
+        <>
+          <p className="mt-1 text-xs text-dusk tabular-nums">
+            {r.days} journées agrégées (<span className="whitespace-nowrap">{r.from}</span> → <span className="whitespace-nowrap">{r.to}</span>).
+          </p>
+          {shown.length ? (
+            <>
+              <p className="mt-3 text-xs text-muted-foreground">Part en commun par jour : viewers actifs de la plus petite des deux chaînes vus aussi chez l'autre (médiane).</p>
+              <ul className="mt-2">
+                {shown.map((p) => (
+                  <li key={`${p.a} ${p.b}`} className="border-t border-border/50 py-1.5">
+                    <div className="flex items-start justify-between gap-3 text-sm">
+                      <span className="flex min-w-0 flex-wrap gap-x-[1ch] font-mono text-muted-foreground [overflow-wrap:anywhere]">
+                        <span className="min-w-0">{p.a}</span>
+                        <span className="min-w-0">·{" "}{p.b}</span>
+                      </span>
+                      <span className="shrink-0 whitespace-nowrap font-mono tabular-nums text-foreground">{pct(p.median)}</span>
+                    </div>
+                    <p className="mt-0.5 text-[11px] text-dusk tabular-nums">
+                      médiane sur {p.days} jours · de {pct(p.min)} à {pct(p.max)} · {fmt(p.shared)} en commun par jour
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            </>
+          ) : (
+            <p className="mt-2 text-xs text-muted-foreground">{overlapText.none}</p>
+          )}
+          {rest > 0 && <p className="mt-1 text-xs text-dusk">{rest} autre{rest > 1 ? "s" : ""} paire{rest > 1 ? "s" : ""} dans le CSV.</p>}
+          {r.excluded > 0 && <p className="mt-1 text-xs text-dusk">{overlapText.excluded(r.excluded)}</p>}
+          <p className="mt-2 text-[11px] text-dusk">
+            Viewers actifs : ont écrit au moins un message. Une journée compte si les deux chaînes en ont au moins {OVERLAP_MIN_ACTIVES}. Les jours ne s'additionnent pas.
+          </p>
+        </>
+      )}
+    </div>
+  )
+}
 
 /** Portée cumulée d'un roster : chiffres réels, détail par chaîne à la demande */
 function NetReachCard({ roster, r, status }: { roster: Roster; r: Reach | null; status: string }) {
@@ -412,7 +501,7 @@ export function Rosters() {
       </div>
 
       <div className="flex flex-wrap items-center gap-3">
-        <div className="flex items-center gap-1 rounded-lg bg-card p-1 shadow-sm" role="group" aria-label="Fenêtre du Net Reach">
+        <div className="flex items-center gap-1 rounded-lg bg-card p-1 shadow-sm" role="group" aria-label="Fenêtre du Net Reach et du chevauchement">
           {([[0, "Période affichée"], [7, "7 jours"], [30, "30 jours"], [90, "90 jours"]] as const).map(([n, label]) => (
             <button
               key={n} type="button" aria-pressed={win === n} onClick={() => setWin(n)}
@@ -518,7 +607,10 @@ function RosterCard({ roster, byChan, ready, period, win, onEdit, onDelete, onPi
     : empty ? "Aucun jour complet agrégé pour l'instant : les esquisses se calculent chaque nuit pour la veille."
     : "Les estimations sur plusieurs jours demandent la base Supabase à jour (Réglages → Source des données, puis schema.sql à rejouer)."
   const when = r?.estimated ? `${r.estimated.days} jour${r.estimated.days > 1 ? "s" : ""} complet${r.estimated.days > 1 ? "s" : ""} (${r.estimated.from} → ${r.estimated.to}), estimation à ± 2,3 %` : period
-  const canExport = !!r && r.rows.length > 0
+  // seules les chaînes suivies comptent, comme pour le Net Reach au-dessus (les autres sont signalées « plus suivies »)
+  const ov = useOverlap(roster.channels.filter((c) => byChan.has(c)), win)
+  // pendant la lecture des journées, pas d'export : le PDF et le CSV doivent montrer le même bloc que l'écran
+  const canExport = !!r && r.rows.length > 0 && ov?.s !== "loading"
   return (
     <Card className="flex flex-col">
       <CardHeader className="pb-3">
@@ -543,6 +635,7 @@ function RosterCard({ roster, byChan, ready, period, win, onEdit, onDelete, onPi
 
       <CardContent className="flex-1 flex flex-col">
         <NetReachCard roster={roster} r={r} status={status} />
+        {ov && <OverlapCard o={ov} />}
       </CardContent>
 
       <CardContent className="border-t border-border pt-3 flex gap-2">
@@ -554,13 +647,13 @@ function RosterCard({ roster, byChan, ready, period, win, onEdit, onDelete, onPi
           variant="ghost"
           size="sm"
           disabled={!canExport}
-          onClick={() => r && void printRosterReport(roster, r, when)}
+          onClick={() => r && void printRosterReport(roster, r, when, ov)}
           title="Ouvre l'impression : choisis « Enregistrer en PDF »"
         >
           <FileDown className="h-4 w-4 mr-1.5" />
           PDF
         </Button>
-        <Button variant="ghost" size="sm" disabled={!canExport} onClick={() => r && rosterCsv(roster, r, when)} title="Tableur (séparateur ;)">
+        <Button variant="ghost" size="sm" disabled={!canExport} onClick={() => r && rosterCsv(roster, r, when, ov)} title="Tableur (séparateur ;)">
           <Download className="h-4 w-4 mr-1.5" />
           CSV
         </Button>

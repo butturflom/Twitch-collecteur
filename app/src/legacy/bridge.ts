@@ -8,6 +8,7 @@
 import { useSyncExternalStore } from "react"
 import legacySrc from "./legacy.js?raw"
 import legacyMarkup from "./legacy-markup.html?raw"
+import type { ActiveRow, SharedRow } from "@/lib/overlap-days"
 
 export type TabId = "overview" | "channel" | "game" | "chat" | "clip" | "audiences" | "map" | "settings" | "rosters"
 
@@ -411,6 +412,8 @@ declare global {
     /** null : pas de base Supabase (mode local) ou base pas à jour */
     networkHistory?: (days: number) => Promise<NetworkHistory | null>
     periodReach?: (chans: string[], days: number) => Promise<PeriodReach | null>
+    /** lignes des rollups quotidiens pour le chevauchement sur la durée (lib/overlap-days.ts) ; null : pas de base ou base pas à jour */
+    overlapRows?: (chans: string[], days: number) => Promise<{ actives: ActiveRow[]; shared: SharedRow[] } | null>
     channelHistory?: (c: string, days: number) => Promise<ChannelHistory | null>
     /** null : fonction SQL absente (base pas à jour) ; liste vide en mode local */
     channelLives?: (c: string, days: number) => Promise<LiveRun[] | null>

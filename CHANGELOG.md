@@ -409,3 +409,13 @@ Côté collecteur : version 1.6.14 (voir ci-dessous). `schema.sql` n’est pas �
 
 - Le nom « Overlap » dans les notifications et dans le journal au démarrage. Rien d’autre ne change. La tâche planifiée « TwitchOverlapCollecteur » garde son nom.
 - Le nouveau nom apparaît au prochain démarrage du collecteur.
+
+## Tableau de bord 2.0.17 (29/11/2026)
+
+`schema.sql` n’est pas à rejouer : le tableau lit deux tables qui existent déjà.
+
+- Rosters : nouveau bloc « Chevauchement sur la durée » dans chaque roster d’au moins 2 chaînes. Pour chaque paire, la part en commun par jour (viewers actifs de la plus petite des deux vus aussi chez l’autre), en médiane sur les journées où les deux ont au moins 20 viewers actifs, avec le nombre de journées, le minimum, le maximum et le nombre de viewers en commun par jour.
+- Fenêtre : celle du sélecteur (7, 30 ou 90 jours) ; avec « Période affichée », 30 jours. Journées terminées, heure de Paris.
+- Sous 7 journées agrégées, aucun chiffre ; une paire avec moins de 7 journées qui comptent est écartée, et le nombre de paires écartées est dit.
+- Même bloc dans le PDF (10 paires) et le CSV (toutes) du roster, et dans le rapport mensuel des agences (`scripts/rapport-mensuel.mjs`).
+- Formule et limites : `CALCULS.md`.

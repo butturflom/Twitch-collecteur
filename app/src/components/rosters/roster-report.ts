@@ -1,12 +1,58 @@
-// Rapport d'un roster (PDF via l'impression du navigateur, et CSV) : Net Reach, détail par chaîne, synergies.
+// Rapport d'un roster (PDF via l'impression du navigateur, et CSV) : Net Reach, détail par chaîne, synergies, chevauchement sur la durée.
 // Les chiffres viennent de reachOf() / reachFromEstimate() (rosters.tsx) : mêmes valeurs qu'à l'écran.
-// Sur 7, 30 ou 90 jours (r.estimated), ce sont des estimations HyperLogLog (± 2,3 %) : pas d'exclusifs, de messages ni de paires.
+// Sur 7, 30 ou 90 jours (r.estimated), ce sont des estimations HyperLogLog (± 2,3 %) : pas d'exclusifs, de messages ni de synergies.
+// Le chevauchement sur la durée (lib/overlap-days.ts) a sa propre fenêtre et figure dans les deux cas.
 import { downloadCsv, esc, num, pct, printReport, privacyFooter, slug, today } from "@/lib/report"
-import type { Reach, Roster } from "./rosters"
+import { OVERLAP_MIN_DAYS, OVERLAP_PDF_PAIRS, overlapText } from "@/lib/overlap-days"
+import { overlapStatus, overlapWindow, type Overlap, type Reach, type Roster } from "./rosters"
 
 const kpi = (l: string, v: string, h = "") => `<div class="kpi"><div class="l">${esc(l)}</div><div class="v">${esc(v)}</div>${h ? `<div class="h">${esc(h)}</div>` : ""}</div>`
 
-export function printRosterReport(roster: Roster, r: Reach, period: string) {
+const p1 = (x: number) => Math.round(x * 1000) / 10
+
+/** Section « Chevauchement sur la durée » du PDF ; absente pour un roster d'une seule chaîne. */
+function overlapHtml(o: Overlap | null): string {
+  if (!o) return ""
+  const head = `<h2>Chevauchement sur la durée</h2>`
+  const note = (t: string) => `<p class="note">${esc(t)}</p>`
+  if (o.s !== "ok") return head + note(`${overlapWindow(o)}. ${overlapStatus(o)}`)
+  const d = o.r
+  if (d.days < OVERLAP_MIN_DAYS) return head + note(`${overlapWindow(o)}. ${overlapText.notEnough(d.days)}`)
+  const shown = d.pairs.slice(0, OVERLAP_PDF_PAIRS)
+  const table = shown.length
+    ? `<table>
+  <thead><tr><th>Paire de chaînes</th><th>Part en commun par jour (médiane)</th><th>Journées</th><th>Min – max</th><th>En commun par jour</th></tr></thead>
+  <tbody>${shown
+    .map((p) => `<tr><td class="name">${esc(p.a)} · ${esc(p.b)}</td><td>${pct(p.median)}</td><td>${num(p.days)}</td><td>${pct(p.min)} – ${pct(p.max)}</td><td>${num(p.shared)}</td></tr>`)
+    .join("")}</tbody>
+</table>`
+    : `<p class="empty">${esc(overlapText.none)}</p>`
+  return (
+    head +
+    `<p class="note" style="margin:0 0 2.5mm">${esc(`${overlapWindow(o)} : ${overlapText.coverage(d)}.`)}</p>` +
+    table +
+    (d.pairs.length > shown.length ? note(`Les ${shown.length} paires les plus fortes sur ${d.pairs.length} ; toutes sont dans le CSV.`) : "") +
+    (d.excluded ? note(overlapText.excluded(d.excluded)) : "") +
+    note(`${overlapText.definition} « En commun par jour » : médiane du nombre de viewers en commun.`)
+  )
+}
+
+function overlapCsv(o: Overlap | null): (string | number)[][] {
+  if (!o) return []
+  const head: (string | number)[][] = [[], ["Chevauchement sur la durée", overlapWindow(o)]]
+  if (o.s !== "ok") return [...head, [overlapStatus(o)]]
+  const d = o.r
+  if (d.days < OVERLAP_MIN_DAYS) return [...head, [overlapText.notEnough(d.days)]]
+  const table: (string | number)[][] = d.pairs.length
+    ? [
+        ["Chaîne A", "Chaîne B", "Part en commun par jour, médiane (%)", "Journées", "Minimum (%)", "Maximum (%)", "Viewers en commun par jour, médiane"],
+        ...d.pairs.map((p) => [p.a, p.b, p1(p.median), p.days, p1(p.min), p1(p.max), p.shared]),
+      ]
+    : [[overlapText.none]]
+  return [...head, ["Journées couvertes", overlapText.coverage(d)], ["Méthode", overlapText.definition], ...(d.excluded ? [[overlapText.excluded(d.excluded)]] : []), ...table]
+}
+
+export function printRosterReport(roster: Roster, r: Reach, period: string, ov: Overlap | null) {
   const est = !!r.estimated
   const ap = est ? "≈ " : ""
   const maxV = Math.max(1, ...r.rows.map((x) => x.viewers))
@@ -61,15 +107,15 @@ ${
     : `<p class="empty">Aucune paire de chaînes ne partage de viewers sur la période.</p>`
 }`
 }
+${overlapHtml(ov)}
 ${r.missing.length ? `<p class="note">Chaînes du roster qui ne sont plus suivies, donc absentes du calcul : ${esc(r.missing.join(", "))}.</p>` : ""}
 <p class="note"><b>Viewers actifs</b> : personnes qui ont écrit au moins un message dans le chat pendant la période. Les spectateurs silencieux ne sont pas visibles.</p>
 ${privacyFooter}`
   return printReport(`Rapport ${roster.name}`, body)
 }
 
-export function rosterCsv(roster: Roster, r: Reach, period: string) {
+export function rosterCsv(roster: Roster, r: Reach, period: string, ov: Overlap | null) {
   const est = !!r.estimated
-  const p1 = (x: number) => Math.round(x * 1000) / 10
   downloadCsv(`roster-${slug(roster.name)}${est ? "-estimation" : ""}`, [
     ["Roster", roster.name],
     ["Période", period],
@@ -82,5 +128,6 @@ export function rosterCsv(roster: Roster, r: Reach, period: string) {
     est ? ["Chaîne", "Viewers uniques estimés"] : ["Chaîne", "Viewers actifs", "Exclusifs", "Part exclusive (%)", "Messages"],
     ...r.rows.map((x) => (est ? [x.who.c, x.viewers] : [x.who.c, x.viewers, x.exclusive ?? "", x.viewers ? p1((x.exclusive ?? 0) / x.viewers) : "", x.msgs ?? ""])),
     ...(est ? [] : [[], ["Chaîne A", "Chaîne B", "Viewers en commun", "Part de la plus petite (%)"], ...r.pairs.map((p) => [p.a.c, p.b.c, p.shared, p1(p.share)])]),
+    ...overlapCsv(ov),
   ])
 }
