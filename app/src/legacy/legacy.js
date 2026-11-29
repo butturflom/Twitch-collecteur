@@ -309,16 +309,20 @@ async function cloudSync(){
       const rev = DB.revs[t]||0;
       // Pour le premier sync (rev=0), utiliser un filtre temporel sur les tables volumineuses
       // pour éviter le timeout 57014
-      if(rev===0){
-        if(t==='presence'||t==='events'||t==='minutes'||t==='snaps'){
-          const col = (t==='presence')?'f':'t';
-          rows = await sbReq(`${t}?select=*&${col}=gte.${syncFromMs}&order=rev.asc&limit=1000`);
+      try{
+        if(rev===0){
+          if(t==='presence'||t==='events'||t==='minutes'||t==='snaps'){
+            const col = (t==='presence')?'f':'t';
+            rows = await sbReq(`${t}?select=*&${col}=gte.${syncFromMs}&order=rev.asc&limit=1000`);
+          }else{
+            rows = await sbReq(`${t}?select=*&order=rev.asc&limit=1000`);
+          }
         }else{
-          rows = await sbReq(`${t}?select=*&order=rev.asc&limit=1000`);
+          rows = await sbReq(`${t}?select=*&rev=gt.${rev}&order=rev.asc&limit=1000`);
         }
-      }else{
-        rows = await sbReq(`${t}?select=*&rev=gt.${rev}&order=rev.asc&limit=1000`);
-      }
+      }catch(e){ // base ancienne sans une table optionnelle : on passe à la suivante au lieu d'arrêter toute la synchro
+        if(CLOUD_OPTIONAL.includes(t)&&/PGRST205|42P01|Supabase 404/.test(e.message))break;
+        throw e}
       if(stale())return;
       for(const r of rows)mergeRow(t,r);total+=rows.length;if(rows.length)DB.revs[t]=+rows[rows.length-1].rev;
       if(rows.length<1000)break;cloud.progress=total;pushStatus();
@@ -701,9 +705,14 @@ function switchesOf(snaps,mins,chans){
     for(let i=1;i<s.length;i++){const a=s[i-1],b=s[i];if(!a.live||!b.live||a.g===b.g||b.t-a.t>6*MIN)continue;const t=b.t;
       const vb=s.filter(x=>x.live&&x.t<t&&x.t>=t-W&&x.g===a.g),va=s.filter(x=>x.live&&x.t>=t&&x.t<=t+W&&x.g===b.g);
       const done=Date.now()-t>=W;
+      // Le chat n'est rapporté qu'aux minutes de live relevées de chaque côté (20 au plus) : diviser toujours par 20 écrasait
+      // la moyenne d'un live qui venait de commencer, ou qui s'arrêtait juste après le changement.
+      let j=i-1;while(j>0&&s[j].t>t-W&&s[j-1].live&&s[j].t-s[j-1].t<=LIVE_GAP)j--;
+      let k=i;while(k<s.length-1&&s[k].t<t+W&&s[k+1].live&&s[k+1].t-s[k].t<=LIVE_GAP)k++;
+      const perMin=(t0,t1)=>{const n=Math.ceil(t1/MIN)-Math.ceil(t0/MIN);return n>0?mc.filter(m=>m.t>=t0&&m.t<t1).reduce((x,y)=>x+y.m,0)/n:NaN};
       out.push({c,t,from:a.g,to:b.g,vB:avg(vb,x=>x.v),vA:done&&va.length>=3?avg(va,x=>x.v):NaN,
-        mB:vb.length>=3?mc.filter(m=>m.t<t&&m.t>=t-W).reduce((x,y)=>x+y.m,0)/20:NaN,
-        mA:done?mc.filter(m=>m.t>=t&&m.t<t+W).reduce((x,y)=>x+y.m,0)/20:NaN})}}
+        mB:vb.length>=3?perMin(Math.max(s[j].t,t-W),t):NaN,
+        mA:done&&k-i>=2?perMin(t,Math.min(s[k].t,t+W)):NaN})}}
   return out.sort((a,b)=>b.t-a.t);
 }
 const rel=(a,b)=>isFinite(a)&&isFinite(b)&&b>0?a/b-1:NaN;
@@ -2086,7 +2095,7 @@ function renderChannel(q){
   const rank=hasApi()?investedRankLabel(q,c):'';
   const main=[
     K('Viewers actifs uniques',fmt(U.size)),
-    K('Messages',fmt(msgs),activeMin?fmt1(msgs/activeMin)+' msg/min en moyenne':'',{trend:tr.trend,trendLabel:tr.label}),
+    K('Messages',fmt(msgs),activeMin?fmt1(msgs/activeMin)+' msg/min sur les minutes avec message':'',{trend:tr.trend,trendLabel:tr.label}),
     ...(inLive?[]:[K('Viewers max',isFinite(peakV)?fmt(peakV):'—',isFinite(avgV)?'moyenne : '+fmt(avgV):'')]),
     K('Écrivent chaque minute',p?pct(p.perMin):'—',p?fmt1(p.msgK)+' msg/min pour 1\u00a0000 viewers'+(rank?' · '+rank:''):rank||'pendant les lives, API Twitch requise'),
     K('Followers',fol!=null?fmt(fol):'—',fol!=null?(isFinite(avgV)?pct(avgV/fol)+' en moyenne devant le live':''):'relevé par le collecteur 1.2')];

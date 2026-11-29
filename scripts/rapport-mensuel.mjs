@@ -63,7 +63,10 @@ const DEF_HEURES = 'minutes où au moins un message a été écrit ; ce n’est 
 const num = n => Math.round(n).toLocaleString('fr-FR');
 const pct = x => (x * 100).toLocaleString('fr-FR', { maximumFractionDigits: 1 }) + ' %';
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const evol = (cur, prev, ok) => (!ok || !(prev > 0)) ? '—' : (cur >= prev ? '+' : '−') + Math.abs(Math.round((cur - prev) / prev * 100)) + ' %';
+// part en doublon sur des estimations (copie de estimatedDup, app/src/lib/format.ts : les garder alignés) : sous 3 %, aucun chiffre
+const DUP_MARGIN = '± 3 points environ';
+const estimatedDup = x => (x < 0.03 ? 'moins de 3 %' : '≈ ' + pct(x));
+const evol = (cur, prev, ok) =>(!ok || !(prev > 0)) ? '—' : (cur >= prev ? '+' : '−') + Math.abs(Math.round((cur - prev) / prev * 100)) + ' %';
 
 /* ---------- chevauchement sur la durée (copie de app/src/lib/overlap-days.ts : les garder alignés) ---------- */
 const OVERLAP_MIN_ACTIVES = 20, OVERLAP_MIN_DAYS = 7, OVERLAP_PDF_PAIRS = 10;
@@ -256,19 +259,19 @@ ${court ? `<p class="alerte">Données encore courtes : ${joursCouverts} journée
 <div class="kpis">
   ${kpi('Net Reach', est + num(net), 'viewers actifs uniques')}
   ${kpi('Audience brute', est + num(brut), 'somme des chaînes')}
-  ${kpi('Cannibalisation', brut ? est + pct(cannibal) : '—', 'audience en doublon')}
+  ${kpi('Cannibalisation', brut ? estimatedDup(cannibal) : '—', `audience en doublon · ${DUP_MARGIN}`)}
   ${kpi('Jours couverts', num(joursCouverts), `sur ${JOURS} demandés`)}
 </div>
 <p class="note"><b>Net Reach</b> : chaque viewer actif est compté une seule fois, quel que soit le nombre de chaînes du roster où il a écrit. <b>Cannibalisation</b> : part de l'audience brute en doublon (1 − Net Reach ÷ audience brute) ; plus elle est basse, plus les chaînes se complètent. Ces chiffres sont des <b>estimations</b> (HyperLogLog, erreur type 2,3 %, la cannibalisation à ± 3 points environ), calculées sans conserver aucun pseudo.</p>
 
 <h2>Détail par chaîne</h2>
-<table><thead><tr><th>Chaîne</th><th>Viewers uniques (≈)</th><th>Viewers moy.</th><th>Évol.</th><th>Pic</th><th>Messages</th><th>Évol.</th><th>Heures avec<br>messages</th><th>Fidélité</th></tr></thead><tbody>
+<table><thead><tr><th>Chaîne</th><th>Viewers uniques (≈)</th><th>Viewers moy.<br>(moyenne des jours)</th><th>Évol.</th><th>Pic</th><th>Messages</th><th>Évol.</th><th>Heures avec<br>messages</th><th>Fidélité</th></tr></thead><tbody>
 ${lignes.map(l => {
   const okPrev = l.nPrev >= Math.max(3, Math.floor(JOURS / 2));
   return `<tr><td class="name">${esc(l.c)}</td><td><span class="bar" style="width:${Math.round(l.uniques / maxU * 14)}mm"></span>${est}${num(l.uniques)}</td><td>${num(l.avg)}</td><td>${evol(l.avg, l.avgPrev, okPrev)}</td><td>${num(l.pic)}</td><td>${num(l.msgs)}</td><td>${evol(l.msgs, l.msgsPrev, okPrev)}</td><td>${num(l.heures)}</td><td>${esc(lectureScore(l))}</td></tr>`;
 }).join('')}
 </tbody></table>
-<p class="note"><b>Viewers moy.</b> : moyenne des viewers moyens des jours où la chaîne était en live. <b>Évol.</b> : comparaison avec les ${JOURS} jours d'avant, affichée seulement si cette période précédente est assez couverte. <b>Heures avec messages</b> : ${esc(DEF_HEURES)}. <b>Fidélité</b> : score sur 100 = part des viewers actifs qui ne partent pas écrire chez une autre chaîne suivie dans les 3 h ; « quart haut » ou « quart bas » la situe parmi les chaînes suivies (si elles sont au moins ${NET_MIN} avec 200 viewers actifs). « — » : moins de 200 viewers actifs.</p>
+<p class="note"><b>Viewers moy. (moyenne des jours)</b> : moyenne des viewers moyens des jours où la chaîne était en live ; un jour court pèse autant qu’un long. <b>Évol.</b> : comparaison avec les ${JOURS} jours d'avant, affichée seulement si cette période précédente est assez couverte. <b>Heures avec messages</b> : ${esc(DEF_HEURES)}. <b>Fidélité</b> : score sur 100 = part des viewers actifs qui ne partent pas écrire chez une autre chaîne suivie dans les 3 h ; « quart haut » ou « quart bas » la situe parmi les chaînes suivies (si elles sont au moins ${NET_MIN} avec 200 viewers actifs). « — » : moins de 200 viewers actifs.</p>
 
 ${htmlChevauchement()}
 
@@ -290,8 +293,8 @@ ${topAilleurs.length ? `<p class="note"><b>Vers des chaînes hors du roster</b> 
 const cell = v => { const s = typeof v === 'number' ? String(Math.round(v * 10) / 10).replace('.', ',') : String(v); return /[;"\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
 const lignesCsv = [
   ['Client', titre], ['Période', `${d0} au ${moins(aujourdhui, 1)}`], ['Jours agrégés', joursCouverts], ['Méthode', 'Viewers uniques : estimation HyperLogLog, erreur type 2,3 %'],
-  ['Net Reach estimé', net], ['Audience brute estimée', brut], ['Cannibalisation (%)', brut ? Math.round(cannibal * 1000) / 10 : ''], ['Heures avec messages', DEF_HEURES], [],
-  ['Chaîne', 'Viewers uniques estimés', 'Viewers moyens', 'Évolution viewers (%)', 'Pic', 'Messages', 'Évolution messages (%)', 'Heures avec messages', 'Fidélité (/100)'],
+  ['Net Reach estimé', net], ['Audience brute estimée', brut], [`Cannibalisation (%), ${DUP_MARGIN}`, !brut ? '' : cannibal < 0.03 ? estimatedDup(cannibal) : Math.round(cannibal * 1000) / 10], ['Heures avec messages', DEF_HEURES], [],
+  ['Chaîne', 'Viewers uniques estimés', 'Viewers moyens (moyenne des jours)', 'Évolution viewers (%)', 'Pic', 'Messages', 'Évolution messages (%)', 'Heures avec messages', 'Fidélité (/100)'],
   ...lignes.map(l => {
     const ok = l.nPrev >= Math.max(3, Math.floor(JOURS / 2));
     const e = (c, p) => (ok && p > 0 ? Math.round((c - p) / p * 100) : '');

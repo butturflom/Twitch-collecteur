@@ -142,6 +142,8 @@ Environ 6 à 9 sessions, sans Opus (estimation grossière). R6 (fiche à collect
 
 Chaque nuit sans ce calcul perd des bilans (relevés gardés 3 jours). Le retour des viewers demanderait une cohorte temporaire (à ajouter à `CONFORMITE.md` et `forget_user`) : pas maintenant.
 
+**P4 livré (29/11, 2.0.21, PR #109)** : coût réel 1 session (coupée une fois par la limite d’usage), quatre agents Sonnet 5.5 high (environ 800 000 tokens), estimé 1 à 2 sessions. Fait : `schema.sql` sur base neuve (constat du 27/11 corrigé), cause des doublons de raids, « Viewers totaux », libellés ⚠️, `CLOUD_OPTIONAL`, E5 (chiffre faux, remplacé). Reste : erreur 401 non identifiée ; « Viewers actifs fidèles » presque vide avec 2 jours de présences ; `schema.sql` à appliquer.
+
 ### Plan de départ : relecture du 29/11
 
 Les documents d'origine complets sont dans l'historique git (le commit `db5c19c` du 25/11 les avait allégés) : `git show f5d3f7b:plan.md.txt` et `git show "f5d3f7b:# Twitch Analytics Roadmap - Complet.txt"`. Lus le 29/11 sur demande, sur le Bureau : `fiche technique.txt` (résumé du projet, rien de nouveau pour le plan ; à actualiser avant tout envoi à une agence, avec P5) et « idée.txt » (autre projet, sans rapport avec Overlap, non repris).

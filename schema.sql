@@ -497,6 +497,23 @@ begin
   end if;
 end $$;
 
+-- ---------- Lecture protégée par le code du tableau de bord (25/11/2026) ----------
+-- Avant : la clé publique (qui se trouve dans le navigateur) lisait toutes les tables. Maintenant : une ligne n'est lisible que si la
+-- requête porte l'en-tête « x-board-code » avec le code du tableau (celui de config.json, « codeTableau », déjà posé en base par le
+-- collecteur sous forme d'empreinte). Le navigateur envoie l'en-tête tout seul quand le code est saisi dans Réglages.
+-- Sans code ou avec un mauvais code : zéro ligne, sans erreur. Le collecteur (clé secrète) et les tâches cron ne passent pas par ces règles.
+-- Définie ici, avant les fonctions et les politiques qui l'appellent : flows_by_day ne se créait pas sur une base neuve (29/11/2026).
+create or replace function board_ok() returns boolean
+language sql stable security definer set search_path = public, pg_catalog as $$
+  select coalesce((
+    select exists (select 1 from private_settings s where s.k = 'board_code' and s.v = encode(sha256(convert_to(h.code, 'UTF8')), 'hex'))
+    from (select nullif(current_setting('request.headers', true), '')::json ->> 'x-board-code' as code) h
+    where length(h.code) >= 8
+  ), false)
+$$;
+revoke all on function board_ok() from public;
+grant execute on function board_ok() to anon, authenticated, service_role;
+
 -- Ajout / retrait de chaînes depuis le tableau de bord : seulement avec le code (100 chaînes au maximum)
 create or replace function add_channels(code text, list text[]) returns int
 language plpgsql security definer set search_path = public, pg_catalog as $$
@@ -1054,15 +1071,33 @@ language sql stable security definer set search_path = public, pg_catalog as $$
 $$;
 
 -- Insertion d'événements de raid (Étape 2 : table raid_events séparée)
+-- 29/11/2026 : un raid déjà connu (même chaîne d'origine, même chaîne raidée, mêmes viewers) à moins de 5 s est ignoré. Chaque
+-- collecteur date le raid à l'heure de réception : deux collecteurs lancés en même temps (23 et 24/11) l'enregistraient deux fois,
+-- à 1 ou 2 ms d'écart, ce que la contrainte raid_events_unique (heure exacte) ne voit pas. Un second raid de la même chaîne
+-- quelques dizaines de secondes plus tard reste compté. Les lignes déjà en base ne sont pas touchées.
+-- Cela ne protège que les raids : les messages et les passages, eux, restent comptés deux fois si deux collecteurs tournent.
 create or replace function ingest_raid(p jsonb) returns void
 language plpgsql set search_path = public, pg_catalog as $$
+declare r record;
 begin
-  insert into raid_events (ts, from_channel, to_channel, viewers, unique_raiders)
+  -- un envoi de raids à la fois : sinon deux collecteurs qui envoient au même instant ne verraient pas la ligne l'un de l'autre
+  perform pg_advisory_xact_lock(hashtext('ingest_raid'));
+  -- ligne par ligne : un doublon à l'intérieur du même lot est vu aussi
+  for r in
     select x.ts, x.from_channel, x.to_channel, x.viewers, x.unique_raiders
     from jsonb_to_recordset(coalesce(p->'raids', '[]')) as x(
       ts bigint, from_channel text, to_channel text, viewers int, unique_raiders int
     )
+    order by x.ts
+  loop
+    insert into raid_events (ts, from_channel, to_channel, viewers, unique_raiders)
+      select r.ts, r.from_channel, r.to_channel, r.viewers, r.unique_raiders
+      where not exists (
+        select 1 from raid_events e
+        where e.ts > r.ts - 5000 and e.ts < r.ts + 5000
+          and e.from_channel = r.from_channel and e.to_channel = r.to_channel and e.viewers = r.viewers)
     on conflict (ts, from_channel, to_channel) do nothing;
+  end loop;
 end $$;
 
 -- Sécurité : lecture seule pour la clé publique, écriture réservée à la clé secrète du collecteur
@@ -1093,22 +1128,6 @@ alter table roster_streamers enable row level security;
 alter table raid_events enable row level security;
 alter table raid_bilan enable row level security;
 
--- ---------- Lecture protégée par le code du tableau de bord (25/11/2026) ----------
--- Avant : la clé publique (qui se trouve dans le navigateur) lisait toutes les tables. Maintenant : une ligne n'est lisible que si la
--- requête porte l'en-tête « x-board-code » avec le code du tableau (celui de config.json, « codeTableau », déjà posé en base par le
--- collecteur sous forme d'empreinte). Le navigateur envoie l'en-tête tout seul quand le code est saisi dans Réglages.
--- Sans code ou avec un mauvais code : zéro ligne, sans erreur. Le collecteur (clé secrète) et les tâches cron ne passent pas par ces règles.
-create or replace function board_ok() returns boolean
-language sql stable security definer set search_path = public, pg_catalog as $$
-  select coalesce((
-    select exists (select 1 from private_settings s where s.k = 'board_code' and s.v = encode(sha256(convert_to(h.code, 'UTF8')), 'hex'))
-    from (select nullif(current_setting('request.headers', true), '')::json ->> 'x-board-code' as code) h
-    where length(h.code) >= 8
-  ), false)
-$$;
-revoke all on function board_ok() from public;
-grant execute on function board_ok() to anon, authenticated, service_role;
-
 -- Droit à l'effacement : supprime les lignes d'un viewer à partir de son empreinte (voir oublier.mjs, qui la calcule avec le sel de config.json).
 -- Réservé à la clé secrète. Les agrégats (esquisses HyperLogLog, matrice de chevauchement, historique des lives, bilan des raids) ne contiennent aucune empreinte : rien à y retirer.
 create or replace function forget_user(h text) returns jsonb
@@ -1123,8 +1142,13 @@ end $$;
 revoke all on function forget_user(text) from public, anon, authenticated;
 grant execute on function forget_user(text) to service_role;
 
--- Deux fonctions sans chemin de recherche fixé (alerte de sécurité Supabase)
-alter function add_streamers_batch(text[]) set search_path = public, pg_catalog;
+-- Deux fonctions sans chemin de recherche fixé (alerte de sécurité Supabase). add_streamers_batch est une fonction historique,
+-- créée par schema_phase2_indexes.sql et appelée par personne : elle n'existe pas sur une base neuve.
+do $$ begin
+  if to_regprocedure('public.add_streamers_batch(text[])') is not null then
+    alter function public.add_streamers_batch(text[]) set search_path = public, pg_catalog;
+  end if;
+end $$;
 alter function hll_card(float8, int) set search_path = public, pg_catalog;
 
 drop policy if exists read_all on presence;         create policy read_all on presence for select to anon, authenticated using ((select public.board_ok()));

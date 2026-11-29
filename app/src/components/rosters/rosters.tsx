@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
-import { fmt } from "@/lib/format"
+import { DUP_MARGIN, estimatedDup, fmt } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import { useRostersData, usePeriodInfo, type PeriodReach, type RosterChannel } from "@/legacy/bridge"
 import { Compare } from "@/components/compare/compare"
@@ -187,8 +187,8 @@ export const overlapStatus = (o: Overlap) =>
   : o.s === "error" ? `Chevauchement illisible : ${o.msg}`
   : "Ce bloc demande la base Supabase à jour (Réglages → Source des données, puis schema.sql à rejouer)."
 
-/** Lit les rollups quotidiens des chaînes du roster ; null tant que le roster a moins de 2 chaînes. */
-function useOverlap(channels: string[], win: number): Overlap | null {
+/** Lit les rollups quotidiens des chaînes du roster ; null tant que le roster a moins de 2 chaînes. Sert aussi à la comparaison. */
+export function useOverlap(channels: string[], win: number): Overlap | null {
   const days = win || 30
   const key = `${days}|${channels.join(",")}`
   const enough = channels.length >= 2
@@ -212,14 +212,16 @@ function useOverlap(channels: string[], win: number): Overlap | null {
   return { ...(st.key === key ? st.v : { s: "loading" as const }), days, forced: !win }
 }
 
-/** Les paires les plus fortes sur la durée. La carte est étroite : les noms longs passent à la ligne, jamais hors du cadre. */
-function OverlapCard({ o }: { o: Overlap }) {
+/** Les paires les plus fortes sur la durée. La carte est étroite : les noms longs passent à la ligne, jamais hors du cadre.
+ *  La comparaison de chaînes reprend cette carte avec son propre titre et toutes ses paires (6 au plus). */
+export function OverlapCard({ o, max = OVERLAP_SCREEN_PAIRS, title = "Chevauchement sur la durée", lead }: { o: Overlap; max?: number; title?: string; lead?: string }) {
   const r = o.s === "ok" ? o.r : null
-  const shown = r?.pairs.slice(0, OVERLAP_SCREEN_PAIRS) ?? []
-  const rest = r ? overlapText.rest(r.pairs, OVERLAP_SCREEN_PAIRS) : ""
+  const shown = r?.pairs.slice(0, max) ?? []
+  const rest = r ? overlapText.rest(r.pairs, max) : ""
   return (
     <div className="mt-3 rounded-lg border border-border bg-card p-4">
-      <h5 className="text-sm font-medium text-dusk">Chevauchement sur la durée</h5>
+      <h5 className="text-sm font-medium text-dusk">{title}</h5>
+      {lead && <p className="mt-1 text-xs text-muted-foreground">{lead}</p>}
       <p className="mt-1 text-xs text-dusk">{overlapWindow(o)}.</p>
       {!r ? (
         <p role="status" className="mt-2 text-xs text-muted-foreground [overflow-wrap:anywhere]">{overlapStatus(o)}</p>
@@ -298,6 +300,7 @@ function NetReachCard({ roster, r, status }: { roster: Roster; r: Reach | null; 
         <p className="mt-1 text-xs text-dusk">
           Estimation à ± 2,3 % sur {r.estimated.days} jour{r.estimated.days > 1 ? "s" : ""} complet{r.estimated.days > 1 ? "s" : ""}
           {r.estimated.from ? ` (${r.estimated.from === r.estimated.to ? r.estimated.from : `${r.estimated.from} → ${r.estimated.to}`})` : ""}.
+          {" "}Cannibalisation : {DUP_MARGIN}.
         </p>
       )}
       <dl className="mt-3 grid grid-cols-[1fr_auto] gap-x-4 gap-y-1.5 text-xs">
@@ -306,7 +309,7 @@ function NetReachCard({ roster, r, status }: { roster: Roster; r: Reach | null; 
         <dt className="text-dusk" title="Part de l'audience brute qui fait doublon : 1 − Net Reach ÷ audience brute">
           Cannibalisation
         </dt>
-        <dd className="text-right font-mono tabular-nums">{r.gross ? (r.estimated ? "≈ " : "") + pct(r.cannibal) : "—"}</dd>
+        <dd className="text-right font-mono tabular-nums">{r.gross ? (r.estimated ? estimatedDup(r.cannibal) : pct(r.cannibal)) : "—"}</dd>
         {r.multi !== null && (
           <>
             <dt className="text-dusk">Sur 2 chaînes ou plus du roster</dt>

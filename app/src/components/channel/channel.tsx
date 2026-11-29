@@ -147,7 +147,7 @@ export function Channel() {
       <Talk t={d.talk} />
       <ClipLink chan={d.ch.c} className="mt-4" />
 
-      <Section className="mt-9" title="Changements de jeu" note={d.switches?.length ? "Moyenne des 20 minutes avant le changement, comparée aux 20 minutes après." : undefined}>
+      <Section className="mt-9" title="Changements de jeu" note={d.switches?.length ? "Moyenne des 20 minutes avant le changement, comparée aux 20 minutes après. Si le live a commencé ou s'est arrêté entre-temps, seules ses minutes comptent." : undefined}>
         {!d.switches ? <Empty>{API_NOTE} pour repérer les changements de jeu.</Empty> : d.switches.length ? <Switches rows={d.switches} /> : <Empty>Aucun changement de jeu repéré sur cette période.</Empty>}
       </Section>
 

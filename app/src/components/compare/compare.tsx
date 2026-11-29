@@ -1,22 +1,24 @@
 // Rosters → Comparer des chaînes : 2 à 4 chaînes côte à côte sur 30 ou 90 jours, lues dans les rollups quotidiens (fonctions SQL
 // channel_history, channel_stickiness et period_reach, voir schema.sql). Les viewers actifs uniques viennent d'esquisses HyperLogLog
-// (± 2,3 %) : une même personne n'est comptée qu'une fois par chaîne, et une fois pour le groupe.
+// (± 2,3 %) : une même personne n'est comptée qu'une fois par chaîne, et une fois pour le groupe. Les viewers en commun deux à deux ne
+// se déduisent pas de ces esquisses (la différence de deux estimations est trop bruitée) : ce sont les comptes exacts par jour du
+// chevauchement des Rosters (lib/overlap-days.ts).
 import { useEffect, useState } from "react"
 import { ChannelAvatar } from "@/components/channel-avatar"
 import { STICKY_MIN, stickyScore } from "@/components/channel/sticky"
-import { DataTable, Empty, Section, panel, type Col } from "@/components/overview/parts"
+import { DataTable, Empty, Section, type Col } from "@/components/overview/parts"
+import { OverlapCard, useOverlap } from "@/components/rosters/rosters"
 import { Kpis } from "@/components/shared/blocks"
 import { Segmented } from "@/components/shared/segmented"
 import { Input } from "@/components/ui/input"
-import { fmt } from "@/lib/format"
+import { DUP_MARGIN, estimatedDup, fmt } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import type { ChannelHistory, Kpi, PeriodReach, RosterChannel } from "@/legacy/bridge"
 
 const MAX = 4
 
 type Stat = { c: string; avg: number | null; peak: number; msgs: number; uniq: number | null; sticky: number | null }
-type Pair = { a: string; b: string; shared: number; ofSmaller: number | null }
-type Result = { stats: Stat[]; net: number | null; sum: number | null; covered: number; pairs: Pair[] }
+type Result = { stats: Stat[]; net: number | null; sum: number | null; covered: number }
 type State = { s: "idle" } | { s: "loading" } | { s: "none" } | { s: "error"; msg: string } | { s: "ok"; r: Result }
 
 const nOf = (c: string, p: PeriodReach) => p.chans.find((x) => x.c === c)?.n ?? null
@@ -25,12 +27,10 @@ const nOf = (c: string, p: PeriodReach) => p.chans.find((x) => x.c === c)?.n ?? 
 async function load(sel: string[], days: number): Promise<Result | null> {
   const fh = window.channelHistory, fs = window.channelSticky, fr = window.periodReach
   if (!fh || !fr) return null
-  const pairIdx = sel.flatMap((a, i) => sel.slice(i + 1).map((b) => [a, b] as const))
-  const [hist, stick, reach, pairReach] = await Promise.all([
+  const [hist, stick, reach] = await Promise.all([
     Promise.all(sel.map((c) => fh(c, days))),
     Promise.all(sel.map((c) => (fs ? fs(c, days).catch(() => null) : Promise.resolve(null)))),
     fr(sel, days),
-    Promise.all(pairIdx.map(([a, b]) => fr([a, b], days))),
   ])
   if (!reach || hist.some((h) => !h)) return null
   const stats = sel.map((c, i): Stat => {
@@ -46,17 +46,9 @@ async function load(sel: string[], days: number): Promise<Result | null> {
       sticky: st && st.actives >= STICKY_MIN ? stickyScore(st.leavers, st.actives) : null,
     }
   })
-  const pairs = pairIdx.flatMap(([a, b], k): Pair[] => {
-    const p = pairReach[k]
-    const na = p ? nOf(a, p) : null, nb = p ? nOf(b, p) : null
-    if (!p || na == null || nb == null) return []
-    const shared = Math.max(0, na + nb - p.net) // réunion plus petite que la somme : la différence est le recoupement
-    const small = Math.min(na, nb)
-    return [{ a, b, shared, ofSmaller: small > 0 ? shared / small : null }]
-  })
   const uniqs = stats.map((s) => s.uniq)
   const sum = uniqs.every((u) => u != null) ? (uniqs as number[]).reduce((s, u) => s + u, 0) : null
-  return { stats, net: reach.net, sum, covered: reach.days, pairs }
+  return { stats, net: reach.net, sum, covered: reach.days }
 }
 
 type Row = { label: string; vals: (number | null)[]; f: (v: number) => string }
@@ -64,7 +56,7 @@ type Row = { label: string; vals: (number | null)[]; f: (v: number) => string }
 function Table({ r }: { r: Result }) {
   const s = r.stats
   const rows: Row[] = [
-    { label: "Viewers moyens", vals: s.map((x) => x.avg), f: fmt },
+    { label: "Viewers moyens (moyenne des jours)", vals: s.map((x) => x.avg), f: fmt },
     { label: "Pic de viewers", vals: s.map((x) => x.peak || null), f: fmt },
     { label: "Viewers actifs uniques ≈", vals: s.map((x) => x.uniq), f: fmt },
     { label: "Messages", vals: s.map((x) => x.msgs), f: fmt },
@@ -109,6 +101,9 @@ export function Compare({ chans }: { chans: RosterChannel[] }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `key` résume `sel`
   }, [key, days])
 
+  // même lecture et même calcul que le « Chevauchement sur la durée » d'un roster, sur la durée choisie ici
+  const ov = useOverlap(sel, days)
+
   const toggle = (c: string) => setSel((cur) => (cur.includes(c) ? cur.filter((x) => x !== c) : cur.length < MAX ? [...cur, c] : cur))
   const f = q.trim().toLowerCase()
   const matches = chans.filter((c) => !sel.includes(c.c) && (!f || c.c.includes(f))).slice(0, 14)
@@ -119,7 +114,7 @@ export function Compare({ chans }: { chans: RosterChannel[] }) {
     kpis.push({ label: "Audience nette du groupe", value: "≈ " + fmt(st.r.net), hint: `sur ${st.r.covered} jour${st.r.covered > 1 ? "s" : ""} agrégé${st.r.covered > 1 ? "s" : ""} · estimation à ± 2,3 %` })
     if (st.r.sum) {
       const dup = Math.max(0, 1 - st.r.net / st.r.sum)
-      kpis.push({ label: "Viewers comptés plusieurs fois", value: `${Math.round(dup * 100)} %`, hint: "part de la somme des audiences qui se recoupe entre ces chaînes" })
+      kpis.push({ label: "Viewers comptés plusieurs fois", value: estimatedDup(dup, 0), hint: `part de la somme des audiences qui se recoupe entre ces chaînes · ${DUP_MARGIN}` })
     }
   }
 
@@ -128,7 +123,7 @@ export function Compare({ chans }: { chans: RosterChannel[] }) {
       title="Comparer des chaînes"
       className="mt-9"
       action={<Segmented value={days} onChange={setDays} label="Durée de la comparaison" options={[[30, "30 jours"], [90, "90 jours"]]} />}
-      note="Journées déjà agrégées (la veille et avant, pas aujourd'hui). La meilleure valeur de chaque ligne est en gras. La fidélité n'est pas donnée pour une chaîne de moins de 200 viewers actifs. Une même personne n'est comptée qu'une fois par chaîne."
+      note="Journées déjà agrégées (la veille et avant, pas aujourd'hui). La meilleure valeur de chaque ligne est en gras. La fidélité n'est pas donnée pour une chaîne de moins de 200 viewers actifs. Une même personne n'est comptée qu'une fois par chaîne. Viewers moyens : moyenne des moyennes de chaque jour avec du live ; un jour court pèse autant qu'un long."
     >
       <div className="mb-3 flex flex-wrap items-center gap-2">
         {sel.map((c) => (
@@ -167,20 +162,13 @@ export function Compare({ chans }: { chans: RosterChannel[] }) {
         <>
           {kpis.length > 0 && <Kpis items={kpis} className="mb-4" />}
           <Table r={st.r} />
-          {st.r.pairs.length > 0 && (
-            <div className={cn(panel, "mt-4 px-4 py-2")}>
-              <p className="py-2 text-[11px] font-medium text-dusk">Viewers actifs en commun, deux à deux</p>
-              <ul className="divide-y divide-border">
-                {st.r.pairs.map((p) => (
-                  <li key={p.a + p.b} className="flex flex-wrap items-baseline justify-between gap-x-4 py-2 text-[13.5px]">
-                    <span>{p.a} et {p.b}</span>
-                    <span className="font-mono text-[12.5px] tabular-nums text-muted-foreground">
-                      ≈ {fmt(p.shared)}{p.ofSmaller != null ? ` · ${Math.round(p.ofSmaller * 100)} % de la plus petite audience` : ""}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </div>
+          {ov && (
+            <OverlapCard
+              o={ov}
+              max={Infinity}
+              title="Viewers actifs en commun par jour, deux à deux (médiane)"
+              lead="Ce n'est pas le nombre de viewers en commun uniques sur la période : c'est la valeur d'une journée type."
+            />
           )}
         </>
       )}

@@ -445,3 +445,21 @@ Côté collecteur : version 1.6.14 (voir ci-dessous). `schema.sql` n’est pas �
 `schema.sql` n’est pas à rejouer.
 
 - Bilan des raids : un raid de moins de 10 % de l’audience affiche « Raid trop petit pour être isolé », même quand la chaîne manque aussi de moments de comparaison.
+
+## Tableau de bord 2.0.21 (29/11/2026)
+
+`schema.sql` passe de nouveau sur une base neuve (`board_ok` défini plus tôt, `add_streamers_batch` facultative) ; un raid reçu deux fois à moins de 5 s n’est plus enregistré qu’une fois, les lignes déjà en base ne sont pas modifiées ; **`schema.sql` doit être rejoué** (sur une base existante, seule la fonction `ingest_raid` change).
+
+- Vue d’ensemble, « Top des chaînes » : la carte « Viewers totaux » est retirée (somme de moyennes, ni simultanée ni unique).
+- Changements de jeu (« Par chaîne » et « Par jeu ») : **calcul corrigé** du chat avant et après. Les messages étaient toujours divisés par 20 minutes, même quand le live venait de commencer ou s’arrêtait juste après le changement ; ils sont divisés par les minutes de live relevées (20 au plus). « Après » montre « — » quand le live compte moins de 3 relevés après le changement.
+- « Actifs ÷ viewers » devient « Actifs de la période ÷ viewers moyens », et la note dit qu’il peut dépasser 100 %.
+- « Subs pour 1 000 viewers » devient « Subs de la période pour 1 000 viewers moyens », avec une note : le chiffre grandit avec la durée de la période.
+- « Par chaîne » : « msg/min en moyenne » devient « msg/min sur les minutes avec message ».
+- Comparaison de chaînes et rapport mensuel des agences (PDF et CSV) : « Viewers moyens (moyenne des jours) » ; un jour court pèse autant qu’un long.
+- Base ancienne sans les tables `chan_meta`, `clips`, `ecoute` ou `switches` : le tableau se charge sans elles, au lieu d’arrêter toute la synchronisation.
+- Comparaison de chaînes, viewers en commun deux à deux : **chiffre faux retiré**. Il venait de la différence entre trois estimations (sous 100 communs réels, une erreur médiane de 100 % mesurée le 28/11). La liste est remplacée par le calcul exact des Rosters sur la durée choisie : médiane des communs **par jour** (pas les communs uniques de la période), paires « fragiles » sous 20, rien sous 7 journées.
+- « Viewers comptés plusieurs fois » (comparaison) et « Cannibalisation » estimée (Rosters sur 7, 30 ou 90 jours, PDF, CSV, rapport mensuel) : « moins de 3 % » sous 3 %, et « ± 3 points environ » est écrit. Le calcul exact sur la période affichée ne change pas.
+- Participation du chat, bouton « Partager » : la ligne « Perms/min », sans signification, est retirée.
+- `CALCULS.md` : limite de données connue du 23/11 au 24/11 (deux écoutes en même temps).
+- Côté collecteur : version 1.6.14, inchangée.
+- Formules et limites : `CALCULS.md`.
