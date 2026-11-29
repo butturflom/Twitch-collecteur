@@ -4,7 +4,9 @@
 
 ## 0. Pour reprendre (mis à jour le 29/11)
 
-**29/11** : trois textes agence et streamer évalués, plan P1 à P5 dans `IDEES.md` (« Textes du 29/11 »), rien de lancé. Règle de tri validée (§4). R6 et la mascotte mis de côté. Prochain : P1 (chevauchement sur la durée), sur « lance ». Marque renommée « Overlap » (2.0.16) ; vérifier que le nom est libre avant de dessiner la mascotte.
+**P1 livré (29/11, tableau de bord 2.0.17)** : « Chevauchement sur la durée » (Rosters, PDF, CSV, rapport mensuel), lu dans les rollups, rien changé en base. Calcul identique à un calcul SQL sur les vraies lignes du 23 au 27/11 (10 paires, 0 écart). Aucun chiffre avant 7 journées agrégées : **à regarder sur les vraies données à partir du 30/11** (affichage, temps de lecture, PDF imprimé). 1 message contre 2 mesuré (`CALCULS.md`) : règle inchangée. Vu au passage, antérieur et non corrigé : boutons PDF et CSV des rosters qui débordent à 1024 px. Prochain : P2 (échanges de raids), sur « lance ».
+
+**29/11** : trois textes agence et streamer évalués, plan P1 à P7 validé dans `IDEES.md` (« Textes du 29/11 », restes hors plan inventoriés), rien de lancé. PR #98 fusionnée (marque « Overlap »). Règle de tri validée (§4). R6 et la mascotte mis de côté. Prochain : P1 (chevauchement sur la durée), sur « lance ». Marque renommée « Overlap » (2.0.16) ; vérifier que le nom est libre avant de dessiner la mascotte.
 
 **Review de l'utilisateur (27/11)** : points rangés, notés et planifiés dans `IDEES.md` (« Review du 27/11 »). Décisions : constellation des Recoupements centrée au-dessus du texte ; Chevauchement et Flux réunis dans un onglet « Audiences » ; la Carte doit refléter le direct ; viewers max dans « Les chaînes » et « Par chaîne » ; les 96 % à mettre en avant. Un chantier à la fois, sur « lance ».
 
@@ -171,6 +173,7 @@ Le 25/11, l'utilisateur a demandé de fusionner dans l'ordre #20, #21, #22, #24,
 
 - **Règle de tri (29/11, validée)** : écrite dans `PRODUCT.md`, « Product Principles ».
 - **Nom de marque (29/11, décision de l'utilisateur)** : « Overlap » seul (2.0.16, collecteur 1.6.14). Les noms techniques (fichiers, tâche planifiée, stockage du navigateur, images Docker, dépôt) ne changent pas. Disponibilité du nom « Overlap » non vérifiée.
+- **Plan (29/11, validé)** : P1 à P7 ; rang d'implication dans P2 ; planète endormie gardée ; filtres de la Carte validés.
 - **Mascotte et carte à collectionner (29/11, demande de l'utilisateur)** : de côté pour le moment. À terme, la mascotte doit devenir l'identité de l'application.
 
 ## 5. Décisions prises le 25/11, sur délégation de l'utilisateur

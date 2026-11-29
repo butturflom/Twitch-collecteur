@@ -105,19 +105,73 @@ Dépose ici tes idées en vrac, sans te censurer : une ligne chacune. L'orchestr
 
 ## Plan en cours
 
-### Textes du 29/11 : agence et streamer (proposé, rien de lancé)
+### Textes du 29/11 : agence et streamer (P1 à P6 validés le 29/11, P1 livré)
 
 Déjà là : chevauchement et trajets (« Audiences »), part sur 2 chats ou plus, raids reçus, « Les streamers montants », jeux du moment, sanctions pour 1 000 messages, fidélité du chat, recommandations de raid, Carte. À noter : la liste suivie est à 100 sur 100 (26/11) ; suivre les créateurs d'une agence demande d'en retirer.
 
 | Chantier | Contenu | Fichiers | Modèle, effort | Vérification | Abandon |
 |---|---|---|---|---|---|
-| P1 (1 à 2 sessions) | Chevauchement sur la durée | `rosters/`, `rapport-mensuel.mjs`, `CALCULS.md` | Sonnet 5.5, high | Chiffres comparés à la base, `/verifier` | Moins de 7 journées agrégées : le dire, ne rien afficher |
-| P2 (1 session) | Échanges de raids | `legacy.js`, `channel/` | Sonnet 5.5, medium | `/verifier`, base fictive avec raids dans les deux sens | Trop peu de paires réciproques : liste simple des raids |
+| P1 (1 à 2 sessions) | Chevauchement sur la durée ; mesurer en lecture seule l'écart entre 1 et 2 messages pour être « actif » (proposé le 29/11, sans changer la règle) | `rosters/`, `rapport-mensuel.mjs`, `CALCULS.md` | Sonnet 5.5, high | Chiffres comparés à la base, `/verifier` | Moins de 7 journées agrégées : le dire, ne rien afficher |
+| P2 (1 session) | Échanges de raids ; rang d'implication du chat dans « Par chaîne » (ajouté le 29/11) | `legacy.js`, `channel/` | Sonnet 5.5, medium | `/verifier`, base fictive avec raids dans les deux sens | Trop peu de paires réciproques : liste simple des raids |
 | P3 (moins d'1) | Prototype du bilan de raid (lecture seule) | script jetable | Sonnet 5.5, high | Compte des raids exploitables | Critère non tenu : abandon |
-| P4 (1 session) | `schema.sql` sur base neuve, doublons de raids | `schema.sql` | Sonnet 5.5, high | Base mémoire neuve | Aucun |
-| P5 (1 session) | « À retenir » et argumentaires | `roster-report.ts`, `rapport-mensuel.mjs`, `VALIDATION-AGENCES.md` | Sonnet 5.5, medium | Rapport relu avec toi | Phrases creuses : on garde les tableaux |
+| P4 (1 à 2 sessions) | `schema.sql` sur base neuve, doublons de raids ; « Viewers totaux », libellés ⚠️ de `CALCULS.md`, erreur 401, `CLOUD_OPTIONAL` | `schema.sql`, `legacy.js`, `overview/` | Sonnet 5.5, high | Base mémoire neuve | Aucun |
+| P5 (1 à 2 sessions) | « À retenir », argumentaires, « anonymisé » corrigé en « pseudonymisé », analyses récentes dans le rapport mensuel et essai sur une vraie base | `roster-report.ts`, `rapport-mensuel.mjs`, `VALIDATION-AGENCES.md` | Sonnet 5.5, medium | Rapport relu avec toi | Phrases creuses : on garde les tableaux |
+| P7 (moins d'1) | Planète endormie de la Vue d'ensemble (gardée le 29/11) | `overview/`, `lib/planet.ts` | Sonnet 5.5, medium | `/verifier`, mouvements réduits respectés | Animation gênante : planète endormie fixe |
+| P6 (1 à 2 sessions) | Petites chaînes : seuils adaptés à la taille, comparaison aux chaînes voisines | `legacy.js`, `channel/`, `lib/rhythm.ts` | Sonnet 5.5, high | Base fictive avec petites chaînes, `/verifier` | Chiffres trop bruités : écrire « pas assez de données » |
 
-4 à 5 sessions, sans Opus. R6 (fiche à collectionner) et la mascotte sont mis de côté (29/11).
+Environ 6 à 9 sessions, sans Opus (estimation grossière). R6 (fiche à collectionner) et la mascotte sont mis de côté (29/11).
+
+**P1 livré (29/11, 2.0.17)** : coût réel 1 session, un agent Sonnet 5.5 high (environ 250 000 tokens), estimé 1 à 2 sessions. Apporte les paires d’un roster au-delà du détail gardé, avec leur variation (minimum, maximum).
+
+### Plan de départ : relecture du 29/11
+
+Les documents d'origine complets sont dans l'historique git (le commit `db5c19c` du 25/11 les avait allégés) : `git show f5d3f7b:plan.md.txt` et `git show "f5d3f7b:# Twitch Analytics Roadmap - Complet.txt"`. Lus le 29/11 sur demande, sur le Bureau : `fiche technique.txt` (résumé du projet, rien de nouveau pour le plan ; à actualiser avant tout envoi à une agence, avec P5) et `idée.txt` (autre projet, sans rapport avec Overlap, non repris).
+
+| Élément du plan de départ | État réel | Statut |
+|---|---|---|
+| Un viewer ne compte dans les migrations et le chevauchement qu'avec au moins 2 messages « construits » | Un seul message suffit | Jamais tranché |
+| Passer de 100 à 500 chaînes et plus (file d'attente, reprise, supervision, tests de charge) | Limite à 100 ; le collecteur de la racine renvoie les lots en échec, mais file d'attente et supervision ne sont que dans la copie `collecteur/` | Jamais tranché |
+| Offres Gratuit, Pro (29 $) et Business (99 $), API pour les clients, rapports automatisés | Rien | Jamais évalué (avec le chantier D et les rendez-vous) |
+| Widget de raid sur la Vue d'ensemble quand la chaîne est en live | Seulement dans « Par chaîne » | Jamais fait |
+| Graphique de chevauchement dans le rapport PDF | Tableaux seulement | Jamais fait (candidat pour P5) |
+| Chronologie des transferts par tranches de 15 minutes | Rien | Jamais fait |
+| Réglages : taille de la base, ménage et rollups à la demande | Rien trouvé | Jamais fait |
+| Sel quotidien, purge à 48 h, EventSub, Client View, alerte pendant les pubs | Non appliqués | Écartés (`SUIVI.md` §4) |
+
+### Restes hors plan (inventaire du 29/11)
+
+Sources relues : `IDEES.md`, `SUIVI.md`, `CALCULS.md` (§1 et lignes ⚠️), `ROADMAP-COMPLET.txt`, avec quelques contrôles dans le code. Non relus : anciens rapports de `.impeccable/`, `archives/`.
+
+| Reste | Origine | Utile à la règle de tri | Coût | Proposition |
+|---|---|---|---|---|
+| Petites chaînes sans score (fidélité dès 200 viewers actifs ; rythme et trajectoire auront le même défaut) | `SUIVI.md` §12 bis | Oui : cible streamer | M | Nouveau chantier P6 |
+| « Viewers totaux » encore affiché dans les Classements (somme de moyennes), marqué « à retirer » | `CALCULS.md` §3 | Oui : fiabilité | S | Avec P4 |
+| Libellés ⚠️ restants (participation au-delà de 100 %, subs pour 1 000 selon la période, messages par minute, avant/après un jeu, comparaison à jours inégaux) | `CALCULS.md` §3 | Oui : fiabilité | S à M | Avec P4 |
+| Erreur 401 en console non identifiée ; `CLOUD_OPTIONAL` défini et jamais utilisé | `SUIVI.md` §0 | Oui : fiabilité | S | Avec P4 |
+| Copie `collecteur/` (Docker) en retard sur la racine | `SUIVI.md` §5 | Avant un VPS seulement | S à M | Avec le chantier D |
+| Étendre les analyses récentes au rapport mensuel ; le tester sur une vraie base | `SUIVI.md` §0 | Oui | M | Avec P5 |
+| Rosters gardés dans le navigateur, pas en base | `SUIVI.md` §3 | Avec des comptes | M | Avec le chantier D |
+| Critique de design de « Par chaîne » | `SUIVI.md` §13 | Indirecte | M | Sur demande |
+| Intro : revue de mouvement (B4) ; la garder ou non devant une agence | Plan du 25/11 | Indirecte | S | Décider avant les rendez-vous |
+| Anneaux de croissance, lunes de collabs | `SUIVI.md` §17 | Non | M | De côté |
+| Recherche de chaînes côté serveur, followers par résultat | Chantiers F et G | Faible | M | De côté |
+| « Source des données » visible seulement par toi | Review du 27/11 | Demande des comptes | L | Avec le chantier D |
+| « Modifier l'emplacement montré sur capture » (Vue d'ensemble) | Review du 27/11 | Inconnue | ? | Capture jamais reçue |
+| Analyses de `ROADMAP-COMPLET.txt` §4 et §5 jamais évaluées (rythmes jour et nuit surtout) | Feuille de route | Partielle | M | Avec les créneaux (8/12) |
+
+Fait, à retirer des listes : le podium des 3 emotes (onglet Chat), le retrait de « Trouver des streamers ».
+
+**Review du 27/11 contrôlée point par point dans le code (29/11).** Deux demandes retenues n'ont jamais été faites ni planifiées : le rang d'implication du chat dans « Par chaîne » (évalué « Faire », S ; ajouté à P2 le 29/11) et la planète endormie de la Vue d'ensemble (S, confort). Jamais lancé, comme prévu : remplissage du Chat, carte et planètes des jeux, fiche à collectionner, mascotte. Filtres de la Carte validés par l'utilisateur le 29/11.
+
+### Planètes : ce qui reste après R5 (rattrapé le 29/11)
+
+| Élément | Demande d'origine | État | Coût |
+|---|---|---|---|
+| Fiche au clic sur une planète, avec animation | Review du 27/11 (Vue d'ensemble) | De côté avec R6 (carte à collectionner), à confirmer | M |
+| Planète endormie dans la Vue d'ensemble (hors ligne) | Review du 27/11 | Oubliée : seule la Carte a une planète endormie, grise et sans animation | S |
+| Couleur de la chaîne au-delà des 8 premières (liseré et halo gris) | Décision du 26/11 (chantier E) | Noté dans `SUIVI.md` §0, hors plan | S |
+| Planètes pour les jeux (« Par jeu ») et carte des jeux | Review du 27/11 | Après P1 à P5 | L |
+| Mascotte de planète en planète | Review du 27/11 | De côté | L |
 
 ### Review du 27/11 (proposé, rien de lancé)
 
@@ -154,7 +208,7 @@ Confirmé ensuite (27/11) : sur la Carte, les hors ligne sont masqués ; « jeux
 | R4 (**livré le 27/11, 2.0.10**) | Résumé du live du jour | `schema.sql`, `legacy.js`, `channel/` | Sonnet 5.5, high | SQL en transaction annulée, `/verifier` | Début ou fin faux sur un live réel |
 | R5 (**livré le 27/11, 2.0.13, PR #92**) | Planètes Blender en images (remplace E1), piste B « B2 adouci », photo qui remplit la planète | `lib/planet.ts`, `legacy.js`, `channel-avatar.tsx` | Prototype Opus 5.5 high, intégration Sonnet 5.5 high ; Blender local, sans crédit | Au moins 55 i/s à 100 planètes (tenu en médiane), `file://` | Saccades ou photos illisibles : planètes précédentes |
 | R6 (1 à 2 sessions, **mis de côté le 29/11**) | Prototype fiche à collectionner, après R5 | page de démo | Opus 5.5 high puis Sonnet 5.5 high | Choix de l'utilisateur | Fiche moins lisible que le tableau |
-| Ensuite | Podium, remplissage du Chat, mascotte, carte des jeux | | | | |
+| Ensuite | Remplissage du Chat, mascotte, carte des jeux (podium déjà fait) | | | | |
 
 R0 à R4 : 8 à 9 sessions, 2 avec Opus. R5 et R6 : 2 à 4 sessions de plus, et des crédits Higgsfield.
 
@@ -367,7 +421,7 @@ Ne se lance qu'après un premier contrat signé, sur ce qui est validé à l'ét
 
 **Critère d'abandon** : si le juriste ne valide pas la base commune, on passe à une base par client, plus lente à monter mais sans droits partagés. Le conseil de coûts est tenu dans `COUTS-CLIENTS.md` : à chaque nouveau client, on remplit le questionnaire de son §6 avant de chiffrer.
 
-### Chantier E · Redéfinir les planètes (M, 2 sessions, proposé le 26/11, pas lancé)
+### Chantier E · Redéfinir les planètes (proposé le 26/11 ; livré le 27/11 par R5 et la 2.0.7 : voir « Planètes : ce qui reste »)
 
 **Aujourd'hui** : disque rond de la couleur de la chaîne, un motif tiré du nom (bandes, cratères ou taches), l'initiale au centre, un anneau sur les 3 chaînes les plus fortes de la vue. Sur la Carte, ce disque est posé en médaillon sur une sphère à facettes. La photo de profil n'apparaît plus.
 

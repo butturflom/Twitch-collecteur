@@ -2596,6 +2596,24 @@ async function periodReach(chans,days){
   try{return await sbReq('rpc/period_reach',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({chans,days})})}
   catch(e){if(/PGRST202|Could not find the function|404/.test(e.message))return null;throw e}}
 window.periodReach = periodReach
+// Chevauchement sur la durée (écran Rosters) : lignes des rollups quotidiens, journées terminées (heure de Paris, aujourd'hui exclu).
+// Le calcul est dans app/src/lib/overlap-days.ts. null : pas de base Supabase ou base sans ces tables.
+async function allRows(path){ // PostgREST rend au plus 1 000 lignes par réponse : on avance jusqu'à une réponse vide
+  const rows=[];
+  for(let page=0;page<200;page++){
+    const r=await sbReq(path+'&limit=1000&offset='+rows.length);
+    if(!r||!r.length)return rows;rows.push(...r)}
+  throw new Error('trop de lignes à lire')}
+async function overlapRows(chans,days){
+  if(!isCloud())return null;
+  const today=dayKey(Date.now()),d0=new Date(Date.parse(today+'T00:00:00Z')-days*DAY).toISOString().slice(0,10);
+  const list='in.('+chans.map(encodeURIComponent).join(',')+')',win='d=gte.'+d0+'&d=lt.'+today;
+  try{const [actives,shared]=await Promise.all([
+      allRows('daily_streamer_rollup?select=d,c,unique_chatters&c='+list+'&'+win+'&order=d.asc,c.asc'),
+      allRows('daily_overlap_matrix?select=d,a,b,shared_viewers&a='+list+'&b='+list+'&'+win+'&order=d.asc,a.asc,b.asc')]);
+    return {actives,shared}}
+  catch(e){if(/PGRST205|42P01|Supabase 404/.test(e.message))return null;throw e}}
+window.overlapRows = overlapRows
 // Historique du réseau entier (fonction SQL network_history, voir schema.sql) ; les viewers uniques du réseau passent par periodReach(['*'], jours).
 async function networkHistory(days){
   if(!isCloud())return null;

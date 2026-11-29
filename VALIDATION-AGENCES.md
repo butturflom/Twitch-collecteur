@@ -13,7 +13,7 @@ Un seul objet : le **rapport de roster PDF** (Rosters → un roster → « Expor
 - **Exclusifs** par chaîne : ce que chaque créateur apporte en propre ;
 - **Synergies** : les paires de chaînes qui partagent le plus de viewers.
 
-Sur 7, 30 ou 90 jours, les chiffres sont des estimations (± 2,3 %) et le rapport ne donne alors ni exclusifs ni paires : le dire.
+Sur 7, 30 ou 90 jours, les chiffres sont des estimations (± 2,3 %) et le rapport ne donne alors ni exclusifs ni paires sur la période : le dire. Le « chevauchement sur la durée » (part en commun par jour, médiane) donne les paires, à partir de 7 journées agrégées.
 
 Option pour la démonstration en direct : la Carte, le Flux (où vont les viewers) et la comparaison de 2 à 4 chaînes. Ne pas montrer plus : le but est de tester le rapport, pas l'outil entier.
 

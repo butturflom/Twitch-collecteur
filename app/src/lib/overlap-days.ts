@@ -1,0 +1,94 @@
+// Chevauchement sur la durée : ce que deux chaînes ont en commun jour après jour, lu dans les rollups quotidiens
+// (daily_streamer_rollup et daily_overlap_matrix, jamais purgés). Fonction pure, sans accès à la base : écran, PDF et CSV passent
+// par elle ; scripts/rapport-mensuel.mjs la recopie (les garder alignés). Formule et limites : CALCULS.md.
+
+/** Une journée d'une chaîne n'est comparée qu'à partir de ce nombre de viewers actifs. */
+export const OVERLAP_MIN_ACTIVES = 20
+/** Sous ce nombre de journées, aucun chiffre : ni pour la fenêtre, ni pour une paire. */
+export const OVERLAP_MIN_DAYS = 7
+/** Paires montrées à l'écran et dans le PDF ; le CSV les a toutes. */
+export const OVERLAP_SCREEN_PAIRS = 5
+export const OVERLAP_PDF_PAIRS = 10
+
+/** Ligne de daily_streamer_rollup. */
+export interface ActiveRow { d: string; c: string; unique_chatters: number }
+/** Ligne de daily_overlap_matrix. L'ordre a/b est celui de la base : il n'est pas supposé ici. */
+export interface SharedRow { d: string; a: string; b: string; shared_viewers: number }
+
+export interface OverlapPair {
+  a: string
+  b: string
+  /** médiane, minimum et maximum de la part en commun du jour (0 à 1) */
+  median: number
+  min: number
+  max: number
+  /** médiane du nombre de viewers en commun par jour, arrondie à l'entier */
+  shared: number
+  /** journées qui comptent pour cette paire */
+  days: number
+}
+
+export interface OverlapDays {
+  /** journées agrégées dans la fenêtre pour au moins une des chaînes */
+  days: number
+  from: string | null
+  to: string | null
+  /** paires retenues, les plus fortes d'abord ; vide tant que days < minDays */
+  pairs: OverlapPair[]
+  /** paires écartées : moins de minDays journées qui comptent (0 tant que days < minDays) */
+  excluded: number
+}
+
+/** Médiane vraie : moyenne des deux valeurs du milieu quand leur nombre est pair. */
+function median(values: number[]): number {
+  const s = [...values].sort((x, y) => x - y)
+  const m = Math.floor(s.length / 2)
+  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2
+}
+
+const pairKey = (a: string, b: string) => (a < b ? `${a} ${b}` : `${b} ${a}`)
+
+/** Les lignes reçues doivent déjà être bornées à la fenêtre : journées terminées, heure de Paris (aujourd'hui exclu). */
+export function overlapDays(chans: readonly string[], actives: readonly ActiveRow[], shared: readonly SharedRow[], minDays = OVERLAP_MIN_DAYS): OverlapDays {
+  const list = [...new Set(chans)].sort()
+  const inList = new Set(list)
+  const byChan = new Map<string, Map<string, number>>(list.map((c) => [c, new Map()]))
+  const allDays = new Set<string>()
+  for (const r of actives) {
+    if (!inList.has(r.c)) continue
+    allDays.add(r.d)
+    byChan.get(r.c)!.set(r.d, r.unique_chatters)
+  }
+  const dates = [...allDays].sort()
+  const out: OverlapDays = { days: dates.length, from: dates[0] ?? null, to: dates[dates.length - 1] ?? null, pairs: [], excluded: 0 }
+  if (dates.length < minDays) return out
+
+  const common = new Map(shared.map((r) => [`${r.d} ${pairKey(r.a, r.b)}`, r.shared_viewers]))
+  for (let i = 0; i < list.length; i++)
+    for (let j = i + 1; j < list.length; j++) {
+      const a = list[i], b = list[j]
+      const shares: number[] = [], counts: number[] = []
+      for (const [d, na] of byChan.get(a)!) {
+        const nb = byChan.get(b)!.get(d)
+        if (nb === undefined || na < OVERLAP_MIN_ACTIVES || nb < OVERLAP_MIN_ACTIVES) continue
+        const n = common.get(`${d} ${pairKey(a, b)}`) ?? 0 // la matrice ne garde que les paires avec au moins un commun
+        counts.push(n)
+        shares.push(n / Math.min(na, nb))
+      }
+      if (!shares.length || shares.length < minDays) { out.excluded++; continue }
+      out.pairs.push({ a, b, median: median(shares), min: Math.min(...shares), max: Math.max(...shares), shared: Math.round(median(counts)), days: shares.length })
+    }
+  out.pairs.sort((x, y) => y.median - x.median || y.shared - x.shared || x.a.localeCompare(y.a) || x.b.localeCompare(y.b))
+  return out
+}
+
+const s = (n: number) => (n > 1 ? "s" : "")
+
+/** Les phrases communes à l'écran, au PDF et au CSV. */
+export const overlapText = {
+  definition: `Part en commun par jour : viewers actifs (au moins un message) de la plus petite des deux chaînes ce jour-là, vus aussi chez l'autre ; médiane des journées où les deux ont au moins ${OVERLAP_MIN_ACTIVES} viewers actifs. Journées terminées, heure de Paris. Les jours ne s'additionnent pas.`,
+  notEnough: (days: number) => `${days} journée${s(days)} agrégée${s(days)} sur ${OVERLAP_MIN_DAYS} nécessaires.`,
+  coverage: (r: OverlapDays) => `${r.days} journée${s(r.days)} agrégée${s(r.days)} (${r.from} → ${r.to})`,
+  excluded: (n: number) => `${n} paire${s(n)} écartée${s(n)} : moins de ${OVERLAP_MIN_DAYS} journées où les deux chaînes ont au moins ${OVERLAP_MIN_ACTIVES} viewers actifs.`,
+  none: `Aucune paire n'a ${OVERLAP_MIN_DAYS} journées qui comptent.`,
+}
