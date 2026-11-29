@@ -2687,6 +2687,33 @@ async function raidExchanges(c){
   return {since:rows.length?+rows[0].ts:0,received:list(received,sent),sent:list(sent,received)};
 }
 window.raidExchanges = raidExchanges
+// « Bilan des viewers » des raids REÇUS par la chaîne c (table raid_bilan, calculée chaque nuit par build_raid_bilan) : les 200 plus
+// récents, lus à la demande et non synchronisés. Sans la période ni le filtre de langue. Même paire à moins d'une minute : un seul raid,
+// comme au-dessus. Table absente (schema.sql pas rejoué) : retenue 10 minutes, pour ne pas la redemander à chaque chaîne.
+// state : 'local' (pas de base), 'absent', 'denied' (clé refusée ; un mauvais code, lui, rend simplement zéro ligne) ou 'ok'.
+const RAID_BILAN_MAX=200;
+let bilanAbsent={key:'',at:0};
+async function raidBilans(c){
+  if(!isCloud())return {state:'local'};
+  const key=sbBase()+'|'+(cfg.sbCode||'');
+  if(bilanAbsent.key===key&&Date.now()-bilanAbsent.at<600000)return {state:'absent'};
+  let rows;
+  try{rows=await sbReq('raid_bilan?select=ts,from_channel,viewers,etat,avant,pic10,v30,msg_min_avant,msg_min_apres,autres_raids,seuil,lisible&to_channel=eq.'+encodeURIComponent(c)+'&order=ts.desc,from_channel.asc&limit='+RAID_BILAN_MAX)||[]}
+  catch(e){
+    if(/PGRST205|42P01|Supabase 404/.test(e.message)){bilanAbsent={key,at:Date.now()};return {state:'absent'}}
+    if(/Supabase 40[13]|42501/.test(e.message))return {state:'denied'};
+    throw e}
+  const open=new Set(shown()),lastPair=new Map(),out=[],num=x=>x==null?null:nn(+x);
+  for(let i=rows.length-1;i>=0;i--){ // du plus ancien au plus récent pour écarter les doublons
+    const r=rows[i],from=String(r.from_channel||'').toLowerCase(),ts=+r.ts,prev=lastPair.get(from);
+    lastPair.set(from,ts);
+    if((prev!=null&&ts-prev<60000)||from===c||!validLogin(from))continue;
+    out.push({...who(from),ts,viewers:+r.viewers||0,open:open.has(from),etat:String(r.etat||''),readable:r.lisible===true,
+      before:num(r.avant),peak:num(r.pic10),after30:num(r.v30),threshold:num(r.seuil),
+      msgBefore:num(r.msg_min_avant),msgAfter:num(r.msg_min_apres),others:+r.autres_raids||0})}
+  return {state:'ok',rows:out.reverse(),truncated:rows.length>=RAID_BILAN_MAX};
+}
+window.raidBilans = raidBilans
 window.showTab = showTab
 window.openAddStreamer = openAddStreamer
 window.renderFlows = renderFlows

@@ -1,7 +1,7 @@
 // Mode démo, en développement seulement : http://localhost:5173/?demo
 // Remplace les données de la vue d'ensemble par un jeu fictif, pour travailler le design sans vraie base.
 // N'est jamais inclus dans le build (main.tsx ne l'importe que si import.meta.env.DEV).
-import type { PeriodInfo, ClipTabData, LiveRun, LiveToday, ChannelHistory, ChannelSticky, NetworkHistory, PeriodReach, LineSpec, RostersData, ChannelData, ChatData, FlowsData, GameData, OverlapData, OverviewData, StatusData, TopStreamerRow, InvestedCommunityRow, RaidExchanges, RaidPartner } from "@/legacy/bridge"
+import type { PeriodInfo, ClipTabData, LiveRun, LiveToday, ChannelHistory, ChannelSticky, NetworkHistory, PeriodReach, LineSpec, RostersData, ChannelData, ChatData, FlowsData, GameData, OverlapData, OverviewData, StatusData, TopStreamerRow, InvestedCommunityRow, RaidExchanges, RaidPartner, RaidBilans, RaidBilanRow } from "@/legacy/bridge"
 
 declare global { interface Window { renderOverview?: (q: unknown) => void; renderChannel?: (q: unknown) => void; renderChat?: (q: unknown) => void; renderClip?: (q: unknown) => void; renderGame?: (q: unknown) => void; renderOverlap?: (q: unknown) => void; renderFlows?: (q: unknown) => void; renderRosters?: (q: unknown) => void; channelHistory?: (c: string, days: number) => Promise<ChannelHistory | null>; periodReach?: (chans: string[], days: number) => Promise<PeriodReach | null>; networkHistory?: (days: number) => Promise<NetworkHistory | null>; statusOf?: () => StatusData; periodInfo?: () => PeriodInfo } }
 
@@ -330,6 +330,40 @@ async function raidExchangesDemo(c: string): Promise<RaidExchanges | null> {
     received: m === "vide" || m === "envoyes" ? [] : m === "recus" ? received.map((x) => ({ ...x, both: false })) : received,
     sent: m === "vide" || m === "recus" ? [] : m === "envoyes" ? sent.map((x) => ({ ...x, both: false })) : sent,
   }
+}
+
+// « Bilan des viewers après les raids reçus » (Par chaîne). &bilan=vide (aucun bilan), =ecartes (aucun bilan complet),
+// =local (sans base), =absent (table pas créée), =refus (accès refusé), =erreur, =lent (réponse après 4 s)
+async function raidBilansDemo(c: string): Promise<RaidBilans> {
+  const m = new URLSearchParams(location.search).get("bilan")
+  if (m === "lent") await new Promise((r) => setTimeout(r, 4000))
+  if (m === "local") return { state: "local" }
+  if (m === "absent") return { state: "absent" }
+  if (m === "refus") return { state: "denied" }
+  if (m === "erreur") throw new Error("Supabase 500 (démo)")
+  const h = 3600e3, now = Date.now(), followed = CH.filter(([x]) => x !== c)
+  const mk = (back: number, who: number | string, viewers: number, o: Partial<RaidBilanRow> = {}): RaidBilanRow => {
+    const f = typeof who === "number" ? followed[who] : null
+    return { c: f ? f[0] : String(who), color: f ? f[1] : "#8b7cff", img: "", ts: now - back * h, viewers, open: !!f, etat: "complet", readable: false,
+      before: 13900, peak: 14210, after30: 13750, threshold: 640, msgBefore: 61.4, msgAfter: 66.2, others: 0, ...o }
+  }
+  const rows = [
+    mk(20, 0, 4120, { readable: true, before: 12180, peak: 16240, after30: 14310, msgBefore: 58.2, msgAfter: 91.7 }),
+    mk(30, "voisine_demo_1", 2300, { before: 13900, peak: 14320, after30: 13750 }),
+    mk(44, "un_pseudo_tres_long_de_25", 180, { before: 14050, peak: 14380, after30: 14400 }),
+    mk(52, 1, 6420, { readable: true, before: 9800, peak: 17050, after30: 12900, others: 1 }),
+    mk(53, "voisine_demo_2", 900, { before: null, peak: null, after30: null, etat: "live_coupe" }),
+    mk(70, "voisine_demo_3", 2100, { threshold: null, before: 8900, peak: 11200, after30: 10100, msgBefore: null, msgAfter: null }),
+    mk(78, "voisine_demo_4", 45, { etat: "pas_en_live_avant", readable: false }),
+    mk(96, 2, 1500, { before: 11020, peak: 11360, after30: 10870, others: 2 }),
+    mk(120, "voisine_demo_5", 320, { etat: "releves_manquants" }),
+    mk(121, "voisine_demo_6", 75, { etat: "ecoute_incomplete" }),
+    mk(140, "voisine_demo_7", 40, { etat: "pas_en_live_avant" }),
+    mk(150, "voisine_demo_8", 3100, { readable: true, before: 10400, peak: 13900, after30: 11800 }),
+    mk(170, "voisine_demo_9", 210, { before: 12300, peak: 12420, after30: 12010 }),
+  ]
+  if (m === "vide") return { state: "ok", rows: [], truncated: false }
+  return { state: "ok", rows: m === "ecartes" ? rows.filter((r) => r.etat !== "complet") : rows, truncated: false }
 }
 
 function MOMENTS(c: string): ClipTabData["moments"] {
@@ -697,6 +731,7 @@ export function installDemo() {
       return { ...p, range: days === 1 ? `Aujourd'hui, ${dm(0)}` : `Du ${dm(days - 1)} au ${dm(0)} (${days} jours)` }
     }
     window.raidExchanges = raidExchangesDemo
+    window.raidBilans = raidBilansDemo
     window.raidSuggestions = async () => {
       const m = new URLSearchParams(location.search).get("raids")
       if (m === "non") return null

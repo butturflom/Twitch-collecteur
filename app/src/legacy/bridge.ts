@@ -346,6 +346,27 @@ export interface RaidPartner extends Who {
 /** since : plus ancien raid lu, toutes chaînes confondues (ms ; 0 : aucun raid lu). sent : cibles suivies seulement. */
 export interface RaidExchanges { since: number; received: RaidPartner[]; sent: RaidPartner[] }
 
+/** Un raid reçu et son bilan des viewers (raidBilans dans legacy.js, table raid_bilan). Who : la chaîne qui a raidé. */
+export interface RaidBilanRow extends Who {
+  ts: number
+  /** viewers annoncés par Twitch */
+  viewers: number
+  /** chaîne suivie et affichée : sa fiche peut s'ouvrir */
+  open: boolean
+  /** « complet », sinon la cause : les chiffres sont alors partiels et ne s'affichent pas */
+  etat: string
+  /** hausse plus forte que d'habitude (colonne lisible, calculée en SQL) */
+  readable: boolean
+  before: number | null; peak: number | null; after30: number | null
+  /** hausse habituelle sans raid à dépasser ; null : trop peu de moments de comparaison */
+  threshold: number | null
+  msgBefore: number | null; msgAfter: number | null
+  /** autres raids reçus par la chaîne dans la même fenêtre */
+  others: number
+}
+/** local : pas de base Supabase ; absent : table pas encore créée (schema.sql) ; denied : accès refusé. rows : le plus récent d'abord. */
+export type RaidBilans = { state: "local" | "absent" | "denied" } | { state: "ok"; rows: RaidBilanRow[]; truncated: boolean }
+
 /** Commandes du moteur de la Carte (dessin image par image, dans legacy.js). */
 export interface MapApi {
   zoomIn: () => void; zoomOut: () => void; fit: () => void; recenter: () => void
@@ -433,6 +454,7 @@ declare global {
     raidSuggestions?: () => Promise<RaidSuggestions | null>
     /** null : pas de base Supabase (mode local) ou base sans la table raid_events */
     raidExchanges?: (c: string) => Promise<RaidExchanges | null>
+    raidBilans?: (c: string) => Promise<RaidBilans>
     showTab?: (t: TabId) => void
     openAddStreamer?: () => void
     setOverlapFilter?: (f: string) => void

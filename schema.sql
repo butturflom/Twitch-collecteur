@@ -267,6 +267,31 @@ create index if not exists raid_events_ts on raid_events (ts);
 create index if not exists raid_events_from on raid_events (from_channel);
 create index if not exists raid_events_to on raid_events (to_channel);
 
+-- Bilan des viewers d'un raid REÇU par une chaîne suivie (29/11/2026), calculé par build_raid_bilan depuis « snaps », « minutes » et
+-- « ecoute » avant leur purge. Jamais purgé, comme les lives (et gardé de même quand une chaîne est retirée) : moins de 1 Mo par mois.
+-- Aucune donnée de viewer.
+-- Fenêtre : 15 min avant le raid, 30 min après. Les valeurs d'un bilan non complet sont partielles : ne pas les comparer.
+create table if not exists raid_bilan (
+  ts bigint not null,                       -- heure du raid (ms) : même clé que raid_events
+  from_channel text not null,               -- chaîne qui raid
+  to_channel text not null,                 -- chaîne raidée (suivie)
+  viewers int not null,                     -- viewers annoncés par Twitch
+  etat text not null check (etat in ('complet', 'pas_en_live_avant', 'live_coupe', 'releves_manquants', 'ecoute_incomplete')),
+  nb_avant int not null,                    -- relevés en live dans les 15 min avant
+  nb_apres int not null,                    -- relevés en live dans les 30 min après
+  avant real,                               -- moyenne des viewers avant ; null sans relevé
+  pic10 int,                                -- pic de viewers dans les 10 min après
+  v30 int,                                  -- viewers vers +30 min (moyenne des relevés de +24 à +30 min)
+  msg_min_avant real,                       -- messages par minute, 15 min avant (minute du raid exclue) ; null si écoute incomplète
+  msg_min_apres real,                       -- messages par minute, 30 min après ; null si écoute incomplète
+  autres_raids int not null,                -- autres raids reçus par la chaîne dans la fenêtre
+  seuil real,                               -- bruit habituel : 90e centile de (pic 10 min - moyenne avant) sans raid ; null si temoins < 30
+  temoins int not null,                     -- nombre d'instants témoins
+  lisible boolean not null,                 -- hausse attribuable : complet, viewers >= 10 % de avant, pic10 - avant > seuil
+  primary key (ts, from_channel, to_channel)
+);
+create index if not exists raid_bilan_to on raid_bilan (to_channel, ts);
+
 -- Additionne deux dictionnaires de compteurs {"clé": nombre}
 create or replace function jsonb_add_counts(a jsonb, b jsonb) returns jsonb
 language sql immutable set search_path = public, pg_catalog as $$
@@ -621,8 +646,120 @@ end $$;
 -- Rattrapage à l'exécution de ce script : les lives dont les relevés sont encore en base.
 select build_lives();
 
+-- Remplit « raid_bilan » (29/11/2026). Renvoie le nombre de bilans écrits ou réécrits.
+-- DÉFINITIONS
+--   raids      : reçus par une chaîne suivie ; doublons écartés (même paire, même nombre de viewers, à moins d'1 s).
+--   calculable : toute la fenêtre est après le plus ancien détail gardé (relevés et minutes), et le dernier signe de vie du
+--                collecteur est à plus de 35 min du raid (30 min de fenêtre + 5 min de marge pour le détail pas encore arrivé).
+--   complet    : au moins 5 relevés en live avant et 10 après, aucun relevé hors live dans les 30 min après, et chat écouté au
+--                moins 44 minutes sur 45. Sinon la première cause : pas en live avant, live coupé, relevés manquants, écoute.
+--   témoins    : sur la même chaîne, un instant toutes les 10 min parmi les relevés en base, en live (5 relevés avant, 4 dans les
+--                10 min après, sans coupure), sans raid reçu de 30 min avant à 10 min après. seuil = 90e centile de
+--                (pic des 10 min après - moyenne des 15 min avant) ; il en faut au moins 30, sinon pas de seuil (jamais lisible).
+-- REJOUABLE : un bilan complet n'est plus jamais recalculé. Un bilan incomplet est recalculé tant que sa fenêtre est entière
+--   (détail arrivé en retard), puis reste tel quel : après la purge, rien n'est réécrit.
+-- Lancée par run_daily_overlap_rollup (chaque nuit). Avec joursReleves = 1, environ une heure de raids par jour est perdue.
+create or replace function build_raid_bilan() returns int
+language plpgsql set search_path = public, pg_catalog as $$
+declare
+  avant_ms constant bigint := 900000;       -- 15 minutes
+  apres_ms constant bigint := 1800000;      -- 30 minutes
+  pic_ms constant bigint := 600000;         -- 10 minutes, aussi le pas des instants témoins
+  marge constant bigint := 300000;          -- 5 minutes
+  min_temoins constant int := 30;
+  vu bigint; smin bigint; mmin bigint; lim bigint; ecrits int;
+begin
+  if not pg_try_advisory_xact_lock(hashtext('raid_bilan')) then return 0; end if;
+  select s.last_seen into vu from collector_status s where s.id = 1;
+  select min(t) into smin from snaps;
+  select min(t) into mmin from minutes;
+  if vu is null or smin is null or mmin is null then return 0; end if;
+  lim := greatest(smin, mmin);              -- plus ancien instant couvert par les relevés ET les minutes
+
+  with r0 as (
+    select e.ts, e.from_channel as f, e.to_channel as tc, e.viewers as v,
+           lag(e.ts) over (partition by e.from_channel, e.to_channel, e.viewers order by e.ts) as prev
+    from raid_events e where e.ts >= lim - 1000
+  ),
+  r as (select ts, f, tc, v from r0 where prev is null or ts - prev >= 1000),
+  cand as (
+    select r.* from r
+    where r.ts - avant_ms >= lim and r.ts <= vu - apres_ms - marge
+      and exists (select 1 from channels ch where ch.c = r.tc)
+      and not exists (select 1 from raid_bilan b where b.ts = r.ts and b.from_channel = r.f and b.to_channel = r.tc and b.etat = 'complet')
+  ),
+  tem as (
+    select h.tc, count(*)::int as nt, percentile_cont(0.9) within group (order by b.pic - a.av) as p90
+    from (select distinct tc from cand) h
+    cross join generate_series(((lim + avant_ms + pic_ms - 1) / pic_ms) * pic_ms, vu - pic_ms - marge, pic_ms) as g(t)
+    cross join lateral (
+      select count(*) as nb, avg(s.v) as av from snaps s
+      where s.c = h.tc and s.t >= g.t - avant_ms and s.t < g.t and s.live = 1) a
+    cross join lateral (
+      select count(*) filter (where s.live = 1) as na, bool_or(s.live = 0) as coupe, max(s.v) filter (where s.live = 1) as pic
+      from snaps s where s.c = h.tc and s.t > g.t and s.t <= g.t + pic_ms) b
+    where a.nb >= 5 and b.na >= 4 and not b.coupe
+      and not exists (select 1 from raid_events x where x.to_channel = h.tc and x.ts >= g.t - apres_ms and x.ts <= g.t + pic_ms)
+    group by h.tc
+  ),
+  m as (
+    select k.ts, k.f, k.tc, k.v, a.nb, a.av, b.na, b.pic10, b.v30, coalesce(b.coupe, false) as coupe, ec.ms as ecoute_ms,
+           coalesce(mm.mb, 0) / 15.0 as mav, coalesce(mm.ma, 0) / 30.0 as map,
+           (select count(*) from r x where x.tc = k.tc and (x.ts, x.f) <> (k.ts, k.f)
+              and x.ts >= k.ts - avant_ms and x.ts <= k.ts + apres_ms)::int as autres
+    from cand k
+    cross join lateral (
+      select count(*)::int as nb, avg(s.v) as av from snaps s
+      where s.c = k.tc and s.t >= k.ts - avant_ms and s.t < k.ts and s.live = 1) a
+    cross join lateral (
+      select count(*) filter (where s.live = 1)::int as na,
+             max(s.v) filter (where s.live = 1 and s.t <= k.ts + pic_ms) as pic10,
+             avg(s.v) filter (where s.live = 1 and s.t > k.ts + 1440000) as v30,
+             bool_or(s.live = 0) as coupe
+      from snaps s where s.c = k.tc and s.t > k.ts and s.t <= k.ts + apres_ms) b
+    cross join lateral (  -- temps réellement écouté dans la fenêtre : sépare « zéro message » de « pas écouté »
+      select coalesce(sum(upper(x) - lower(x)), 0) as ms
+      from unnest((select range_agg(int8range(h.s, h.e)) from ecoute h
+                   where h.c = k.tc and h.e > k.ts - avant_ms and h.s < k.ts + apres_ms)
+                  * int8multirange(int8range(k.ts - avant_ms, k.ts + apres_ms))) x) ec
+    cross join lateral (  -- la minute du raid est exclue des deux côtés
+      select sum(mi.m) filter (where mi.t < (k.ts / 60000) * 60000) as mb,
+             sum(mi.m) filter (where mi.t > (k.ts / 60000) * 60000) as ma
+      from minutes mi where mi.c = k.tc
+        and mi.t >= (k.ts / 60000) * 60000 - avant_ms and mi.t <= (k.ts / 60000) * 60000 + apres_ms) mm
+  ),
+  q as (
+    select m.*, case when m.nb >= 5 and m.na >= 10 and not m.coupe and m.ecoute_ms >= 2640000 then 'complet'
+                     when m.nb < 5 then 'pas_en_live_avant'
+                     when m.coupe then 'live_coupe'
+                     when m.na < 10 then 'releves_manquants'
+                     else 'ecoute_incomplete' end as etat,
+           coalesce(tem.nt, 0) as nt, case when tem.nt >= min_temoins then tem.p90 end as seuil
+    from m left join tem on tem.tc = m.tc
+  )
+  insert into raid_bilan as rb (ts, from_channel, to_channel, viewers, etat, nb_avant, nb_apres, avant, pic10, v30,
+                                msg_min_avant, msg_min_apres, autres_raids, seuil, temoins, lisible)
+  select q.ts, q.f, q.tc, q.v, q.etat, q.nb, q.na, q.av, q.pic10, round(q.v30),
+         case when q.ecoute_ms >= 2640000 then q.mav end, case when q.ecoute_ms >= 2640000 then q.map end,
+         q.autres, q.seuil, q.nt,
+         coalesce(q.etat = 'complet' and q.v >= 0.1 * q.av and q.pic10 - q.av > q.seuil and q.pic10 > q.av, false)
+  from q
+  on conflict (ts, from_channel, to_channel) do update set
+    viewers = excluded.viewers, etat = excluded.etat, nb_avant = excluded.nb_avant, nb_apres = excluded.nb_apres,
+    avant = excluded.avant, pic10 = excluded.pic10, v30 = excluded.v30,
+    msg_min_avant = excluded.msg_min_avant, msg_min_apres = excluded.msg_min_apres,
+    autres_raids = excluded.autres_raids, seuil = excluded.seuil, temoins = excluded.temoins, lisible = excluded.lisible
+  where rb.etat <> 'complet';
+  get diagnostics ecrits = row_count;
+  return ecrits;
+end $$;
+
+-- Rattrapage à l'exécution de ce script : les raids dont le détail est encore en base.
+select build_raid_bilan();
+
 -- Agrège UNE journée (heure de Paris) dans daily_switches_rollup, daily_streamer_rollup et daily_overlap_matrix, et calcule le pic
--- du réseau (daily_network_rollup). Quand la journée est la veille, met aussi à jour l'historique des lives (build_lives).
+-- du réseau (daily_network_rollup). Quand la journée est la veille, met aussi à jour l'historique des lives (build_lives) et le
+-- bilan des raids reçus (build_raid_bilan).
 -- Rejouable : chaque table est vidée pour ce jour puis remplie (pas de reste si une paire disparaît).
 -- Lancée chaque nuit par pg_cron (scripts/cron_rollup.sql) pour la veille, AVANT que cleanup() ne supprime les présences de ce
 -- jour : avec joursPresence = 1, la veille reste en base jusqu'au lendemain soir (cleanup garde d >= aujourd'hui - 1, en UTC).
@@ -644,6 +781,13 @@ begin
   perform build_daily_network_peak(target_date);
   -- historique des lives : porte sur tous les relevés en base, une seule fois suffit (pas à chaque jour d'un rattrapage)
   if target_date = (now() at time zone 'Europe/Paris')::date - 1 then perform build_lives(); end if;
+  -- bilan des raids reçus : de même, et avant que cleanup() n'efface le détail ; un échec ne doit pas annuler le reste de la nuit
+  if target_date = (now() at time zone 'Europe/Paris')::date - 1 then
+    begin
+      perform build_raid_bilan();
+    exception when others then raise warning 'bilan des raids impossible : %', sqlerrm;
+    end;
+  end if;
   -- jour déjà purgé par cleanup() : on garde le rollup existant au lieu de l'écraser par du vide (backfill sur une longue période)
   if not exists (select 1 from presence where presence.d = jour) then return; end if;
 
@@ -947,6 +1091,7 @@ alter table lives enable row level security;
 alter table rosters enable row level security;
 alter table roster_streamers enable row level security;
 alter table raid_events enable row level security;
+alter table raid_bilan enable row level security;
 
 -- ---------- Lecture protégée par le code du tableau de bord (25/11/2026) ----------
 -- Avant : la clé publique (qui se trouve dans le navigateur) lisait toutes les tables. Maintenant : une ligne n'est lisible que si la
@@ -965,7 +1110,7 @@ revoke all on function board_ok() from public;
 grant execute on function board_ok() to anon, authenticated, service_role;
 
 -- Droit à l'effacement : supprime les lignes d'un viewer à partir de son empreinte (voir oublier.mjs, qui la calcule avec le sel de config.json).
--- Réservé à la clé secrète. Les agrégats (esquisses HyperLogLog, matrice de chevauchement, historique des lives) ne contiennent aucune empreinte : rien à y retirer.
+-- Réservé à la clé secrète. Les agrégats (esquisses HyperLogLog, matrice de chevauchement, historique des lives, bilan des raids) ne contiennent aucune empreinte : rien à y retirer.
 create or replace function forget_user(h text) returns jsonb
 language plpgsql security definer set search_path = public, pg_catalog as $$
 declare a int; b int;
@@ -1008,6 +1153,7 @@ drop policy if exists read_all on lives; create policy read_all on lives for sel
 drop policy if exists read_all on rosters; create policy read_all on rosters for select to anon, authenticated using ((select public.board_ok()));
 drop policy if exists read_all on roster_streamers; create policy read_all on roster_streamers for select to anon, authenticated using ((select public.board_ok()));
 drop policy if exists read_all on raid_events; create policy read_all on raid_events for select to anon, authenticated using ((select public.board_ok()));
+drop policy if exists read_all on raid_bilan; create policy read_all on raid_bilan for select to anon, authenticated using ((select public.board_ok()));
 
 revoke all on function ingest(jsonb) from public, anon, authenticated;
 revoke all on function cleanup(int, int, int, int, int) from public, anon, authenticated;
@@ -1044,6 +1190,10 @@ grant execute on function build_lives() to service_role;
 grant execute on function channel_lives(text, int) to anon, authenticated, service_role;
 revoke insert, update, delete on lives from anon, authenticated;
 grant select on lives to anon, authenticated;
+revoke all on function build_raid_bilan() from public, anon, authenticated;
+grant execute on function build_raid_bilan() to service_role;
+revoke all on raid_bilan from anon, authenticated;
+grant select on raid_bilan to anon, authenticated;
 grant execute on function add_channels(text, text[]) to anon, authenticated, service_role;
 grant execute on function remove_channels(text, text[]) to anon, authenticated, service_role;
 

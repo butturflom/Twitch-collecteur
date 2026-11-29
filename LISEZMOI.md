@@ -79,6 +79,8 @@ Les durées se règlent dans `config.json` :
 
 Avec 86 chaînes, la version 1.6.11 a mesuré jusqu'à 19 Mo par heure aux heures de pointe, et recommande pour l'offre gratuite **2, 1, 2, 2** pour `joursDetailMinute`, `joursPresence`, `joursEvenements`, `joursReleves` : les périodes « 7 jours » et « 30 jours » ne montrent alors que 2 jours. Le fichier `config.exemple.json` garde les défauts du code ; c'est `config.json` qui fait foi. Une ligne supprimée ne fait pas baisser la taille annoncée tout de suite : la place est réutilisée pour les nouvelles données.
 
+Le bilan des viewers des raids reçus (`raid_bilan`) est calculé chaque nuit avant le ménage et n'est jamais purgé (environ 0,5 Mo par mois, estimé).
+
 Les champs `sel` et `codeTableau` sont créés automatiquement. **Ne modifie jamais `sel`** : toutes les empreintes changeraient et les viewers ne seraient plus reconnus d'un jour à l'autre.
 
 ## 6. Bon à savoir
