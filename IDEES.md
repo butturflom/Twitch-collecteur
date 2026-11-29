@@ -105,7 +105,7 @@ Dépose ici tes idées en vrac, sans te censurer : une ligne chacune. L'orchestr
 
 ## Plan en cours
 
-### Textes du 29/11 : agence et streamer (P1 à P6 validés le 29/11, P1 livré)
+### Textes du 29/11 : agence et streamer (P1 à P6 validés le 29/11, P1 et P2 livrés)
 
 Déjà là : chevauchement et trajets (« Audiences »), part sur 2 chats ou plus, raids reçus, « Les streamers montants », jeux du moment, sanctions pour 1 000 messages, fidélité du chat, recommandations de raid, Carte. À noter : la liste suivie est à 100 sur 100 (26/11) ; suivre les créateurs d'une agence demande d'en retirer.
 
@@ -123,9 +123,11 @@ Environ 6 à 9 sessions, sans Opus (estimation grossière). R6 (fiche à collect
 
 **P1 livré (29/11, 2.0.17)** : coût réel 1 session, un agent Sonnet 5.5 high (environ 250 000 tokens), estimé 1 à 2 sessions. Apporte les paires d’un roster au-delà du détail gardé, avec leur variation (minimum, maximum).
 
+**P2 livré (29/11, 2.0.18)** : coût réel 1 session, deux agents Sonnet 5.5 (high puis medium, environ 450 000 tokens), estimé 1 session en medium. Apporte qui a raidé une chaîne et qui elle a raidé, son rang d'implication, et des paires fragiles signalées. Critère d'abandon appliqué : 2 paires réciproques sur 22, liste simple.
+
 ### Plan de départ : relecture du 29/11
 
-Les documents d'origine complets sont dans l'historique git (le commit `db5c19c` du 25/11 les avait allégés) : `git show f5d3f7b:plan.md.txt` et `git show "f5d3f7b:# Twitch Analytics Roadmap - Complet.txt"`. Lus le 29/11 sur demande, sur le Bureau : `fiche technique.txt` (résumé du projet, rien de nouveau pour le plan ; à actualiser avant tout envoi à une agence, avec P5) et `idée.txt` (autre projet, sans rapport avec Overlap, non repris).
+Les documents d'origine complets sont dans l'historique git (le commit `db5c19c` du 25/11 les avait allégés) : `git show f5d3f7b:plan.md.txt` et `git show "f5d3f7b:# Twitch Analytics Roadmap - Complet.txt"`. Lus le 29/11 sur demande, sur le Bureau : `fiche technique.txt` (résumé du projet, rien de nouveau pour le plan ; à actualiser avant tout envoi à une agence, avec P5) et « idée.txt » (autre projet, sans rapport avec Overlap, non repris).
 
 | Élément du plan de départ | État réel | Statut |
 |---|---|---|

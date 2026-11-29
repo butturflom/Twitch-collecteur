@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from "react"
-import { Plus, Edit, Trash2, Users, RefreshCw, ListPlus, FileDown, Download } from "lucide-react"
+import { Plus, Edit, Trash2, Users, RefreshCw, ListPlus, FileDown, Download, TriangleAlert } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -216,7 +216,7 @@ function useOverlap(channels: string[], win: number): Overlap | null {
 function OverlapCard({ o }: { o: Overlap }) {
   const r = o.s === "ok" ? o.r : null
   const shown = r?.pairs.slice(0, OVERLAP_SCREEN_PAIRS) ?? []
-  const rest = (r?.pairs.length ?? 0) - shown.length
+  const rest = r ? overlapText.rest(r.pairs, OVERLAP_SCREEN_PAIRS) : ""
   return (
     <div className="mt-3 rounded-lg border border-border bg-card p-4">
       <h5 className="text-sm font-medium text-dusk">Chevauchement sur la durée</h5>
@@ -246,6 +246,12 @@ function OverlapCard({ o }: { o: Overlap }) {
                     <p className="mt-0.5 text-[11px] text-dusk tabular-nums">
                       médiane sur {p.days} jours · de {pct(p.min)} à {pct(p.max)} · {fmt(p.shared)} en commun par jour
                     </p>
+                    {p.fragile && (
+                      <p className="mt-0.5 flex items-start gap-1 text-[11px] text-signal-amber">
+                        <TriangleAlert aria-hidden="true" className="mt-0.5 h-3 w-3 shrink-0" />
+                        <span className="min-w-0">{overlapText.fragile}</span>
+                      </p>
+                    )}
                   </li>
                 ))}
               </ul>
@@ -253,7 +259,8 @@ function OverlapCard({ o }: { o: Overlap }) {
           ) : (
             <p className="mt-2 text-xs text-muted-foreground">{overlapText.none}</p>
           )}
-          {rest > 0 && <p className="mt-1 text-xs text-dusk">{rest} autre{rest > 1 ? "s" : ""} paire{rest > 1 ? "s" : ""} dans le CSV.</p>}
+          {rest && <p className="mt-1 text-xs text-dusk">{rest}</p>}
+          {r.pairs.some((p) => p.fragile) && <p className="mt-1 text-xs text-dusk">{overlapText.fragileRule}</p>}
           {r.excluded > 0 && <p className="mt-1 text-xs text-dusk">{overlapText.excluded(r.excluded)}</p>}
           <p className="mt-2 text-[11px] text-dusk">
             Viewers actifs : ont écrit au moins un message. Une journée compte si les deux chaînes en ont au moins {OVERLAP_MIN_ACTIVES}. Les jours ne s'additionnent pas.
@@ -470,8 +477,8 @@ export function Rosters() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between gap-4">
-        <div>
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <div className="min-w-0 flex-[1_1_16rem]">
           <h2 className="sr-only">Tes rosters</h2>
           <p className="mt-1 text-xs text-dusk">
             Viewers actifs (au moins un message) · {period?.range || "période en cours"} · rosters gardés dans ce navigateur.
@@ -527,7 +534,7 @@ export function Rosters() {
           </CardContent>
         </Card>
       ) : (
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,20rem),1fr))] gap-4">
           {rosters.map((roster) => (
             <RosterCard
               key={roster.id}
@@ -612,11 +619,11 @@ function RosterCard({ roster, byChan, ready, period, win, onEdit, onDelete, onPi
   // pendant la lecture des journées, pas d'export : le PDF et le CSV doivent montrer le même bloc que l'écran
   const canExport = !!r && r.rows.length > 0 && ov?.s !== "loading"
   return (
-    <Card className="flex flex-col">
+    <Card className="flex min-w-0 flex-col [overflow-wrap:anywhere]">
       <CardHeader className="pb-3">
-        <div className="flex items-start justify-between">
-          <CardTitle className="text-base">{roster.name}</CardTitle>
-          <div className="flex gap-1">
+        <div className="flex items-start justify-between gap-3">
+          <CardTitle className="min-w-0 text-base">{roster.name}</CardTitle>
+          <div className="flex shrink-0 gap-1">
             <Button variant="ghost" size="sm" onClick={() => onEdit(roster)} className="h-7 w-7 p-0">
               <Edit className="h-4 w-4" />
               <span className="sr-only">Modifier</span>
@@ -638,25 +645,28 @@ function RosterCard({ roster, byChan, ready, period, win, onEdit, onDelete, onPi
         {ov && <OverlapCard o={ov} />}
       </CardContent>
 
-      <CardContent className="border-t border-border pt-3 flex gap-2">
+      <CardContent className="border-t border-border pt-3 flex flex-wrap gap-2">
         <Button variant="outline" size="sm" onClick={() => onPick(roster)} className="flex-1">
           <ListPlus className="h-4 w-4 mr-1.5" />
           Choisir les chaînes
         </Button>
-        <Button
-          variant="ghost"
-          size="sm"
-          disabled={!canExport}
-          onClick={() => r && void printRosterReport(roster, r, when, ov)}
-          title="Ouvre l'impression : choisis « Enregistrer en PDF »"
-        >
-          <FileDown className="h-4 w-4 mr-1.5" />
-          PDF
-        </Button>
-        <Button variant="ghost" size="sm" disabled={!canExport} onClick={() => r && rosterCsv(roster, r, when, ov)} title="Tableur (séparateur ;)">
-          <Download className="h-4 w-4 mr-1.5" />
-          CSV
-        </Button>
+        {/* les deux exports restent ensemble : sur une carte étroite, ils passent à la ligne d'un bloc */}
+        <div className="ml-auto flex gap-2">
+          <Button
+            variant="ghost"
+            size="sm"
+            disabled={!canExport}
+            onClick={() => r && void printRosterReport(roster, r, when, ov)}
+            title="Ouvre l'impression : choisis « Enregistrer en PDF »"
+          >
+            <FileDown className="h-4 w-4 mr-1.5" />
+            PDF
+          </Button>
+          <Button variant="ghost" size="sm" disabled={!canExport} onClick={() => r && rosterCsv(roster, r, when, ov)} title="Tableur (séparateur ;)">
+            <Download className="h-4 w-4 mr-1.5" />
+            CSV
+          </Button>
+        </div>
       </CardContent>
     </Card>
   )

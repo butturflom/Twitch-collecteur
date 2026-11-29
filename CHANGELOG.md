@@ -419,3 +419,13 @@ Côté collecteur : version 1.6.14 (voir ci-dessous). `schema.sql` n’est pas �
 - Sous 7 journées agrégées, aucun chiffre ; une paire avec moins de 7 journées qui comptent est écartée, et le nombre de paires écartées est dit.
 - Même bloc dans le PDF (10 paires) et le CSV (toutes) du roster, et dans le rapport mensuel des agences (`scripts/rapport-mensuel.mjs`).
 - Formule et limites : `CALCULS.md`.
+
+## Tableau de bord 2.0.18 (29/11/2026)
+
+`schema.sql` n’est pas à rejouer : le tableau lit des tables qui existent déjà.
+
+- Par chaîne : nouveau bloc « Échanges de raids », sous les recommandations. « L’ont raidée » (chaînes suivies ou non) et « Elle a raidé » (chaînes suivies) : nombre de raids, viewers annoncés, date du dernier, repère « dans les deux sens ». 30 derniers jours, quelle que soit la période. Seuls les raids reçus par une chaîne suivie sont relevés. Demande la base Supabase.
+- Par chaîne : sous « Écrivent chaque minute », le rang de la chaîne dans « Communautés investies » (même calcul, même période, même filtre de langue), ou la raison pour laquelle elle n’est pas classée.
+- Rosters, « Chevauchement sur la durée » : une paire sous 20 viewers en commun par jour (médiane) est marquée « peu de viewers en commun, chiffre fragile » et classée après les autres. Écran, PDF, CSV (colonne « Repère ») et rapport mensuel des agences (PDF et CSV).
+- Rosters, mise en page : les boutons PDF et CSV ne débordent plus des cartes (1024 px), les cartes ne dépassent plus l’écran du téléphone (390 px), les noms longs passent à la ligne.
+- Formules et limites : `CALCULS.md`.

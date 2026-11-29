@@ -1842,17 +1842,27 @@ function topStreamersData(q){
 // Communautés les plus impliquées : classées par la part des viewers qui écrivent chaque minute, puis par les messages pour
 // 1 000 viewers (décision du 27/11, CALCULS.md). Subs, bits et raids sont montrés à part et ne comptent pas dans le classement
 // (avant, les viewers d'un raid étaient additionnés aux subs). Sous INV_MIN viewers en moyenne, deux bavards suffisaient à passer devant.
-const INV_MIN=50;
+const INV_MIN=50,INV_LIVE=10; // INV_LIVE : minutes de live au moins
 function investedCommunitiesData(q){
   const rows=[];
   for(const c of shown()){
-    const p=participationOnce(q,c);if(!p||p.liveMin<10||p.avgV<INV_MIN)continue;
+    const p=participationOnce(q,c);if(!p||p.liveMin<INV_LIVE||p.avgV<INV_MIN)continue;
     const ev=q.events.filter(e=>e.c===c),sum=(...t)=>ev.filter(e=>t.includes(e.type)).reduce((s,e)=>s+e.n,0),raids=ev.filter(e=>e.type==='raid');
     const subs=sum('sub','gift');
     rows.push({...who(c),viewers:p.avgV,perMin:p.perMin,msgK:p.msgK,subs,subsK:subs/p.avgV*1000,bits:sum('bits'),
       raidsReceived:raids.length,raidsViewers:raids.reduce((s,e)=>s+(e.n||0),0)});
   }
   return rows.sort((a,b)=>b.perMin-a.perMin||b.msgK-a.msgK);
+}
+// « Par chaîne » : le rang de la chaîne c dans ce même classement (même liste, même période, même filtre de langue), ou pourquoi
+// elle n'y est pas. '' : chaîne hors de la liste affichée.
+function investedRankLabel(q,c){
+  if(!shown().includes(c))return '';
+  const list=investedCommunitiesData(q),i=list.findIndex(r=>r.c===c),lang=cfg.lang||'*';
+  if(i>=0){const filtre=lang==='*'?'':` (filtre ${(LANGS.find(l=>l[0]===lang)||['',lang])[1]})`;
+    return (list.length===1?'seule chaîne classée':`${i?i+1+'e':'1re'} sur ${list.length} chaînes classées`)+filtre}
+  const p=participationOnce(q,c);if(!p)return 'non classée : aucun live relevé sur la période';
+  return 'non classée : '+[p.liveMin<INV_LIVE&&`moins de ${INV_LIVE} minutes de live`,p.avgV<INV_MIN&&`moins de ${INV_MIN} viewers en moyenne`].filter(Boolean).join(', ');
 }
 
 // Bandeau des raids reçus par les chaînes suivies. Aucun sur « Aujourd'hui » : les derniers relevés, et le bandeau le dit.
@@ -2073,11 +2083,12 @@ function renderChannel(q){
   const K=(label,value,hint='',extra={})=>({label,value,hint,...extra});
   // Sur « Aujourd'hui », le bloc « Live du jour » porte les viewers max, la moyenne et les jeux : pas de doublon plus bas.
   const inLive=period==='today'&&hasApi();
+  const rank=hasApi()?investedRankLabel(q,c):'';
   const main=[
     K('Viewers actifs uniques',fmt(U.size)),
     K('Messages',fmt(msgs),activeMin?fmt1(msgs/activeMin)+' msg/min en moyenne':'',{trend:tr.trend,trendLabel:tr.label}),
     ...(inLive?[]:[K('Viewers max',isFinite(peakV)?fmt(peakV):'—',isFinite(avgV)?'moyenne : '+fmt(avgV):'')]),
-    K('Écrivent chaque minute',p?pct(p.perMin):'—',p?fmt1(p.msgK)+' msg/min pour 1\u00a0000 viewers':'pendant les lives, API Twitch requise'),
+    K('Écrivent chaque minute',p?pct(p.perMin):'—',p?fmt1(p.msgK)+' msg/min pour 1\u00a0000 viewers'+(rank?' · '+rank:''):rank||'pendant les lives, API Twitch requise'),
     K('Followers',fol!=null?fmt(fol):'—',fol!=null?(isFinite(avgV)?pct(avgV/fol)+' en moyenne devant le live':''):'relevé par le collecteur 1.2')];
   const modOk=isFinite(modStart(['ban','timeout','clear'])),delOk=isFinite(modStart(['del'])),nb=sum('ban'),nt=sum('timeout');
   const more=[
@@ -2113,6 +2124,8 @@ function renderChannel(q){
     main,more,hasApi:hasApi(),
     live:hasApi()?liveToday(c):null,gamesInLive:inLive,
     talk,switches,also:also.slice(0,10),alsoBase:U.size,games,raids,
+    // « Échanges de raids » (lus à part par raidExchanges) : à relire quand la source, la liste ou le filtre changent, et toutes les 10 min
+    raidsKey:isCloud()?[cloud.gen,cfg.sbCode||'',cfg.chans.length,cfg.lang||'*',Math.floor(Date.now()/600000)].join('|'):'local',
     msgChart:lineSpec([{name:c,c,color,pts:minuteSeries(q.mins,c,'m')}],{unit:' msg/min',gaps:listenGaps([c],q.t0)}),
     viewerChart:hasApi()?lineSpec([{name:c,c,color,pts:viewerSeries(q.snaps,c)}],{unit:' viewers'}):null,
     hourChart:{items:hours,color:color===OTHER?'#5b93ff':color,unit:' messages'}}}));
@@ -2633,22 +2646,47 @@ async function raidRows(){
     const r=await sbReq('raid_events?select=ts,from_channel,to_channel,viewers&ts=gte.'+since+'&order=ts.asc,id.asc&limit=1000&offset='+rows.length);
     if(!r||!r.length)break;rows.push(...r)}
   raidCache={key,at:Date.now(),rows};return rows}
+// Les raids sans leurs doublons (lignes triées par ts) : une même paire à moins d'une minute d'écart compte pour un seul raid.
+function distinctRaids(rows){
+  const lastPair=new Map(),out=[];
+  for(const r of rows){
+    const from=String(r.from_channel||'').toLowerCase(),to=String(r.to_channel||'').toLowerCase(),ts=+r.ts,pair=from+'|'+to,prev=lastPair.get(pair);
+    lastPair.set(pair,ts);
+    if(prev==null||ts-prev>=60000)out.push({from,to,ts,viewers:+r.viewers||0})}
+  return out}
+const validLogin=c=>/^[a-z0-9_]{2,25}$/.test(c);
 async function raidSuggestions(){
   if(!isCloud())return null;
   let rows;try{rows=await raidRows()}catch(e){if(/PGRST205|PGRST202|42P01|404/.test(e.message))return null;throw e}
-  const followed=new Set(cfg.chans),lastPair=new Map(),by=new Map();
-  for(const r of rows){
-    const c=String(r.from_channel||'').toLowerCase(),to=String(r.to_channel||'').toLowerCase(),pair=c+'|'+to,prev=lastPair.get(pair);
-    lastPair.set(pair,r.ts);
-    if(prev!=null&&r.ts-prev<60000)continue;
-    if(!/^[a-z0-9_]{2,25}$/.test(c)||followed.has(c)||!followed.has(to))continue;
+  const followed=new Set(cfg.chans),by=new Map();
+  for(const r of distinctRaids(rows)){
+    const c=r.from,to=r.to;
+    if(!validLogin(c)||followed.has(c)||!followed.has(to))continue;
     const x=by.get(c)||{c,raids:0,viewers:0,to:new Set(),last:0};
-    x.raids++;x.viewers+=r.viewers||0;x.to.add(to);x.last=Math.max(x.last,r.ts);by.set(c,x)}
+    x.raids++;x.viewers+=r.viewers;x.to.add(to);x.last=Math.max(x.last,r.ts);by.set(c,x)}
   const items=[...by.values()].filter(x=>x.raids>=2||x.viewers>=20).sort((a,b)=>b.viewers-a.viewers||b.raids-a.raids||a.c.localeCompare(b.c))
     .slice(0,100).map(x=>({...x,to:[...x.to]}));
   return {since:rows.length?rows[0].ts:0,items};
 }
 window.raidSuggestions = raidSuggestions
+// « Échanges de raids » de la chaîne c (Par chaîne) : mêmes 30 jours et mêmes doublons que ci-dessus, sans la période ni le filtre de
+// langue. Seuls les raids REÇUS par une chaîne suivie sont dans la table : « sent » ne peut contenir que des cibles suivies.
+// since : plus ancien raid lu, toutes chaînes (0 : aucun). open : la fiche du partenaire peut s'ouvrir (chaîne suivie et affichée).
+// null : pas de base Supabase ou base sans la table.
+async function raidExchanges(c){
+  if(!isCloud())return null;
+  let rows;try{rows=await raidRows()}catch(e){if(/PGRST205|PGRST202|42P01|404/.test(e.message))return null;throw e}
+  const followed=new Set(cfg.chans),open=new Set(shown()),received=new Map(),sent=new Map();
+  const add=(M,x,r)=>{const o=M.get(x)||{c:x,raids:0,viewers:0,last:0};o.raids++;o.viewers+=r.viewers;o.last=Math.max(o.last,r.ts);M.set(x,o)};
+  for(const r of distinctRaids(rows)){
+    if(r.from===r.to)continue;
+    if(r.to===c&&validLogin(r.from))add(received,r.from,r);
+    else if(r.from===c&&followed.has(r.to))add(sent,r.to,r)}
+  const list=(M,other)=>[...M.values()].sort((a,b)=>b.viewers-a.viewers||b.raids-a.raids||a.c.localeCompare(b.c))
+    .map(x=>({...who(x.c),raids:x.raids,viewers:x.viewers,last:x.last,followed:followed.has(x.c),open:open.has(x.c),both:other.has(x.c)}));
+  return {since:rows.length?+rows[0].ts:0,received:list(received,sent),sent:list(sent,received)};
+}
+window.raidExchanges = raidExchanges
 window.showTab = showTab
 window.openAddStreamer = openAddStreamer
 window.renderFlows = renderFlows

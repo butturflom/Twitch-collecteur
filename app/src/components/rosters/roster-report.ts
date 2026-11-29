@@ -20,10 +20,10 @@ function overlapHtml(o: Overlap | null): string {
   if (d.days < OVERLAP_MIN_DAYS) return head + note(`${overlapWindow(o)}. ${overlapText.notEnough(d.days)}`)
   const shown = d.pairs.slice(0, OVERLAP_PDF_PAIRS)
   const table = shown.length
-    ? `<table>
+    ? `<table class="pairs">
   <thead><tr><th>Paire de chaînes</th><th>Part en commun par jour (médiane)</th><th>Journées</th><th>Min – max</th><th>En commun par jour</th></tr></thead>
   <tbody>${shown
-    .map((p) => `<tr><td class="name">${esc(p.a)} · ${esc(p.b)}</td><td>${pct(p.median)}</td><td>${num(p.days)}</td><td>${pct(p.min)} – ${pct(p.max)}</td><td>${num(p.shared)}</td></tr>`)
+    .map((p) => `<tr><td class="name">${esc(p.a)} · ${esc(p.b)}${p.fragile ? `<span class="fragile">⚠\uFE0E ${esc(overlapText.fragile)}</span>` : ""}</td><td>${pct(p.median)}</td><td>${num(p.days)}</td><td>${pct(p.min)} – ${pct(p.max)}</td><td>${num(p.shared)}</td></tr>`)
     .join("")}</tbody>
 </table>`
     : `<p class="empty">${esc(overlapText.none)}</p>`
@@ -31,7 +31,8 @@ function overlapHtml(o: Overlap | null): string {
     head +
     `<p class="note" style="margin:0 0 2.5mm">${esc(`${overlapWindow(o)} : ${overlapText.coverage(d)}.`)}</p>` +
     table +
-    (d.pairs.length > shown.length ? note(`Les ${shown.length} paires les plus fortes sur ${d.pairs.length} ; toutes sont dans le CSV.`) : "") +
+    (d.pairs.length > shown.length ? note(overlapText.cut(d.pairs, OVERLAP_PDF_PAIRS)) : "") +
+    (d.pairs.some((p) => p.fragile) ? note(overlapText.fragileRule) : "") +
     (d.excluded ? note(overlapText.excluded(d.excluded)) : "") +
     note(`${overlapText.definition} « En commun par jour » : médiane du nombre de viewers en commun.`)
   )
@@ -45,11 +46,11 @@ function overlapCsv(o: Overlap | null): (string | number)[][] {
   if (d.days < OVERLAP_MIN_DAYS) return [...head, [overlapText.notEnough(d.days)]]
   const table: (string | number)[][] = d.pairs.length
     ? [
-        ["Chaîne A", "Chaîne B", "Part en commun par jour, médiane (%)", "Journées", "Minimum (%)", "Maximum (%)", "Viewers en commun par jour, médiane"],
-        ...d.pairs.map((p) => [p.a, p.b, p1(p.median), p.days, p1(p.min), p1(p.max), p.shared]),
+        ["Chaîne A", "Chaîne B", "Part en commun par jour, médiane (%)", "Journées", "Minimum (%)", "Maximum (%)", "Viewers en commun par jour, médiane", "Repère"],
+        ...d.pairs.map((p) => [p.a, p.b, p1(p.median), p.days, p1(p.min), p1(p.max), p.shared, p.fragile ? overlapText.fragile : ""]),
       ]
     : [[overlapText.none]]
-  return [...head, ["Journées couvertes", overlapText.coverage(d)], ["Méthode", overlapText.definition], ...(d.excluded ? [[overlapText.excluded(d.excluded)]] : []), ...table]
+  return [...head, ["Journées couvertes", overlapText.coverage(d)], ["Méthode", overlapText.definition], ...(d.pairs.some((p) => p.fragile) ? [["Repère", overlapText.fragileRule]] : []), ...(d.excluded ? [[overlapText.excluded(d.excluded)]] : []), ...table]
 }
 
 export function printRosterReport(roster: Roster, r: Reach, period: string, ov: Overlap | null) {
