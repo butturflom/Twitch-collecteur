@@ -60,6 +60,8 @@ Contrairement aux sites de stats publics (TwitchTracker, SullyGnome…), Twitch 
 
 ## Product Principles
 
+**Règle de tri (validée le 29/11)** : avant de valider une fonctionnalité, vérifier qu'elle aide une agence ou un streamer à prendre une décision à partir de ce qu'on a réellement mesuré, ou qu'elle rend la collecte et les chiffres plus fiables.
+
 1. **Montrer ce que les sites publics ne montrent pas.** Chevauchement, flux et lecture du chat passent avant les statistiques classiques.
 2. **La Carte est le cœur.** Elle doit rester lisible : on doit pouvoir y lire les orbites, les tailles et les liens, et le spectacle ne doit pas cacher la donnée.
 3. **Vie privée par construction.** On ne garde que des compteurs et des empreintes, jamais de texte ni de pseudos.

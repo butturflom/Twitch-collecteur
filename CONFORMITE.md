@@ -34,3 +34,15 @@ Jamais stocké : le texte des messages, les pseudos en clair, les adresses IP, l
 - Le palier gratuit de Supabase (500 Mo, 2 projets actifs) tient une base, pas plusieurs clients : 285 Mo utilisés le 25/11. Une base par client demande des projets payants.
 - Le code du tableau est un secret partagé, pas un compte : tous ceux qui le connaissent voient tout. Suffisant pour vous seul, ou pour un client unique servi à la main ; insuffisant pour plusieurs utilisateurs avec des droits différents (il faudra alors l'authentification Supabase, des rosters côté serveur et un schéma par client).
 - Pas de limitation du nombre d'essais sur le code : le code fait 96 bits, la devinette est hors de portée, mais ne le raccourcissez pas.
+
+## 5. Questions à poser au juriste (étape D0 du chantier D)
+
+Ajoutées le 28/11 pour la vitrine publique et l'application payante. À trancher avant toute publication ou premier client.
+
+1. Quelle base légale retenir pour afficher des statistiques par chaîne et par viewer agrégé, et faut-il une mise en balance écrite ?
+2. Quel seuil minimal d'agrégation rend la vitrine publique acceptable, et suffit-il à considérer les données comme anonymes ?
+3. Une page publique d'information suffit-elle pour les viewers et les streamers suivis ?
+4. Comment traiter les demandes d'accès et d'effacement, en partant de `oublier.mjs` ?
+5. La clause de stockage de 24 heures s'applique-t-elle aux agrégats de chaînes publiques ? Faut-il un accord écrit avec Twitch avant une vitrine publique ou une revente ?
+6. Si un client reçoit des données personnelles, faut-il un contrat de sous-traitance au sens du RGPD ?
+7. Peut-on conserver les rollups quotidiens sans purge, et sur quelle durée est-ce justifiable ?
