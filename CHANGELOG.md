@@ -429,3 +429,13 @@ Côté collecteur : version 1.6.14 (voir ci-dessous). `schema.sql` n’est pas �
 - Rosters, « Chevauchement sur la durée » : une paire sous 20 viewers en commun par jour (médiane) est marquée « peu de viewers en commun, chiffre fragile » et classée après les autres. Écran, PDF, CSV (colonne « Repère ») et rapport mensuel des agences (PDF et CSV).
 - Rosters, mise en page : les boutons PDF et CSV ne débordent plus des cartes (1024 px), les cartes ne dépassent plus l’écran du téléphone (390 px), les noms longs passent à la ligne.
 - Formules et limites : `CALCULS.md`.
+
+## Tableau de bord 2.0.19 (29/11/2026)
+
+**`schema.sql` doit être rejoué** en entier dans le SQL Editor de Supabase : nouvelle table `raid_bilan` et fonction `build_raid_bilan`. Sans cela, seul le nouveau bloc affiche un message ; le reste du tableau ne change pas.
+
+- Base : chaque raid reçu par une chaîne suivie reçoit un bilan des viewers (avant, pic dans les 10 min, vers +30 min), calculé chaque nuit avant la purge du détail et jamais purgé. Aucune donnée de viewer. À l’exécution du script, les raids dont le détail est encore en base sont rattrapés.
+- Par chaîne : nouveau bloc « Bilan des viewers après les raids reçus », sous « Échanges de raids ». Par raid : date, chaîne d’origine, viewers annoncés, les trois chiffres et un verdict en toutes lettres (« Hausse plus forte que d’habitude », « Pas assez de moments de comparaison », « Raid trop petit pour être isolé », « Pas distinguable des variations habituelles »). Messages par minute en second plan, autres raids de la même fenêtre signalés.
+- Les raids sans bilan complet n’ont pas de chiffres : ils sont comptés par cause. C’est un constat sur le passé, pas une mesure de ce que le raid a causé.
+- Les bilans commencent fin novembre ; les raids du jour apparaissent le lendemain. Demande la base Supabase.
+- Formules et limites : `CALCULS.md`.

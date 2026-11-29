@@ -12,6 +12,7 @@ import { cn } from "@/lib/utils"
 import { History } from "./history"
 import { LiveDay } from "./live"
 import { MoreKpis } from "./more"
+import { RaidBilanBlock } from "./raid-bilan"
 import { RaidExchangesBlock } from "./raids"
 import { ALSO_BASE_MIN, Universe } from "./universe"
 import { useChannelData, type ChannelData, type SwitchRow } from "@/legacy/bridge"
@@ -195,6 +196,7 @@ export function Channel() {
       <RaidCopiedToast />
 
       <RaidExchangesBlock ch={d.ch.c} refresh={d.raidsKey} />
+      <RaidBilanBlock ch={d.ch.c} refresh={d.raidsKey} />
 
       <Universe ch={d.ch} also={d.also} base={d.alsoBase} list={d.list} />
 

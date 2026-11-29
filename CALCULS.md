@@ -119,6 +119,7 @@ La page ne porte que sur les chaînes suivies et affichées (voir « Chaînes co
 | Recommandations de raid | personnes A→B × (1 + retour ÷ actifs de A), relatif à la première | ✅ dit à l'écran |
 | Rang d'implication du chat (2.0.18), sous « Écrivent chaque minute » | place de la chaîne dans « Communautés investies » de la Vue d'ensemble : même fonction, même période, même filtre de langue ; détail ci-dessous | ✅ relatif aux seules chaînes suivies et classées |
 | Échanges de raids (2.0.18) | raids reçus et envoyés par la chaîne, par partenaire, sur 30 jours ; détail ci-dessous | ✅ raids vers une chaîne non suivie invisibles, dit à l'écran |
+| Bilan des viewers après les raids reçus (2.0.19) | par raid reçu : moyenne avant, pic en 10 min, vers +30 min, comparés aux variations de la chaîne sans raid ; détail ci-dessous | ⚠️ un constat, pas une cause : le pic comprend les viewers du raid |
 | Par jeu : viewers moyens | moyenne par chaîne et par relevé | ⚠️ pas l'audience de la catégorie |
 | Types de messages, ambiance | règles, tranches de 10 min | ⚠️ précision non mesurée |
 | Moments à clipper | au moins 2,5 fois la médiane des 20 min d'avant, 10 messages au moins | ✅ |
@@ -170,6 +171,26 @@ Source : `raid_events`, 30 derniers jours (les mêmes lignes que « Elles ont ra
 | Depuis le JJ/MM | date du plus ancien raid lu, toutes chaînes confondues : la fenêtre réelle |
 
 Limites : le collecteur ne relève que les raids **reçus** par une chaîne suivie, donc un raid vers une chaîne non suivie est invisible et « Elle a raidé » est un minimum ; rien pendant les arrêts du collecteur ; viewers = nombre annoncé au moment du raid, pas des personnes restées ; aucun bilan « à rendre » ni conseil (mesure depuis le 23/11 : 471 raids reçus, 31 entre chaînes suivies, 22 paires dont 2 réciproques). Sans base Supabase (mode « Ce navigateur »), le bloc n'affiche rien d'autre qu'un message. La tuile « Raids reçus » de la même page suit, elle, la période choisie : les deux chiffres peuvent différer.
+
+### Bilan des viewers après les raids reçus (Par chaîne, 2.0.19)
+
+Source : table `raid_bilan`, remplie chaque nuit par la fonction SQL `build_raid_bilan` (`schema.sql`, à rejouer) à partir de `raid_events`, `snaps`, `minutes` et `ecoute`, avant leur purge. Jamais purgée, aucune donnée de viewer. Le tableau lit les 200 raids reçus les plus récents de la chaîne ; ni la période ni le filtre de langue ne s'appliquent ; une même paire à moins d'une minute d'écart n'est affichée qu'une fois. Un raid n'a un bilan que si ses 15 min d'avant sont encore en base au moment du calcul et si le collecteur a donné signe de vie 35 min après.
+
+| Chiffre | Formule |
+|---|---|
+| Bilan complet | au moins 5 relevés en live dans les 15 min avant et 10 dans les 30 min après, aucun relevé hors live après, chat écouté au moins 44 minutes sur 45 |
+| Moyenne avant | moyenne des relevés en live des 15 min avant |
+| Pic en 10 min | plus haut relevé en live des 10 min après, **viewers du raid compris** |
+| Vers +30 min | moyenne des relevés de +24 à +30 min |
+| Messages par minute | 15 min avant et 30 min après, minute du raid exclue ; donnés à côté, sans les attribuer au raid |
+| Moments de comparaison | même chaîne, un instant toutes les 10 min parmi les relevés en base : en live (5 relevés avant, 4 dans les 10 min après, sans coupure), sans raid reçu de 30 min avant à 10 min après |
+| Seuil | 90e centile de (pic des 10 min après − moyenne des 15 min avant) sur ces moments ; il en faut au moins 30, sinon pas de seuil |
+| « Hausse plus forte que d'habitude » | bilan complet, **et** viewers annoncés d'au moins 10 % de la moyenne avant, **et** pic − moyenne avant au-dessus du seuil, **et** au-dessus de 0 (colonne `lisible`) |
+| Autres verdicts, dans cet ordre | « Pas assez de moments de comparaison » (pas de seuil) ; « Raid trop petit pour être isolé » (viewers annoncés sous 10 % de la moyenne avant) ; sinon « Pas distinguable des variations habituelles » |
+| Autres raids dans la fenêtre | raids reçus par la chaîne de 15 min avant à 30 min après : une hausse ne peut alors pas être attribuée à un seul |
+| Raids écartés | bilan incomplet : comptés par cause (la première dans l'ordre : pas assez de direct avant, live coupé, relevés manquants, écoute partielle). Leurs valeurs sont partielles et ne sont pas affichées |
+
+Limites : c'est un constat sur le passé, pas une preuve que le raid a causé la hausse (un moment fort ou un changement de jeu peut tomber au même instant), et par construction environ 1 moment sans raid sur 10 dépasse aussi le seuil. Rien n'est dit sur les viewers au-delà de 30 min ni les jours suivants. Les moments de comparaison ne viennent que des relevés encore en base (`joursReleves`, donc un ou deux jours avec les valeurs recommandées), toutes heures confondues, et leurs fenêtres se touchent. Relevés environ toutes les 2 min. Les raids du jour apparaissent après le calcul de nuit, rien avant fin novembre ; avec `joursReleves` = 1, environ une heure de raids par jour est perdue. Un bilan complet n'est jamais recalculé. Le calcul SQL n'écarte que les doublons à moins d'une seconde : un doublon plus espacé compterait comme « autre raid ». Avec un mauvais code du tableau, la base rend zéro ligne, comme s'il n'y avait aucun bilan.
 
 ### Live du jour (Par chaîne, 2.0.10)
 
