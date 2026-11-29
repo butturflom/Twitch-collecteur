@@ -1,7 +1,7 @@
 // Mode démo, en développement seulement : http://localhost:5173/?demo
 // Remplace les données de la vue d'ensemble par un jeu fictif, pour travailler le design sans vraie base.
 // N'est jamais inclus dans le build (main.tsx ne l'importe que si import.meta.env.DEV).
-import type { PeriodInfo, ClipTabData, LiveRun, LiveToday, ChannelHistory, ChannelSticky, NetworkHistory, PeriodReach, LineSpec, RostersData, ChannelData, ChatData, FlowsData, GameData, OverlapData, OverviewData, StatusData, TopStreamerRow, InvestedCommunityRow } from "@/legacy/bridge"
+import type { PeriodInfo, ClipTabData, LiveRun, LiveToday, ChannelHistory, ChannelSticky, NetworkHistory, PeriodReach, LineSpec, RostersData, ChannelData, ChatData, FlowsData, GameData, OverlapData, OverviewData, StatusData, TopStreamerRow, InvestedCommunityRow, RaidExchanges, RaidPartner } from "@/legacy/bridge"
 
 declare global { interface Window { renderOverview?: (q: unknown) => void; renderChannel?: (q: unknown) => void; renderChat?: (q: unknown) => void; renderClip?: (q: unknown) => void; renderGame?: (q: unknown) => void; renderOverlap?: (q: unknown) => void; renderFlows?: (q: unknown) => void; renderRosters?: (q: unknown) => void; channelHistory?: (c: string, days: number) => Promise<ChannelHistory | null>; periodReach?: (chans: string[], days: number) => Promise<PeriodReach | null>; networkHistory?: (days: number) => Promise<NetworkHistory | null>; statusOf?: () => StatusData; periodInfo?: () => PeriodInfo } }
 
@@ -257,6 +257,9 @@ function channelDemo(c: string): ChannelData {
   const hours = Array.from({ length: 24 }, (_, h) => ({ k: h + "h", lbl: `${h}h – ${h + 1}h`, v: Math.round(400 + 2600 * Math.max(0, Math.sin((h - 12) / 4))) }))
   // « Recommandations de raid » : &reco=peu (en direct, pas assez de données), =vide (aucune cible), =sansapi (bloc seul, sans API)
   const reco = new URLSearchParams(location.search).get("reco")
+  // rang dans « Communautés investies » : &rang=non (chaîne non classée), =filtre (filtre de langue actif)
+  const rang = new URLSearchParams(location.search).get("rang")
+  const rank = rang === "non" ? "non classée : moins de 10 minutes de live, moins de 50 viewers en moyenne" : rang === "filtre" ? "1re sur 12 chaînes classées (filtre Francophones)" : "3e sur 42 chaînes classées"
   return {
     ch: { ...who(c, color), langs: ["fr"], live, game: live ? "Teamfight Tactics" : "", title: live ? "TFT avec la commu, on vise le top 1" : "", viewers: live ? 14520 : null, since: live ? "18h02" : "" },
     list: CH.map(([x, col], k) => ({ ...who(x, col), live: k < 2 })),
@@ -265,7 +268,7 @@ function channelDemo(c: string): ChannelData {
       { label: "Viewers actifs uniques", value: "6 210" },
       { label: "Messages", value: "98 432", hint: "61,3 msg/min en moyenne", trendLabel: "courbe par heure", trend: [8, 12, 9, 14, 22, 31, 27, 35, 41, 38, 46, 52] },
       ...(inLive ? [] : [{ label: "Viewers max", value: "16 204", hint: "moyenne : 13 900" }]),
-      { label: "Écrivent chaque minute", value: "3,1 %", hint: "29,6 msg/min pour 1\u00a0000 viewers" },
+      { label: "Écrivent chaque minute", value: "3,1 %", hint: "29,6 msg/min pour 1\u00a0000 viewers · " + rank },
       { label: "Followers", value: "1 030 000", hint: "1,3 % en moyenne devant le live" },
     ],
     more: [
@@ -296,9 +299,36 @@ function channelDemo(c: string): ChannelData {
       { to: who(CH[2][0], CH[2][1]), name: CH[2][0], live: false, score: 64, viewers: 745, share: 12, organicAB: 288 },
       { to: who(CH[3][0], CH[3][1]), name: CH[3][0], live: false, score: 42, viewers: 310, share: 5, organicAB: 92 },
     ] : null,
+    raidsKey: "demo",
     msgChart: spec([{ name: c, c, color, pts: series(i, 60, now) }], { unit: " msg/min" }),
     viewerChart: spec([{ name: c, c, color, pts: series(i, 6000, now) }], { unit: " viewers" }),
     hourChart: { items: hours, color, unit: " messages" },
+  }
+}
+
+// « Échanges de raids » (Par chaîne). &echanges=vide (aucun pour la chaîne), =base (aucun raid lu), =recus ou =envoyes (un seul sens),
+// =non (sans base), =erreur, =lent (réponse après 4 s)
+async function raidExchangesDemo(c: string): Promise<RaidExchanges | null> {
+  const m = new URLSearchParams(location.search).get("echanges")
+  if (m === "lent") await new Promise((r) => setTimeout(r, 4000))
+  if (m === "non") return null
+  if (m === "erreur") throw new Error("Supabase 500 (démo)")
+  const h = 3600e3, now = Date.now()
+  if (m === "base") return { since: 0, received: [], sent: [] }
+  const followed = CH.filter(([x]) => x !== c)
+  const mk = (x: string, color: string, raids: number, viewers: number, back: number, isFollowed: boolean, both = false): RaidPartner =>
+    ({ c: x, color, img: "", raids, viewers, last: now - back * h, followed: isFollowed, open: isFollowed, both })
+  const received = [
+    mk(followed[0][0], followed[0][1], 2, 6420, 20, true, true),
+    mk("voisine_demo_1", "#8b7cff", 3, 5400, 30, false),
+    mk("un_pseudo_tres_long_de_25", "#8b7cff", 1, 1250, 44, false),
+    ...Array.from({ length: 6 }, (_, i) => mk("voisine_demo_" + (i + 2), "#8b7cff", 1, 300 - i * 45, 50 + i * 9, false)),
+  ]
+  const sent = [mk(followed[0][0], followed[0][1], 1, 13900, 70, true, true), mk(followed[1][0], followed[1][1], 1, 1, 96, true)]
+  return {
+    since: now - 6 * 24 * h,
+    received: m === "vide" || m === "envoyes" ? [] : m === "recus" ? received.map((x) => ({ ...x, both: false })) : received,
+    sent: m === "vide" || m === "recus" ? [] : m === "envoyes" ? sent.map((x) => ({ ...x, both: false })) : sent,
   }
 }
 
@@ -545,7 +575,8 @@ function reachDemo(chans: string[], days: number): PeriodReach {
 }
 
 // Chevauchement sur la durée : lignes fictives des rollups quotidiens (12 journées terminées, comme reachDemo). kamet0 n'a que
-// 6 journées à 20 viewers actifs ou plus : ses paires sont écartées. Une chaîne hors démo reçoit des chiffres tirés de son nom.
+// 6 journées à 20 viewers actifs ou plus : ses paires sont écartées. etoiles·gotaga a 19 viewers en commun par jour (fragile),
+// etoiles·xari 20 (non fragile). Une chaîne hors démo reçoit des chiffres tirés de son nom.
 // &chevauchement=court : 5 journées seulement ; =erreur : lecture impossible (&histo=non : pas de base)
 function overlapRowsDemo(chans: string[], days: number, mode: string | null) {
   const n = Math.min(days, mode === "court" ? 5 : 12)
@@ -560,7 +591,8 @@ function overlapRowsDemo(chans: string[], days: number, mode: string | null) {
       for (let j = i + 1; j < day.length; j++) {
         const [a, b] = [day[i], day[j]].sort((x, y) => (x.c < y.c ? -1 : 1))
         const rate = (1 + (hash(a.c + b.c) % 14)) / 100
-        const v = Math.round(Math.min(a.u, b.u) * rate * (0.7 + ((back * 7 + hash(b.c)) % 10) / 16))
+        const edge = ({ "etoiles gotaga": 19, "etoiles xari": 20 } as Record<string, number>)[a.c + " " + b.c]
+        const v = edge ? edge + ((back % 3) - 1) : Math.round(Math.min(a.u, b.u) * rate * (0.7 + ((back * 7 + hash(b.c)) % 10) / 16))
         if (v > 0) shared.push({ d, a: a.c, b: b.c, shared_viewers: v })
       }
   }
@@ -664,6 +696,7 @@ export function installDemo() {
       const dm = (back: number) => new Date(Date.now() - back * 86400000).toLocaleDateString("fr-FR", { day: "numeric", month: "short" })
       return { ...p, range: days === 1 ? `Aujourd'hui, ${dm(0)}` : `Du ${dm(days - 1)} au ${dm(0)} (${days} jours)` }
     }
+    window.raidExchanges = raidExchangesDemo
     window.raidSuggestions = async () => {
       const m = new URLSearchParams(location.search).get("raids")
       if (m === "non") return null

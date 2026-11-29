@@ -237,6 +237,8 @@ export interface ChannelData {
   alsoBase: number // viewers actifs de la chaîne : la base des pourcentages de « also »
   games: { g: string; hours: number }[] | null // null : pas d'API Twitch
   raids: RaidRecommendation[] | null // null : pas d'API Twitch ou pas en live
+  /** change quand les échanges de raids sont à relire (source, liste, filtre de langue, tranche de 10 min) */
+  raidsKey: string
   msgChart: LineSpec
   viewerChart: LineSpec | null // null : pas d'API Twitch
   hourChart: BarSpec
@@ -335,6 +337,15 @@ export interface RaidSuggestions {
   items: { c: string; raids: number; viewers: number; to: string[]; last: number }[]
 }
 
+/** « Échanges de raids » d'une chaîne (raidExchanges dans legacy.js) : un partenaire par ligne, triés par viewers. */
+export interface RaidPartner extends Who {
+  raids: number; viewers: number; last: number
+  /** chaîne suivie ; open : suivie et affichée (filtre de langue), sa fiche peut s'ouvrir ; both : présente dans les deux listes */
+  followed: boolean; open: boolean; both: boolean
+}
+/** since : plus ancien raid lu, toutes chaînes confondues (ms ; 0 : aucun raid lu). sent : cibles suivies seulement. */
+export interface RaidExchanges { since: number; received: RaidPartner[]; sent: RaidPartner[] }
+
 /** Commandes du moteur de la Carte (dessin image par image, dans legacy.js). */
 export interface MapApi {
   zoomIn: () => void; zoomOut: () => void; fit: () => void; recenter: () => void
@@ -420,6 +431,8 @@ declare global {
     channelSticky?: (c: string, days: number) => Promise<ChannelSticky | null>
     channelsRhythm?: (days: number) => Promise<RhythmRow[] | null>
     raidSuggestions?: () => Promise<RaidSuggestions | null>
+    /** null : pas de base Supabase (mode local) ou base sans la table raid_events */
+    raidExchanges?: (c: string) => Promise<RaidExchanges | null>
     showTab?: (t: TabId) => void
     openAddStreamer?: () => void
     setOverlapFilter?: (f: string) => void

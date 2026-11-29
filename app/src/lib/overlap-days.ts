@@ -9,6 +9,8 @@ export const OVERLAP_MIN_DAYS = 7
 /** Paires montrées à l'écran et dans le PDF ; le CSV les a toutes. */
 export const OVERLAP_SCREEN_PAIRS = 5
 export const OVERLAP_PDF_PAIRS = 10
+/** Sous cette médiane (arrondie, celle qui est affichée) de viewers en commun par jour, la paire est « fragile » et classée après les autres. */
+export const OVERLAP_FRAGILE_SHARED = 20
 
 /** Ligne de daily_streamer_rollup. */
 export interface ActiveRow { d: string; c: string; unique_chatters: number }
@@ -24,6 +26,8 @@ export interface OverlapPair {
   max: number
   /** médiane du nombre de viewers en commun par jour, arrondie à l'entier */
   shared: number
+  /** shared < OVERLAP_FRAGILE_SHARED */
+  fragile: boolean
   /** journées qui comptent pour cette paire */
   days: number
 }
@@ -33,7 +37,7 @@ export interface OverlapDays {
   days: number
   from: string | null
   to: string | null
-  /** paires retenues, les plus fortes d'abord ; vide tant que days < minDays */
+  /** paires retenues : les non fragiles puis les fragiles, chaque groupe les plus fortes d'abord ; vide tant que days < minDays */
   pairs: OverlapPair[]
   /** paires écartées : moins de minDays journées qui comptent (0 tant que days < minDays) */
   excluded: number
@@ -76,9 +80,10 @@ export function overlapDays(chans: readonly string[], actives: readonly ActiveRo
         shares.push(n / Math.min(na, nb))
       }
       if (!shares.length || shares.length < minDays) { out.excluded++; continue }
-      out.pairs.push({ a, b, median: median(shares), min: Math.min(...shares), max: Math.max(...shares), shared: Math.round(median(counts)), days: shares.length })
+      const typical = Math.round(median(counts))
+      out.pairs.push({ a, b, median: median(shares), min: Math.min(...shares), max: Math.max(...shares), shared: typical, fragile: typical < OVERLAP_FRAGILE_SHARED, days: shares.length })
     }
-  out.pairs.sort((x, y) => y.median - x.median || y.shared - x.shared || x.a.localeCompare(y.a) || x.b.localeCompare(y.b))
+  out.pairs.sort((x, y) => Number(x.fragile) - Number(y.fragile) || y.median - x.median || y.shared - x.shared || x.a.localeCompare(y.a) || x.b.localeCompare(y.b))
   return out
 }
 
@@ -91,4 +96,29 @@ export const overlapText = {
   coverage: (r: OverlapDays) => `${r.days} journée${s(r.days)} agrégée${s(r.days)} (${r.from} → ${r.to})`,
   excluded: (n: number) => `${n} paire${s(n)} écartée${s(n)} : moins de ${OVERLAP_MIN_DAYS} journées où les deux chaînes ont au moins ${OVERLAP_MIN_ACTIVES} viewers actifs.`,
   none: `Aucune paire n'a ${OVERLAP_MIN_DAYS} journées qui comptent.`,
+  fragile: "peu de viewers en commun, chiffre fragile",
+  fragileRule: `« Chiffre fragile » : la médiane des viewers en commun par jour (arrondie) est sous ${OVERLAP_FRAGILE_SHARED}. Ces paires sont classées après les autres.`,
+  /** Écran : ce que la liste coupée ne montre pas ; vide si tout est montré. */
+  rest: (pairs: readonly OverlapPair[], max: number) => {
+    const hidden = pairs.slice(max)
+    if (!hidden.length) return ""
+    const f = hidden.filter((p) => p.fragile).length
+    return `${hidden.length} autre${s(hidden.length)} paire${s(hidden.length)} dans le CSV${f ? `, dont ${f} fragile${s(f)}${higher(pairs, max)}` : ""}.`
+  },
+  /** PDF : même chose sous le tableau. Avec des paires fragiles non montrées, les paires montrées ne sont pas forcément « les plus fortes ». */
+  cut: (pairs: readonly OverlapPair[], max: number) => {
+    const hidden = pairs.slice(max)
+    if (!hidden.length) return ""
+    const shown = pairs.length - hidden.length
+    const f = hidden.filter((p) => p.fragile).length
+    return f
+      ? `${shown} paires montrées sur ${pairs.length}. Non montrées : ${hidden.length}, dont ${f} fragile${s(f)}${higher(pairs, max)} ; toutes sont dans le CSV.`
+      : `Les ${shown} paires les plus fortes sur ${pairs.length} ; toutes sont dans le CSV.`
+  },
+}
+
+/** Dit quand une paire fragile non montrée a une part plus élevée qu'une paire montrée. */
+function higher(pairs: readonly OverlapPair[], max: number) {
+  const floor = Math.min(...pairs.slice(0, max).map((p) => p.median))
+  return pairs.slice(max).some((p) => p.fragile && p.median > floor) ? " (une part fragile peut dépasser une part montrée)" : ""
 }

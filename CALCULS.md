@@ -117,6 +117,8 @@ La page ne porte que sur les chaînes suivies et affichées (voir « Chaînes co
 | Historique « Où vont », « D'où viennent » | somme des passages des rollups | ⚠️ des passages, pas des personnes : c'est dit à l'écran |
 | Fidélité du chat | 100 × (1 − partants distincts ÷ actifs), 200 actifs au moins ; journées anciennes : somme des trajets | ✅ n° 7 ; un départ après un raid compte aussi |
 | Recommandations de raid | personnes A→B × (1 + retour ÷ actifs de A), relatif à la première | ✅ dit à l'écran |
+| Rang d'implication du chat (2.0.18), sous « Écrivent chaque minute » | place de la chaîne dans « Communautés investies » de la Vue d'ensemble : même fonction, même période, même filtre de langue ; détail ci-dessous | ✅ relatif aux seules chaînes suivies et classées |
+| Échanges de raids (2.0.18) | raids reçus et envoyés par la chaîne, par partenaire, sur 30 jours ; détail ci-dessous | ✅ raids vers une chaîne non suivie invisibles, dit à l'écran |
 | Par jeu : viewers moyens | moyenne par chaîne et par relevé | ⚠️ pas l'audience de la catégorie |
 | Types de messages, ambiance | règles, tranches de 10 min | ⚠️ précision non mesurée |
 | Moments à clipper | au moins 2,5 fois la médiane des 20 min d'avant, 10 messages au moins | ✅ |
@@ -138,15 +140,36 @@ Formule dans `app/src/lib/overlap-days.ts` (écran, PDF, CSV), recopiée dans `s
 | Valeur du jour | communs ÷ le plus petit des deux nombres d'actifs du jour ; paire absente de la matrice : 0 |
 | Part en commun | médiane des valeurs du jour (moyenne des deux du milieu si leur nombre est pair), avec le minimum, le maximum et le nombre de journées |
 | En commun par jour | médiane du nombre de communs sur les mêmes journées, zéros compris, arrondie à l'entier |
-| Paires retenues | au moins 7 journées qui comptent ; le nombre de paires écartées est affiché. Classées par part médiane, puis par communs. Écran : 5 ; PDF et rapport mensuel : 10 ; CSV : toutes |
+| Chiffre fragile | « En commun par jour » (la valeur arrondie, celle qui est affichée) sous 20 : 19 est fragile, 20 ne l'est pas (`OVERLAP_FRAGILE_SHARED`). Repère écrit « peu de viewers en commun, chiffre fragile » à l'écran, au PDF et dans la colonne « Repère » des CSV. Quand la liste est coupée (écran, PDF), le nombre de paires fragiles non montrées est dit, ainsi que le cas où l'une a une part plus élevée qu'une paire montrée |
+| Paires retenues | au moins 7 journées qui comptent ; le nombre de paires écartées est affiché. Les paires non fragiles d'abord, puis les fragiles ; dans chaque groupe, par part médiane, puis par communs. Écran : 5 ; PDF et rapport mensuel : 10 ; CSV : toutes |
 
 Limites :
 - viewers actifs seulement (un message suffit, les silencieux sont invisibles) ;
+- le seuil de 20 est une règle de prudence, pas un test statistique : une paire à 20 n'est pas « sûre » pour autant ;
 - « en commun » : a écrit chez les deux le même jour. Quelqu'un qui passe d'une chaîne à l'autre d'un jour à l'autre n'est pas compté, et les jours ne s'additionnent pas ;
 - la plus petite des deux chaînes peut changer d'un jour à l'autre ;
 - les journées où une chaîne est sous 20 actifs (le plus souvent sans live) sont écartées : la part décrit les jours d'activité des deux ;
 - le filtre de langue ne s'applique pas ; à l’écran, PDF et CSV du tableau de bord, une chaîne plus suivie est écartée, comme pour le Net Reach ; le rapport mensuel, lui, prend toutes les chaînes du client ;
 - une journée non agrégée (collecteur ou tâche de nuit arrêtés) manque simplement : N le montre.
+
+### Rang d'implication du chat (Par chaîne, 2.0.18)
+
+Formule : la liste « Communautés investies » (`investedCommunitiesData` dans `legacy.js`), la même que sur la Vue d'ensemble : chaînes suivies et affichées avec au moins 10 minutes de live et 50 viewers en moyenne sur la période, classées par la part qui écrit chaque minute, puis par les messages pour 1 000 viewers. Rang = position de la chaîne, sur le nombre de chaînes classées. Sources : `minutes`, `snaps` (API Twitch requise ; sans elle, rien n'est affiché).
+
+Limites : le rang dépend de la période, du filtre de langue (nommé à côté du rang) et de la liste suivie, donc deux rangs pris à des moments différents ne se comparent pas ; un écart d'une place peut tenir à très peu ; « chat limité » (mode lent, abonnés seuls) n'est pas corrigé. Chaîne non classée : la raison est écrite (aucun live relevé, moins de 10 minutes de live, moins de 50 viewers en moyenne).
+
+### Échanges de raids (Par chaîne, 2.0.18)
+
+Source : `raid_events`, 30 derniers jours (les mêmes lignes que « Elles ont raidé tes chaînes » des Réglages, gardées 10 minutes par le navigateur). Ni la période choisie ni le filtre de langue ne s'appliquent. Une même paire à moins d'une minute d'écart compte pour un seul raid.
+
+| Chiffre | Formule |
+|---|---|
+| L'ont raidée | par chaîne d'origine, suivie ou non (pseudo au format Twitch) : nombre de raids vers la chaîne, somme des viewers annoncés, date du dernier ; tri par viewers, puis raids |
+| Elle a raidé | les mêmes chiffres par cible, cibles encore suivies seulement |
+| Dans les deux sens | le partenaire est dans les deux listes sur la fenêtre, sans lien établi entre les deux raids |
+| Depuis le JJ/MM | date du plus ancien raid lu, toutes chaînes confondues : la fenêtre réelle |
+
+Limites : le collecteur ne relève que les raids **reçus** par une chaîne suivie, donc un raid vers une chaîne non suivie est invisible et « Elle a raidé » est un minimum ; rien pendant les arrêts du collecteur ; viewers = nombre annoncé au moment du raid, pas des personnes restées ; aucun bilan « à rendre » ni conseil (mesure depuis le 23/11 : 471 raids reçus, 31 entre chaînes suivies, 22 paires dont 2 réciproques). Sans base Supabase (mode « Ce navigateur »), le bloc n'affiche rien d'autre qu'un message. La tuile « Raids reçus » de la même page suit, elle, la période choisie : les deux chiffres peuvent différer.
 
 ### Live du jour (Par chaîne, 2.0.10)
 

@@ -87,6 +87,8 @@ th { color: #868693; font-size: 8.5pt; font-weight: 500; text-align: right; padd
 td { padding: 2.2mm 3.5mm; border-bottom: 1px solid rgba(255,255,255,.05); text-align: right; font: 9pt "JetBrains Mono", ui-monospace, Consolas, monospace; font-variant-numeric: tabular-nums; }
 th:first-child, td:first-child { text-align: left; }
 td.name { font-family: "Inter", ui-sans-serif, system-ui, sans-serif; font-size: 9.5pt; }
+.fragile { display: block; color: #e0ad4a; font-size: 8pt; }
+.pairs td + td { white-space: nowrap; }
 tr { break-inside: avoid; }
 tr:last-child td { border-bottom: 0; }
 .bar { display: inline-block; vertical-align: middle; height: 1.4mm; border-radius: 1mm; background: #8b7cff; margin-right: 2mm; }
