@@ -1,5 +1,8 @@
 # Audit exhaustif des analyses, métriques et calculs d'Overlap
 
+> **Archive : photo du code au 29/11/2026, à ne pas mettre à jour.** La référence des calculs est `CALCULS.md`.
+> Seul le chapitre 9 a été contrôlé : E1 à E3 corrigés dans le rapport mensuel et E6 ajouté à `CALCULS.md` le 29/11, E4 retiré (fausse alerte), E5 à mesurer, E7 laissé tel quel. Les fiches des chapitres 2 à 8 n'ont pas été relues.
+
 Document de référence. Il décrit chaque analyse, indicateur, rapport et calcul que l'application et ses outils produisent, à partir du code du dépôt. Il est destiné à la relecture, à la vérification et à la maintenance : chaque fiche dit où se trouve le calcul, à quoi il sert, ce qu'il lit, comment il le calcule, ce qu'il produit et de quoi il dépend.
 
 | Élément | Valeur |
@@ -1403,7 +1406,7 @@ Chaque onglet est calculé par une fonction `xxxData` ou `renderXxx(q)`, puis tr
   3. `score = organicAB × (1 + organicBA ÷ totalA)`, où `totalA` = viewers actifs de `c`.
   4. `viewers` = viewers actifs communs (`sharedCount`), `share = viewers communs ÷ totalA` ; `live` = la cible est en direct.
   5. Tri par score décroissant ; trois meilleures cibles ; score ramené sur 100 par rapport à la meilleure (`round(score ÷ max × 100)`).
-- **Écart avec le SQL** : le libellé de la fiche dit « organique », mais le code prend **tous** les passages de `flowsOf` (raids compris). La fonction SQL `daily_switches_rollup` sépare, elle, les passages liés à un raid (`organic_switch_count`). Les recommandations ne soustraient donc pas les passages dus aux raids : c'est à corriger ou à dire dans l'écran (CALCULS.md ne le signale pas). Voir aussi la fiche 3.12.
+- **Raids compris** : le code prend **tous** les passages de `flowsOf`, y compris ceux qui suivent un raid. Les noms internes (`organicAB`, « flux organiques ») sont trompeurs, mais l'écran le dit (« Les passages qui suivent un raid sont comptés ») et c'est la décision consignée dans `CALCULS.md` (problème n° 8). La base, elle, sépare les passages liés à un raid (fiche 3.12).
 - **Sortie** : `[{to, name, live, score, viewers, share, organicAB, organicBA}]`.
 
 ---
@@ -1954,7 +1957,7 @@ Ce chapitre rassemble ce que la lecture du code a fait apparaître. Chaque point
 | E1 | Rapport mensuel (PDF, CSV) | « Heures en live » additionne `daily_streamer_rollup.minutes_live`, qui compte les minutes où le chat a eu **au moins un message**. Ce n'est pas le temps de live. | 8.1, 3.7 | Les heures sont sous-estimées pour les chaînes calmes et ne correspondent pas à la durée de stream affichée ailleurs. |
 | E2 | Rapport mensuel | La fidélité est qualifiée à partir de **4** chaînes ; l'écran exige **5** (`NET_MIN = 5`). | 8.1, 7.15 | Un même chiffre peut recevoir un niveau dans le PDF et aucun à l'écran. |
 | E3 | Rapport mensuel | Les passages entre chaînes du roster viennent des 8 premiers trajets sortants de chaque chaîne (`channel_history.out`). | 8.1, 3.18 | Le total des passages est une minoration. |
-| E4 | Recommandations de raid (Par chaîne) | Le libellé dit « organique », mais le calcul prend **tous** les passages de `flowsOf`, raids compris. La base, elle, sépare les passages liés à un raid (`organic_switch_count`). | 5.19, 3.12 | Une cible qui doit son passage à un raid peut être recommandée comme si le viewer était venu d'elle-même. |
+| E4 | Recommandations de raid (Par chaîne) | **Retiré au contrôle (29/11)** : les passages après raid sont comptés, et l'écran le dit (`CALCULS.md`, n° 8). Seuls les noms internes disent « organique ». | 5.19, 3.12 | Aucun. |
 | E5 | Comparaison de chaînes (Par chaîne, comparaison) | Le recoupement d'une paire est une différence (na + nb − réunion) de deux estimations HyperLogLog ; l'erreur s'amplifie. | 7.18, 3.16 | À petite échelle, le recoupement peut être bruité. Le code examiné ne l'indique pas. |
 | E6 | Rythme | Le seuil de **30 viewers actifs** de base (`RHYTHM_BASE_MIN`) n'est écrit ni dans `CALCULS.md` ni dans le rapport mensuel. | 6.2, 8.1 | Une chaîne de moins de 30 viewers n'est jamais signalée ; la règle n'est pas documentée pour l'utilisateur. |
 | E7 | Mode « Ce navigateur » | Les présences sont gardées **60 jours** (`prune`, valeur par défaut `jP = 60`), contre **21 jours** dans le collecteur. | 4.4, 2.21 | Deux modes donnent des « viewers actifs sur 30 jours » ou « Tout » différents, sans que l'écran le dise. |
@@ -2001,7 +2004,7 @@ Les fonctions dupliquées ou les règles reprises ailleurs ont été comparées.
 Ces points ne peuvent pas être tranchés à partir du code seul :
 
 1. **Erreur réelle du recoupement par différence** (E5) : mesurer sur une paire de chaînes petites et une paire de chaînes grandes, en comparant le recoupement exact (sur les présences, pour une journée) au recoupement estimé.
-2. **Part des raids dans les passages** (E4) : comparer, sur 30 jours, la part de passages retenue par les recommandations (tous passages) et la part de passages liés à un raid (borne haute de `daily_switches_rollup`).
+2. (E4 retiré au contrôle : rien à mesurer.)
 3. **Temps de live réel** (E1) : comparer `minutes_live` au nombre de tranches de 2 minutes avec un relevé en live (`snaps`), pour une chaîne et une semaine.
 
 ---
