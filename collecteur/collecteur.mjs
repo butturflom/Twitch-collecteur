@@ -1,4 +1,4 @@
-// Twitch Overlap — collecteur 24h/24
+// Overlap — collecteur 24h/24
 // Écoute les chats Twitch en lecture anonyme, relève viewers et jeux via l'API Twitch,
 // et envoie des compteurs agrégés vers Supabase. Les pseudos sont hachés avant tout envoi,
 // et le texte des messages n'est jamais conservé.
@@ -679,7 +679,7 @@ async function flush(final = false) {
     seal(); savePending(); await sendInflight();
     if (retry && !bufEmpty(buf)) { seal(); savePending(); await sendInflight(); } // après un lot renvoyé, on envoie aussi ce qui s'est accumulé
     if (failCount) log(`Envoi rétabli après ${failCount} échec(s).`);
-    if (alertedAt) notify('Twitch Overlap : envois rétablis', `Les envois vers Supabase refonctionnent après ${failCount} échec(s), ${since(failSince)}. Les données gardées sur le PC sont parties.`);
+    if (alertedAt) notify('Overlap : envois rétablis', `Les envois vers Supabase refonctionnent après ${failCount} échec(s), ${since(failSince)}. Les données gardées sur le PC sont parties.`);
     failCount = 0; failSince = 0; alertedAt = 0; lastOk = Date.now();
     savePending(); // ne garde que ce qui n'est pas encore parti (mots retenus, messages arrivés pendant l'envoi) ; efface le fichier s'il n'y a rien
   } catch (e) {
@@ -688,7 +688,7 @@ async function flush(final = false) {
     if (!final && failCount >= ALERT_AFTER && Date.now() - alertedAt >= ALERT_REPEAT_MS) {
       alertedAt = Date.now();
       log(`Alerte : ${failCount} envois de suite ont échoué.`);
-      notify('Twitch Overlap : envois bloqués', `${failCount} envois vers Supabase ont échoué de suite (${since(failSince)}). Les données sont gardées sur le PC en attendant. Cause : ${String(e.message).slice(0, 120)}`);
+      notify('Overlap : envois bloqués', `${failCount} envois vers Supabase ont échoué de suite (${since(failSince)}). Les données sont gardées sur le PC en attendant. Cause : ${String(e.message).slice(0, 120)}`);
     }
   } finally { sending = false; }
 }
@@ -807,7 +807,7 @@ function startMetrics() {
 
 /* ---------- démarrage ---------- */
 (async () => {
-  log(`Collecteur Twitch Overlap ${VERSION} — démarrage.` + (apiOn ? '' : ' API Twitch non configurée : pas de viewers ni de jeux.'));
+  log(`Collecteur Overlap ${VERSION} — démarrage.` + (apiOn ? '' : ' API Twitch non configurée : pas de viewers ni de jeux.'));
   startMetrics();
   loadPending();
   for (;;) { await syncChannels(); if (chans.length) break; log('Aucune chaîne à suivre pour l\'instant (liste vide ou Supabase injoignable). Nouvel essai dans 1 min.'); await sleep(CHAN_SYNC_MS); }

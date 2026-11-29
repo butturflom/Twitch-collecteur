@@ -1,4 +1,4 @@
-# Twitch Overlap — collecteur Docker
+# Overlap — collecteur Docker
 # Nécessite Node.js 22 ou plus récent. Construire depuis ce dossier (docker compose le fait).
 # config.json n'est PAS copié dans l'image (il contient les clés Supabase et Twitch) : il est monté au
 # démarrage, voir docker-compose.yml ou « docker run -v …/config.json:/app/config.json:ro ».

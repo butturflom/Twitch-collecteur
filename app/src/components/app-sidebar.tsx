@@ -65,7 +65,7 @@ export function AppSidebar({ active, open, onNavigate, onClose, onAdd }: {
         <div className="flex h-[58px] shrink-0 items-center gap-2.5 border-b border-white/[.06] px-4">
           <Logo />
           <div className="min-w-0 flex-1 leading-tight">
-            <div className="truncate text-sm font-semibold tracking-[-0.015em] text-zinc-100">Twitch Overlap</div>
+            <div className="truncate text-sm font-semibold tracking-[-0.015em] text-zinc-100">Overlap</div>
             <div className="truncate text-xs text-dusk">Analyse d'audience</div>
           </div>
           <Button variant="ghost" size="icon" className="size-8 lg:hidden" aria-label="Fermer la navigation" onClick={onClose}>

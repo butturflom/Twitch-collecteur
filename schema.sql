@@ -1,4 +1,4 @@
--- Twitch Overlap : schéma de la base du collecteur
+-- Overlap : schéma de la base du collecteur
 -- À exécuter une fois dans le SQL Editor d'un projet Supabase dédié.
 -- Les pseudos des viewers ne sont jamais stockés en clair : le collecteur les remplace
 -- par une empreinte (hachage salé), qui suffit pour compter et croiser les audiences.

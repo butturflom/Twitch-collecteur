@@ -1,4 +1,4 @@
-/** Types pour Supabase - Twitch Overlap V2.0 */
+/** Types pour Supabase - Overlap V2.0 */
 
 export type Database = {
   public: {

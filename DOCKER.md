@@ -1,4 +1,4 @@
-# Docker — Twitch Overlap
+# Docker — Overlap
 
 Deux conteneurs : l'application (le tableau de bord, servi sur le port 9500) et le collecteur. Le collecteur du PC et celui de Docker ne doivent **jamais tourner en même temps** : les mêmes chaînes seraient écoutées deux fois.
 

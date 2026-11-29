@@ -106,7 +106,7 @@ export function Landing({ onEnter }: { onEnter: (tab?: TabId) => void }) {
       tabIndex={-1}
       role="dialog"
       aria-modal="true"
-      aria-label="Accueil de Twitch Overlap"
+      aria-label="Accueil d’Overlap"
       inert={intro}
       className="fixed inset-0 z-[60] outline-none overflow-y-auto overscroll-contain bg-background text-foreground animate-in fade-in-0 slide-in-from-bottom-1 duration-300"
     >
@@ -120,7 +120,7 @@ export function Landing({ onEnter }: { onEnter: (tab?: TabId) => void }) {
             <circle cx="9" cy="12" r="6" strokeWidth="1.8" style={{ stroke: "var(--primary)" }} />
             <circle cx="15" cy="12" r="6" strokeWidth="1.8" style={{ stroke: "var(--primary-soft)" }} />
           </svg>
-          <span className="text-sm font-semibold tracking-[-0.015em] whitespace-nowrap">Twitch Overlap</span>
+          <span className="text-sm font-semibold tracking-[-0.015em] whitespace-nowrap">Overlap</span>
         </div>
         <Button variant="secondary" className="border border-white/10 transition-colors duration-200" onClick={() => onEnter()}>
           Ouvrir le tableau de bord
@@ -171,7 +171,7 @@ export function Landing({ onEnter }: { onEnter: (tab?: TabId) => void }) {
 
       <footer className="border-t border-border">
         <div className="mx-auto flex max-w-[1120px] flex-wrap items-center justify-between gap-3 px-6 py-5 text-xs text-dusk">
-          <span>Twitch Overlap · analyse d’audience</span>
+          <span>Overlap · analyse d’audience</span>
           <button
             type="button"
             onClick={() => onEnter("settings")}

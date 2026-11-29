@@ -1,4 +1,4 @@
-# Twitch Overlap — App Partagée Docker
+# Overlap — App Partagée Docker
 
 FROM node:20-alpine
 

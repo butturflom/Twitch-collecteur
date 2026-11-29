@@ -80,7 +80,7 @@ ${
     : `<p class="empty">Aucun raid reçu par les chaînes suivies sur la période.</p>`
 }
 ${privacyFooter}`
-  return printReport("Rapport Twitch Overlap", body)
+  return printReport("Rapport Overlap", body)
 }
 
 /** CSV des flux : chaque trajet (et s'il a connu un raid), puis les raids reçus. */

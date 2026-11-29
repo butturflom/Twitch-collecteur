@@ -1,4 +1,4 @@
-# Twitch Overlap — guide utilisateur
+# Overlap — guide utilisateur
 
 Petit programme qui tourne en fond sur ton PC Windows. Il écoute les chats Twitch 24h/24, relève les viewers et les jeux, et envoie des compteurs dans une base Supabase. Le tableau de bord `twitch-overlap.html` lit ensuite cette base, depuis n'importe quel navigateur.
 
@@ -26,7 +26,7 @@ Sur dev.twitch.tv/console/apps → **Enregistrer votre application** (URL de red
 4. Relance **`lancer.bat`**. Tu dois voir « Connecté au chat Twitch ». Laisse tourner une minute, puis ferme la fenêtre.
 5. Double-clique sur **`installer-demarrage.bat`** : le collecteur tourne en arrière-plan, sans fenêtre, et se relance à chaque démarrage de Windows. Une tâche planifiée (« TwitchOverlapCollecteur ») le relance aussi toutes les 5 minutes s'il s'est arrêté ; s'il tourne déjà, elle ne fait rien.
 
-Pour créer l'icône « Twitch Overlap » sur le Bureau et dans le menu Démarrer, lance **`creer-raccourci.bat`**. Elle ouvre le tableau de bord et relance le collecteur s'il est arrêté. Si tu déplaces le dossier, relance ce fichier.
+Pour créer l'icône « Overlap » sur le Bureau et dans le menu Démarrer, lance **`creer-raccourci.bat`**. Elle ouvre le tableau de bord et relance le collecteur s'il est arrêté. Si tu déplaces le dossier, relance ce fichier. Il retire aussi l'ancienne icône « Twitch Overlap » une fois la nouvelle créée.
 
 ### 1.4 Arrêter
 

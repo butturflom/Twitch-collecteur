@@ -12,7 +12,7 @@ Aujourd'hui, une seule personne : le propriétaire du projet, qui l'utilise pour
 
 ## Product Purpose
 
-Twitch Overlap se compose de deux parties :
+Overlap se compose de deux parties :
 
 - **Le collecteur** (`collecteur.mjs`), un programme Node qui tourne en fond 24h/24 sur le PC Windows. Il écoute les chats, relève viewers, jeux, followers, clips, raids, subs et réglages du chat par l'API Twitch, et envoie des compteurs dans une base Supabase personnelle.
 - **Le tableau de bord** (`twitch-overlap.html`, construit depuis `app/`). Il lit cette base et la présente en onglets : Carte, Vue d'ensemble, Audiences, Rosters, Par chaîne, Par jeu, Chat, Clip, Réglages, rangés en quatre groupes (Observatoire, Analyse et flux, Exploration, Configuration). Une page d'accueil s'affiche une fois par navigateur.
@@ -21,7 +21,7 @@ Le projet réussit quand on peut répondre, à partir de ses propres données, �
 
 ## Positioning
 
-Contrairement aux sites de stats publics (TwitchTracker, SullyGnome…), Twitch Overlap :
+Contrairement aux sites de stats publics (TwitchTracker, SullyGnome…), Overlap :
 
 - **mesure le chevauchement d'audience** : quels viewers regardent plusieurs chaînes, avec des liens et des flux entre chaînes ;
 - **montre ce chevauchement sur la Carte**, une galaxie où Twitch est au centre et où chaque chaîne est une planète en orbite ; c'est la pièce maîtresse ;
@@ -30,7 +30,7 @@ Contrairement aux sites de stats publics (TwitchTracker, SullyGnome…), Twitch 
 
 ## Operating Context
 
-- Le tableau de bord s'ouvre en `file://` dans Chrome, par l'icône « Twitch Overlap » (`ouvrir-twitch-overlap.vbs`), qui relance aussi le collecteur s'il s'est arrêté. La connexion Supabase (URL, clé publique, code du tableau de bord) est gardée dans le localStorage du navigateur.
+- Le tableau de bord s'ouvre en `file://` dans Chrome, par l'icône « Overlap » (`ouvrir-twitch-overlap.vbs`), qui relance aussi le collecteur s'il s'est arrêté. La connexion Supabase (URL, clé publique, code du tableau de bord) est gardée dans le localStorage du navigateur.
 - La page se met à jour toute seule chaque minute. Mots et emotes arrivent avec jusqu'à 5 minutes de décalage.
 - Deux sources de données : « Collecteur 24h/24 » (Supabase) ou « Ce navigateur » (collecte locale).
 - Toutes les heures sont affichées à l'heure de Paris.
@@ -47,7 +47,7 @@ Contrairement aux sites de stats publics (TwitchTracker, SullyGnome…), Twitch 
 
 ## Brand Commitments
 
-- Nom : « Twitch Overlap ». Icône : `twitch-overlap.ico`.
+- Nom : « Overlap » (décision du 29/11/2026, à cause de la marque Twitch). « Twitch » reste le nom de la plateforme dans les phrases. Icône : `twitch-overlap.ico` (les noms de fichiers ne changent pas).
 - Vie privée : les pseudos des viewers sont remplacés par une empreinte avant l'envoi, le texte des messages n'est jamais conservé, ni le pseudo des personnes qui créent les clips. Aucune fonction future ne doit revenir là-dessus.
 - Langue : français, ton direct et tutoyé, comme dans `LISEZMOI.md`.
 

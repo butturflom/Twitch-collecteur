@@ -1,4 +1,4 @@
-# Twitch Overlap — Docker Compose
+# Overlap — Docker Compose
 # Lance l'App Partagée et le Collecteur dans deux conteneurs séparés
 
 services:

@@ -1,5 +1,5 @@
 #!/bin/bash
-# Twitch Overlap — Script de déploiement VPS
+# Overlap — Script de déploiement VPS
 # Usage : ./deploy.sh [environment]
 # Exemple : ./deploy.sh production
 
@@ -9,7 +9,7 @@ ENV=${1:-production}
 DEPLOY_DIR="/opt/twitch-overlap"
 BACKUP_DIR="/opt/backups/twitch-overlap"
 
-echo "🚀 Déploiement Twitch Overlap vers $ENV..."
+echo "🚀 Déploiement Overlap vers $ENV..."
 
 # Créer le répertoire de backup
 mkdir -p "$BACKUP_DIR"

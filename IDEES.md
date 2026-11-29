@@ -39,6 +39,7 @@ Dépose ici tes idées en vrac, sans te censurer : une ligne chacune. L'orchestr
 - 2026-11-29 · Texte « Prise de décision agence » : « Avec qui faire collaborer mon streamer : chevauchement, flux, nomades, raids, montants, modération, Carte. » → (Hiérarchie de lecture pour une agence, et argumentaire de janvier.)
 - 2026-11-29 · Texte « Coach data streamer » : « Avec qui faire des raids, quand streamer, ma communauté est-elle à moi ; qui me soutient vraiment. » → (Réciprocité des raids, créneaux, fidélité.)
 - 2026-11-29 · « On garde l'idée de mascotte et carte à collectionner de côté pour le moment. J'aimerais que la mascotte devienne en quelque sorte l'identité de mon application. » → (Mascotte d'identité de l'application ; mise de côté, comme la fiche à collectionner. La règle de tri de `PRODUCT.md` est validée.)
+- 2026-11-29 · Constat au renommage : la page d'accueil dit « Anonyme par construction » et les rapports « Données anonymisées », alors que les pseudos hachés sont pseudonymisés (`SUIVI.md` §12). → (Corriger le libellé avant de montrer l'outil à une agence ; coût S.)
 
 ### Inspirations pour l'intro
 
@@ -88,7 +89,7 @@ Dépose ici tes idées en vrac, sans te censurer : une ligne chacune. L'orchestr
 | Créneaux : quand les chaînes voisines sont en live (29/11) | 4 : répond en partie à « quand streamer » | 4 : ne dit pas quel créneau maximise l'audience | 3 : table `lives` depuis le 24/11, 2 semaines au moins | 4 : lecture seule | **19** | M | **Planifier (8/12)** | Chaînes suivies seulement. |
 | Deux modes d'affichage « Agence » et « Streamer » (29/11) | 2 : même données, ordre différent | 2 : le produit reste mono-utilisateur | 4 | 3 : double interface à tenir | **13** | L | **Écarter** | « Son univers » et le rapport couvrent déjà les deux lectures. |
 | Indice de santé du chat, « brand safety » garantie (29/11) | 2 : demandé par les sponsors | 1 : contredit `SUIVI.md` §11 | 2 : ni texte ni toxicité collectés | 2 : une garantie fausse expose | **9** | M | **Écarter** | On montre les sanctions pour 1 000 messages (déjà là), sans les appeler toxicité. |
-| Mascotte, identité de l'application (29/11) [ton choix] | 3 : reconnaissable en prospection et sur la vitrine, aucune analyse | 4 : une identité n'est pas une fonctionnalité ; elle ne doit pas cacher la donnée | 3 : personnage à dessiner, aucune donnée requise | 3 : le nom contient « Twitch » (à régler avant) ; ne pas ressembler au logo de Twitch | **16** | L (décision de design) | **Prototype d'abord**, mis de côté | Régler le nom avant de dessiner. Remplace à terme « Mascotte qui suit les parcours ». |
+| Mascotte, identité de l'application (29/11) [ton choix] | 3 : reconnaissable en prospection et sur la vitrine, aucune analyse | 4 : une identité n'est pas une fonctionnalité ; elle ne doit pas cacher la donnée | 3 : personnage à dessiner, aucune donnée requise | 3 : le nom contient « Twitch » (à régler avant) ; ne pas ressembler au logo de Twitch | **16** | L (décision de design) | **Prototype d'abord**, mis de côté | Nom passé à « Overlap » le 29/11 ; vérifier qu'il est libre avant de dessiner. Remplace à terme « Mascotte qui suit les parcours ». |
 
 ### Ce qui est déjà livré du texte collé (PR #43 et #44)
 
