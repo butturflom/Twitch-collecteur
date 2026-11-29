@@ -266,7 +266,7 @@ function channelDemo(c: string): ChannelData {
     live: day, gamesInLive: inLive,
     main: [
       { label: "Viewers actifs uniques", value: "6 210" },
-      { label: "Messages", value: "98 432", hint: "61,3 msg/min en moyenne", trendLabel: "courbe par heure", trend: [8, 12, 9, 14, 22, 31, 27, 35, 41, 38, 46, 52] },
+      { label: "Messages", value: "98 432", hint: "61,3 msg/min sur les minutes avec message", trendLabel: "courbe par heure", trend: [8, 12, 9, 14, 22, 31, 27, 35, 41, 38, 46, 52] },
       ...(inLive ? [] : [{ label: "Viewers max", value: "16 204", hint: "moyenne : 13 900" }]),
       { label: "Écrivent chaque minute", value: "3,1 %", hint: "29,6 msg/min pour 1\u00a0000 viewers · " + rank },
       { label: "Followers", value: "1 030 000", hint: "1,3 % en moyenne devant le live" },

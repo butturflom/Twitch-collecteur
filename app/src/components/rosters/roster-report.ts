@@ -3,6 +3,7 @@
 // Sur 7, 30 ou 90 jours (r.estimated), ce sont des estimations HyperLogLog (± 2,3 %) : pas d'exclusifs, de messages ni de synergies.
 // Le chevauchement sur la durée (lib/overlap-days.ts) a sa propre fenêtre et figure dans les deux cas.
 import { downloadCsv, esc, num, pct, printReport, privacyFooter, slug, today } from "@/lib/report"
+import { DUP_MARGIN, estimatedDup } from "@/lib/format"
 import { OVERLAP_MIN_DAYS, OVERLAP_PDF_PAIRS, overlapText } from "@/lib/overlap-days"
 import { overlapStatus, overlapWindow, type Overlap, type Reach, type Roster } from "./rosters"
 
@@ -68,7 +69,7 @@ export function printRosterReport(roster: Roster, r: Reach, period: string, ov: 
 <div class="kpis" style="--n:4">
   ${kpi("Net Reach", ap + num(r.net), "viewers actifs uniques")}
   ${kpi("Audience brute", ap + num(r.gross), "somme des chaînes")}
-  ${kpi("Cannibalisation", r.gross ? (est ? "≈ " : "") + pct(r.cannibal) : "—", "audience en doublon")}
+  ${kpi("Cannibalisation", r.gross ? (est ? estimatedDup(r.cannibal) : pct(r.cannibal)) : "—", est ? `audience en doublon · ${DUP_MARGIN}` : "audience en doublon")}
   ${r.multi !== null ? kpi("Sur 2 chaînes ou plus", num(r.multi), "viewers partagés") : kpi("Jours couverts", num(r.estimated!.days), "jours complets agrégés")}
 </div>
 <p class="note"><b>Net Reach</b> : chaque viewer actif est compté une seule fois, quel que soit le nombre de chaînes du roster où il a écrit. <b>Cannibalisation</b> : part de l'audience brute qui fait doublon (1 − Net Reach ÷ audience brute) ; plus elle est basse, plus les chaînes se complètent.${
@@ -123,7 +124,7 @@ export function rosterCsv(roster: Roster, r: Reach, period: string, ov: Overlap 
     ...(est ? [["Méthode", "Estimation HyperLogLog, erreur type 2,3 %"]] : []),
     [est ? "Net Reach estimé (viewers actifs uniques)" : "Net Reach (viewers actifs uniques)", r.net],
     [est ? "Audience brute estimée" : "Audience brute", r.gross],
-    ["Cannibalisation (%)", r.gross ? p1(r.cannibal) : ""],
+    [est ? `Cannibalisation (%), ${DUP_MARGIN}` : "Cannibalisation (%)", !r.gross ? "" : est && r.cannibal < 0.03 ? estimatedDup(r.cannibal) : p1(r.cannibal)],
     ...(r.multi !== null ? [["Viewers sur 2 chaînes ou plus", r.multi]] : [["Jours complets agrégés", r.estimated!.days]]),
     [],
     est ? ["Chaîne", "Viewers uniques estimés"] : ["Chaîne", "Viewers actifs", "Exclusifs", "Part exclusive (%)", "Messages"],

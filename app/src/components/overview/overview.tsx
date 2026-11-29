@@ -73,7 +73,7 @@ function Participation({ rows }: { rows: PartRow[] }) {
     { head: "Viewers moyens en live", cell: (r) => fmt(r.avgV) },
     { head: "Écrivent chaque minute", title: "Viewers actifs différents par minute ÷ viewers", cell: (r) => pct(r.perMin), style: (r) => heat((r.perMin / mP) * 0.4) },
     { head: "Msg/min pour 1 000 viewers", cell: (r) => fmt1(r.msgK), style: (r) => heat((r.msgK / mK) * 0.4) },
-    { head: "Actifs ÷ viewers", title: "Viewers actifs sur la période ÷ viewers moyens", cell: (r) => pct(r.uniq) },
+    { head: "Actifs de la période ÷ viewers moyens", title: "Tous ceux qui ont écrit sur la période, comparés au nombre moyen de viewers à un instant", cell: (r) => pct(r.uniq) },
     { head: "Réactions", cell: (r) => pct(r.react) },
     { head: "Interactions", cell: (r) => pct(r.inter), style: (r) => (r.inter != null ? heat((r.inter / mI) * 0.4) : undefined) },
   ]
@@ -315,7 +315,7 @@ export function Overview() {
       {d.part && (
         <Section
               title="Participation du chat pendant les lives"
-              note={d.part.length ? "Rapporte l'activité du chat à la taille de l'audience, pour comparer des chaînes de tailles différentes. Calculé uniquement pendant les lives. Les très grosses chaînes ont presque toujours un taux plus bas (mode lent, chat qui défile trop vite pour suivre)." : undefined} action={<ShareButton title="Participation du chat pendant les lives" kpis={[ { label: "Chaînes analysées", value: String(d.part.length) }, { label: "Viewers moyens", value: fmt(d.part.reduce((a, r) => a + r.avgV, 0) / d.part.length) }, { label: "Perms/min", value: fmt1(d.part.reduce((a, r) => a + r.msgK, 0) * 1000 / d.part.reduce((a, r) => a + r.avgV, 0) / 1000) } ]} />}>
+              note={d.part.length ? "Rapporte l'activité du chat à la taille de l'audience, pour comparer des chaînes de tailles différentes. Calculé uniquement pendant les lives. Les très grosses chaînes ont presque toujours un taux plus bas (mode lent, chat qui défile trop vite pour suivre). « Actifs de la période ÷ viewers moyens » peut dépasser 100 %, surtout sur plusieurs jours." : undefined} action={<ShareButton title="Participation du chat pendant les lives" kpis={[ { label: "Chaînes analysées", value: String(d.part.length) }, { label: "Viewers moyens", value: fmt(d.part.reduce((a, r) => a + r.avgV, 0) / d.part.length) } ]} />}>
               {d.part.length ? <Participation rows={d.part} /> : <Empty>Il faut au moins 10 minutes de live d'une chaîne suivie sur la période.</Empty>}
             </Section>
       )}

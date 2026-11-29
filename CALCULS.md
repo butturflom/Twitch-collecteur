@@ -37,6 +37,8 @@ Du plus solide au plus fragile. Un chiffre vaut au mieux ce que vaut sa source l
 
 **Conservation observée en base le 27/11** : présences 2 jours, relevés et événements environ 3 jours, minutes environ 5,5 jours ; rollups depuis le 23/11 (jamais purgés).
 
+**Limite de données connue : deux écoutes en même temps** (du 23/11 à 01 h au 24/11 à 02 h 37, heure de Paris). Messages, mots, emotes et passages des journées des 23 et 24 sont **probablement gonflés**. C'est déduit du code, l'ampleur n'est pas mesurée ; indice : 12,5 messages par viewer actif le 23 et 9,8 le 24, contre environ 8 les jours suivants. Les viewers actifs distincts ne semblent pas touchés. 45 raids en double restent en base et sont écartés à l'affichage.
+
 **Vocabulaire à tenir partout** : « viewers » = nombre annoncé par Twitch ; « viewers actifs » = personnes qui ont écrit. Ne jamais les additionner ni les diviser sans le dire.
 
 **Ce que pèse la règle « un message suffit »** (mesure en lecture seule du 29/11 sur les journées des 27 et 28 ; la règle ne change pas) : avec un seuil de 2 messages par chaîne, les viewers actifs baisseraient de 38 à 40 % (28/11 : 150 564 → 90 424 avec 2 messages sur au moins une chaîne), les communs par paire de 50 à 53 % (28/11 : 7 605 → 3 554), les paires non vides passeraient de 680 à 472 ; la part des actifs sur 2 chats ou plus irait de 3,9 à 3,2 % le 28 (de 4,7 à 4,0 % le 27). Le classement change très peu : 9 puis 10 paires communes sur le top 10 des paires d'au moins 20 communs avec 1 message, corrélation des parts 0,99. En une phrase : le niveau des chiffres (nombres de viewers actifs et de communs) dépend beaucoup de la règle, mais l'ordre des paires n'en dépend presque pas ; comparer des paires est donc plus sûr que citer un effectif.
@@ -60,12 +62,12 @@ Verdict : ✅ juste ; ⚠️ juste mais à libeller mieux ; ❌ faux.
 | Bandeau des raids | 15 derniers raids reçus par les chaînes suivies sur la période ; aucun aujourd'hui : les derniers gardés (2.0.8) | `raid_events` | ✅ chaînes suivies seulement |
 | Les chaînes : part qui écrit | actifs depuis le début du live ÷ viewers moyens du live | `presence`, `snaps` | ✅ |
 | Participation : « écrivent chaque minute » | auteurs par minute ÷ viewers moyens | `minutes`, `snaps` | ✅ pendant les lives seulement |
-| Participation : « actifs ÷ viewers » | actifs de la période ÷ viewers moyens | `presence`, `snaps` | ⚠️ peut dépasser 100 % sur plusieurs jours |
-| Viewers totaux (Top) | somme des moyennes par chaîne | `snaps` | ⚠️ ni simultané ni unique ; à retirer |
+| Participation : « Actifs de la période ÷ viewers moyens » | actifs de la période ÷ viewers moyens | `presence`, `snaps` | ✅ peut dépasser 100 %, c'est écrit (2.0.21) |
+| Participation : bouton « Partager » | « Chaînes analysées » = lignes du tableau ; « Viewers moyens » = moyenne, sur ces chaînes, de leurs viewers moyens en live | `snaps` | ✅ chaque chaîne pèse autant ; « Perms/min » (somme des msg/min pour 1 000 viewers ÷ somme des viewers) retiré (2.0.21) |
 | Heures, heures cumulées | tranches de 2 min en live | `snaps` | ✅ |
 | Croissance des followers | dernier contre premier, 20 h d'écart au moins | `chan_meta` | ✅ |
 | Communautés investies | part qui écrit chaque minute, puis messages pour 1 000 viewers ; au moins 10 min de live et 50 viewers en moyenne | `minutes`, `snaps` | ✅ |
-| Subs pour 1 000 viewers | subs de la période ÷ viewers moyens | `events`, `snaps` | ⚠️ grandit avec la durée de la période |
+| Subs de la période pour 1 000 viewers moyens | subs de la période ÷ viewers moyens × 1 000 | `events`, `snaps` | ✅ grandit avec la durée de la période, c'est écrit (2.0.21) |
 | Rythme des chaînes | actifs par jour, 7 derniers jours contre les précédents ; écart de 15 % et hors variations ; au moins 30 viewers actifs par jour avant, et 2 journées récentes (`app/src/lib/rhythm.ts`, recopié dans le rapport mensuel) | rollups | ✅ à partir de 14 journées ; une chaîne sous 30 n'est jamais signalée |
 | Réseau : viewers actifs par jour (`actives` de `network_history`) | pseudos hachés distincts ayant écrit chez au moins une chaîne suivie ce jour-là (heure de Paris), estimés par HyperLogLog | esquisse `daily_hll`, ligne `*` | ✅ ± 2,3 % (1 écart type) ; vide sans esquisse ; aujourd'hui absent ; les jours ne s'additionnent pas ; silencieux invisibles. Le total « ≈ N uniques » sous « Jour par jour » réunit les dernières journées terminées (`period_reach`) |
 | Réseau : pic de viewers simultanés par jour (`peak`, `peakAt`) | somme des viewers de toutes les chaînes en live à chaque passage de relevés (même horodatage), puis plus grand total du jour et son heure (le premier si égalité) | `snaps` → `daily_network_rollup`, jamais purgé | ✅ voir les limites ci-dessous |
@@ -108,11 +110,11 @@ La page ne porte que sur les chaînes suivies et affichées (voir « Chaînes co
 | Chiffre | Formule | Verdict |
 |---|---|---|
 | Viewers max, moyenne | relevés en live de la période ; le max est mis en avant (2.0.8). Sur « Aujourd’hui », remplacés par « Live du jour » (2.0.10) | ✅ |
-| Messages par minute en moyenne | messages ÷ minutes avec au moins un message | ⚠️ le dire, ou ne prendre que les minutes de live |
+| « msg/min sur les minutes avec message » | messages ÷ minutes avec au moins un message | ✅ dit à l'écran (2.0.21) ; plus haut que sur toute la durée d'un live calme |
 | Viewers actifs fidèles | vus 2 jours ou plus ; sur « Aujourd'hui », calculé sur tout le détail gardé, et c'est écrit (2.0.8) | ⚠️ presque vide avec 2 jours de présences |
 | Messages du top 10 % | part des 10 % les plus bavards | ✅ |
 | Jeux streamés | tranches de 2 min ; sur « Aujourd’hui », les jeux sont dans « Live du jour » | ✅ |
-| Avant et après un changement de jeu | 20 min de chaque côté | ⚠️ messages divisés par 20 même si le live vient de commencer |
+| Avant et après un changement de jeu (aussi « Par jeu », effet médian) | 20 min au plus de chaque côté du premier relevé sur le nouveau jeu. Viewers : moyenne des relevés en live sur le jeu quitté (avant) ou pris (après). Chat : messages ÷ minutes de live relevées, tous jeux (2.0.21), le live étant les relevés en live sans trou de plus de 10 min. « — » sous 3 relevés ; « après » attend 20 min | ✅ début et fin d'un live à ± 2 min ; un trou d'écoute du chat fait baisser la moyenne |
 | Son univers | uniques sur 30 jours (esquisses) | ✅ |
 | Historique « Où vont », « D'où viennent » | somme des passages des rollups | ⚠️ des passages, pas des personnes : c'est dit à l'écran |
 | Fidélité du chat | 100 × (1 − partants distincts ÷ actifs), 200 actifs au moins ; journées anciennes : somme des trajets | ✅ n° 7 ; un départ après un raid compte aussi |
@@ -123,15 +125,20 @@ La page ne porte que sur les chaînes suivies et affichées (voir « Chaînes co
 | Par jeu : viewers moyens | moyenne par chaîne et par relevé | ⚠️ pas l'audience de la catégorie |
 | Types de messages, ambiance | règles, tranches de 10 min | ⚠️ précision non mesurée |
 | Moments à clipper | au moins 2,5 fois la médiane des 20 min d'avant, 10 messages au moins | ✅ |
-| Net Reach, cannibalisation (Rosters) | réunion ; 1 − réunion ÷ somme | ✅ |
+| Net Reach, cannibalisation (Rosters, « Période affichée ») | réunion ; 1 − réunion ÷ somme, sur les empreintes de `presence` : compte exact | ✅ |
+| Net Reach, cannibalisation (Rosters sur 7, 30 ou 90 jours, PDF, CSV, rapport mensuel) | mêmes formules sur des estimations (`period_reach`, esquisses `daily_hll`) ; somme = estimations par chaîne | ⚠️ Net Reach ± 2,3 % ; la cannibalisation, petite différence entre deux estimations, ± 3 points environ ; sous 3 % : « moins de 3 % » (2.0.21) |
+| Comparaison : « Audience nette du groupe », « Viewers comptés plusieurs fois » | réunion des esquisses ; 1 − réunion ÷ somme des estimations par chaîne (`period_reach`) | ⚠️ comme ci-dessus : ± 2,3 % ; ± 3 points environ, « moins de 3 % » sous 3 % (2.0.21) |
+| Comparaison : « Viewers actifs en commun par jour, deux à deux (médiane) » | calcul du « Chevauchement sur la durée » ci-dessous, sur 30 ou 90 jours, toutes les paires (`daily_streamer_rollup`, `daily_overlap_matrix`) | ✅ médiane d'une journée, pas les communs uniques de la période ; à partir de 7 journées (2.0.21) |
 | Chevauchement sur la durée (Rosters, rapport mensuel) | par paire, médiane sur les journées de : communs du jour ÷ actifs du jour de la plus petite des deux ; détail ci-dessous | ✅ à partir de 7 journées |
-| Comparaison : viewers moyens | moyenne des moyennes quotidiennes | ⚠️ un jour court pèse autant qu'un long |
+| Comparaison et rapport mensuel : « Viewers moyens (moyenne des jours) » | moyenne des moyennes quotidiennes des jours avec du live | ✅ un jour court pèse autant qu'un long, c'est écrit (2.0.21) |
 | Carte : taille | viewers en direct (nombre annoncé par Twitch, relu toutes les 10 s) ; rayon = racine, par rapport à la chaîne la plus regardée de la carte ; hors ligne : taille fixe (2.0.7) | ✅ rafraîchi au rythme des relevés du collecteur (2 min) |
 | Carte : liens, groupes, étoile, passages | viewers actifs de tout le détail gardé, depuis le début commun (sans période) ; liens choisis par ressemblance, épaisseur = communs ÷ la plus petite (2.0.7) | ⚠️ la profondeur dépend de la rétention de `config.json` |
 
-### Chevauchement sur la durée (Rosters, 2.0.17)
+### Chevauchement sur la durée (Rosters, 2.0.17 ; comparaison de chaînes, 2.0.21)
 
-Formule dans `app/src/lib/overlap-days.ts` (écran, PDF, CSV), recopiée dans `scripts/rapport-mensuel.mjs` : les changer ensemble. Sources : `daily_streamer_rollup` (viewers actifs par chaîne et par jour) et `daily_overlap_matrix` (communs par paire et par jour), remplies chaque nuit, jamais purgées.
+Formule dans `app/src/lib/overlap-days.ts` (écran, PDF, CSV, comparaison de chaînes), recopiée dans `scripts/rapport-mensuel.mjs` : les changer ensemble.
+
+La comparaison de 2 à 4 chaînes montre la même carte (même lecture, mêmes textes), sur la durée choisie à l'écran (30 ou 90 jours, mêmes bornes que ses autres chiffres), avec toutes les paires (6 au plus). Avant 2.0.21, elle affichait na + nb − réunion, trois estimations HyperLogLog : mesure du 28/11, sous 100 communs réels, erreur relative médiane de 100 % (un cas : 460 communs réels affichés 0), alors que chaque chaîne seule était estimée à 0,8 % environ. Sources : `daily_streamer_rollup` (viewers actifs par chaîne et par jour) et `daily_overlap_matrix` (communs par paire et par jour), remplies chaque nuit, jamais purgées.
 
 | Chiffre | Formule |
 |---|---|
@@ -220,6 +227,7 @@ Seules les règles ci-dessous ont été contrôlées ; le reste du rapport n'est
 | Heures avec messages | minutes où au moins un message a été écrit (`daily_streamer_rollup.minutes_live`), en heures | ce n'est pas la durée du live ; les chaînes calmes en ont moins |
 | Fidélité située | « quart haut » si score ≥ 3e quartile, « quart bas » si score < 1er quartile ; au moins 5 chaînes pour comparer, comme à l'écran | rien en dessous de 5 |
 | Passages entre chaînes | somme des 8 principales destinations de chaque chaîne (`channel_history.out`) | un minimum, dit dans le rapport |
+| Cannibalisation | 1 − Net Reach ÷ somme des estimations par chaîne (`period_reach`) ; recopie de `estimatedDup` (`app/src/lib/format.ts`) | ± 3 points environ ; sous 3 % : « moins de 3 % », au PDF comme au CSV (2.0.21) |
 
 ## 4. Décisions prises le 27/11
 

@@ -56,12 +56,7 @@ export function Phase3Analysis() {
         <>
         {topStreamers.length > 0 ? (
           <>
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-3 mb-4">
-              <StatCard
-                label="Viewers totaux"
-                value={fmt(topStreamers.reduce((s, r) => s + r.viewers, 0))}
-                hint="Somme des moyennes par chaîne : un même viewer peut compter dans plusieurs"
-              />
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mb-4">
               <StatCard
                 label="Peak maximum"
                 value={fmt(Math.max(...topStreamers.map(r => r.peakViewers)))}
@@ -158,11 +153,18 @@ function InvestedCommunitiesTable({ rows }: { rows: InvestedCommunityRow[] }) {
     { head: "Viewers moyens", cell: (r) => fmt(r.viewers) },
     { head: "Écrivent chaque minute", title: "Viewers actifs différents par minute ÷ viewers : c'est l'ordre du classement", cell: (r) => pct(r.perMin) },
     { head: "Msg/min pour 1 000 viewers", cell: (r) => fmt1(r.msgK) },
-    { head: "Subs pour 1 000 viewers", title: "Abonnements et subs offerts de la période, pour 1 000 viewers en moyenne", cell: (r) => fmt1(r.subsK) },
+    { head: "Subs de la période pour 1 000 viewers moyens", title: "Abonnements et subs offerts de toute la période, pour 1 000 viewers en moyenne", cell: (r) => fmt1(r.subsK) },
     { head: "Subs", cell: (r) => fmt(r.subs) },
     { head: "Bits", cell: (r) => fmt(r.bits) },
     { head: "Raids", cell: (r) => `${fmt(r.raidsReceived)} (${fmt(r.raidsViewers)} viewers)` },
   ]
 
-  return <DataTable limit={10} cols={cols} rows={rows} rowKey={(r) => r.c} />
+  return (
+    <>
+      <DataTable limit={10} cols={cols} rows={rows} rowKey={(r) => r.c} />
+      <p className="mt-2.5 max-w-[72ch] px-0.5 text-xs leading-relaxed text-dusk">
+        Les subs pour 1 000 viewers grandissent avec la durée de la période : ne compare que des chiffres pris sur la même période.
+      </p>
+    </>
+  )
 }
