@@ -27,8 +27,8 @@ const CAUSES: Record<string, string> = {
 /** Le verdict, toujours en toutes lettres. « readable » vient de la base ; le reste explique pourquoi il ne l'est pas. */
 function verdict(r: RaidBilanRow) {
   if (r.readable) return "Hausse plus forte que d'habitude"
-  if (r.threshold == null) return "Pas assez de moments de comparaison"
   if (r.before != null && r.viewers < 0.1 * r.before) return "Raid trop petit pour être isolé (moins de 10 % de l'audience)"
+  if (r.threshold == null) return "Pas assez de moments de comparaison"
   return "Pas distinguable des variations habituelles"
 }
 

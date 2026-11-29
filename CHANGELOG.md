@@ -439,3 +439,9 @@ Côté collecteur : version 1.6.14 (voir ci-dessous). `schema.sql` n’est pas �
 - Les raids sans bilan complet n’ont pas de chiffres : ils sont comptés par cause. C’est un constat sur le passé, pas une mesure de ce que le raid a causé.
 - Les bilans commencent fin novembre ; les raids du jour apparaissent le lendemain. Demande la base Supabase.
 - Formules et limites : `CALCULS.md`.
+
+## Tableau de bord 2.0.20 (29/11/2026)
+
+`schema.sql` n’est pas à rejouer.
+
+- Bilan des raids : un raid de moins de 10 % de l’audience affiche « Raid trop petit pour être isolé », même quand la chaîne manque aussi de moments de comparaison.
