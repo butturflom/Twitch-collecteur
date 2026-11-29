@@ -394,3 +394,18 @@ Rien à changer côté collecteur (version 1.6.13), `schema.sql` n’est pas à 
 Rien à changer côté collecteur (version 1.6.13), `schema.sql` n’est pas à rejouer.
 
 - **Planètes** : reflet des facettes éclairées réduit de moitié. Le relief reste, l’effet sur le blanchiment des photos claires est faible.
+
+## Tableau de bord 2.0.16 (29/11/2026)
+
+Côté collecteur : version 1.6.14 (voir ci-dessous). `schema.sql` n’est pas à rejouer.
+
+- **La marque devient « Overlap »** (au lieu de « Twitch Overlap »), à cause de la marque Twitch : titre de la page, en-tête, barre latérale, accueil, rapports et exports. « Twitch » reste écrit quand il s’agit de la plateforme.
+- **Icône du Bureau** : relance `creer-raccourci.bat` pour la mettre à jour. Il crée « Overlap » sur le Bureau et dans le menu Démarrer, puis retire l’ancienne icône.
+- Les noms de fichiers ne changent pas (`twitch-overlap.html`, `ouvrir-twitch-overlap.vbs`…), les réglages et les données enregistrés dans le navigateur non plus.
+
+## Collecteur 1.6.14 (29/11/2026)
+
+`schema.sql` n’est pas à rejouer.
+
+- Le nom « Overlap » dans les notifications et dans le journal au démarrage. Rien d’autre ne change. La tâche planifiée « TwitchOverlapCollecteur » garde son nom.
+- Le nouveau nom apparaît au prochain démarrage du collecteur.

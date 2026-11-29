@@ -133,7 +133,7 @@ export function AppHeader({ title, onMenu }: { title: string; onMenu: () => void
         <Menu />
       </Button>
       <nav aria-label="Fil d'Ariane" className="flex min-w-0 items-center gap-2 text-[13px] whitespace-nowrap">
-        <span className="hidden text-dusk sm:inline">Twitch Overlap</span>
+        <span className="hidden text-dusk sm:inline">Overlap</span>
         <span className="hidden text-zinc-700 sm:inline">/</span>
         <span className="truncate font-medium text-zinc-100">{title}</span>
         {/* la période reste visible quand les filtres de la page ont défilé hors de l’écran */}

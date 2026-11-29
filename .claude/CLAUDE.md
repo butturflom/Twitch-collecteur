@@ -1,4 +1,4 @@
-# Twitch Analytics — repères pour les agents
+# Overlap — repères pour les agents
 
 - Les commandes, l'architecture, les invariants et les pièges sont dans le `CLAUDE.md` à la racine. À lire avant toute modification.
 - Agents du projet : `.claude/agents/`. Agent de session : `orchestrateur`, lancé par `lancer-orchestrateur.bat` ; il porte le routage, les idées (`IDEES.md`) et les plans, et son fichier fait foi. Skills du projet : `verifier`, `audit`, `ui-ux-pro-max`, `three-js`, `react-three-fiber`. Le reste est dans `archives/outils-claude/`. Rappels automatiques : `.claude/hooks/` (au démarrage et à chaque prompt).

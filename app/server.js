@@ -17,4 +17,4 @@ const server = http.createServer((req, res) => {
   }
 });
 
-server.listen(PORT, () => console.log("Twitch Overlap serveur sur port " + PORT));
+server.listen(PORT, () => console.log("Overlap serveur sur port " + PORT));

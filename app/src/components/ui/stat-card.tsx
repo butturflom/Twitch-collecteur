@@ -1,5 +1,5 @@
 // Stat Card — composant 21st.dev (@aadixc0de/stat-card, issu de chatcn : https://chatcn.dev).
-// Adapté pour Twitch Overlap : nombres au format français, jetons --chatcn-* réglés dans index.css,
+// Adapté pour Overlap : nombres au format français, jetons --chatcn-* réglés dans index.css,
 // valeurs déjà formatées acceptées telles quelles (chaînes).
 import * as React from "react"
 import { cn } from "@/lib/utils"

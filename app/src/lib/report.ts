@@ -125,4 +125,4 @@ export async function printReport(title: string, body: string): Promise<void> {
 }
 
 /** Pied de page commun : rappel de l'anonymisation. */
-export const privacyFooter = `<footer><b>Données anonymisées.</b> Les pseudos sont remplacés par une empreinte (SHA-256 salée) avant d'être enregistrés ; le texte des messages n'est jamais conservé. Aucun pseudo n'apparaît dans ce rapport. Généré par Twitch Overlap le ${esc(today())}.</footer>`
+export const privacyFooter = `<footer><b>Données anonymisées.</b> Les pseudos sont remplacés par une empreinte (SHA-256 salée) avant d'être enregistrés ; le texte des messages n'est jamais conservé. Aucun pseudo n'apparaît dans ce rapport. Généré par Overlap le ${esc(today())}.</footer>`

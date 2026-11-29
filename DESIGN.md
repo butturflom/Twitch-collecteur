@@ -1,5 +1,5 @@
 ---
-name: Twitch Overlap
+name: Overlap
 description: Un observatoire personnel des communautés Twitch suivies, sombre et précis.
 colors:
   nebula-violet: "#8b7cff"
@@ -149,13 +149,13 @@ components:
     padding: "3px"
 ---
 
-# Design System: Twitch Overlap
+# Design System: Overlap
 
 ## Overview
 
 **Creative North Star: "L'Observatoire"**
 
-Twitch Overlap se regarde comme on observe le ciel la nuit. Les communautés suivies sont des astres : on mesure leur éclat (viewers, messages), on suit leurs trajectoires (flux, raids) et on cartographie les zones où elles se recoupent. L'interface est la coupole : un fond noir profond, des panneaux à peine plus clairs posés dessus, et une seule lumière colorée, le violet nébuleuse, qui marque ce qu'il faut regarder. La Carte est l'endroit où la métaphore devient littérale : galaxie en volume, planètes en facettes, échos radar. C'est la pièce signature du système, et elle peut être plus expressive que le reste.
+Overlap se regarde comme on observe le ciel la nuit. Les communautés suivies sont des astres : on mesure leur éclat (viewers, messages), on suit leurs trajectoires (flux, raids) et on cartographie les zones où elles se recoupent. L'interface est la coupole : un fond noir profond, des panneaux à peine plus clairs posés dessus, et une seule lumière colorée, le violet nébuleuse, qui marque ce qu'il faut regarder. La Carte est l'endroit où la métaphore devient littérale : galaxie en volume, planètes en facettes, échos radar. C'est la pièce signature du système, et elle peut être plus expressive que le reste.
 
 Partout ailleurs, l'outil est dense et calme. C'est un instrument de lecture pour une seule personne, sur un écran d'ordinateur : beaucoup de chiffres, des tableaux et des courbes. Il n'y a pas de discours marketing. L'ambition se voit dans la précision : chiffres en chasse fixe, alignements à droite, petites barres de valeur sous les cellules, une note explicative sous chaque bloc qui dit d'où vient le chiffre. Les composants sont **précis et feutrés** : petits, aux bords doux, avec des états discrets. Seuls le bouton principal, l'onglet actif et les repères de section s'allument.
 

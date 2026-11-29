@@ -1,6 +1,6 @@
 ---
 name: audit
-description: Audit du dépôt Twitch Overlap : liens et chemins cassés dans la documentation, réglages Claude (hooks, MCP, en-têtes des agents et skills), worktrees avec modifications non commitées, branches déjà fusionnées. À utiliser quand l'utilisateur demande « audit », « vérifie les liens », « tout est à jour ? », « y a-t-il des liens cassés ? », tape /audit, et avant de clore un chantier.
+description: Audit du dépôt Overlap : liens et chemins cassés dans la documentation, réglages Claude (hooks, MCP, en-têtes des agents et skills), worktrees avec modifications non commitées, branches déjà fusionnées. À utiliser quand l'utilisateur demande « audit », « vérifie les liens », « tout est à jour ? », « y a-t-il des liens cassés ? », tape /audit, et avant de clore un chantier.
 ---
 
 # /audit : contrôle de cohérence du dépôt

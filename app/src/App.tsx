@@ -50,7 +50,7 @@ export default function App() {
   }, [])
 
   useEffect(() => {
-    document.title = PAGES[tab][0] + " · Twitch Overlap"
+    document.title = PAGES[tab][0] + " · Overlap"
   }, [tab])
 
   // Un écran vide (« Les données n'arrivent pas ») peut rouvrir la page d'accueil, sans toucher au drapeau « déjà vue »

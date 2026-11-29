@@ -11,7 +11,7 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/* Jetons shadcn/ui, réglés sur la palette de Twitch Overlap (thème sombre uniquement). */
+/* Jetons shadcn/ui, réglés sur la palette d'Overlap (thème sombre uniquement). */
 :root {
   --radius: 0.75rem;
   --background: #09090b;
