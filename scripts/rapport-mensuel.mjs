@@ -59,6 +59,7 @@ const d0 = moins(aujourdhui, JOURS), d00 = moins(aujourdhui, 2 * JOURS); // pér
 const fmtJour = iso => new Date(iso + 'T12:00:00Z').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 
 /* ---------- formats ---------- */
+const DEF_HEURES = 'minutes où au moins un message a été écrit ; ce n’est pas la durée du live';
 const num = n => Math.round(n).toLocaleString('fr-FR');
 const pct = x => (x * 100).toLocaleString('fr-FR', { maximumFractionDigits: 1 }) + ' %';
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -128,7 +129,10 @@ function higher(pairs, max) { // une paire fragile non montrée a-t-elle une par
   return pairs.slice(max).some(p => p.fragile && p.median > floor) ? ' (une part fragile peut dépasser une part montrée)' : '';
 }
 
+const NOTE_PASSAGES = 'Les passages sont un minimum : seules les 8 principales destinations de chaque chaîne sont comptées.'; // limite de channel_history (schema.sql)
+
 /* ---------- collecte ---------- */
+const NET_MIN = 5; // chaînes nécessaires pour situer la fidélité : même règle que app/src/components/channel/sticky.tsx (les garder alignés)
 console.log(`Client « ${roster.nom || path.basename(dossier)} » : ${chaines.length} chaîne(s), ${JOURS} jours (du ${d0} au ${moins(aujourdhui, 1)}).`);
 const reach = await rpc('period_reach', { chans: chaines, days: JOURS });
 const rythme = await rpc('channels_rhythm', { days: 28 }).catch(() => []);
@@ -160,8 +164,8 @@ const lignes = det.map(({ c, h, s }) => {
   const msgs = a => a.reduce((x, d) => x + d.msgs, 0);
   const actifs = s?.actives || 0;
   const score = actifs >= 200 ? 100 * (1 - (s.leavers || 0) / actifs) : null;
-  const q = s?.net && s.net.n >= 4 ? s.net : null;
-  const lecture = score == null ? '' : !q ? '' : score >= q.q3 ? 'quart haut' : score <= q.q1 ? 'quart bas' : 'milieu';
+  const q = s?.net && s.net.n >= NET_MIN && s.net.q1 != null && s.net.q3 != null ? s.net : null;
+  const lecture = score == null ? '' : !q ? '' : score >= q.q3 ? 'quart haut' : score < q.q1 ? 'quart bas' : 'milieu';
   return {
     c, uniques: nParChaine.get(c) ?? 0, pic: Math.max(0, ...cur.map(d => d.peak || 0)),
     avg: moy(enLive(cur)), avgPrev: moy(enLive(prev)), msgs: msgs(cur), msgsPrev: msgs(prev),
@@ -258,13 +262,13 @@ ${court ? `<p class="alerte">Données encore courtes : ${joursCouverts} journée
 <p class="note"><b>Net Reach</b> : chaque viewer actif est compté une seule fois, quel que soit le nombre de chaînes du roster où il a écrit. <b>Cannibalisation</b> : part de l'audience brute en doublon (1 − Net Reach ÷ audience brute) ; plus elle est basse, plus les chaînes se complètent. Ces chiffres sont des <b>estimations</b> (HyperLogLog, erreur type 2,3 %, la cannibalisation à ± 3 points environ), calculées sans conserver aucun pseudo.</p>
 
 <h2>Détail par chaîne</h2>
-<table><thead><tr><th>Chaîne</th><th>Viewers uniques (≈)</th><th>Viewers moy.</th><th>Évol.</th><th>Pic</th><th>Messages</th><th>Évol.</th><th>Heures live</th><th>Fidélité</th></tr></thead><tbody>
+<table><thead><tr><th>Chaîne</th><th>Viewers uniques (≈)</th><th>Viewers moy.</th><th>Évol.</th><th>Pic</th><th>Messages</th><th>Évol.</th><th>Heures avec<br>messages</th><th>Fidélité</th></tr></thead><tbody>
 ${lignes.map(l => {
   const okPrev = l.nPrev >= Math.max(3, Math.floor(JOURS / 2));
   return `<tr><td class="name">${esc(l.c)}</td><td><span class="bar" style="width:${Math.round(l.uniques / maxU * 14)}mm"></span>${est}${num(l.uniques)}</td><td>${num(l.avg)}</td><td>${evol(l.avg, l.avgPrev, okPrev)}</td><td>${num(l.pic)}</td><td>${num(l.msgs)}</td><td>${evol(l.msgs, l.msgsPrev, okPrev)}</td><td>${num(l.heures)}</td><td>${esc(lectureScore(l))}</td></tr>`;
 }).join('')}
 </tbody></table>
-<p class="note"><b>Viewers moy.</b> : moyenne des viewers moyens des jours où la chaîne était en live. <b>Évol.</b> : comparaison avec les ${JOURS} jours d'avant, affichée seulement si cette période précédente est assez couverte. <b>Fidélité</b> : score sur 100 = part des viewers actifs qui ne partent pas écrire chez une autre chaîne suivie dans les 3 h ; « quart haut » ou « quart bas » la situe parmi les chaînes suivies (si elles sont au moins 4 avec 200 viewers actifs). « — » : moins de 200 viewers actifs.</p>
+<p class="note"><b>Viewers moy.</b> : moyenne des viewers moyens des jours où la chaîne était en live. <b>Évol.</b> : comparaison avec les ${JOURS} jours d'avant, affichée seulement si cette période précédente est assez couverte. <b>Heures avec messages</b> : ${esc(DEF_HEURES)}. <b>Fidélité</b> : score sur 100 = part des viewers actifs qui ne partent pas écrire chez une autre chaîne suivie dans les 3 h ; « quart haut » ou « quart bas » la situe parmi les chaînes suivies (si elles sont au moins ${NET_MIN} avec 200 viewers actifs). « — » : moins de 200 viewers actifs.</p>
 
 ${htmlChevauchement()}
 
@@ -275,7 +279,7 @@ ${rythmeRoster.length ? `<table><thead><tr><th>Chaîne</th><th>7 derniers jours<
 <h2>Où vont les viewers</h2>
 ${topPaires.length ? `<table><thead><tr><th>Passage d'une chaîne à l'autre</th><th>Passages</th></tr></thead><tbody>${topPaires.map(([k, n]) => `<tr><td class="name">${esc(k)}</td><td>${num(n)}</td></tr>`).join('')}</tbody></table>` : `<p class="note">Aucun passage mesuré entre chaînes du roster sur la période.</p>`}
 ${topAilleurs.length ? `<p class="note"><b>Vers des chaînes hors du roster</b> (les mieux suivies) : ${topAilleurs.map(([c, n]) => `${esc(c)} (${num(n)})`).join(', ')}.</p>` : ''}
-<p class="note"><b>Passage</b> : un viewer actif qui écrit chez une autre chaîne suivie moins de 3 h après avoir écrit sur la première. C'est un mouvement observé, pas une cause.</p>
+<p class="note"><b>Passage</b> : un viewer actif qui écrit chez une autre chaîne suivie moins de 3 h après avoir écrit sur la première. C'est un mouvement observé, pas une cause. ${esc(NOTE_PASSAGES)}</p>
 
 <h2>Ce que ce rapport ne mesure pas</h2>
 <p class="note">Les <b>viewers actifs</b> sont les personnes qui ont écrit au moins un message : les spectateurs silencieux ne sont pas visibles. Ce rapport ne contient ni revenus, ni sponsors, ni démographie, ni indicateur de brand safety, ni prédiction : ces données ne sont pas collectées.</p>
@@ -286,14 +290,14 @@ ${topAilleurs.length ? `<p class="note"><b>Vers des chaînes hors du roster</b> 
 const cell = v => { const s = typeof v === 'number' ? String(Math.round(v * 10) / 10).replace('.', ',') : String(v); return /[;"\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
 const lignesCsv = [
   ['Client', titre], ['Période', `${d0} au ${moins(aujourdhui, 1)}`], ['Jours agrégés', joursCouverts], ['Méthode', 'Viewers uniques : estimation HyperLogLog, erreur type 2,3 %'],
-  ['Net Reach estimé', net], ['Audience brute estimée', brut], ['Cannibalisation (%)', brut ? Math.round(cannibal * 1000) / 10 : ''], [],
-  ['Chaîne', 'Viewers uniques estimés', 'Viewers moyens', 'Évolution viewers (%)', 'Pic', 'Messages', 'Évolution messages (%)', 'Heures en live', 'Fidélité (/100)'],
+  ['Net Reach estimé', net], ['Audience brute estimée', brut], ['Cannibalisation (%)', brut ? Math.round(cannibal * 1000) / 10 : ''], ['Heures avec messages', DEF_HEURES], [],
+  ['Chaîne', 'Viewers uniques estimés', 'Viewers moyens', 'Évolution viewers (%)', 'Pic', 'Messages', 'Évolution messages (%)', 'Heures avec messages', 'Fidélité (/100)'],
   ...lignes.map(l => {
     const ok = l.nPrev >= Math.max(3, Math.floor(JOURS / 2));
     const e = (c, p) => (ok && p > 0 ? Math.round((c - p) / p * 100) : '');
     return [l.c, l.uniques, l.avg, e(l.avg, l.avgPrev), l.pic, l.msgs, e(l.msgs, l.msgsPrev), l.heures, l.score == null ? '' : l.score];
   }),
-  [], ['Passage', 'Nombre'], ...topPaires.map(([k, n]) => [k, n]),
+  [], ['Repère', NOTE_PASSAGES], ['Passage', 'Nombre'], ...topPaires.map(([k, n]) => [k, n]),
 ];
 if (chevauchement) {
   const o = chevauchement, p1 = x => Math.round(x * 1000) / 10;

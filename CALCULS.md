@@ -2,7 +2,7 @@
 
 Audit R1 du 27/11/2026 : chaque chiffre, sa formule, sa source, sa limite. Établi par lecture de `app/src/legacy/legacy.js`, `collecteur.mjs`, `schema.sql` et d'une partie de `app/src`, avec des mesures en base (lecture seule) le 27/11. À mettre à jour quand un calcul change.
 
-**Non audité** : rapports PDF et CSV (`export-utils.ts`, `report.ts`, `scripts/rapport-mensuel.mjs`), graphiques d'historique (`history.tsx`), signaux animés de la Carte, mode « Ce navigateur », panneau d'état.
+**Non audité** : rapports PDF et CSV (`export-utils.ts`, `report.ts`, `scripts/rapport-mensuel.mjs` hors les trois règles notées en §3), graphiques d'historique (`history.tsx`), signaux animés de la Carte, mode « Ce navigateur », panneau d'état.
 
 ## 1. Problèmes relevés et leur état
 
@@ -66,7 +66,7 @@ Verdict : ✅ juste ; ⚠️ juste mais à libeller mieux ; ❌ faux.
 | Croissance des followers | dernier contre premier, 20 h d'écart au moins | `chan_meta` | ✅ |
 | Communautés investies | part qui écrit chaque minute, puis messages pour 1 000 viewers ; au moins 10 min de live et 50 viewers en moyenne | `minutes`, `snaps` | ✅ |
 | Subs pour 1 000 viewers | subs de la période ÷ viewers moyens | `events`, `snaps` | ⚠️ grandit avec la durée de la période |
-| Rythme des chaînes | actifs par jour, 7 derniers jours contre les précédents ; écart de 15 % et hors variations | rollups | ✅ à partir de 14 journées |
+| Rythme des chaînes | actifs par jour, 7 derniers jours contre les précédents ; écart de 15 % et hors variations ; au moins 30 viewers actifs par jour avant, et 2 journées récentes (`app/src/lib/rhythm.ts`, recopié dans le rapport mensuel) | rollups | ✅ à partir de 14 journées ; une chaîne sous 30 n'est jamais signalée |
 | Réseau : viewers actifs par jour (`actives` de `network_history`) | pseudos hachés distincts ayant écrit chez au moins une chaîne suivie ce jour-là (heure de Paris), estimés par HyperLogLog | esquisse `daily_hll`, ligne `*` | ✅ ± 2,3 % (1 écart type) ; vide sans esquisse ; aujourd'hui absent ; les jours ne s'additionnent pas ; silencieux invisibles. Le total « ≈ N uniques » sous « Jour par jour » réunit les dernières journées terminées (`period_reach`) |
 | Réseau : pic de viewers simultanés par jour (`peak`, `peakAt`) | somme des viewers de toutes les chaînes en live à chaque passage de relevés (même horodatage), puis plus grand total du jour et son heure (le premier si égalité) | `snaps` → `daily_network_rollup`, jamais purgé | ✅ voir les limites ci-dessous |
 | Activité : pic de viewers simultanés | même somme par passage (une chaîne comptée une fois par `t`), puis maximum sur la période ; « Aujourd'hui » : depuis minuit à Paris | `snaps` | ✅ un minimum s'il manque des relevés |
@@ -210,6 +210,16 @@ Calculé sur tous les relevés gardés dans le navigateur (`snaps`, un toutes le
 | Lives précédents | fonction SQL `channel_lives`, 30 jours ; ceux qui chevauchent un live déjà affiché ne sont pas répétés | ⚠️ calculés chaque nuit ; rien avant la création de la table hormis les relevés alors en base |
 
 Limites : le début observé peut être faux si l’API Twitch était en panne alors que le chat était écouté. « Twitch annonce … » est l’heure de début donnée par Twitch pour le live en cours, à titre de repère. Un live plus long que la conservation des relevés (`joursReleves`) perd son début dans le bloc du jour.
+
+### Rapport mensuel d'un client (`scripts/rapport-mensuel.mjs`, corrigé le 29/11)
+
+Seules les règles ci-dessous ont été contrôlées ; le reste du rapport n'est pas audité.
+
+| Chiffre | Formule | Limite |
+|---|---|---|
+| Heures avec messages | minutes où au moins un message a été écrit (`daily_streamer_rollup.minutes_live`), en heures | ce n'est pas la durée du live ; les chaînes calmes en ont moins |
+| Fidélité située | « quart haut » si score ≥ 3e quartile, « quart bas » si score < 1er quartile ; au moins 5 chaînes pour comparer, comme à l'écran | rien en dessous de 5 |
+| Passages entre chaînes | somme des 8 principales destinations de chaque chaîne (`channel_history.out`) | un minimum, dit dans le rapport |
 
 ## 4. Décisions prises le 27/11
 
