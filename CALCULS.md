@@ -186,7 +186,7 @@ Source : table `raid_bilan`, remplie chaque nuit par la fonction SQL `build_raid
 | Moments de comparaison | même chaîne, un instant toutes les 10 min parmi les relevés en base : en live (5 relevés avant, 4 dans les 10 min après, sans coupure), sans raid reçu de 30 min avant à 10 min après |
 | Seuil | 90e centile de (pic des 10 min après − moyenne des 15 min avant) sur ces moments ; il en faut au moins 30, sinon pas de seuil |
 | « Hausse plus forte que d'habitude » | bilan complet, **et** viewers annoncés d'au moins 10 % de la moyenne avant, **et** pic − moyenne avant au-dessus du seuil, **et** au-dessus de 0 (colonne `lisible`) |
-| Autres verdicts, dans cet ordre | « Pas assez de moments de comparaison » (pas de seuil) ; « Raid trop petit pour être isolé » (viewers annoncés sous 10 % de la moyenne avant) ; sinon « Pas distinguable des variations habituelles » |
+| Autres verdicts, dans cet ordre | « Raid trop petit pour être isolé » (viewers annoncés sous 10 % de la moyenne avant) ; « Pas assez de moments de comparaison » (pas de seuil) ; sinon « Pas distinguable des variations habituelles » |
 | Autres raids dans la fenêtre | raids reçus par la chaîne de 15 min avant à 30 min après : une hausse ne peut alors pas être attribuée à un seul |
 | Raids écartés | bilan incomplet : comptés par cause (la première dans l'ordre : pas assez de direct avant, live coupé, relevés manquants, écoute partielle). Leurs valeurs sont partielles et ne sont pas affichées |
 
