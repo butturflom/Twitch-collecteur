@@ -23,8 +23,8 @@ Ce document est le fil conducteur pour Claude Code et les agents qui travaillent
 | 0.4 | Rétention, données brutes/dérivées et fiabilité des analyses | Audité. Incertitudes documentées concernant l'appel effectif de cleanup et certaines journées en source_missing |
 | 0.5 | Cartographie fonctionnelle et architecture de l'application | Terminé : pages, modules, héritage, bridge, build, distribution et dépendances identifiés |
 | **0.6** | **Inventaire détaillé des fonctionnalités, données, calculs et tests** | **Consolidé sur les sources versionnées ; certification SQL production et exports partielle** |
-| **0.7** | **Audit UX et visuel page par page, risques et matrice thèmes/mobile** | **Prochaine étape ; audit et propositions uniquement, aucune refonte autorisée** |
-| 0.8 | Priorisation des chantiers, dépendances, critères d'acceptation et plan de migration | À établir après les audits |
+| **0.7** | **Audit UX et visuel page par page, risques et matrice thèmes/mobile** | **Terminé : audit statique documenté ; rendu multi-écrans et accessibilité réelle restent à vérifier par captures/tests** |
+| **0.8** | **Priorisation des chantiers, dépendances, critères d'acceptation et plan de migration** | **Prochaine étape ; propositions et arbitrages uniquement, aucune implémentation sans accord** |
 
 ## Dossier 0.6 — Inventaire détaillé
 
@@ -42,11 +42,13 @@ Points de vigilance :
 
 ## Dossier 0.7 — Audit UX et visuel
 
-- Matrice pages × composants × thèmes (Dark Cosmic, Light Editorial, Mixed) × desktop/mobile.
-- Cohérence, lisibilité, accessibilité, densité, navigation, états vide/chargement/erreur, performances et risques.
-- S'appuyer sur DESIGN.md (direction artistique officielle Y2K DREAMSCAPE v1.0) et PLAN-REFONTE-V2.md.
-- Produire constats, captures/états à examiner, problèmes hiérarchisés et propositions.
-- **Aucune implémentation ni refonte sans validation explicite de l'utilisateur.**
+Livrable : [DOSSIER-0.7-AUDIT-UX-VISUEL.md](DOSSIER-0.7-AUDIT-UX-VISUEL.md).
+
+Audit statique du code versionné et des documents de référence. L'écart principal identifié est que Y2K DREAMSCAPE est documenté et prototypé dans Art Lab, mais que l'application de production reste largement sur son ancien thème sombre ; Light Editorial et Mixed ne sont pas encore des thèmes opérationnels par page. Le dossier contient la matrice des pages et thèmes cibles, les points forts, risques priorisés, prototypes à présenter et plan de vérification responsive/accessibilité.
+
+Limite importante : les captures multi-écrans, tests clavier/lecteur d'écran et mesures de performance n'ont pas été exécutés. Ils restent à faire sur le mode démo avant toute généralisation.
+
+**Aucune implémentation ni refonte sans validation explicite de l'utilisateur.**
 
 ## Dossier 0.8 — Plan de mise en œuvre
 
@@ -62,6 +64,6 @@ Points de vigilance :
 
 ## Instructions pour Claude
 
-Au début d'un travail lié à Overlap, lire ce plan et les références pertinentes dans CLAUDE.md, SUIVI.md, app/CLAUDE.md, CALCULS.md, PRODUCT.md et DESIGN.md. Le dossier 0.6 est consolidé ; reprendre le dossier 0.7 en premier, sauf nouvelle priorité explicitement donnée par l'utilisateur.
+Au début d'un travail lié à Overlap, lire ce plan et les références pertinentes dans CLAUDE.md, SUIVI.md, app/CLAUDE.md, CALCULS.md, PRODUCT.md et DESIGN.md. Les dossiers 0.6 et 0.7 sont consolidés ; reprendre le dossier 0.8 en premier, sauf nouvelle priorité explicitement donnée par l'utilisateur.
 
 **Ce plan n'autorise aucun chantier de modification.** Les demandes explicites de l'utilisateur restent la condition préalable à toute action qui modifie le projet, les données, les réglages ou l'environnement.
