@@ -24,7 +24,8 @@ Ce document est le fil conducteur pour Claude Code et les agents qui travaillent
 | 0.5 | Cartographie fonctionnelle et architecture de l'application | Terminé : pages, modules, héritage, bridge, build, distribution et dépendances identifiés |
 | **0.6** | **Inventaire détaillé des fonctionnalités, données, calculs et tests** | **Consolidé sur les sources versionnées ; certification SQL production et exports partielle** |
 | **0.7** | **Audit UX et visuel page par page, risques et matrice thèmes/mobile** | **Terminé : audit statique documenté ; rendu multi-écrans et accessibilité réelle restent à vérifier par captures/tests** |
-| **0.8** | **Priorisation des chantiers, dépendances, critères d'acceptation et plan de migration** | **Terminé : feuille de route priorisée, portes de validation et retours arrière documentés ; aucune implémentation autorisée** |\n| **A0** | **Vérification du collecteur actif, des appels cleanup, de pg_cron, de la rétention et des statuts** | **Terminé : preuves production et sources GitHub ; hôte exact du collecteur non identifié ; incohérence confirmée entre rétention source 1 j et récupération 7 j** |
+| **0.8** | **Priorisation des chantiers, dépendances, critères d'acceptation et plan de migration** | **Terminé : feuille de route priorisée, portes de validation et retours arrière documentés ; aucune implémentation autorisée** |
+| **A0** | **Vérification du collecteur actif, des appels cleanup, de pg_cron, de la rétention et des statuts** | **Terminé : preuves production et sources GitHub ; hôte exact du collecteur non identifié ; incohérence confirmée entre rétention source 1 j et récupération 7 j** |
 
 ## Dossier 0.6 — Inventaire détaillé
 
@@ -58,7 +59,17 @@ Le plan ordonne les chantiers : A vérification production/collecte/rétention, 
 
 **Première séquence recommandée : A0 en lecture seule**, puis B0 (tests et vérification des calculs), puis C0 (captures et prototypes à valider). Aucun code, SQL, donnée, configuration, branche ou déploiement n'a été modifié.
 
-## Dossier A0 — Vérification production du collecteur et de la rétention\n\nLivrable : [DOSSIER-A0-VERIFICATION-COLLECTEUR-RETENTION.md](DOSSIER-A0-VERIFICATION-COLLECTEUR-RETENTION.md).\n\nL'audit en lecture seule du 30 novembre 2026 confirme un collecteur version 1.6.14 qui communique avec Supabase, trois jobs pg_cron actifs et des appels réels à \\`cleanup()\\` (882 appels à la signature cinq paramètres dans les statistiques cumulées). La rétention annoncée par le collecteur est : présences 1 j, minutes 7 j, événements 3 j, relevés 3 j. Les sources GitHub contiennent deux variantes distinctes du collecteur (racine et Docker), toutes deux en 1.6.14 ; le runtime/hôte réellement actif reste à identifier.\n\nPoint P0 confirmé : le job de récupération parcourt 7 jours alors que les présences ne sont conservées qu'un jour. Pour les 23–28 novembre, les présences sont absentes mais des rollups existent ; le code marque néanmoins matrices et HLL \\`source_missing\\`. Le HLL du 23 novembre est absent. La reconstruction ne peut pas être effectuée depuis les seules matrices. Aucun changement de code, SQL, donnée, configuration ou déploiement n'a été réalisé.\n\n**A0 est terminé. Prochaine étape proposée : B0 (tests métier et parité des calculs/exports), toujours en lecture seule. Les arbitrages de rétention et toute correction de statut restent en attente d'une validation explicite.**\n\n## Contexte déjà relevé (à revalider si un chantier en dépend)
+## Dossier A0 — Vérification production du collecteur et de la rétention
+
+Livrable : [DOSSIER-A0-VERIFICATION-COLLECTEUR-RETENTION.md](DOSSIER-A0-VERIFICATION-COLLECTEUR-RETENTION.md).
+
+L'audit en lecture seule du 30 novembre 2026 confirme un collecteur version 1.6.14 qui communique avec Supabase, trois jobs pg_cron actifs et des appels réels à \`cleanup()\` (882 appels à la signature cinq paramètres dans les statistiques cumulées). La rétention annoncée par le collecteur est : présences 1 j, minutes 7 j, événements 3 j, relevés 3 j. Les sources GitHub contiennent deux variantes distinctes du collecteur (racine et Docker), toutes deux en 1.6.14 ; le runtime/hôte réellement actif reste à identifier.
+
+Point P0 confirmé : le job de récupération parcourt 7 jours alors que les présences ne sont conservées qu'un jour. Pour les 23–28 novembre, les présences sont absentes mais des rollups existent ; le code marque néanmoins matrices et HLL \`source_missing\`. Le HLL du 23 novembre est absent. La reconstruction ne peut pas être effectuée depuis les seules matrices. Aucun changement de code, SQL, donnée, configuration ou déploiement n'a été réalisé.
+
+**A0 est terminé. Prochaine étape proposée : B0 (tests métier et parité des calculs/exports), toujours en lecture seule. Les arbitrages de rétention et toute correction de statut restent en attente d'une validation explicite.**
+
+## Contexte déjà relevé (à revalider si un chantier en dépend)
 
 - Le dashboard est une application React/TypeScript avec une forte dépendance à legacy.js et bridge.ts ; la migration React n'est pas autonome.
 - La Carte est un module critique dont le moteur reste dans legacy.
