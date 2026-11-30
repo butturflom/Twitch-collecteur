@@ -2,6 +2,15 @@
 
 État au **26/11/2026**. Ce fichier est la référence de suivi : la mémoire de Claude y renvoie. À mettre à jour à chaque PR fusionnée ou décision prise.
 
+
+## Décision du 30/11/2026 — refonte visuelle Y2K DREAMSCAPE
+
+**Y2K DREAMSCAPE v1.0 devient la direction artistique officielle d'Overlap.** La référence complète est désormais `DESIGN.md`. Elle remplace l'ancienne identité « L'Observatoire » en cas de conflit visuel : Bubble 3D pour le branding et les titres majeurs, Soft 3D / Glossy / Cosmic, palette officielle violette-rose-cyan-or, alternance Dark Cosmic / Light Editorial / Mixed. Les graphiques restent précis et en 2D ; la typographie fonctionnelle reste lisible ; les fonctionnalités, la collecte Twitch, Supabase, les API, les calculs et les modèles de données sont préservés.
+
+Plan de travail détaillé : `PLAN-REFONTE-V2.md`. **Statut : plan validé, pas de refonte massive autorisée.** Prochaine étape : audit des pages et composants de `app/`, matrice page × thème × composants × risques, puis propositions visuelles (Dark Cosmic, Light Editorial, Mixed et mobile) à faire valider avant implémentation.
+
+Ordre : audit → propositions et validation → tokens/thèmes → assets → composants communs → refonte page par page → responsive/motion → tests et documentation. Aucun changement fonctionnel ou de données ne doit être introduit pour des raisons esthétiques.
+
 ## 0. Pour reprendre (mis à jour le 30/11)
 
 **Audit complet et ménage (30/11, fait depuis Perplexity Computer, pas par l'orchestrateur)**. En base, sur accord de l'utilisateur : (1) **stockage 345 → 260 Mo sans rien supprimer** : index en double ou couverts retirés (`presence_c_d_idx`, `presence_c`, `events_c` ; migration `menage_index_doublons`), index de `presence`, `events` et `minutes` reconstruits (`reindex concurrently`), puis `vacuum analyze` ; aucun index invalide. (2) **`schema.sql` P4 appliqué** : nouvelle `ingest_raid` (doublons à moins de 5 s ignorés), et la clé publique perd TRUNCATE, TRIGGER et REFERENCES (lecture seule ; migration `p4_ingest_raid_et_droits_publics`). (3) **45 raids en double supprimés** (23 et 24/11, aucun bilan rattaché ; 613 restent). Les messages gonflés des 23 et 24/11 restent tels quels : les brutes sont purgées, un nouveau calcul effacerait ces journées. (4) PR de ménage : copie Docker du collecteur alignée sur la 1.6.14, migrations passées rangées dans `archives/migrations/`, fichiers Neon et doublons retirés, lockfile du tableau de bord versionné, README en UTF-8. **Rétention réelle observée** : minutes 7 à 8 jours, relevés et événements 3 à 4 jours, présences 1 à 2 jours. Descendre les minutes à 2 jours casserait la période « 7 jours » : non fait, à décider. Toujours ouvert : erreur 401 (onglet Réseau du navigateur). Prochain : P5.
