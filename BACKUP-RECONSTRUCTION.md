@@ -7,7 +7,7 @@ Dernière vérification : 30 novembre 2026. Document de suivi, sans export de se
 - Dépôt: `butturflom/Twitch-collecteur`, branche `main`.
 - Schéma source principal: `schema.sql` (script cumulatif pour installation et mise à jour; ne constitue pas un snapshot complet des données).
 - Projet Supabase: `cdjqusxkfpwjilgorizo`.
-- Migrations enregistrées dans Supabase: 18 (voir la liste ci-dessous).
+- Migrations enregistrées dans Supabase: 19 (voir la liste ci-dessous).
 - Collecteur observé: version 1.6.14, rétention présence 1 jour, minutes 7 jours, événements 3 jours, snapshots 3 jours, taille déclarée 261 MB.
 - Cron confirmé: rollup 03:30 UTC, HLL 03:40 UTC, recovery 04:00 UTC.
 
