@@ -1,6 +1,12 @@
 /* Styles isolés de l’Overlap Art Lab (LOT 01, dev-only — exclus du build prod).
    N’altère aucun jeton global de app/src/index.css tant que LOT 02 n’est pas lancé. */
 
+/* Classes Tailwind de l'Art Lab, produites ici seulement (index.css exclut ce dossier) : cette feuille n'est chargée
+   qu'avec ?artlab en développement. Le thème est repris pour connaître les valeurs (espacements, couleurs). */
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities) source("./");
+
+
 .artlab-root {
   --y2k-orbit: #7045FF;
   --y2k-nebula: #B65CFF;

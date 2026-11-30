@@ -1,4 +1,7 @@
 @import "tailwindcss";
+/* L'Art Lab (LOT 01, ?artlab) n'existe qu'en développement : ses classes sont produites par sa propre feuille
+   (src/dev/art-lab/art-lab.css), pour ne pas alourdir twitch-overlap.html. */
+@source not "./dev/art-lab";
 @import "tw-animate-css";
 /* Styles de l'ancienne interface : non « layered », mais tous préfixés par .legacy (sauf jetons et base). */
 @import "./legacy/legacy.css";
