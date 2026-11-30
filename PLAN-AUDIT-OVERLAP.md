@@ -24,7 +24,7 @@ Ce document est le fil conducteur pour Claude Code et les agents qui travaillent
 | 0.5 | Cartographie fonctionnelle et architecture de l'application | Terminé : pages, modules, héritage, bridge, build, distribution et dépendances identifiés |
 | **0.6** | **Inventaire détaillé des fonctionnalités, données, calculs et tests** | **Consolidé sur les sources versionnées ; certification SQL production et exports partielle** |
 | **0.7** | **Audit UX et visuel page par page, risques et matrice thèmes/mobile** | **Terminé : audit statique documenté ; rendu multi-écrans et accessibilité réelle restent à vérifier par captures/tests** |
-| **0.8** | **Priorisation des chantiers, dépendances, critères d'acceptation et plan de migration** | **Prochaine étape ; propositions et arbitrages uniquement, aucune implémentation sans accord** |
+| **0.8** | **Priorisation des chantiers, dépendances, critères d'acceptation et plan de migration** | **Terminé : feuille de route priorisée, portes de validation et retours arrière documentés ; aucune implémentation autorisée** |
 
 ## Dossier 0.6 — Inventaire détaillé
 
@@ -52,7 +52,11 @@ Limite importante : les captures multi-écrans, tests clavier/lecteur d'écran e
 
 ## Dossier 0.8 — Plan de mise en œuvre
 
-À partir des audits : regrouper les travaux en chantiers, préciser bénéfice, risque, dépendances, effort, critères d'acceptation, stratégie de retour arrière et vérifications. Séparer fiabilité/analyses, collecteur/Supabase, architecture React/legacy, Carte, expérience visuelle et distribution. Prioriser les risques de données et de fiabilité avant les travaux cosmétiques.
+Livrable : [DOSSIER-0.8-PLAN-MISE-EN-OEUVRE.md](DOSSIER-0.8-PLAN-MISE-EN-OEUVRE.md).
+
+Le plan ordonne les chantiers : A vérification production/collecte/rétention, B tests métier et parité des exports, C baseline visuelle et prototypes, D design system, E refonte page par page, F Carte, G découplage React/legacy, H distribution/observabilité, I multi-utilisateur hors périmètre. Chaque lot dispose de dépendances, critères de sortie, risques et stratégie de retour. Des portes G0 à G6 imposent des validations progressives ; aucune porte ne vaut autorisation globale.
+
+**Première séquence recommandée : A0 en lecture seule**, puis B0 (tests et vérification des calculs), puis C0 (captures et prototypes à valider). Aucun code, SQL, donnée, configuration, branche ou déploiement n'a été modifié.
 
 ## Contexte déjà relevé (à revalider si un chantier en dépend)
 
@@ -64,6 +68,6 @@ Limite importante : les captures multi-écrans, tests clavier/lecteur d'écran e
 
 ## Instructions pour Claude
 
-Au début d'un travail lié à Overlap, lire ce plan et les références pertinentes dans CLAUDE.md, SUIVI.md, app/CLAUDE.md, CALCULS.md, PRODUCT.md et DESIGN.md. Les dossiers 0.6 et 0.7 sont consolidés ; reprendre le dossier 0.8 en premier, sauf nouvelle priorité explicitement donnée par l'utilisateur.
+Au début d'un travail lié à Overlap, lire ce plan et les références pertinentes dans CLAUDE.md, SUIVI.md, app/CLAUDE.md, CALCULS.md, PRODUCT.md et DESIGN.md. Les dossiers 0.6, 0.7 et 0.8 sont consolidés. La prochaine action proposée est A0 : vérification en lecture seule du collecteur, de cleanup, des cron jobs, de la rétention et des états de traitement. Ne pas corriger ni déployer sans accord explicite de l'utilisateur.
 
 **Ce plan n'autorise aucun chantier de modification.** Les demandes explicites de l'utilisateur restent la condition préalable à toute action qui modifie le projet, les données, les réglages ou l'environnement.
