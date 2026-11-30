@@ -40,7 +40,7 @@ node scripts/audit-projet.mjs
 docker compose up -d
 ```
 
-Pas de tests ni de lint. La seule vérification automatique est le contrôle de types `tsc --noEmit` lancé par `npm run build`. Les scripts racine `diagnostic_phase1.mjs`, `test_charge.mjs` et `calculate_limit.mjs` sont des outils de diagnostic et de charge lancés à la main avec `node`. Ce ne sont pas des suites de tests. `scripts/rapport-mensuel.mjs` (rapport d'un client) recopie les chiffres et le style de `app/src/components/rosters/roster-report.ts` : les garder alignés.
+Pas de tests ni de lint. La seule vérification automatique est le contrôle de types `tsc --noEmit` lancé par `npm run build`. Les scripts racine `diagnostic_phase1.mjs`, `test_charge.mjs` et `calculate_limit.mjs` sont des outils de diagnostic et de charge lancés à la main avec `node`, après un `npm install` à la racine (`@supabase/supabase-js`). Ce ne sont pas des suites de tests. `scripts/rapport-mensuel.mjs` (rapport d'un client) recopie les chiffres et le style de `app/src/components/rosters/roster-report.ts` : les garder alignés.
 
 ## Lancer Claude Code en orchestrateur
 
@@ -65,7 +65,7 @@ Pas de tests ni de lint. La seule vérification automatique est le contrôle de 
 ### Base — `schema.sql`
 - Le script est idempotent. Après chaque mise à jour, on le relance en entier dans le SQL Editor de Supabase, sans rien supprimer. Toute modification doit donc rester rejouable (`create … if not exists`, `create or replace`).
 - Il contient les tables brutes (presence, minutes, snaps, events, words, switches…), les rollups quotidiens (`daily_*_rollup`, `daily_overlap_matrix`), les rosters, `raid_events` et `collector_status`.
-- Les migrations ponctuelles sont dans `migration_*.sql`, `schema_phase2_indexes.sql` et `scripts/cron_rollup.sql`.
+- Les migrations ponctuelles déjà passées sont rangées dans `archives/migrations/` (historique, à ne pas rejouer : `schema.sql` les contient). Seul `scripts/cron_rollup.sql` reste actif.
 - Sécurité : la clé publique du tableau de bord n'est pas secrète, mais depuis le 25/11 la lecture des tables passe par `board_ok()` (en-tête `x-board-code` = `codeTableau`) : ne jamais remettre `using (true)` dans `schema.sql`, il rouvrirait la lecture à tous. Voir `CONFORMITE.md`. Les modifications de la liste de chaînes passent par `add_channels(code, list)` et `remove_channels(code, list)`, protégées par `codeTableau` (`set_board_code` / `check_board_code`).
 - Problème connu, résolu le 24/11 (plus de 57014 depuis 01 h UTC, 21000 arrêtées avec le collecteur 1.6.13) : `ON CONFLICT` touchant deux fois la même ligne dans un lot trop gros. Garder les requêtes et les lots d'insertion petits et indexés.
 
@@ -95,7 +95,7 @@ Un fichier, un rôle. Quand un fait change, mets à jour le fichier qui le porte
 - `SUIVI.md` : état des chantiers, PR, décisions. À mettre à jour à chaque PR fusionnée ou décision prise.
 - `CLAUDE.md` (ce fichier) et `.claude/CLAUDE.md` : repères pour Claude Code.
 - `app/CLAUDE.md` et `app/LISEZMOI.md` : tableau de bord (code, ponts, mode démo).
-- `DOCKER.md` : conteneurs. La copie `collecteur/` est en retard sur la racine ; la racine fait foi.
+- `DOCKER.md` : conteneurs. La copie `collecteur/` est alignée sur la 1.6.14 depuis le 30/11 ; la racine fait foi, à reporter à chaque version.
 - `DESIGN.md` et `PRODUCT.md` (racine) : design et produit, ils font foi. `.impeccable/` garde les anciens rapports de l'outil Impeccable (retiré le 26/11) : historique seulement, ne pas s'y fier sans comparaison.
 - `IDEES.md` : boîte à idées et plans, tenue par l'orchestrateur.
 - `CALCULS.md` : chaque chiffre du tableau de bord (formule, source, limite) et la hiérarchie des données. À mettre à jour quand un calcul change.

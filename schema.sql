@@ -18,7 +18,10 @@ create table if not exists presence (      -- qui a écrit, où, quel jour, sur 
 );
 create index if not exists presence_rev on presence (rev);
 create index if not exists presence_d on presence (d);
-create index if not exists presence_c on presence (c);
+-- 30/11/2026 : presence_c (c) est couvert par presence_c_d (c, d) et n'était jamais lu ; presence_c_d_idx (migration de phase 2) doublait
+-- presence_c_d à l'identique. Retirés de la base le 30/11 (migration menage_index_doublons).
+drop index if exists presence_c;
+drop index if exists presence_c_d_idx;
 create index if not exists presence_c_d on presence (c, d);
 create index if not exists presence_c_g on presence (c, g);
 
@@ -50,7 +53,8 @@ create index if not exists events_rev on events (rev);
 -- 24/11/2026 : doublon exact (non unique) de la contrainte events_unique (t, c, type, frm), créé par migration_events_fix.sql. 9 Mo pour rien.
 drop index if exists events_unique_idx;
 create index if not exists events_t on events (t);
-create index if not exists events_c on events (c);
+-- 30/11/2026 : events_c (c) est couvert par events_c_t (c, t) et n'était jamais lu. Retiré de la base le 30/11.
+drop index if exists events_c;
 create index if not exists events_c_t on events (c, t);
 
 create table if not exists words (         -- compteurs d'emotes, de mots et d'ambiance par chaîne et par jour
@@ -1180,6 +1184,7 @@ drop policy if exists read_all on raid_events; create policy read_all on raid_ev
 drop policy if exists read_all on raid_bilan; create policy read_all on raid_bilan for select to anon, authenticated using ((select public.board_ok()));
 
 revoke all on function ingest(jsonb) from public, anon, authenticated;
+revoke all on function ingest_raid(jsonb) from public, anon, authenticated;
 revoke all on function cleanup(int, int, int, int, int) from public, anon, authenticated;
 revoke all on function db_size_mb() from public, anon, authenticated;
 revoke all on function rebuild_bloated_rev_indexes() from public, anon, authenticated;
@@ -1229,3 +1234,8 @@ grant select on presence, minutes, snaps, events, words, vods, chan_meta, clips,
 grant select on daily_switches_rollup, daily_streamer_rollup, daily_overlap_matrix, rosters, roster_streamers, raid_events to anon, authenticated;
 grant all on all tables in schema public to service_role;
 grant usage, select on all sequences in schema public to service_role;
+
+-- 30/11/2026 : la clé publique ne garde que la lecture. Supabase donne aussi TRUNCATE, TRIGGER et REFERENCES par défaut ; TRUNCATE
+-- ne passe pas par la RLS. Appliqué en base le 30/11 (migration p4_ingest_raid_et_droits_publics).
+revoke truncate, trigger, references on all tables in schema public from anon, authenticated;
+alter default privileges in schema public revoke truncate, trigger, references on tables from anon, authenticated;

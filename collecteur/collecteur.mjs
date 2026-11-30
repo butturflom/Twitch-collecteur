@@ -12,7 +12,7 @@ import { apiQueue } from './task-queue.js';
 import { retryHandler } from './retry-handler.mjs';
 import { metrics } from './metrics.mjs';
 
-const VERSION = '1.6.13';
+const VERSION = '1.6.14';
 const DIR = path.dirname(fileURLToPath(import.meta.url));
 const CFG_PATH = path.join(DIR, 'config.json');
 const PENDING_PATH = path.join(DIR, 'en-attente.json');
@@ -180,7 +180,7 @@ function sbHeaders(extra = {}) {
   if (!cfg.supabaseSecretKey.startsWith('sb_')) h.Authorization = 'Bearer ' + cfg.supabaseSecretKey; // ancienne clé service_role (JWT)
   return h;
 }
-async function sb(pathq, opts = {}, ms = 30000) {
+async function sb(pathq, opts = {}, ms = 60000) { // même délai que la racine (1.6.14)
   return apiQueue.add(() =>
     retryHandler.withRetry(async () => {
       metrics.inc('apiCalls');
