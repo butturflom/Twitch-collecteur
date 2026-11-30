@@ -26,6 +26,7 @@ Ce document est le fil conducteur pour Claude Code et les agents qui travaillent
 | **0.7** | **Audit UX et visuel page par page, risques et matrice thèmes/mobile** | **Terminé : audit statique documenté ; rendu multi-écrans et accessibilité réelle restent à vérifier par captures/tests** |
 | **0.8** | **Priorisation des chantiers, dépendances, critères d'acceptation et plan de migration** | **Terminé : feuille de route priorisée, portes de validation et retours arrière documentés ; aucune implémentation autorisée** |
 | **A0** | **Vérification du collecteur actif, des appels cleanup, de pg_cron, de la rétention et des statuts** | **Terminé : preuves production et sources GitHub ; hôte exact du collecteur non identifié ; incohérence confirmée entre rétention source 1 j et récupération 7 j** |
+| **B0** | **Vérification des calculs métier, des fonctions SQL en production et de la parité des exports** | **Terminé en audit statique : Net Reach, HLL, chevauchement, rythme, fidélité, raids et exports examinés ; écart de classement de fidélité dans le rapport mensuel et dérives SQL documentés ; tests et exports réels non exécutés** |
 
 ## Dossier 0.6 — Inventaire détaillé
 
@@ -69,6 +70,20 @@ Point P0 confirmé : le job de récupération parcourt 7 jours alors que les pr�
 
 **A0 est terminé. Prochaine étape proposée : B0 (tests métier et parité des calculs/exports), toujours en lecture seule. Les arbitrages de rétention et toute correction de statut restent en attente d'une validation explicite.**
 
+## Dossier B0 — Calculs métier et parité des exports
+
+Livrable : [DOSSIER-B0-AUDIT-CALCULS-EXPORTS.md](DOSSIER-B0-AUDIT-CALCULS-EXPORTS.md).
+
+L'audit statique confirme la séparation Net Reach exact / estimé HLL, la réutilisation des mêmes résultats de roster à l'écran/PDF/CSV, l'alignement des seuils du chevauchement et des alertes de rythme avec le rapport mensuel, ainsi que la cohérence du bilan de raids entre SQL et interface.
+
+Écart P1 : le score de fidélité du chat est identique, mais le rapport mensuel classe les chaînes par quartiles du réseau entier alors que l'écran privilégie jusqu'à huit chaînes de taille proche lorsque suffisamment de pairs sont disponibles. La mention « quart haut/bas » peut donc différer pour le même score.
+
+Dérives SQL : les définitions de `period_reach`, `build_daily_hll`, `channel_history`, `channel_stickiness`, `channels_rhythm` et `build_raid_bilan` sont identiques entre production et `schema.sql` après normalisation. `flows_by_day` et `run_daily_overlap_rollup` ont des corps différents ; les différences observées n'altèrent pas les formules métier principales sur des entrées valides. `recover_daily_processing` existe en production mais n'a pas été retrouvée dans les fichiers SQL versionnés examinés.
+
+Aucun test automatisé ni export réel n'a été exécuté : aucun fichier de test ni script `test` n'a été repéré dans le dépôt. B0 est donc un audit statique, pas une certification par exécution. Aucun code, SQL, donnée, configuration ou déploiement n'a été modifié.
+
+**B0 est terminé.** Avant tout alignement, l'utilisateur doit arbitrer la règle de comparaison de fidélité du rapport mensuel. Les dérives SQL et l'absence de tests appellent un chantier de traçabilité et de validation distinct, soumis à autorisation.
+
 ## Contexte déjà relevé (à revalider si un chantier en dépend)
 
 - Le dashboard est une application React/TypeScript avec une forte dépendance à legacy.js et bridge.ts ; la migration React n'est pas autonome.
@@ -79,6 +94,6 @@ Point P0 confirmé : le job de récupération parcourt 7 jours alors que les pr�
 
 ## Instructions pour Claude
 
-Au début d'un travail lié à Overlap, lire ce plan et les références pertinentes dans CLAUDE.md, SUIVI.md, app/CLAUDE.md, CALCULS.md, PRODUCT.md et DESIGN.md. Les dossiers 0.6, 0.7 et 0.8 sont consolidés. A0 est terminé et documenté dans DOSSIER-A0-VERIFICATION-COLLECTEUR-RETENTION.md. La prochaine action proposée est B0 : vérification en lecture seule des calculs métier, des fonctions SQL de production et de la parité des exports. Ne pas corriger ni déployer sans accord explicite de l'utilisateur.
+Au début d'un travail lié à Overlap, lire ce plan et les références pertinentes dans CLAUDE.md, SUIVI.md, app/CLAUDE.md, CALCULS.md, PRODUCT.md et DESIGN.md. Les dossiers 0.6, 0.7 et 0.8 sont consolidés. A0 et B0 sont terminés et documentés dans DOSSIER-A0-VERIFICATION-COLLECTEUR-RETENTION.md et DOSSIER-B0-AUDIT-CALCULS-EXPORTS.md. La suite proposée est C0 : captures de référence et prototypes visuels en mode démo, sans modification de production. Les écarts B0 restent documentés et aucune correction n'est autorisée sans accord explicite. Ne pas corriger ni déployer sans accord explicite de l'utilisateur.
 
 **Ce plan n'autorise aucun chantier de modification.** Les demandes explicites de l'utilisateur restent la condition préalable à toute action qui modifie le projet, les données, les réglages ou l'environnement.
