@@ -63,3 +63,21 @@ Dernière vérification : 30 novembre 2026. Document de suivi, sans export de se
 - [ ] Runbook final et preuve de restauration.
 
 Ce document ne prétend pas qu'une sauvegarde ou une restauration est déjà réalisée.
+
+## Résultats complémentaires (30/11/2026)
+
+### RLS / lecture du tableau de bord
+
+- 21 policies de lecture `SELECT` recensées sur les tables publiques concernées; elles ciblent `anon` et `authenticated` et conditionnent l'accès à `board_ok()`.
+- Aucun policy d'écriture n'a été recensé dans cet inventaire.
+- `private_settings`, `ingested_batches`, `daily_processing_status` et la vue de suivi de traitement sont exclus de la lecture publique; les grants de la couche de suivi ont été révoqués et vérifiés auparavant.
+
+### Fonctions SECURITY DEFINER vérifiées
+
+- Toutes les fonctions SECURITY DEFINER examinées configurent `search_path=public, pg_catalog`.
+- `check_board_code` est exécutable par postgres seulement.
+- `board_ok`, `add_channels`, `remove_channels` et `flows_by_day` sont accessibles à `anon`, `authenticated`, `service_role`; les fonctions mutantes contrôlent le code du tableau.
+- `forget_user` et `rebuild_bloated_rev_indexes` sont réservées à postgres/service_role.
+- `ingest`, `ingest_raid`, `set_board_code`, `cleanup` et `db_size_mb` restent service_role/postgres seulement (vérification précédente).
+
+Ces résultats sont un inventaire ciblé, pas un audit complet des accès indirects, des appels API, ni des secrets ou appareils clients.
