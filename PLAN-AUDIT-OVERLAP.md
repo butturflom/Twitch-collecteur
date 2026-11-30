@@ -27,7 +27,7 @@ Ce document est le fil conducteur pour Claude Code et les agents qui travaillent
 | **0.8** | **Priorisation des chantiers, dépendances, critères d'acceptation et plan de migration** | **Terminé : feuille de route priorisée, portes de validation et retours arrière documentés ; aucune implémentation autorisée** |
 | **A0** | **Vérification du collecteur actif, des appels cleanup, de pg_cron, de la rétention et des statuts** | **Terminé : preuves production et sources GitHub ; hôte exact du collecteur non identifié ; incohérence confirmée entre rétention source 1 j et récupération 7 j** |
 | **B0** | **Vérification des calculs métier, des fonctions SQL en production et de la parité des exports** | **Terminé en audit statique : Net Reach, HLL, chevauchement, rythme, fidélité, raids et exports examinés ; écart de classement de fidélité dans le rapport mensuel et dérives SQL documentés ; tests et exports réels non exécutés** |\n| **C0** | **Baseline visuelle et préparation des prototypes en mode démo** | **Préparation statique terminée et documentée ; captures réelles, tests de rendu et validation visuelle en attente d'un aperçu local / navigateur accessible** |
-| **C1** | **Outillage UI/UX Pro Max et pipeline Blender → assets 3D web** | **Préparé et documenté ; inventaire des sources Blender, expérimentation du skill et prototypes pilotes à réaliser avant toute intégration** |
+| **C1** | **Outillage UI/UX Pro Max et pipeline Blender → assets 3D web** | **Préparé et documenté ; inventaire des sources Blender, expérimentation du skill et prototypes pilotes à réaliser avant toute intégration** |\n| **C2** | **Gouvernance des agents, skills, MCP, hooks et outils IA** | **Terminé au niveau inventaire et propositions ; arbitrages utilisateur et audit des réglages locaux/effets des commandes en attente** |
 
 ## Dossier 0.6 — Inventaire détaillé
 
@@ -122,3 +122,14 @@ Pour Blender, l'étape initiale est l'inventaire des sources .blend, scripts, te
 C1 prépare l'inventaire, les expérimentations et 1 à 3 assets pilotes isolés. Aucune installation, génération persistée, modification d'asset ou de code, intégration en production ou déploiement n'a été effectué ni autorisé.
 
 **C1 est ajouté à la feuille de route.** Il complète C0 et prépare les chantiers design system et bibliothèque d'assets sans les remplacer.
+
+
+## Dossier C2 — Gouvernance des agents, skills et outils IA
+
+Livrable : [DOSSIER-C2-GOUVERNANCE-AGENTS-SKILLS-OUTILS.md](DOSSIER-C2-GOUVERNANCE-AGENTS-SKILLS-OUTILS.md).
+
+L'inventaire du dépôt versionné identifie un agent actif (orchestrateur), cinq skills actifs (audit, verifier, UI UX Pro Max, Three.js et React Three Fiber), deux serveurs MCP configurés (Playwright et Spline), deux hooks principaux, ainsi que Blender et Higgsfield comme outils externes documentés. Les agents et skills historiques sont archivés et ne sont pas considérés comme actifs. L'archive fournie ne contenait que le build HTML ; les réglages locaux non versionnés, la connexion réelle aux services distants et les sources Blender restent à vérifier.
+
+Le dossier définit une matrice de routage, des règles de délégation, quatre niveaux d'autorisation, des garde-fous de confidentialité/coûts et des décisions proposées (conserver, conditionnel, veille, archivés). Points à examiner : mapping de modèles 5.5 potentiellement obsolète, Playwright configuré sur `@latest`, permissions locales non visibles et effets persistants/générateurs des commandes de skills.
+
+**C2 est terminé pour l'inventaire et la proposition de gouvernance.** La validation de la matrice précède tout changement des agents, skills, MCP, hooks, permissions ou configurations. Aucun changement de code, configuration, permission, dépendance, donnée ou déploiement n'a été effectué.
