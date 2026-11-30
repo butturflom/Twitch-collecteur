@@ -63,9 +63,9 @@ Le plan ordonne les chantiers : A vérification production/collecte/rétention, 
 
 Livrable : [DOSSIER-A0-VERIFICATION-COLLECTEUR-RETENTION.md](DOSSIER-A0-VERIFICATION-COLLECTEUR-RETENTION.md).
 
-L'audit en lecture seule du 30 novembre 2026 confirme un collecteur version 1.6.14 qui communique avec Supabase, trois jobs pg_cron actifs et des appels réels à \`cleanup()\` (882 appels à la signature cinq paramètres dans les statistiques cumulées). La rétention annoncée par le collecteur est : présences 1 j, minutes 7 j, événements 3 j, relevés 3 j. Les sources GitHub contiennent deux variantes distinctes du collecteur (racine et Docker), toutes deux en 1.6.14 ; le runtime/hôte réellement actif reste à identifier.
+L'audit en lecture seule du 30 novembre 2026 confirme un collecteur version 1.6.14 qui communique avec Supabase, trois jobs pg_cron actifs et des appels réels à `cleanup()` (882 appels à la signature cinq paramètres dans les statistiques cumulées). La rétention annoncée par le collecteur est : présences 1 j, minutes 7 j, événements 3 j, relevés 3 j. Les sources GitHub contiennent deux variantes distinctes du collecteur (racine et Docker), toutes deux en 1.6.14 ; le runtime/hôte réellement actif reste à identifier.
 
-Point P0 confirmé : le job de récupération parcourt 7 jours alors que les présences ne sont conservées qu'un jour. Pour les 23–28 novembre, les présences sont absentes mais des rollups existent ; le code marque néanmoins matrices et HLL \`source_missing\`. Le HLL du 23 novembre est absent. La reconstruction ne peut pas être effectuée depuis les seules matrices. Aucun changement de code, SQL, donnée, configuration ou déploiement n'a été réalisé.
+Point P0 confirmé : le job de récupération parcourt 7 jours alors que les présences ne sont conservées qu'un jour. Pour les 23–28 novembre, les présences sont absentes mais des rollups existent ; le code marque néanmoins matrices et HLL `source_missing`. Le HLL du 23 novembre est absent. La reconstruction ne peut pas être effectuée depuis les seules matrices. Aucun changement de code, SQL, donnée, configuration ou déploiement n'a été réalisé.
 
 **A0 est terminé. Prochaine étape proposée : B0 (tests métier et parité des calculs/exports), toujours en lecture seule. Les arbitrages de rétention et toute correction de statut restent en attente d'une validation explicite.**
 
