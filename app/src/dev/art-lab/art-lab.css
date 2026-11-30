@@ -1,0 +1,169 @@
+/* Styles isolés de l’Overlap Art Lab (LOT 01, dev-only — exclus du build prod).
+   N’altère aucun jeton global de app/src/index.css tant que LOT 02 n’est pas lancé. */
+
+.artlab-root {
+  --y2k-orbit: #7045FF;
+  --y2k-nebula: #B65CFF;
+  --y2k-pink: #F17BD7;
+  --y2k-cyan: #75DFF5;
+  --y2k-gold: #FFE08A;
+  --y2k-coral: #FF8DAD;
+
+  --cosmic-black: #090914;
+  --deep-space: #171426;
+  --orbit-surface: #261C3C;
+  --nebula-border: #393348;
+
+  --pure-white: #FFFFFF;
+  --dream-white: #F7F5FC;
+  --soft-lavender: #EEEAF6;
+  --lavender-gray: #E5DFF2;
+
+  --grad-nebula: linear-gradient(135deg, #7045FF 0%, #B65CFF 52%, #F17BD7 100%);
+  --grad-cosmic: linear-gradient(135deg, #75DFF5 0%, #B65CFF 100%);
+  --grad-candy: linear-gradient(135deg, #F17BD7 0%, #FF8DAD 50%, #FFE08A 100%);
+  --grad-universe: linear-gradient(160deg, #261C3C 0%, #7045FF 55%, #090914 100%);
+
+  min-height: 100vh;
+  background: var(--cosmic-black);
+  color: #F7F5FC;
+  font-family: "Inter", ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+}
+
+/* Scope Dual-Surface : mêmes composants dans deux univers */
+.artlab-cosmic {
+  --al-canvas: #171426;
+  --al-deep: #090914;
+  --al-card: rgba(38, 28, 60, 0.82);
+  --al-subtle: rgba(23, 20, 38, 0.9);
+  --al-elevated: #2F2449;
+  --al-ink: #F7F5FC;
+  --al-ink-2: #C8C0DF;
+  --al-ink-muted: #A69CC4;
+  --al-border: #393348;
+  --al-border-strong: rgba(241, 123, 215, 0.42);
+  --al-primary-bg: #7045FF;
+  --al-primary-link: #D0BFFF;
+  --al-green: #4CE09A;
+  --al-amber: #FFE08A;
+  --al-red: #FF7B8C;
+  --al-live: #FF4757;
+  --al-grid: rgba(229, 223, 242, 0.1);
+  --al-shadow: 0 18px 44px -20px rgba(9, 9, 20, 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  background:
+    radial-gradient(640px 320px at 10% 0%, rgba(112, 69, 255, 0.22), transparent 70%),
+    radial-gradient(520px 280px at 95% 100%, rgba(241, 123, 215, 0.14), transparent 70%),
+    var(--al-canvas);
+  color: var(--al-ink);
+}
+
+.artlab-editorial {
+  --al-canvas: #F7F5FC;
+  --al-deep: #EEEAF6;
+  --al-card: #FFFFFF;
+  --al-subtle: #EEEAF6;
+  --al-elevated: #FFFFFF;
+  --al-ink: #171426;
+  --al-ink-2: #433B59;
+  --al-ink-muted: #5C5375;
+  --al-border: #E5DFF2;
+  --al-border-strong: #C5B8E6;
+  --al-primary-bg: #5D34E6;
+  --al-primary-link: #562CE0;
+  --al-green: #0E7A48;
+  --al-amber: #946000;
+  --al-red: #C62338;
+  --al-live: #D92335;
+  --al-grid: rgba(57, 51, 72, 0.1);
+  --al-shadow: 0 14px 36px -18px rgba(38, 28, 60, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  background: var(--al-canvas);
+  color: var(--al-ink);
+}
+
+/* Matière Glossy Gel pour actions principales & pilules */
+.al-gloss-btn {
+  position: relative;
+  overflow: hidden;
+  background: var(--grad-nebula);
+  color: #FFFFFF;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  box-shadow:
+    inset 0 2px 1px rgba(255, 255, 255, 0.48),
+    inset 0 -3px 6px rgba(23, 20, 38, 0.28),
+    0 10px 24px -8px rgba(112, 69, 255, 0.55);
+  transition: transform 180ms ease, box-shadow 180ms ease, filter 180ms ease;
+}
+.al-gloss-btn::before {
+  content: "";
+  position: absolute;
+  inset: 2px 6px auto 6px;
+  height: 44%;
+  border-radius: 9999px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.44), rgba(255, 255, 255, 0));
+  pointer-events: none;
+}
+.al-gloss-btn:hover {
+  filter: brightness(1.06);
+  transform: translateY(-1px);
+  box-shadow:
+    inset 0 2px 1px rgba(255, 255, 255, 0.58),
+    inset 0 -3px 6px rgba(23, 20, 38, 0.28),
+    0 14px 28px -8px rgba(182, 92, 255, 0.65);
+}
+
+/* Capsule Soft 3D décorative */
+.al-soft-orb {
+  position: relative;
+  border-radius: 9999px;
+  box-shadow:
+    inset -6px -10px 18px rgba(23, 20, 38, 0.42),
+    inset 5px 6px 14px rgba(255, 255, 255, 0.65),
+    0 16px 32px -12px rgba(112, 69, 255, 0.48);
+}
+.al-soft-orb::after {
+  content: "";
+  position: absolute;
+  top: 14%;
+  left: 18%;
+  width: 34%;
+  height: 20%;
+  border-radius: 9999px;
+  background: radial-gradient(ellipse at center, rgba(255, 255, 255, 0.88), rgba(255, 255, 255, 0));
+  transform: rotate(-22deg);
+  pointer-events: none;
+}
+
+/* Typographie Bubble / Gel CSS pour titres secondaires dynamiques */
+.al-bubble-text {
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  background: var(--grad-nebula);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 3px 0 rgba(38, 28, 60, 0.45)) drop-shadow(0 10px 22px rgba(112, 69, 255, 0.35));
+}
+
+.al-bubble-candy {
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  background: var(--grad-candy);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 3px 0 rgba(57, 51, 72, 0.38)) drop-shadow(0 10px 22px rgba(241, 123, 215, 0.32));
+}
+
+@keyframes al-float {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-6px); }
+}
+.al-float {
+  animation: al-float 5.5s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .al-float { animation: none; }
+  .al-gloss-btn { transition: none; }
+  .al-gloss-btn:hover { transform: none; }
+}
