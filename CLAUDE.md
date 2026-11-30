@@ -42,6 +42,8 @@ docker compose up -d
 
 Pas de tests ni de lint. La seule vérification automatique est le contrôle de types `tsc --noEmit` lancé par `npm run build`. Les scripts racine `diagnostic_phase1.mjs`, `test_charge.mjs` et `calculate_limit.mjs` sont des outils de diagnostic et de charge lancés à la main avec `node`, après un `npm install` à la racine (`@supabase/supabase-js`). Ce ne sont pas des suites de tests. `scripts/rapport-mensuel.mjs` (rapport d'un client) recopie les chiffres et le style de `app/src/components/rosters/roster-report.ts` : les garder alignés.
 
+
+**Direction artistique officielle (décision utilisateur du 30/11/2026)** : `DESIGN.md` contient Y2K DREAMSCAPE v1.0 et remplace les anciennes règles visuelles incompatibles. Le plan de reprise est `PLAN-REFONTE-V2.md`. Au démarrage d'un chantier de refonte, lire ces deux fichiers et `SUIVI.md`. Prochaine étape autorisée : audit UI/UX et propositions visuelles seulement ; attendre la validation explicite avant une refonte massive. Préserver toutes les fonctionnalités, la collecte, Supabase, les API, les calculs et les modèles de données.
 ## Lancer Claude Code en orchestrateur
 
 `lancer-orchestrateur.bat`, à la racine, ouvre Claude Code dans ce dossier avec l'agent `orchestrateur` (`.claude/agents/orchestrateur.md`). Il lit `SUIVI.md`, découpe le travail et délègue aux autres agents. Équivalent manuel, depuis la racine : `claude --agent orchestrateur`.
