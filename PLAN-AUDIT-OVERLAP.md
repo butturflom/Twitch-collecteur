@@ -182,3 +182,10 @@ Livrable : [DOSSIER-C3.3-PROPOSITION-OPTIMISATION-ORCHESTRATEUR.md](DOSSIER-C3.3
 La proposition de patch ciblée sur `.claude/agents/orchestrateur.md` couvre le routage à la demande des trois skills C3.1, la décomposition des tâches composites, le contrôle proportionné des sous-agents, une synthèse des permissions et des statuts de preuve. Elle conserve les responsabilités, restrictions et outils existants; aucun agent, hook, MCP, plugin ou dépendance supplémentaire n'est proposé.
 
 **Le patch est documenté mais non appliqué.** La revue et l'accord de l'utilisateur précèdent toute modification de l'orchestrateur ou activation/routage des skills. Tests runtime isolés envisagés après validation.
+
+
+## Pack de reprise de session Claude Code
+
+Livrable : [PACK-REPRISE-CLAUDE.md](PACK-REPRISE-CLAUDE.md).
+
+Ce guide documentaire organise la reprise : ordre de lecture, état historique à revalider, contrôles Git/local en lecture seule, porte d'approbation C3.3, tests isolés éventuels, arbitrages connus et format de rapport. Il ne vaut aucune autorisation de modification. Il a été ajouté pour faciliter la reprise lors de la prochaine session Claude Code.
