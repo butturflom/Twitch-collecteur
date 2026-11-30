@@ -142,3 +142,10 @@ Ordre à confirmer après audit et prototypes. Pour chaque page :
 Le chantier C1 est détaillé dans [DOSSIER-C1-OUTILLAGE-DESIGN-3D.md](DOSSIER-C1-OUTILLAGE-DESIGN-3D.md). UI UX Pro Max est un assistant de recommandations et d'audit, pas une autorité de design : DESIGN.md reste la référence visuelle d'Overlap et les règles produit/techniques restent prioritaires. Blender sert à produire les assets ; le pipeline web doit être évalué avec le Three.js existant, sans présumer qu'une scène 3D temps réel est toujours préférable à un rendu 2D optimisé.
 
 Aucune installation ou modification du code n'est implicite. Les résultats d'outils, prototypes et choix d'assets doivent être présentés pour validation avant intégration.
+
+
+## Gouvernance des agents et outils IA — dossier C2
+
+Le dossier [DOSSIER-C2-GOUVERNANCE-AGENTS-SKILLS-OUTILS.md](DOSSIER-C2-GOUVERNANCE-AGENTS-SKILLS-OUTILS.md) complète les règles de travail de la refonte. L'orchestrateur reste le point d'entrée ; audit, verifier, UI UX Pro Max et Three.js sont conservés comme outils spécialisés. React Three Fiber reste conditionnel tant que la dépendance n'est pas justifiée. Playwright, Spline et Higgsfield doivent être utilisés avec des périmètres d'accès, de confidentialité et de persistance explicites. Les suggestions de skills et les délégations ne valent jamais autorisation de modifier le projet.
+
+Les audits et vérifications restent distincts des modifications. Code, SQL, données, permissions, réglages, hooks, dépendances, branches et déploiements nécessitent une autorisation explicite et bornée. Aucun changement d'outillage ou de configuration n'est autorisé par le seul fait que C2 soit documenté.
