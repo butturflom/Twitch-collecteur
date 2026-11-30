@@ -1,0 +1,65 @@
+# PACK DE REPRISE CLAUDE CODE — OVERLAP
+
+**Date de préparation : 1 décembre 2026**  
+**Statut : guide documentaire — ne vaut aucune autorisation de modification.**
+
+## Objectif
+Réduire le temps de reprise de session : établir l'état réel du dépôt et du poste, relire les nouveautés, distinguer les propositions des changements appliqués et choisir un seul prochain chantier.
+
+## Ordre de lecture conseillé
+1. `CLAUDE.md` et instructions locales pertinentes (ne pas divulguer secrets/config privés).
+2. `SUIVI.md` : état opérationnel et décisions.
+3. `PLAN-AUDIT-OVERLAP.md` : plan d'audit et état des dossiers.
+4. `PLAN-REFONTE-V2.md` et `DESIGN.md` : refonte et direction artistique.
+5. `PRODUCT.md`, `CALCULS.md`, `CONFORMITE.md` : référence métier/confidentialité.
+6. `app/CLAUDE.md`, `app/LISEZMOI.md` : architecture/conventions.
+7. Dossiers 0.6 à 0.8, A0, B0, C0 à C3.3 selon le besoin.
+8. C3.1 : les trois fichiers skills proposés; C3.2 : audit et limites de preuve; C3.3 : patch d'orchestrateur proposé.
+9. Vérifier les fichiers réellement présents, leur état Git et leurs contenus avant toute conclusion.
+
+## État connu à revalider (résumé d'analyses précédentes)
+- C3.1 : trois skills rédigés dans le dépôt, **activation/routage non validés**.
+- C3.2 : audit statique et simulations analytiques; aucun test runtime Claude Code effectué.
+- C3.3 : proposition minimale de patch orchestrateur **non appliquée**; validation utilisateur requise.
+- C0 : préparation statique documentée; captures, tests responsive/accessibilité/rendu réels restent en attente d'un aperçu local accessible.
+- A0 : audit antérieur documenté; l'état production doit être revalidé avant actions dépendantes.
+- B0 : audit statique documenté; pas de tests automatisés ni d'exports réels exécutés dans cet audit. Arbitrage sur classement de fidélité du rapport mensuel en attente.
+Ces constats historiques ne sont pas une preuve de l'état actuel : vérifier si un commit ou changement local les a depuis modifiés.
+
+## Priorités de reprise
+### Étape 1 — État local/Git (lecture seule)
+- Confirmer branche, HEAD, état du working tree, fichiers non suivis, diff et divergences local/distant.
+- Confirmer l'agent orchestrateur et le prompt de lancement actuellement utilisés.
+- Ne pas nettoyer, reset, checkout, stash, rebase, commit ou modifier sans autorisation.
+- Ne pas exposer de secrets; vérifier uniquement les métadonnées et contenus non sensibles.
+
+### Étape 2 — Intégration C3.3 (porte d'approbation)
+- Vérifier si le patch C3.3 a été appliqué.
+- S'il ne l'est pas, présenter le patch et attendre un accord explicite.
+- Après accord uniquement, appliquer le patch minimal sur le seul fichier autorisé, relire le diff et vérifier qu'aucune règle existante n'est affaiblie.
+- Activation/routage des skills et test runtime constituent des actions distinctes à autoriser et vérifier.
+
+### Étape 3 — Test en environnement isolé
+Préparer les tests R1–R10 de C3.2 seulement lorsque l'utilisateur autorise les tests et que l'environnement est réellement isolé. Privilégier des demandes inoffensives qui testent le routage, la demande d'autorisation, la gestion d'outils indisponibles, les statuts de preuves et le refus d'actions hors périmètre. Aucun accès production, changement persistant ou script potentiellement dangereux.
+
+### Étape 4 — Choisir un chantier, pas plusieurs
+Après rapport de reprise, proposer un chantier unique avec objectifs, dépendances, risques, critères de sortie et niveau d'autorisation requis. Ne pas commencer le chantier sans l'accord applicable.
+
+## Points d'arbitrage connus
+- B0 : aligner le classement de fidélité du rapport mensuel sur le choix de pairs de l'écran, ou conserver le quartile global (comparaison réseau).
+- A0 : toute réparation/évolution de rétention, récupération, états source_missing ou collecte doit faire l'objet d'un chantier séparé, avec vérification actuelle et autorisation.
+- C0 : fournir un aperçu local ou des captures réelles pour permettre la validation visuelle.
+- C3 : revoir les trois skills, leur validation et l'autorisation de routage/activation.
+- C3.3 : accepter/refuser le patch de l'orchestrateur.
+- C2 : vérifier réglages locaux, permissions et outils réellement actifs, sans supposer que les configurations locales non versionnées sont connues.
+
+## Format de rapport de reprise
+1. État de Git et fichiers locaux (sans secrets).
+2. Agent orchestrateur et launcher effectivement présents.
+3. C3.1/C3.2/C3.3 : état vérifié et preuves.
+4. Décisions en attente.
+5. Écarts entre documentation, GitHub et local.
+6. Prochain chantier proposé, critères de sortie et permissions requises.
+
+## Limites
+Ce document est un guide de reprise, pas une autorisation d'installation, activation, modification, test live, modification de code/SQL/données/configuration, branche ou déploiement. Toute action persistante exige un accord explicite et un périmètre précis.
