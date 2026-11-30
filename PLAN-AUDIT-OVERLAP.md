@@ -26,7 +26,7 @@ Ce document est le fil conducteur pour Claude Code et les agents qui travaillent
 | **0.7** | **Audit UX et visuel page par page, risques et matrice thèmes/mobile** | **Terminé : audit statique documenté ; rendu multi-écrans et accessibilité réelle restent à vérifier par captures/tests** |
 | **0.8** | **Priorisation des chantiers, dépendances, critères d'acceptation et plan de migration** | **Terminé : feuille de route priorisée, portes de validation et retours arrière documentés ; aucune implémentation autorisée** |
 | **A0** | **Vérification du collecteur actif, des appels cleanup, de pg_cron, de la rétention et des statuts** | **Terminé : preuves production et sources GitHub ; hôte exact du collecteur non identifié ; incohérence confirmée entre rétention source 1 j et récupération 7 j** |
-| **B0** | **Vérification des calculs métier, des fonctions SQL en production et de la parité des exports** | **Terminé en audit statique : Net Reach, HLL, chevauchement, rythme, fidélité, raids et exports examinés ; écart de classement de fidélité dans le rapport mensuel et dérives SQL documentés ; tests et exports réels non exécutés** |
+| **B0** | **Vérification des calculs métier, des fonctions SQL en production et de la parité des exports** | **Terminé en audit statique : Net Reach, HLL, chevauchement, rythme, fidélité, raids et exports examinés ; écart de classement de fidélité dans le rapport mensuel et dérives SQL documentés ; tests et exports réels non exécutés** |\n| **C0** | **Baseline visuelle et préparation des prototypes en mode démo** | **Préparation statique terminée et documentée ; captures réelles, tests de rendu et validation visuelle en attente d'un aperçu local / navigateur accessible** |
 
 ## Dossier 0.6 — Inventaire détaillé
 
@@ -94,6 +94,17 @@ Aucun test automatisé ni export réel n'a été exécuté : aucun fichier de te
 
 ## Instructions pour Claude
 
-Au début d'un travail lié à Overlap, lire ce plan et les références pertinentes dans CLAUDE.md, SUIVI.md, app/CLAUDE.md, CALCULS.md, PRODUCT.md et DESIGN.md. Les dossiers 0.6, 0.7 et 0.8 sont consolidés. A0 et B0 sont terminés et documentés dans DOSSIER-A0-VERIFICATION-COLLECTEUR-RETENTION.md et DOSSIER-B0-AUDIT-CALCULS-EXPORTS.md. La suite proposée est C0 : captures de référence et prototypes visuels en mode démo, sans modification de production. Les écarts B0 restent documentés et aucune correction n'est autorisée sans accord explicite. Ne pas corriger ni déployer sans accord explicite de l'utilisateur.
+Au début d'un travail lié à Overlap, lire ce plan et les références pertinentes dans CLAUDE.md, SUIVI.md, app/CLAUDE.md, CALCULS.md, PRODUCT.md et DESIGN.md. Les dossiers 0.6, 0.7 et 0.8 sont consolidés. A0 et B0 sont terminés et documentés dans DOSSIER-A0-VERIFICATION-COLLECTEUR-RETENTION.md et DOSSIER-B0-AUDIT-CALCULS-EXPORTS.md. C0 est partiellement réalisé et documenté dans DOSSIER-C0-BASELINE-VISUELLE-PROTOTYPES.md : la préparation statique est prête, mais les captures réelles et tests visuels attendent un aperçu local ou des captures fournies. Les écarts B0 restent documentés et aucune correction n'est autorisée sans accord explicite. Ne pas corriger ni déployer sans accord explicite de l'utilisateur.
 
 **Ce plan n'autorise aucun chantier de modification.** Les demandes explicites de l'utilisateur restent la condition préalable à toute action qui modifie le projet, les données, les réglages ou l'environnement.
+
+
+## Dossier C0 — Baseline visuelle et préparation des prototypes
+
+Livrable : [DOSSIER-C0-BASELINE-VISUELLE-PROTOTYPES.md](DOSSIER-C0-BASELINE-VISUELLE-PROTOTYPES.md).
+
+La préparation statique a examiné la charte Y2K DREAMSCAPE, le shell React, les tokens CSS, le mode démo et l'Art Lab. Les prototypes prioritaires sont cadrés : Overview Mixed, Audiences Light Editorial et Carte Dark Cosmic, avec shell partagé et écran mobile dense. Les scénarios de démo et les viewports à capturer sont documentés.
+
+Limite : le navigateur local n'était pas accessible dans la session et aucune prévisualisation locale n'était fournie. Aucune capture réelle ni vérification du rendu, du responsive, du clavier, des contrastes en situation ou des performances n'a donc été exécutée. Le dossier distingue explicitement les maquettes statiques existantes des écrans fonctionnels. C0 reste partiellement ouvert jusqu'à réception d'un aperçu local ou des captures demandées.
+
+Aucun code, SQL, donnée, configuration, branche ou déploiement n'a été modifié.
