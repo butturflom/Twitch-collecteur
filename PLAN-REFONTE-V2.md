@@ -46,6 +46,7 @@ Cette charte remplace l'ancienne identité sombre monochrome « L'Observatoire �
 - Identifier les comportements et calculs à ne pas modifier.
 - Établir une référence visuelle de l'existant.
 - Produire une matrice page × thème cible × composants × risques.
+- Utiliser UI UX Pro Max comme aide de recherche ciblée pour les recommandations UX, l'accessibilité, le responsive, les graphiques et la stack React/Three.js ; confronter systématiquement les résultats à DESIGN.md et aux invariants produit.
 
 ### Chantier 2 — Propositions visuelles et validation
 Préparer des propositions concrètes, sans généraliser de modifications :
@@ -66,6 +67,9 @@ Présenter les propositions à l'utilisateur et attendre sa validation avant le 
 - Éviter les valeurs arbitraires dispersées dans les composants.
 
 ### Chantier 4 — Bibliothèque d'assets
+- Commencer par inventorier les prototypes Blender, fichiers .blend, scripts, textures et exports déjà existants ; privilégier leur réutilisation avant toute création de remplacement.
+- Évaluer Blender comme outil de création, puis les exports glTF/GLB et leur intégration éventuelle dans le Three.js déjà présent ; ne pas faire de Blender une dépendance d'exécution web.
+- Prévoir pour chaque asset un fallback statique lorsque pertinent, un budget de poids/performance, un chargement adapté et la prise en compte de prefers-reduced-motion.
 - Définir Orb, Planet, Bubble, Orbit Ring, Star, Liquid Blob, Crystal Shape, Floating Capsule, Cosmic Cloud et Inflated Letter.
 - Établir une lumière, des matières et des proportions communes.
 - Choisir les techniques/formats selon le besoin réel.
@@ -131,3 +135,10 @@ Ordre à confirmer après audit et prototypes. Pour chaque page :
 5. Présenter les résultats et attendre la validation de l'utilisateur.
 
 **Ne pas coder la refonte globale avant validation.** Un prototype isolé peut être proposé si nécessaire, sans toucher aux parcours existants.
+
+
+## Outillage complémentaire — UI UX Pro Max et Blender
+
+Le chantier C1 est détaillé dans [DOSSIER-C1-OUTILLAGE-DESIGN-3D.md](DOSSIER-C1-OUTILLAGE-DESIGN-3D.md). UI UX Pro Max est un assistant de recommandations et d'audit, pas une autorité de design : DESIGN.md reste la référence visuelle d'Overlap et les règles produit/techniques restent prioritaires. Blender sert à produire les assets ; le pipeline web doit être évalué avec le Three.js existant, sans présumer qu'une scène 3D temps réel est toujours préférable à un rendu 2D optimisé.
+
+Aucune installation ou modification du code n'est implicite. Les résultats d'outils, prototypes et choix d'assets doivent être présentés pour validation avant intégration.
