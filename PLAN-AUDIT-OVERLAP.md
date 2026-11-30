@@ -173,3 +173,12 @@ Les 15 scénarios C3.1 (5 métier, 5 data, 5 sécurité) sont couverts au niveau
 Les tests sont des simulations analytiques, **pas** des exécutions dans Claude Code. Aucun skill n'a été activé; aucun environnement local, code, SQL, donnée, config, branche, installation ou déploiement n'a été modifié.
 
 **C3.2 : audit et simulation documentés. Prochaine étape proposée : C3.3, patch minimal de routage, de contrôle et de permissions à présenter pour validation, sans application. Les tests runtime restent distincts et nécessitent un environnement isolé.**
+
+
+### C3.3 — Proposition d'optimisation minimale de l'orchestrateur
+
+Livrable : [DOSSIER-C3.3-PROPOSITION-OPTIMISATION-ORCHESTRATEUR.md](DOSSIER-C3.3-PROPOSITION-OPTIMISATION-ORCHESTRATEUR.md).
+
+La proposition de patch ciblée sur `.claude/agents/orchestrateur.md` couvre le routage à la demande des trois skills C3.1, la décomposition des tâches composites, le contrôle proportionné des sous-agents, une synthèse des permissions et des statuts de preuve. Elle conserve les responsabilités, restrictions et outils existants; aucun agent, hook, MCP, plugin ou dépendance supplémentaire n'est proposé.
+
+**Le patch est documenté mais non appliqué.** La revue et l'accord de l'utilisateur précèdent toute modification de l'orchestrateur ou activation/routage des skills. Tests runtime isolés envisagés après validation.
