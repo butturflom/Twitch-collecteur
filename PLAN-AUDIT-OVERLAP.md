@@ -27,6 +27,7 @@ Ce document est le fil conducteur pour Claude Code et les agents qui travaillent
 | **0.8** | **Priorisation des chantiers, dépendances, critères d'acceptation et plan de migration** | **Terminé : feuille de route priorisée, portes de validation et retours arrière documentés ; aucune implémentation autorisée** |
 | **A0** | **Vérification du collecteur actif, des appels cleanup, de pg_cron, de la rétention et des statuts** | **Terminé : preuves production et sources GitHub ; hôte exact du collecteur non identifié ; incohérence confirmée entre rétention source 1 j et récupération 7 j** |
 | **B0** | **Vérification des calculs métier, des fonctions SQL en production et de la parité des exports** | **Terminé en audit statique : Net Reach, HLL, chevauchement, rythme, fidélité, raids et exports examinés ; écart de classement de fidélité dans le rapport mensuel et dérives SQL documentés ; tests et exports réels non exécutés** |\n| **C0** | **Baseline visuelle et préparation des prototypes en mode démo** | **Préparation statique terminée et documentée ; captures réelles, tests de rendu et validation visuelle en attente d'un aperçu local / navigateur accessible** |
+| **C1** | **Outillage UI/UX Pro Max et pipeline Blender → assets 3D web** | **Préparé et documenté ; inventaire des sources Blender, expérimentation du skill et prototypes pilotes à réaliser avant toute intégration** |
 
 ## Dossier 0.6 — Inventaire détaillé
 
@@ -108,3 +109,16 @@ La préparation statique a examiné la charte Y2K DREAMSCAPE, le shell React, le
 Limite : le navigateur local n'était pas accessible dans la session et aucune prévisualisation locale n'était fournie. Aucune capture réelle ni vérification du rendu, du responsive, du clavier, des contrastes en situation ou des performances n'a donc été exécutée. Le dossier distingue explicitement les maquettes statiques existantes des écrans fonctionnels. C0 reste partiellement ouvert jusqu'à réception d'un aperçu local ou des captures demandées.
 
 Aucun code, SQL, donnée, configuration, branche ou déploiement n'a été modifié.
+
+
+## Dossier C1 — Outillage de conception UI/UX et pipeline d'assets 3D
+
+Livrable : [DOSSIER-C1-OUTILLAGE-DESIGN-3D.md](DOSSIER-C1-OUTILLAGE-DESIGN-3D.md).
+
+C1 prépare deux axes complémentaires : l'évaluation encadrée de UI UX Pro Max comme outil de recommandations/audit UX, et la réutilisation des prototypes Blender existants pour constituer une bibliothèque d'assets 3D cohérente avec Y2K DREAMSCAPE. Le README et le SKILL.md du dépôt UI UX Pro Max ont été consultés. Le skill est un outil d'aide : ses suggestions ne priment jamais sur DESIGN.md, PRODUCT.md, CALCULS.md, les règles de confidentialité ou les décisions de l'utilisateur.
+
+Pour Blender, l'étape initiale est l'inventaire des sources .blend, scripts, textures et exports déjà réalisés. La piste d'intégration à évaluer est Blender → glTF/GLB optimisé → Three.js existant, avec comparaison à des rendus 2D statiques, fallback, reduced motion et budget de performance. Ce n'est pas encore une décision d'architecture.
+
+C1 prépare l'inventaire, les expérimentations et 1 à 3 assets pilotes isolés. Aucune installation, génération persistée, modification d'asset ou de code, intégration en production ou déploiement n'a été effectué ni autorisé.
+
+**C1 est ajouté à la feuille de route.** Il complète C0 et prépare les chantiers design system et bibliothèque d'assets sans les remplacer.
