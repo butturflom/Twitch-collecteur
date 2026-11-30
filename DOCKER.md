@@ -59,9 +59,9 @@ Place `config.json` à la racine du projet, au même niveau que `docker-compose.
 
 `config.json` n'est jamais copié dans l'image : il contient les clés. Il est monté à chaque démarrage.
 
-## Avertissement : copie du collecteur en retard
+## Avertissement : copie du collecteur à tenir alignée
 
-`collecteur/collecteur.mjs` n'est pas synchronisé avec la racine. La version de la racine (`collecteur.mjs`, 1.6.13 au moment de cette mise à jour) fait foi. Avant de lancer le conteneur, reporte dans la copie les changements de la racine, puis vérifie les points propres à la copie Docker (file de relance, `/metrics`, compteur global). Le détail est dans `SUIVI.md` §5.
+`collecteur/collecteur.mjs` est une copie de la racine, alignée le 30/11/2026 sur la 1.6.14 (numéro de version et délai de 60 s des appels Supabase). La racine fait foi. À chaque nouvelle version, avant de lancer le conteneur, reporte dans la copie les changements de la racine, puis vérifie les points propres à la copie Docker (file de relance, `/metrics`, compteur global). Le détail est dans `SUIVI.md` §5.
 
 ## Développement
 

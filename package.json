@@ -1,6 +1,8 @@
 {
+  "private": true,
+  "description": "Dépendances des scripts de diagnostic de la racine (diagnostic_phase1.mjs, test_charge.mjs, calculate_limit.mjs). Le collecteur n'en a besoin d'aucune.",
+  "type": "module",
   "dependencies": {
-    "@neon/config": "^1.14.6",
-    "@neon/env": "^2.1.9"
+    "@supabase/supabase-js": "^2.119.2"
   }
 }

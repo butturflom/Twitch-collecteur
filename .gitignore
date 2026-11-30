@@ -1,7 +1,6 @@
 # Dependencies
 node_modules/
 npm-debug.log
-package-lock.json
 
 # Build outputs
 dist/
@@ -60,3 +59,6 @@ clients/
 .playwright-mcp/
 # prototypes jetables des chantiers
 maquettes/
+# Caches Python des skills
+__pycache__/
+*.pyc
