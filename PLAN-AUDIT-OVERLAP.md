@@ -27,7 +27,7 @@ Ce document est le fil conducteur pour Claude Code et les agents qui travaillent
 | **0.8** | **Priorisation des chantiers, dépendances, critères d'acceptation et plan de migration** | **Terminé : feuille de route priorisée, portes de validation et retours arrière documentés ; aucune implémentation autorisée** |
 | **A0** | **Vérification du collecteur actif, des appels cleanup, de pg_cron, de la rétention et des statuts** | **Terminé : preuves production et sources GitHub ; hôte exact du collecteur non identifié ; incohérence confirmée entre rétention source 1 j et récupération 7 j** |
 | **B0** | **Vérification des calculs métier, des fonctions SQL en production et de la parité des exports** | **Terminé en audit statique : Net Reach, HLL, chevauchement, rythme, fidélité, raids et exports examinés ; écart de classement de fidélité dans le rapport mensuel et dérives SQL documentés ; tests et exports réels non exécutés** |\n| **C0** | **Baseline visuelle et préparation des prototypes en mode démo** | **Préparation statique terminée et documentée ; captures réelles, tests de rendu et validation visuelle en attente d'un aperçu local / navigateur accessible** |
-| **C1** | **Outillage UI/UX Pro Max et pipeline Blender → assets 3D web** | **Préparé et documenté ; inventaire des sources Blender, expérimentation du skill et prototypes pilotes à réaliser avant toute intégration** |\n| **C2** | **Gouvernance des agents, skills, MCP, hooks et outils IA** | **Terminé au niveau inventaire et propositions ; arbitrages utilisateur et audit des réglages locaux/effets des commandes en attente** |
+| **C1** | **Outillage UI/UX Pro Max et pipeline Blender → assets 3D web** | **Préparé et documenté ; inventaire des sources Blender, expérimentation du skill et prototypes pilotes à réaliser avant toute intégration** |\n| **C2** | **Gouvernance des agents, skills, MCP, hooks et outils IA** | **Terminé au niveau inventaire et propositions ; arbitrages utilisateur et audit des réglages locaux/effets des commandes en attente** |\n| **C3** | **Sélection des expertises métier Overlap, Data Engineer et sécurité Supabase** | **Évaluation documentaire terminée ; deux skills internes et une base d'audit Supabase sont recommandés ; rédaction/validation en attente** |
 
 ## Dossier 0.6 — Inventaire détaillé
 
@@ -133,3 +133,17 @@ L'inventaire du dépôt versionné identifie un agent actif (orchestrateur), cin
 Le dossier définit une matrice de routage, des règles de délégation, quatre niveaux d'autorisation, des garde-fous de confidentialité/coûts et des décisions proposées (conserver, conditionnel, veille, archivés). Points à examiner : mapping de modèles 5.5 potentiellement obsolète, Playwright configuré sur `@latest`, permissions locales non visibles et effets persistants/générateurs des commandes de skills.
 
 **C2 est terminé pour l'inventaire et la proposition de gouvernance.** La validation de la matrice précède tout changement des agents, skills, MCP, hooks, permissions ou configurations. Aucun changement de code, configuration, permission, dépendance, donnée ou déploiement n'a été effectué.
+
+
+## Dossier C3 — Sélection des expertises spécialisées Overlap
+
+Livrable : [DOSSIER-C3-SELECTION-EXPERTISES-OVERLAP.md](DOSSIER-C3-SELECTION-EXPERTISES-OVERLAP.md).
+
+L'évaluation recommande trois compétences appelées à la demande par l'orchestrateur, sans créer de nouveaux agents permanents :
+- `overlap-domain-expert`, à créer en interne à partir de PRODUCT.md, CALCULS.md, SUIVI.md et des dossiers A0/B0 ;
+- `overlap-data-engineer`, à créer en interne pour les flux Node/Twitch, PostgreSQL/Supabase, rollups, rétention, reprise et qualité des données ;
+- `overlap-supabase-auditor`, à adapter depuis `regisandre/supabase-audit-skill` (MIT), avec mode strictement lecture seule.
+
+Les skills Data Quality / Data Engineering de borghei ont été examinés comme références méthodologiques, mais leur stack générique (Airflow/dbt/Spark/CSV/JSON) correspond imparfaitement à Overlap et leur licence MIT + Commons Clause impose une restriction de revente. Le skill RLS de ekhorkov est conservé comme référence secondaire ; son workflow de génération de migrations et certaines règles génériques exigent une adaptation.
+
+Aucun script tiers n'a été exécuté, aucun plugin ou skill installé, aucune configuration modifiée et aucun accès de production Supabase réalisé. La prochaine étape est la rédaction et la revue des trois skills proposés, toujours sans activation automatique.
