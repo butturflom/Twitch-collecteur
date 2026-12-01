@@ -225,7 +225,7 @@ Seules les règles ci-dessous ont été contrôlées ; le reste du rapport n'est
 | Chiffre | Formule | Limite |
 |---|---|---|
 | Heures avec messages | minutes où au moins un message a été écrit (`daily_streamer_rollup.minutes_live`), en heures | ce n'est pas la durée du live ; les chaînes calmes en ont moins |
-| Fidélité située | « quart haut » si score ≥ 3e quartile, « quart bas » si score < 1er quartile ; au moins 5 chaînes pour comparer, comme à l'écran | rien en dessous de 5 |
+| Fidélité située | « quart haut » si score ≥ 3e quartile, « quart bas » si score < 1er quartile, sinon « milieu ». Groupe de référence, même règle que l'écran (`sticky.tsx`) : les 8 chaînes suivies de taille voisine (viewers uniques sur 30 jours) si au moins 5 ont 200 viewers actifs ; sinon l'ensemble du réseau suivi (au moins 5 chaînes à 200 actifs). Le groupe utilisé est écrit sous chaque score (PDF) et dans le CSV | rien si ni voisines ni réseau n'ont 5 chaînes ; score donné à partir de 200 viewers actifs ; journées avant le 27/11 approximatives ; comparer des chaînes de tailles différentes reste approximatif ; la fidélité mesure le chat, pas la cause d'un départ |
 | Passages entre chaînes | somme des 8 principales destinations de chaque chaîne (`channel_history.out`) | un minimum, dit dans le rapport |
 | Cannibalisation | 1 − Net Reach ÷ somme des estimations par chaîne (`period_reach`) ; recopie de `estimatedDup` (`app/src/lib/format.ts`) | ± 3 points environ ; sous 3 % : « moins de 3 % », au PDF comme au CSV (2.0.21) |
 
