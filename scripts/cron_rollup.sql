@@ -17,6 +17,11 @@ select cron.schedule('daily-overlap-rollup', '30 3 * * *', $$ select run_daily_o
 -- après le rollup, pour compter des viewers uniques sur 7, 30 ou 90 jours (period_reach).
 select cron.schedule('daily-hll', '40 3 * * *', $$ select build_daily_hll(to_char((now() at time zone 'Europe/Paris')::date - 1, 'YYYY-MM-DD')); $$);
 
+-- 02/12/2026 : APPLIQUÉ en production (job n° 3), fenêtre ramenée de 7 à 1 jour pour l'aligner sur la rétention de `presence` (1 jour).
+-- Récupération : à 04:00 UTC, après le rollup (03:30) et les esquisses (03:40), recalcule la veille si ses lignes manquent et que
+-- `presence` existe encore (voir schema.sql, recover_daily_processing). cron.schedule avec le même nom met à jour le job existant.
+select cron.schedule('daily-overlap-recovery', '0 4 * * *', $$select public.recover_daily_processing(1);$$);
+
 -- Exécution manuelle pour une date précise (sans effet si les présences de ce jour ont déjà été purgées)
 -- select run_daily_overlap_rollup('2026-11-23'::date);
 

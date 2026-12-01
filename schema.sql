@@ -989,6 +989,101 @@ begin
         where h.d = jour and h.c <> '*' group by s.j) x;
 end $$;
 
+-- ============================================================
+-- Suivi du traitement quotidien et récupération (versionné le 02/12/2026 ; objets déjà présents en production)
+-- ============================================================
+-- Rôle : recover_daily_processing(window_days) recalcule les rollups d'une journée de Paris (run_daily_overlap_rollup, build_daily_hll)
+-- si leurs lignes manquent et que « presence » existe encore pour ce jour. Elle consigne le résultat de chaque jour dans
+-- daily_processing_status ; daily_processing_health est la même table triée par jour décroissant, pour la lecture à la main.
+-- Comportement connu : quand « presence » est vide pour un jour (déjà purgée), la fonction met matrix_status et hll_status à
+-- « source_missing » même si les résultats existent (le statut dit « rien à recalculer », pas « rien calculé »). La fenêtre du cron
+-- est donc de 1 jour, alignée sur la rétention de « presence » (1 jour) : voir scripts/cron_rollup.sql (job daily-overlap-recovery).
+-- Droits : table, vue et fonction ne sont lisibles ni par anon ni par authenticated. Une vue appartenant à postgres contourne la RLS
+-- de la table : ne jamais l'exposer à la clé publique. La fonction est en SECURITY INVOKER ; le cron l'exécute en postgres.
+-- Au rejeu, le « grant all on all tables in schema public to service_role » plus bas donnera « all » à service_role sur la table
+-- et la vue, comme pour les autres tables ; en production il n'a aujourd'hui que TRUNCATE, REFERENCES, TRIGGER et MAINTAIN.
+-- C'est voulu et sans risque (service_role est la clé secrète du collecteur, restée sur le PC).
+create table if not exists daily_processing_status (
+  day date primary key,
+  source_presence_rows bigint not null default 0,
+  matrix_rows bigint not null default 0,
+  streamer_rows bigint not null default 0,
+  switch_rollup_rows bigint not null default 0,
+  hll_rows bigint not null default 0,
+  matrix_status text not null default 'pending',
+  hll_status text not null default 'pending',
+  attempts integer not null default 0,
+  last_attempt_at timestamptz,
+  last_error text,
+  updated_at timestamptz not null default now()
+);
+-- RLS activée et aucune politique : personne ne lit la table par l'API.
+alter table daily_processing_status enable row level security;
+
+create or replace view daily_processing_health as
+select day, source_presence_rows, matrix_rows, streamer_rows, switch_rollup_rows, hll_rows, matrix_status, hll_status, attempts,
+       last_attempt_at, last_error, updated_at
+from daily_processing_status
+order by day desc;
+
+create or replace function public.recover_daily_processing(window_days integer default 7)
+returns void
+language plpgsql
+set search_path to 'public', 'pg_catalog'
+as $function$
+declare
+  dayx date; jour text; src bigint; mr bigint; sr bigint; sw bigint; hr bigint;
+begin
+  -- fenêtre bornée : de 1 à 14 jours
+  if window_days<1 or window_days>14 then
+    raise exception 'window_days must be between 1 and 14';
+  end if;
+  for dayx in select generate_series((now() at time zone 'Europe/Paris')::date-window_days,(now() at time zone 'Europe/Paris')::date-1,interval '1 day')::date loop
+    jour:=to_char(dayx,'YYYY-MM-DD');
+    -- état actuel du jour : source et résultats
+    select count(*) into src from presence where d=jour;
+    select count(*) into mr from daily_overlap_matrix where d=jour;
+    select count(*) into sr from daily_streamer_rollup where d=jour;
+    select count(*) into sw from daily_switches_rollup where d=jour;
+    select count(*) into hr from daily_hll where d=jour;
+    insert into public.daily_processing_status(day,source_presence_rows,matrix_rows,streamer_rows,switch_rollup_rows,hll_rows,attempts,last_attempt_at,updated_at)
+      values(dayx,src,mr,sr,sw,hr,1,now(),now())
+      on conflict(day) do update set source_presence_rows=excluded.source_presence_rows,matrix_rows=excluded.matrix_rows,streamer_rows=excluded.streamer_rows,switch_rollup_rows=excluded.switch_rollup_rows,hll_rows=excluded.hll_rows,attempts=daily_processing_status.attempts+1,last_attempt_at=now(),updated_at=now();
+    -- plus de présences : rien à recalculer (statut source_missing, même si les résultats existent)
+    if src=0 then
+      update public.daily_processing_status set matrix_status='source_missing',hll_status='source_missing',last_error=null,updated_at=now() where day=dayx;
+      continue;
+    end if;
+    -- tout est déjà là : complet
+    if sr>0 and mr>0 and hr>0 then
+      update public.daily_processing_status set matrix_status='complete',hll_status='complete',updated_at=now() where day=dayx;
+      continue;
+    end if;
+    -- sinon : recalcul de ce qui manque, puis nouveau comptage
+    begin
+      if sr=0 or mr=0 then
+        perform public.run_daily_overlap_rollup(dayx);
+      end if;
+      if hr=0 then
+        perform public.build_daily_hll(jour);
+      end if;
+      select count(*) into mr from daily_overlap_matrix where d=jour;
+      select count(*) into sr from daily_streamer_rollup where d=jour;
+      select count(*) into sw from daily_switches_rollup where d=jour;
+      select count(*) into hr from daily_hll where d=jour;
+      update public.daily_processing_status set matrix_rows=mr,streamer_rows=sr,switch_rollup_rows=sw,hll_rows=hr,matrix_status=case when sr>0 and mr>0 then 'complete' else 'incomplete' end,hll_status=case when hr>0 then 'complete' else 'incomplete' end,last_error=null,updated_at=now() where day=dayx;
+    exception when others then
+      update public.daily_processing_status set matrix_status='error',hll_status='error',last_error=left(sqlerrm,1000),updated_at=now() where day=dayx;
+    end;
+  end loop;
+end
+$function$;
+
+-- Aucun droit pour la clé publique, aucun grant à anon ni authenticated (voir l'en-tête de la section).
+revoke all on daily_processing_status from anon, authenticated;
+revoke all on daily_processing_health from anon, authenticated;
+revoke all on function recover_daily_processing(integer) from public, anon, authenticated;
+
 -- Viewers uniques sur les « days » derniers jours COMPLETS (aujourd'hui, pas encore agrégé, est exclu), pour une liste de chaînes
 -- (30 au plus : chaque jour de chaque chaîne est lu registre par registre).
 --   net   : viewers uniques de la réunion des chaînes (Net Reach)      chans : viewers uniques de chaque chaîne
