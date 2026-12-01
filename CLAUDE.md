@@ -45,7 +45,7 @@ Pas de tests ni de lint. La seule vérification automatique est le contrôle de 
 
 ## Plan directeur Overlap — audits et évolution
 
-Le plan global d'audit et de préparation des chantiers est `PLAN-AUDIT-OVERLAP.md`. Le suivre comme fil conducteur, en lecture seule, sans modifier code, données, SQL, configuration ni déployer sans autorisation explicite. Les audits 0.2 à 0.5 y sont tracés ; le dossier 0.6 (inventaire des fonctionnalités et calculs) est la prochaine étape recommandée. Ce plan ne remplace ni `SUIVI.md` ni le plan de refonte visuelle.
+Le plan global d'audit et de préparation des chantiers est `PLAN-AUDIT-OVERLAP.md`. Le suivre comme fil conducteur, en lecture seule, sans modifier code, données, SQL, configuration ni déployer sans autorisation explicite. Les dossiers 0.2 à 0.8, A0, B0 et C0 à C3.3 y sont tracés avec leur état réel : le tableau du plan fait foi, pas ce paragraphe. Ce plan ne remplace ni `SUIVI.md` ni le plan de refonte visuelle.
 
 **Direction artistique officielle (décision utilisateur du 30/11/2026)** : `DESIGN.md` contient Y2K DREAMSCAPE v1.0 et remplace les anciennes règles visuelles incompatibles. Le plan de reprise est `PLAN-REFONTE-V2.md`. Au démarrage d'un chantier de refonte, lire ces deux fichiers et `SUIVI.md`. Prochaine étape autorisée : audit UI/UX et propositions visuelles seulement ; attendre la validation explicite avant une refonte massive. Préserver toutes les fonctionnalités, la collecte, Supabase, les API, les calculs et les modèles de données.
 ## Lancer Claude Code en orchestrateur

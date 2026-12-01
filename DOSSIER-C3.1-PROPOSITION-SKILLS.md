@@ -1,6 +1,6 @@
 # C3.1 — Proposition de skills spécialisés Overlap
 
-**Statut : fichiers proposés dans le dépôt, non activés ni routés par l'orchestrateur.**  
+**Statut : fichiers dans le dépôt ; routés par l'orchestrateur depuis le 1/12 (C3.3 appliquée). Tests runtime non exécutés.**  
 **Aucune configuration locale Claude n'a été modifiée.**
 
 ## Fichiers proposés
@@ -61,4 +61,4 @@ Chaque fichier comporte un frontmatter Claude Code `name` et `description`, une 
 
 ## État de cette proposition
 
-Les trois fichiers ont été créés sur la branche principale à titre de proposition documentaire. Ils ne sont pas encore actifs : l'orchestrateur n'a pas été modifié, aucun skill n'a été installé localement, aucun script n'a été exécuté, aucun test comportemental réel n'a encore été lancé.
+Les trois fichiers ont été créés sur la branche principale à titre de proposition documentaire. Depuis le 1/12 (C3.3 appliquée), l'orchestrateur les route à la demande. Aucun script n'a été exécuté et aucun test comportemental réel (R1 à R10) n'a été lancé.
