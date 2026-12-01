@@ -286,7 +286,7 @@ ${topAilleurs.length ? `<p class="note"><b>Vers des chaînes hors du roster</b> 
 
 <h2>Ce que ce rapport ne mesure pas</h2>
 <p class="note">Les <b>viewers actifs</b> sont les personnes qui ont écrit au moins un message : les spectateurs silencieux ne sont pas visibles. Ce rapport ne contient ni revenus, ni sponsors, ni démographie, ni indicateur de brand safety, ni prédiction : ces données ne sont pas collectées.</p>
-<footer><b>Données anonymisées.</b> Les pseudos sont remplacés par une empreinte (SHA-256 salée) avant d'être enregistrés ; le texte des messages n'est jamais conservé. Aucun pseudo n'apparaît dans ce rapport. Généré par Overlap le ${esc(fmtJour(aujourdhui))}.</footer>
+<footer><b>Données pseudonymisées.</b> Les pseudos sont remplacés par une empreinte (SHA-256 salée) avant d'être enregistrés ; le texte des messages n'est jamais conservé. Aucun pseudo n'apparaît dans ce rapport. Généré par Overlap le ${esc(fmtJour(aujourdhui))}.</footer>
 </body></html>`;
 
 /* ---------- CSV (Excel en français : « ; », virgule décimale, BOM) ---------- */

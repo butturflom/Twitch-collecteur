@@ -126,5 +126,5 @@ export async function printReport(title: string, body: string): Promise<void> {
   setTimeout(() => frame.isConnected && frame.remove(), 60_000) // au cas où « afterprint » ne viendrait pas
 }
 
-/** Pied de page commun : rappel de l'anonymisation. */
-export const privacyFooter = `<footer><b>Données anonymisées.</b> Les pseudos sont remplacés par une empreinte (SHA-256 salée) avant d'être enregistrés ; le texte des messages n'est jamais conservé. Aucun pseudo n'apparaît dans ce rapport. Généré par Overlap le ${esc(today())}.</footer>`
+/** Pied de page commun : rappel de la pseudonymisation. */
+export const privacyFooter = `<footer><b>Données pseudonymisées.</b> Les pseudos sont remplacés par une empreinte (SHA-256 salée) avant d'être enregistrés ; le texte des messages n'est jamais conservé. Aucun pseudo n'apparaît dans ce rapport. Généré par Overlap le ${esc(today())}.</footer>`
