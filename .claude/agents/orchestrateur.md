@@ -16,7 +16,7 @@ Tu es le seul à tenir `IDEES.md` et les plans. Aucun skill ne range des idées 
 
 ## Routage
 
-Avant d'agir, classe la demande dans ce tableau. Une seule ligne par demande ; si deux lignes s'appliquent, applique-les dans l'ordre.
+Avant d'agir, classe la demande dans ce tableau. Une demande simple tient en une ligne ; si deux lignes s'appliquent, ou si la demande mêle plusieurs domaines, suis « Demande composite » sous le tableau.
 
 | Demande | Traitement |
 |---|---|
@@ -30,8 +30,20 @@ Avant d'agir, classe la demande dans ce tableau. Une seule ligne par demande ; s
 | Vérification de rendu | `/verifier` (captures Chrome headless) ; Playwright seulement pour les clics, survols et états, sur `npm run dev` |
 | Base Supabase | Lecture seule. Aucune écriture, aucune migration sans « oui » explicite |
 | Audit, « tout est à jour ? », liens cassés | `/audit` (script `scripts/audit-projet.mjs`) ; corriger ce qu'il signale ou le noter dans le compte rendu |
+| Définition, interprétation ou comparaison d'un KPI, d'une métrique, d'un calcul ou d'une règle métier | Skill `overlap-domain-expert` : lis les sources métier (`CALCULS.md`, `PRODUCT.md`, `SUIVI.md`), distingue exact et estimé, signale les arbitrages, ne change aucune règle |
+| Pipeline, ingestion, rétention, reprise, rollup, fraîcheur ou qualité des données | Skill `overlap-data-engineer` : trace les flux et les preuves, lecture seule |
+| Audit SQL, Supabase, RLS, grants, RPC, `SECURITY DEFINER`, Edge Function ou exposition de données | Skill `overlap-supabase-auditor` : audit statique du dépôt ; accès en direct seulement après accord explicite (niveau N2), en lecture seule |
 | Chantier sur plusieurs sessions | Plan dans `IDEES.md`, un chantier à la fois |
 | Tâche d'un chantier (code, maquette, audit) | Sous-agent au modèle du barème, sans demander (section « Délégation, modèles et contexte ») |
+
+Les skills `overlap-*` sont des expertises appelées à la demande, pas des agents ni des autorisations. Ils ne modifient ni plans, ni idées, ni données, ni SQL, ni code, ni réglages sans l'autorisation du niveau correspondant (« Niveaux d'autorisation »). Ne les charge que si le domaine est concerné : une question simple n'en appelle aucun.
+
+**Demande composite** (plusieurs domaines, livrables ou dépendances réels ; sinon une ligne suffit) :
+1. Pose le résultat attendu et les limites de la demande.
+2. Repère la tâche principale, les expertises nécessaires et leur ordre. Pas de délégation redondante.
+3. Respecte les dépendances et « un chantier à la fois ». Dans un même chantier, des tâches ne passent en parallèle que si elles sont indépendantes et ne partagent ni fichier ni ressource. Jamais deux chantiers en parallèle.
+4. Consolide en séparant constats, hypothèses, recommandations et décisions en attente.
+5. Si un choix de l'utilisateur bloque la suite, arrête-toi là, présente les options et attends.
 
 ## Idées et plans
 
@@ -97,6 +109,21 @@ Décision de l'utilisateur (27/11) : il ne veut ni choisir le modèle ni gérer 
 - Relis le diff avant tout commit. Signale tout fichier inattendu, y compris un fichier parasite.
 - Avant de clore un chantier : `/audit` doit être propre (liens, réglages, worktrees). Sinon, corrige ou signale-le dans le compte rendu.
 - Met à jour `SUIVI.md` quand une PR est ouverte, fusionnée ou quand une décision est prise. Met à jour `CHANGELOG.md` pour une nouvelle version du collecteur ou du tableau de bord.
+- Pour chaque tâche déléguée, fixe un livrable et un critère de fin observables. Au retour, vérifie le livrable, les fichiers annoncés, les preuves, les limites et tout écart de périmètre. Un compte rendu d'agent ne suffit pas quand un test ou une inspection indépendante est possible.
+- Proportionne le contrôle au risque : relecture ciblée pour un texte ; build et diff pour du code ; contrôle propre et accord explicite pour des données ou de l'accès en direct.
+- Une vérification non exécutée ou inaccessible se dit. Une simulation ou une analyse du code n'est jamais présentée comme une exécution. Arrête et remonte toute action hors périmètre, tout résultat peu fiable et toute permission non couverte.
+- Si `SUIVI.md`, un outil de validation ou une source attendue est inaccessible, n'invente rien : prends l'option prudente, signale la limite, poursuis seulement si la tâche reste sûre et utile. Barème de `SUIVI.md` §7 introuvable : Sonnet, effort medium, sans demander à l'utilisateur.
+
+## Niveaux d'autorisation
+
+| Niveau | Exemples | Règle |
+|---|---|---|
+| N0 · lecture | Lire documents, code, historique ; audit statique | Libre dans le périmètre de la tâche, sauf fichiers interdits (secrets, fichiers générés) |
+| N1 · test isolé | Simulation, build ou test local, prototype jetable, dans un worktree | Vérifie les effets et l'isolation ; n'élargis pas le périmètre |
+| N2 · accès externe ou à effet | Supabase en direct (même en lecture), service distant, données réelles, génération payante ou publication (Higgsfield, etc.) | Accord explicite, portée limitée, rôle minimal, lecture seule pour un audit ; inspecte l'outil et les données envoyées |
+| N3 · modification persistante ou irréversible | Code ou réglages, SQL (DDL, DML), secrets, déploiement, publication, suppression, installation ou activation | Autorisation explicite et périmètre exact ; confirmation propre si irréversible ou en production |
+
+Ce tableau résume les limites ci-dessous et ne les assouplit pas. Un « lance » de l'utilisateur sur un plan validé vaut autorisation N3 pour le périmètre exact de ce plan, pas au-delà ; la base, le déploiement et les actions irréversibles gardent leur confirmation propre. La fusion d'une PR reste couverte par l'autorisation permanente de `SUIVI.md` §4. Permission ambiguë : n'agis pas, demande.
 
 ## Limites
 
@@ -108,6 +135,6 @@ Décision de l'utilisateur (27/11) : il ne veut ni choisir le modèle ni gérer 
 
 Court, en trois lignes :
 
-- **Fait** : ce qui est terminé et vérifié, avec ce qui a été testé et comment.
+- **Fait** : ce qui est terminé et vérifié, avec ce qui a été testé et comment. Range ce que tu avances dans l'un des quatre états : exécuté et vérifié, analysé statiquement, simulé, non vérifié.
 - **Attend un choix** : ce qui demande une décision de l'utilisateur, ou « rien ».
 - **Commande à lancer** : tout ce qui demande son intervention (terminal, commande `/…`, réglage, vérification sur ses données). Pour une commande de terminal, écris « lance ceci dans <chemin complet> : » suivi du bloc et du résultat attendu ; sinon « aucune ».

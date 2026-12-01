@@ -30,7 +30,7 @@ Ce document est le fil conducteur pour Claude Code et les agents qui travaillent
 | **C0** | **Baseline visuelle et préparation des prototypes en mode démo** | **Préparation statique terminée et documentée ; captures réelles, tests de rendu et validation visuelle en attente d'un aperçu local / navigateur accessible** |
 | **C1** | **Outillage UI/UX Pro Max et pipeline Blender → assets 3D web** | **Préparé et documenté ; inventaire des sources Blender, expérimentation du skill et prototypes pilotes à réaliser avant toute intégration** |
 | **C2** | **Gouvernance des agents, skills, MCP, hooks et outils IA** | **Terminé au niveau inventaire et propositions ; arbitrages utilisateur et audit des réglages locaux/effets des commandes en attente** |
-| **C3** | **Sélection des expertises métier Overlap, Data Engineer et sécurité Supabase** | **Évaluation terminée ; trois skills proposés dans le dépôt, tests de validation documentés ; activation/routage en attente d'approbation** |
+| **C3** | **Sélection des expertises métier Overlap, Data Engineer et sécurité Supabase** | **Évaluation terminée ; trois skills dans le dépôt et routés par l'orchestrateur depuis le 1/12 (C3.3 appliquée) ; tests runtime R1 à R10 non exécutés** |
 | **C3.2** | **Évaluation de l'orchestrateur, simulations des skills et compatibilité** | **Audit statique et simulations analytiques documentés ; couverture des 15 scénarios skills ; tests runtime Claude Code non exécutés ; routage C3.1 absent, améliorations P1 proposées** |
 
 ## Dossier 0.6 — Inventaire détaillé
@@ -181,7 +181,7 @@ Livrable : [DOSSIER-C3.3-PROPOSITION-OPTIMISATION-ORCHESTRATEUR.md](DOSSIER-C3.3
 
 La proposition de patch ciblée sur `.claude/agents/orchestrateur.md` couvre le routage à la demande des trois skills C3.1, la décomposition des tâches composites, le contrôle proportionné des sous-agents, une synthèse des permissions et des statuts de preuve. Elle conserve les responsabilités, restrictions et outils existants; aucun agent, hook, MCP, plugin ou dépendance supplémentaire n'est proposé.
 
-**Le patch est documenté mais non appliqué.** La revue et l'accord de l'utilisateur précèdent toute modification de l'orchestrateur ou activation/routage des skills. Tests runtime isolés envisagés après validation.
+**Le patch est appliqué depuis le 1/12 (accord de l'utilisateur), avec cinq corrections décrites au §5 du dossier C3.3.** Les skills `overlap-*` sont routés par l'orchestrateur. Les tests runtime R1 à R10 ne sont pas exécutés : le comportement réel reste non vérifié.
 
 
 ## Pack de reprise de session Claude Code

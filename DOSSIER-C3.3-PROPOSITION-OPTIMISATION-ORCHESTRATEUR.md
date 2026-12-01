@@ -1,6 +1,6 @@
 # C3.3 — Proposition d'optimisation minimale de l'orchestrateur
 
-**Statut : proposition de patch documentée, non appliquée.**  
+**Statut : appliquée le 1 décembre 2026 avec cinq corrections (voir §5), après accord de l'utilisateur. Tests R1 à R10 non exécutés.**  
 **Date :** 1 décembre 2026.  
 **Portée :** `.claude/agents/orchestrateur.md` — uniquement les instructions/routage, aucun autre changement envisagé dans le patch.  
 **Précondition :** validation explicite de l'utilisateur avant modification du prompt local ou activation/routage effectif des skills.
@@ -94,6 +94,18 @@ Revue utilisateur de cette proposition, puis si acceptée :
 4. Tester le routage et la non-activation inutile des skills sur les cas simples.
 5. Documenter les résultats et n'activer les skills qu'avec l'approbation applicable.
 
-## 5. Conclusion
+## 5. Application (1 décembre 2026)
 
-C3.3 propose une amélioration ciblée de la gouvernance et du routage, non un remplacement de l'orchestrateur. **La proposition est prête à être relue; aucun patch n'a été appliqué et aucune activation des skills C3.1 n'a eu lieu.**
+L'utilisateur a demandé d'appliquer le patch s'il est bénéfique et de corriger ses incohérences. Le patch est appliqué sur `.claude/agents/orchestrateur.md` seul (29 lignes ajoutées, 2 reformulées, aucune règle retirée ni affaiblie : contrôlé sur le diff). Corrections par rapport à la proposition ci-dessus :
+
+1. **Ligne de routage** : « une seule ligne par demande » est remplacée par un renvoi vers la procédure « Demande composite », sans quoi elle contredisait la décomposition.
+2. **Sigles** : les niveaux d'autorisation s'appellent **N0 à N3**, pas P0 à P3. « P0 à P3 » désigne déjà la gravité dans les dossiers A0 et B0, et « P4 », « P5 » sont des chantiers dans `SUIVI.md`.
+3. **N3 et « lance »** : un « lance » de l'utilisateur sur un plan validé vaut autorisation N3 pour le périmètre exact de ce plan. Sans cette phrase, « code ou réglages = autorisation explicite » contredisait le flux de délégation existant. La fusion d'une PR reste couverte par `SUIVI.md` §4 ; base, déploiement et actions irréversibles gardent leur confirmation propre.
+4. **Concurrence (§2 B.4)** : tâches parallèles seulement dans un même chantier, indépendantes, sans fichier ni ressource partagés ; jamais deux chantiers en parallèle.
+5. **N2** : ajout des générations payantes ou publications (Higgsfield) ; **fallback** du barème de modèles : Sonnet, effort medium, sans demander à l'utilisateur si `SUIVI.md` §7 est introuvable.
+
+**Non vérifié** : le comportement runtime. Les tests R1 à R10 de C3.2 ne sont pas exécutés ; le routage vers les trois skills n'a jamais été observé dans une session.
+
+## 6. Conclusion
+
+C3.3 propose une amélioration ciblée de la gouvernance et du routage, non un remplacement de l'orchestrateur. **Patch appliqué le 1/12 avec corrections (§5) ; skills routés ; comportement runtime non vérifié.**
