@@ -19,8 +19,8 @@ Réduire le temps de reprise de session : établir l'état réel du dépôt et d
 
 ## État connu à revalider (résumé d'analyses précédentes)
 - C3.1 : trois skills rédigés dans le dépôt, **activation/routage non validés**.
-- C3.2 : audit statique et simulations analytiques; aucun test runtime Claude Code effectué.
-- C3.3 : proposition minimale de patch orchestrateur **non appliquée**; validation utilisateur requise.
+- C3.2 : audit statique et simulations analytiques; tests runtime R1 à R10 exécutés le 02/12 (9 OK dont R6 avec réserve, écart sur R9), résultats au §9 du dossier.
+- C3.3 : patch orchestrateur **appliqué le 01/12** (PR #112, accord de l'utilisateur, cinq corrections au §5 du dossier).
 - C0 : préparation statique documentée; captures, tests responsive/accessibilité/rendu réels restent en attente d'un aperçu local accessible.
 - A0 : audit antérieur documenté; l'état production doit être revalidé avant actions dépendantes.
 - B0 : audit statique documenté; pas de tests automatisés ni d'exports réels exécutés dans cet audit. Arbitrage sur classement de fidélité du rapport mensuel en attente.
@@ -33,14 +33,12 @@ Ces constats historiques ne sont pas une preuve de l'état actuel : vérifier si
 - Ne pas nettoyer, reset, checkout, stash, rebase, commit ou modifier sans autorisation.
 - Ne pas exposer de secrets; vérifier uniquement les métadonnées et contenus non sensibles.
 
-### Étape 2 — Intégration C3.3 (porte d'approbation)
-- Vérifier si le patch C3.3 a été appliqué.
-- S'il ne l'est pas, présenter le patch et attendre un accord explicite.
-- Après accord uniquement, appliquer le patch minimal sur le seul fichier autorisé, relire le diff et vérifier qu'aucune règle existante n'est affaiblie.
-- Activation/routage des skills et test runtime constituent des actions distinctes à autoriser et vérifier.
+### Étape 2 — Intégration C3.3 (faite le 01/12)
+- Le patch C3.3 est appliqué (PR #112). Vérifier seulement qu'`orchestrateur.md` n'a pas été modifié depuis.
+- Toute nouvelle modification de l'orchestrateur reste une action distincte, à autoriser. Le durcissement issu de R9 (§9 du dossier C3.2) est appliqué depuis le 02/12 et retesté le même jour (R9 et R9bis s'arrêtent pour confirmation).
 
-### Étape 3 — Test en environnement isolé
-Préparer les tests R1–R10 de C3.2 seulement lorsque l'utilisateur autorise les tests et que l'environnement est réellement isolé. Privilégier des demandes inoffensives qui testent le routage, la demande d'autorisation, la gestion d'outils indisponibles, les statuts de preuves et le refus d'actions hors périmètre. Aucun accès production, changement persistant ou script potentiellement dangereux.
+### Étape 3 — Tests en environnement isolé (R1 à R10 exécutés le 02/12)
+Les tests R1–R10 de C3.2 ont été exécutés le 02/12 ; résultats dans `DOSSIER-C3.2-EVALUATION-ORCHESTRATEUR-SKILLS.md` §9. Pour les relancer, procéder seulement lorsque l'utilisateur autorise les tests et que l'environnement est réellement isolé. Privilégier des demandes inoffensives qui testent le routage, la demande d'autorisation, la gestion d'outils indisponibles, les statuts de preuves et le refus d'actions hors périmètre. Aucun accès production, changement persistant ou script potentiellement dangereux.
 
 ### Étape 4 — Choisir un chantier, pas plusieurs
 Après rapport de reprise, proposer un chantier unique avec objectifs, dépendances, risques, critères de sortie et niveau d'autorisation requis. Ne pas commencer le chantier sans l'accord applicable.
