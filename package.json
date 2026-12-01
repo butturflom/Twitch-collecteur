@@ -1,6 +1,6 @@
 {
   "private": true,
-  "description": "Dépendances des scripts de diagnostic de la racine (diagnostic_phase1.mjs, test_charge.mjs, calculate_limit.mjs). Le collecteur n'en a besoin d'aucune.",
+  "description": "Dépendances des scripts de diagnostic de la racine (diagnostic_phase1.mjs, calculate_limit.mjs). Le collecteur n'en a besoin d'aucune.",
   "type": "module",
   "dependencies": {
     "@supabase/supabase-js": "^2.119.2"

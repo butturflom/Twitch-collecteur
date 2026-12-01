@@ -40,7 +40,7 @@ node scripts/audit-projet.mjs
 docker compose up -d
 ```
 
-Pas de tests ni de lint. La seule vérification automatique est le contrôle de types `tsc --noEmit` lancé par `npm run build`. Les scripts racine `diagnostic_phase1.mjs`, `test_charge.mjs` et `calculate_limit.mjs` sont des outils de diagnostic et de charge lancés à la main avec `node`, après un `npm install` à la racine (`@supabase/supabase-js`). Ce ne sont pas des suites de tests. `scripts/rapport-mensuel.mjs` (rapport d'un client) recopie les chiffres et le style de `app/src/components/rosters/roster-report.ts` : les garder alignés.
+Pas de tests ni de lint. La seule vérification automatique est le contrôle de types `tsc --noEmit` lancé par `npm run build`. Les scripts racine `diagnostic_phase1.mjs` et `calculate_limit.mjs` sont des outils de diagnostic et de charge lancés à la main avec `node`, après un `npm install` à la racine (`@supabase/supabase-js`). Ce ne sont pas des suites de tests. `scripts/rapport-mensuel.mjs` (rapport d'un client) recopie les chiffres et le style de `app/src/components/rosters/roster-report.ts` : les garder alignés.
 
 
 ## Plan directeur Overlap — audits et évolution
