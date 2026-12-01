@@ -22,12 +22,12 @@
 
 ---
 
-## LOT 01 — Overlap Art Lab (`?artlab`) — *Prochain chantier à lancer*
-- [ ] **T01.1** (P0, `Sonnet 5.5` medium) — Ajouter le routage dev-only `?artlab` dans `app/src/main.tsx` (derrière `import.meta.env.DEV`, sur le modèle de `app/src/dev/demo.ts`), avec shell de navigation interne dans `app/src/dev/art-lab/`.
-- [ ] **T01.2** (P0, `Opus 5.5` high) — Construire le **Typography Lab** : 2–3 variantes de wordmark SVG Bubble 3D « Overlap », test de police display arrondie locale + `Plus Jakarta Sans` vs `Inter` + `JetBrains Mono`, tests sur fonds Dark Cosmic et Light Editorial.
-- [ ] **T01.3** (P0, `Sonnet 5.5` medium) — Construire le **Color & Contrast Lab** : affichage des 6 accents, 4 couleurs Dark Cosmic, 4 couleurs Light Editorial, 4 dégradés, avec calcul JS automatique des ratios WCAG AA.
-- [ ] **T01.4** (P0, `Opus 5.5` high) — Construire le **3D & Glossy Asset Lab** : sphères Soft 3D, capsules, étoiles à 4 branches, podium Emotes 3D, test de vernis glossy autour de `app/src/lib/planet.ts` (sans toucher aux fichiers de prod).
-- [ ] **T01.5** (P0, `Sonnet 5.5` medium) — Construire le **Dual-Surface Component Lab**, la **Light/Dark Transition Preview** et le **Dashboard Preview** alimenté par `app/src/dev/demo.ts`.
+## LOT 01 — Overlap Art Lab (`?artlab`) — *Livré le 30/11 (`745c002`), Go/No-Go à faire*
+- [x] **T01.1** (P0, `Sonnet 5.5` medium) — Ajouter le routage dev-only `?artlab` dans `app/src/main.tsx` (derrière `import.meta.env.DEV`, sur le modèle de `app/src/dev/demo.ts`), avec shell de navigation interne dans `app/src/dev/art-lab/`.
+- [x] **T01.2** (P0, `Opus 5.5` high) — Construire le **Typography Lab** : 2–3 variantes de wordmark SVG Bubble 3D « Overlap », test de police display arrondie locale + `Plus Jakarta Sans` vs `Inter` + `JetBrains Mono`, tests sur fonds Dark Cosmic et Light Editorial.
+- [x] **T01.3** (P0, `Sonnet 5.5` medium) — Construire le **Color & Contrast Lab** : affichage des 6 accents, 4 couleurs Dark Cosmic, 4 couleurs Light Editorial, 4 dégradés, avec calcul JS automatique des ratios WCAG AA.
+- [x] **T01.4** (P0, `Opus 5.5` high) — Construire le **3D & Glossy Asset Lab** : sphères Soft 3D, capsules, étoiles à 4 branches, podium Emotes 3D, test de vernis glossy autour de `app/src/lib/planet.ts` (sans toucher aux fichiers de prod).
+- [x] **T01.5** (P0, `Sonnet 5.5` medium) — Construire le **Dual-Surface Component Lab**, la **Light/Dark Transition Preview** et le **Dashboard Preview** alimenté par `app/src/dev/demo.ts`. *Livré avec des données fixes : le branchement sur `demo.ts` reste à faire.*
 - [ ] **T01.6** (P0, Humain) — Revue visuelle par captures Chrome de `?artlab` et décision **Go/No-Go** consignée dans `UI_REDESIGN_STATUS.md`.
 
 ---

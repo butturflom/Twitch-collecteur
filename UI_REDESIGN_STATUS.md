@@ -1,6 +1,6 @@
 # État de la Refonte UI — OVERLAP : Y2K DREAMSCAPE
 
-> **Dernière mise à jour** : 30/11/2026 (`LOT 00` — Organisation & Audit).
+> **Dernière mise à jour** : 30/11/2026 (`LOT 01` livré, commit `745c002` ; en attente du Go/No-Go).
 > **Suivi global du dépôt (backend, collecteur, P1–P7)** : Voir `SUIVI.md`. Ce document suit exclusivement l’avancement du programme de refonte visuelle **Y2K Dreamscape**.
 
 ---
@@ -10,7 +10,7 @@
 | Lot | Nom | Priorité | Statut | Dépendances | Remarque |
 |---|---|---|---|---|---|
 | `LOT 00` | Audit complet, gouvernance & captures baseline | P0 (Bloquant) | **En cours (Docs créées, baseline à capturer)** | — | Documentation de pilotage livrée ; reste la capture Chrome baseline `?demo` avant premier code |
-| `LOT 01` | Overlap Art Lab & Validation DA | P0 (Bloquant) | **Prêt à lancer (Prochain)** | `LOT 00` | Porte Go/No-Go humaine obligatoire avant toute touche aux écrans de prod |
+| `LOT 01` | Overlap Art Lab & Validation DA | P0 (Bloquant) | **Livré le 30/11 (`745c002`), Go/No-Go à faire** | `LOT 00` | `?artlab` en développement seulement, aucun poids dans `twitch-overlap.html` (classes Tailwind produites par `art-lab.css`). Le Dashboard Preview utilise des données fixes, pas `dev/demo.ts`. Porte Go/No-Go humaine obligatoire avant toute touche aux écrans de prod |
 | `LOT 02` | Design System, Jetons & Primitives Dual-Surface | P0 (Bloquant) | À faire | `LOT 01` | Socle `.surface-cosmic` / `.surface-editorial` + polices locales |
 | `LOT 03` | Shell, Navigation, Filtres Legacy & Mixed | P0 (Bloquant) | À faire | `LOT 02` | Corrige aussi le breadcrumb 1024 px et la barre Période 320 px |
 | `LOT 04` | Branding, Intro Three.js & Landing Page | P1 | À faire | `LOT 03` | Parallélisable avec `LOT 06` après `LOT 03` |

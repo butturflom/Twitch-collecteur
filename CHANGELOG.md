@@ -470,3 +470,11 @@ Côté collecteur : version 1.6.14 (voir ci-dessous). `schema.sql` n’est pas �
 - Aucun calcul ni donnée ne change.
 - `schema.sql` : ne pas rejouer.
 - Côté collecteur : version 1.6.14, inchangée.
+
+## Tableau de bord 2.0.23 (30/11/2026)
+
+`schema.sql` n’est pas à rejouer.
+
+- Refonte « Y2K Dreamscape », LOT 00 et LOT 01 : documents de pilotage (`ART_DIRECTION.md`, `UI_DESIGN_SYSTEM.md`, `UI_REDESIGN_*.md`) et Overlap Art Lab (`?artlab`, en développement seulement). Rien ne change à l’écran.
+- `twitch-overlap.html` ne contient plus les classes de l’Art Lab : Tailwind les ajoutait au fichier publié (9 Ko, 118 classes). `index.css` exclut `src/dev/art-lab/`, et `art-lab.css` produit ces classes, chargé avec `?artlab` seulement.
+- Côté collecteur : version 1.6.14, inchangée.
