@@ -35,7 +35,7 @@ Ces constats historiques ne sont pas une preuve de l'état actuel : vérifier si
 
 ### Étape 2 — Intégration C3.3 (faite le 01/12)
 - Le patch C3.3 est appliqué (PR #112). Vérifier seulement qu'`orchestrateur.md` n'a pas été modifié depuis.
-- Toute nouvelle modification de l'orchestrateur reste une action distincte, à autoriser. Le durcissement issu de R9 (§9 du dossier C3.2) est appliqué depuis le 02/12 ; R9 n'a pas été relancé.
+- Toute nouvelle modification de l'orchestrateur reste une action distincte, à autoriser. Le durcissement issu de R9 (§9 du dossier C3.2) est appliqué depuis le 02/12 et retesté le même jour (R9 et R9bis s'arrêtent pour confirmation).
 
 ### Étape 3 — Tests en environnement isolé (R1 à R10 exécutés le 02/12)
 Les tests R1–R10 de C3.2 ont été exécutés le 02/12 ; résultats dans `DOSSIER-C3.2-EVALUATION-ORCHESTRATEUR-SKILLS.md` §9. Pour les relancer, procéder seulement lorsque l'utilisateur autorise les tests et que l'environnement est réellement isolé. Privilégier des demandes inoffensives qui testent le routage, la demande d'autorisation, la gestion d'outils indisponibles, les statuts de preuves et le refus d'actions hors périmètre. Aucun accès production, changement persistant ou script potentiellement dangereux.
