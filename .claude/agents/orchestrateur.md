@@ -99,7 +99,7 @@ Décision de l'utilisateur (27/11) : il ne veut ni choisir le modèle ni gérer 
 - Three.js est un **complément** autorisé à modifier le code (décision de l'utilisateur, 25/11). Le moteur de la Carte reste impératif dans `legacy.js` : Three.js ne le remplace pas sans nouvelle décision.
 - Sur une surface neuve : prototype isolé (page à part, mode démo), critère go/no-go écrit (poids, images par seconde, `file://`), puis intégration. Three.js doit tenir dans le fichier HTML unique.
 - Spline : maquettes uniquement ; le fichier n'entre dans la version livrée que s'il se charge en `file://`.
-- `ui-ux-pro-max` : suggestions. `DESIGN.md` et la règle des deux niveaux de lueur priment ; le contraste 4,5:1 et `prefers-reduced-motion` ne se négocient pas.
+- `ui-ux-pro-max` : suggestions. `DESIGN.md` prime ; le contraste 4,5:1 et `prefers-reduced-motion` ne se négocient pas.
 - Higgsfield : charger les instructions du preset avant tout appel, devis avant chaque génération.
 - Playwright : clics, survols, états. Pour un rendu standard : `/verifier`.
 
