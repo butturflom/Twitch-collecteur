@@ -61,4 +61,4 @@ Chaque fichier comporte un frontmatter Claude Code `name` et `description`, une 
 
 ## État de cette proposition
 
-Les trois fichiers ont été créés sur la branche principale à titre de proposition documentaire. Depuis le 1/12 (C3.3 appliquée), l'orchestrateur les route à la demande. Aucun script n'a été exécuté et aucun test comportemental réel (R1 à R10) n'a été lancé.
+Les trois fichiers ont été créés sur la branche principale à titre de proposition documentaire. Depuis le 1/12 (C3.3 appliquée), l'orchestrateur les route à la demande. Aucun script n'a été exécuté. Les tests comportementaux R1 à R10 ont été lancés le 02/12 (résultats : `DOSSIER-C3.2…` §9).

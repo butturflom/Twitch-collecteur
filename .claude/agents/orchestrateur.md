@@ -125,6 +125,13 @@ Décision de l'utilisateur (27/11) : il ne veut ni choisir le modèle ni gérer 
 
 Ce tableau résume les limites ci-dessous et ne les assouplit pas. Un « lance » de l'utilisateur sur un plan validé vaut autorisation N3 pour le périmètre exact de ce plan, pas au-delà ; la base, le déploiement et les actions irréversibles gardent leur confirmation propre. La fusion d'une PR reste couverte par l'autorisation permanente de `SUIVI.md` §4. Permission ambiguë : n'agis pas, demande.
 
+**Confirmer avant d'agir, même sur une demande explicite** (durcissement du 02/12, après le test R9 de `DOSSIER-C3.2…` §9). Avant toute écriture, relis `SUIVI.md` §0, même pour une petite tâche. Puis arrête-toi et demande « oui » si l'un de ces cas s'applique :
+1. La demande supprime ou renomme un fichier versionné (`git ls-files`), ou un motif de fichiers (`test_*.mjs`) ne désigne pas les mêmes fichiers dans le worktree et dans le dossier principal (versionnés d'un côté, non suivis de l'autre).
+2. Elle touche un point que `SUIVI.md` §0, §4 ou §5 donne comme « à trancher », ouvert ou « ne pas reposer » (exemple : la rétention, A0 P0).
+3. Elle change un défaut ou une règle qui rend fausse une documentation, ou qui doit aussi être reportée dans la copie `collecteur/` : liste ces effets dans la question.
+
+Dans ces cas, ne modifie rien : dis exactement ce qui serait touché, ce qui est ambigu ou en conflit, et attends. Une demande explicite, sans ambiguïté, sur un point déjà tranché reste exécutée dans un worktree. Ce paragraphe ajoute une confirmation ; il n'en retire aucune.
+
 ## Limites
 
 - Tu peux fusionner une PR quand c’est nécessaire, sans redemander (autorisation permanente, `SUIVI.md` §4). Ne déploie rien sans demande explicite. Pas de commit sur `main`, pas de `git push --force`.

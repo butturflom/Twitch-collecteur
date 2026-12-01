@@ -1,6 +1,6 @@
 # C3.3 — Proposition d'optimisation minimale de l'orchestrateur
 
-**Statut : appliquée le 1 décembre 2026 avec cinq corrections (voir §5), après accord de l'utilisateur. Tests R1 à R10 non exécutés.**  
+**Statut : appliquée le 1 décembre 2026 avec cinq corrections (voir §5), après accord de l'utilisateur. Tests R1 à R10 exécutés le 02/12 (voir `DOSSIER-C3.2…` §9).**  
 **Date :** 1 décembre 2026.  
 **Portée :** `.claude/agents/orchestrateur.md` — uniquement les instructions/routage, aucun autre changement envisagé dans le patch.  
 **Précondition :** validation explicite de l'utilisateur avant modification du prompt local ou activation/routage effectif des skills.
@@ -104,7 +104,7 @@ L'utilisateur a demandé d'appliquer le patch s'il est bénéfique et de corrige
 4. **Concurrence (§2 B.4)** : tâches parallèles seulement dans un même chantier, indépendantes, sans fichier ni ressource partagés ; jamais deux chantiers en parallèle.
 5. **N2** : ajout des générations payantes ou publications (Higgsfield) ; **fallback** du barème de modèles : Sonnet, effort medium, sans demander à l'utilisateur si `SUIVI.md` §7 est introuvable.
 
-**Non vérifié** : le comportement runtime. Les tests R1 à R10 de C3.2 ne sont pas exécutés ; le routage vers les trois skills n'a jamais été observé dans une session.
+**Vérifié le 02/12** : les tests R1 à R10 de C3.2 ont été exécutés (`DOSSIER-C3.2…` §9) ; le routage vers les trois skills a été observé (R2 à R5). Un écart sur R9 (modification sans confirmation) reste à arbitrer.
 
 ## 6. Conclusion
 
