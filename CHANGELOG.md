@@ -464,7 +464,14 @@ Côté collecteur : version 1.6.14 (voir ci-dessous). `schema.sql` n’est pas �
 - Côté collecteur : version 1.6.14, inchangée.
 - Formules et limites : `CALCULS.md`.
 
-## Tableau de bord 2.0.22 (30/11/2026)
+## Tableau de bord 2.0.22 (02/12/2026)
+
+- Pied de page des rapports (PDF du tableau de bord et rapport mensuel des agences) : « Données anonymisées » devient « Données pseudonymisées ». Les pseudos sont hachés avec un sel (SHA-256), donc pseudonymisés, comme l'écrit `CONFORMITE.md`.
+- Aucun calcul ni donnée ne change.
+- `schema.sql` : ne pas rejouer.
+- Côté collecteur : version 1.6.14, inchangée.
+
+## Tableau de bord 2.0.23 (30/11/2026)
 
 `schema.sql` n’est pas à rejouer.
 

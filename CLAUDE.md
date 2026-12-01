@@ -40,8 +40,14 @@ node scripts/audit-projet.mjs
 docker compose up -d
 ```
 
-Pas de tests ni de lint. La seule vérification automatique est le contrôle de types `tsc --noEmit` lancé par `npm run build`. Les scripts racine `diagnostic_phase1.mjs`, `test_charge.mjs` et `calculate_limit.mjs` sont des outils de diagnostic et de charge lancés à la main avec `node`, après un `npm install` à la racine (`@supabase/supabase-js`). Ce ne sont pas des suites de tests. `scripts/rapport-mensuel.mjs` (rapport d'un client) recopie les chiffres et le style de `app/src/components/rosters/roster-report.ts` : les garder alignés.
+Pas de tests ni de lint. La seule vérification automatique est le contrôle de types `tsc --noEmit` lancé par `npm run build`. Les scripts racine `diagnostic_phase1.mjs` et `calculate_limit.mjs` sont des outils de diagnostic et de charge lancés à la main avec `node`, après un `npm install` à la racine (`@supabase/supabase-js`). Ce ne sont pas des suites de tests. `scripts/rapport-mensuel.mjs` (rapport d'un client) recopie les chiffres et le style de `app/src/components/rosters/roster-report.ts` : les garder alignés.
 
+
+## Plan directeur Overlap — audits et évolution
+
+Le plan global d'audit et de préparation des chantiers est `PLAN-AUDIT-OVERLAP.md`. Le suivre comme fil conducteur, en lecture seule, sans modifier code, données, SQL, configuration ni déployer sans autorisation explicite. Les dossiers 0.2 à 0.8, A0, B0 et C0 à C3.3 y sont tracés avec leur état réel : le tableau du plan fait foi, pas ce paragraphe. Ce plan ne remplace ni `SUIVI.md` ni le plan de refonte visuelle.
+
+**Direction artistique officielle (décision utilisateur du 30/11/2026)** : `DESIGN.md` contient Y2K DREAMSCAPE v1.0 et remplace les anciennes règles visuelles incompatibles. Le plan de reprise est `PLAN-REFONTE-V2.md`. Au démarrage d'un chantier de refonte, lire ces deux fichiers et `SUIVI.md`. Prochaine étape autorisée : audit UI/UX et propositions visuelles seulement ; attendre la validation explicite avant une refonte massive. Préserver toutes les fonctionnalités, la collecte, Supabase, les API, les calculs et les modèles de données.
 ## Lancer Claude Code en orchestrateur
 
 `lancer-orchestrateur.bat`, à la racine, ouvre Claude Code dans ce dossier avec l'agent `orchestrateur` (`.claude/agents/orchestrateur.md`). Il lit `SUIVI.md`, découpe le travail et délègue aux autres agents. Équivalent manuel, depuis la racine : `claude --agent orchestrateur`.
@@ -91,7 +97,7 @@ Pas de tests ni de lint. La seule vérification automatique est le contrôle de 
 Un fichier, un rôle. Quand un fait change, mets à jour le fichier qui le porte, et un seul.
 
 - `LISEZMOI.md` : guide utilisateur (installer, tableau de bord, mise à jour, conservation).
-- `CHANGELOG.md` : notes de version, de la plus ancienne à la plus récente. Une entrée par version du collecteur (`VERSION` dans `collecteur.mjs`, 1.6.14) ou du tableau de bord (`version` dans `app/package.json`, 2.0.22 depuis le 30/11). Toute entrée porte son numéro ; une entrée datée sans numéro n'est pas acceptée. Une modification du tableau de bord donne lieu à un nouveau numéro dans `app/package.json` et à une entrée numérotée. Dire si `schema.sql` doit être rejoué.
+- `CHANGELOG.md` : notes de version, de la plus ancienne à la plus récente. Une entrée par version du collecteur (`VERSION` dans `collecteur.mjs`, 1.6.14) ou du tableau de bord (`version` dans `app/package.json`, 2.0.23 depuis le 30/11). Toute entrée porte son numéro ; une entrée datée sans numéro n'est pas acceptée. Une modification du tableau de bord donne lieu à un nouveau numéro dans `app/package.json` et à une entrée numérotée. Dire si `schema.sql` doit être rejoué.
 - `SUIVI.md` : état des chantiers, PR, décisions. À mettre à jour à chaque PR fusionnée ou décision prise.
 - `CLAUDE.md` (ce fichier) et `.claude/CLAUDE.md` : repères pour Claude Code.
 - `app/CLAUDE.md` et `app/LISEZMOI.md` : tableau de bord (code, ponts, mode démo).

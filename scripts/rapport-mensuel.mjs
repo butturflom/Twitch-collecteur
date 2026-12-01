@@ -134,8 +134,50 @@ function higher(pairs, max) { // une paire fragile non montrée a-t-elle une par
 
 const NOTE_PASSAGES = 'Les passages sont un minimum : seules les 8 principales destinations de chaque chaîne sont comptées.'; // limite de channel_history (schema.sql)
 
+/* ---------- fidélité du chat : groupe de référence (fonctions pures, sans réseau) ---------- */
+// Même règle que l'écran (app/src/components/channel/sticky.tsx et app/src/lib/universe.ts : les garder alignés) :
+//  1. la chaîne est comparée à ses 8 voisines de taille proche (taille = viewers uniques sur 30 jours, period_reach), si au moins 5
+//     d'entre elles ont 200 viewers actifs sur la période ; les quartiles sont ceux de leurs scores (la chaîne elle-même n'y est pas) ;
+//  2. sinon, aux quartiles de tout le réseau suivi (champ « net » de channel_stickiness : au moins 5 chaînes de 200 viewers actifs) ;
+//  3. sinon, pas de situation (le score seul est affiché).
+// « quart haut » : score ≥ 3e quartile ; « quart bas » : score < 1er quartile ; « milieu » : entre les deux.
+/* DEBUT-FONCTIONS-PURES */
+const STICKY_MIN = 200; // viewers actifs sur la période en dessous desquels le score n'est pas donné (idem channel_stickiness)
+const NET_MIN = 5; // chaînes nécessaires pour situer la fidélité (voisines éligibles, ou réseau)
+const VOISINES = 8; // chaînes de taille voisine interrogées
+const stickyScore = (leavers, actives) => (actives > 0 ? 100 * (1 - Math.min(1, (leavers || 0) / actives)) : null);
+function bySize(reach, wanted) { // chaînes de la plus grande à la plus petite ; vide si aucune journée n'est agrégée
+  if (!reach || !(reach.days > 0)) return [];
+  const set = new Set(wanted);
+  return (reach.chans || []).filter(x => set.has(x.c) && x.n > 0).sort((a, b) => b.n - a.n);
+}
+function peersOf(sized, c, k) { // les k chaînes les plus proches en taille (échelle logarithmique), sans c ; [] si c n'a pas de taille
+  const me = sized.find(x => x.c === c);
+  if (!me) return [];
+  return sized.filter(x => x.c !== c).sort((a, b) => Math.abs(Math.log(a.n / me.n)) - Math.abs(Math.log(b.n / me.n))).slice(0, k);
+}
+function quartiles(values, min = NET_MIN) { // interpolation linéaire ; null s'il y a moins de min valeurs
+  if (values.length < min) return null;
+  const v = [...values].sort((a, b) => a - b);
+  const at = p => { const i = (v.length - 1) * p, lo = Math.floor(i), hi = Math.ceil(i); return v[lo] + (v[hi] - v[lo]) * (i - lo); };
+  return { q1: at(0.25), med: at(0.5), q3: at(0.75) };
+}
+// stats(c) rend { actives, leavers } (réponse de channel_stickiness) ou null. netReseau : le champ « net » de channel_stickiness.
+// Rend { type: 'voisines' | 'reseau', n, q1, q3 } ou null.
+function groupeReference(c, sized, nUnivers, stats, netReseau) {
+  if (nUnivers >= NET_MIN + 1) { // l'écran ne cherche pas de voisines avec moins de 6 chaînes suivies
+    const scores = peersOf(sized, c, VOISINES).flatMap(p => { const r = stats(p.c); return r && r.actives >= STICKY_MIN ? [stickyScore(r.leavers, r.actives)] : []; });
+    const q = quartiles(scores, NET_MIN);
+    if (q) return { type: 'voisines', n: scores.length, q1: q.q1, q3: q.q3 };
+  }
+  if (netReseau && netReseau.n >= NET_MIN && netReseau.q1 != null && netReseau.q3 != null) return { type: 'reseau', n: netReseau.n, q1: netReseau.q1, q3: netReseau.q3 };
+  return null;
+}
+const classerFidelite = (score, g) => (score == null || !g ? '' : score >= g.q3 ? 'quart haut' : score < g.q1 ? 'quart bas' : 'milieu');
+const texteReference = g => !g ? 'trop peu de chaînes pour situer' : g.type === 'voisines' ? `comparée à ${g.n} chaînes de taille voisine` : `comparée à l'ensemble du réseau suivi (${g.n} chaînes), faute de voisines comparables`;
+/* FIN-FONCTIONS-PURES */
+
 /* ---------- collecte ---------- */
-const NET_MIN = 5; // chaînes nécessaires pour situer la fidélité : même règle que app/src/components/channel/sticky.tsx (les garder alignés)
 console.log(`Client « ${roster.nom || path.basename(dossier)} » : ${chaines.length} chaîne(s), ${JOURS} jours (du ${d0} au ${moins(aujourdhui, 1)}).`);
 const reach = await rpc('period_reach', { chans: chaines, days: JOURS });
 const rythme = await rpc('channels_rhythm', { days: 28 }).catch(() => []);
@@ -143,6 +185,22 @@ const det = await enLots(chaines, 5, async c => {
   const [h, s] = await Promise.all([rpc('channel_history', { ch: c, days: 2 * JOURS }), rpc('channel_stickiness', { ch: c, days: JOURS }).catch(() => null)]);
   return { c, h, s };
 });
+
+// Voisines de taille proche, comme à l'écran : parmi toutes les chaînes suivies de la base (table channels) plus le roster.
+// period_reach ne lit que 30 chaînes par appel (schema.sql) : on interroge par lots de 30 pour que toutes soient classées par taille.
+// Les tailles sont celles des 30 derniers jours (comme l'écran), quelle que soit la durée du rapport.
+let univers = chaines;
+try { univers = [...new Set([...chaines, ...(await lireTout('channels?select=c&order=added.asc')).map(r => String(r.c).toLowerCase())])]; }
+catch (e) { console.warn(`Liste des chaînes suivies illisible (${e.message}) : voisines cherchées dans le roster seul.`); }
+let tailles = [];
+if (univers.length >= NET_MIN + 1) {
+  const lots = []; for (let i = 0; i < univers.length; i += 30) lots.push(univers.slice(i, i + 30));
+  const rs = (await enLots(lots, 2, l => rpc('period_reach', { chans: l, days: 30 }).catch(() => null))).filter(Boolean);
+  tailles = bySize({ days: Math.max(0, ...rs.map(r => r.days || 0)), chans: rs.flatMap(r => r.chans || []) }, univers);
+}
+const statsDe = new Map(det.map(({ c, s }) => [c, s]));
+const voisinesVues = new Set(chaines.flatMap(c => peersOf(tailles, c, VOISINES).map(p => p.c)).filter(c => !statsDe.has(c)));
+if (voisinesVues.size) await enLots([...voisinesVues], 5, async c => { statsDe.set(c, await rpc('channel_stickiness', { ch: c, days: JOURS }).catch(() => null)); });
 
 // null : roster d'une seule chaîne, pas de paire
 let chevauchement = null;
@@ -166,14 +224,14 @@ const lignes = det.map(({ c, h, s }) => {
   const moy = a => (a.length ? a.reduce((x, d) => x + d.avg, 0) / a.length : 0);
   const msgs = a => a.reduce((x, d) => x + d.msgs, 0);
   const actifs = s?.actives || 0;
-  const score = actifs >= 200 ? 100 * (1 - (s.leavers || 0) / actifs) : null;
-  const q = s?.net && s.net.n >= NET_MIN && s.net.q1 != null && s.net.q3 != null ? s.net : null;
-  const lecture = score == null ? '' : !q ? '' : score >= q.q3 ? 'quart haut' : score < q.q1 ? 'quart bas' : 'milieu';
+  const score = actifs >= STICKY_MIN ? stickyScore(s.leavers, actifs) : null;
+  const groupe = score == null ? null : groupeReference(c, tailles, univers.length, x => statsDe.get(x) ?? null, s?.net);
+  const lecture = classerFidelite(score, groupe);
   return {
     c, uniques: nParChaine.get(c) ?? 0, pic: Math.max(0, ...cur.map(d => d.peak || 0)),
     avg: moy(enLive(cur)), avgPrev: moy(enLive(prev)), msgs: msgs(cur), msgsPrev: msgs(prev),
     heures: cur.reduce((x, d) => x + (d.mins || 0), 0) / 60, nCur: cur.length, nPrev: prev.length,
-    score, lecture, out: h.out || [],
+    score, lecture, groupe, out: h.out || [],
   };
 }).sort((a, b) => b.uniques - a.uniques);
 
@@ -217,6 +275,7 @@ const kpi = (l, v, h = '') => `<div class="kpi"><div class="l">${esc(l)}</div><d
 const maxU = Math.max(1, ...lignes.map(l => l.uniques));
 const court = joursCouverts < 7;
 const lectureScore = l => l.score == null ? '—' : `${Math.round(l.score)}${l.lecture ? ` · ${l.lecture}` : ''}`;
+const cellFidelite = l => esc(lectureScore(l)) + (l.score == null ? '' : `<span class="ref">${esc(texteReference(l.groupe))}</span>`);
 
 const html = `<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Rapport ${esc(titre)}</title><style>
 @page { size: A4; margin: 0; }
@@ -240,6 +299,7 @@ td { padding: 2mm 2.5mm; border-bottom: 1px solid rgba(255,255,255,.05); text-al
 th:first-child, td:first-child { text-align: left; }
 td.name { font-family: "Inter", ui-sans-serif, system-ui, sans-serif; font-size: 9.5pt; }
 .fragile { display: block; color: #e0ad4a; font-size: 8pt; }
+.ref { display: block; color: #868693; font: 400 7pt/1.3 "Inter", ui-sans-serif, system-ui, sans-serif; max-width: 42mm; margin-left: auto; }
 .pairs td + td { white-space: nowrap; }
 tr { break-inside: avoid; }
 table { break-inside: avoid; }
@@ -268,10 +328,10 @@ ${court ? `<p class="alerte">Données encore courtes : ${joursCouverts} journée
 <table><thead><tr><th>Chaîne</th><th>Viewers uniques (≈)</th><th>Viewers moy.<br>(moyenne des jours)</th><th>Évol.</th><th>Pic</th><th>Messages</th><th>Évol.</th><th>Heures avec<br>messages</th><th>Fidélité</th></tr></thead><tbody>
 ${lignes.map(l => {
   const okPrev = l.nPrev >= Math.max(3, Math.floor(JOURS / 2));
-  return `<tr><td class="name">${esc(l.c)}</td><td><span class="bar" style="width:${Math.round(l.uniques / maxU * 14)}mm"></span>${est}${num(l.uniques)}</td><td>${num(l.avg)}</td><td>${evol(l.avg, l.avgPrev, okPrev)}</td><td>${num(l.pic)}</td><td>${num(l.msgs)}</td><td>${evol(l.msgs, l.msgsPrev, okPrev)}</td><td>${num(l.heures)}</td><td>${esc(lectureScore(l))}</td></tr>`;
+  return `<tr><td class="name">${esc(l.c)}</td><td><span class="bar" style="width:${Math.round(l.uniques / maxU * 14)}mm"></span>${est}${num(l.uniques)}</td><td>${num(l.avg)}</td><td>${evol(l.avg, l.avgPrev, okPrev)}</td><td>${num(l.pic)}</td><td>${num(l.msgs)}</td><td>${evol(l.msgs, l.msgsPrev, okPrev)}</td><td>${num(l.heures)}</td><td>${cellFidelite(l)}</td></tr>`;
 }).join('')}
 </tbody></table>
-<p class="note"><b>Viewers moy. (moyenne des jours)</b> : moyenne des viewers moyens des jours où la chaîne était en live ; un jour court pèse autant qu’un long. <b>Évol.</b> : comparaison avec les ${JOURS} jours d'avant, affichée seulement si cette période précédente est assez couverte. <b>Heures avec messages</b> : ${esc(DEF_HEURES)}. <b>Fidélité</b> : score sur 100 = part des viewers actifs qui ne partent pas écrire chez une autre chaîne suivie dans les 3 h ; « quart haut » ou « quart bas » la situe parmi les chaînes suivies (si elles sont au moins ${NET_MIN} avec 200 viewers actifs). « — » : moins de 200 viewers actifs.</p>
+<p class="note"><b>Viewers moy. (moyenne des jours)</b> : moyenne des viewers moyens des jours où la chaîne était en live ; un jour court pèse autant qu’un long. <b>Évol.</b> : comparaison avec les ${JOURS} jours d'avant, affichée seulement si cette période précédente est assez couverte. <b>Heures avec messages</b> : ${esc(DEF_HEURES)}. <b>Fidélité</b> : score sur 100 = part des viewers actifs qui ne partent pas écrire chez une autre chaîne suivie dans les 3 h ; « quart haut » ou « quart bas » la situe parmi des chaînes suivies de taille voisine (les ${VOISINES} les plus proches en viewers uniques sur 30 jours, si au moins ${NET_MIN} ont 200 viewers actifs sur la période), sinon parmi l'ensemble du réseau suivi ; le groupe utilisé est écrit sous chaque score. Comparer des chaînes de tailles différentes reste approximatif, et la fidélité décrit le comportement du chat, pas la cause d'un départ. Journées avant le 27/11 : score approximatif. « — » : moins de 200 viewers actifs.</p>
 
 ${htmlChevauchement()}
 
@@ -286,7 +346,7 @@ ${topAilleurs.length ? `<p class="note"><b>Vers des chaînes hors du roster</b> 
 
 <h2>Ce que ce rapport ne mesure pas</h2>
 <p class="note">Les <b>viewers actifs</b> sont les personnes qui ont écrit au moins un message : les spectateurs silencieux ne sont pas visibles. Ce rapport ne contient ni revenus, ni sponsors, ni démographie, ni indicateur de brand safety, ni prédiction : ces données ne sont pas collectées.</p>
-<footer><b>Données anonymisées.</b> Les pseudos sont remplacés par une empreinte (SHA-256 salée) avant d'être enregistrés ; le texte des messages n'est jamais conservé. Aucun pseudo n'apparaît dans ce rapport. Généré par Overlap le ${esc(fmtJour(aujourdhui))}.</footer>
+<footer><b>Données pseudonymisées.</b> Les pseudos sont remplacés par une empreinte (SHA-256 salée) avant d'être enregistrés ; le texte des messages n'est jamais conservé. Aucun pseudo n'apparaît dans ce rapport. Généré par Overlap le ${esc(fmtJour(aujourdhui))}.</footer>
 </body></html>`;
 
 /* ---------- CSV (Excel en français : « ; », virgule décimale, BOM) ---------- */
@@ -294,11 +354,11 @@ const cell = v => { const s = typeof v === 'number' ? String(Math.round(v * 10) 
 const lignesCsv = [
   ['Client', titre], ['Période', `${d0} au ${moins(aujourdhui, 1)}`], ['Jours agrégés', joursCouverts], ['Méthode', 'Viewers uniques : estimation HyperLogLog, erreur type 2,3 %'],
   ['Net Reach estimé', net], ['Audience brute estimée', brut], [`Cannibalisation (%), ${DUP_MARGIN}`, !brut ? '' : cannibal < 0.03 ? estimatedDup(cannibal) : Math.round(cannibal * 1000) / 10], ['Heures avec messages', DEF_HEURES], [],
-  ['Chaîne', 'Viewers uniques estimés', 'Viewers moyens (moyenne des jours)', 'Évolution viewers (%)', 'Pic', 'Messages', 'Évolution messages (%)', 'Heures avec messages', 'Fidélité (/100)'],
+  ['Chaîne', 'Viewers uniques estimés', 'Viewers moyens (moyenne des jours)', 'Évolution viewers (%)', 'Pic', 'Messages', 'Évolution messages (%)', 'Heures avec messages', 'Fidélité (/100)', 'Fidélité : situation', 'Fidélité : groupe de référence'],
   ...lignes.map(l => {
     const ok = l.nPrev >= Math.max(3, Math.floor(JOURS / 2));
     const e = (c, p) => (ok && p > 0 ? Math.round((c - p) / p * 100) : '');
-    return [l.c, l.uniques, l.avg, e(l.avg, l.avgPrev), l.pic, l.msgs, e(l.msgs, l.msgsPrev), l.heures, l.score == null ? '' : l.score];
+    return [l.c, l.uniques, l.avg, e(l.avg, l.avgPrev), l.pic, l.msgs, e(l.msgs, l.msgsPrev), l.heures, l.score == null ? '' : l.score, l.lecture, l.score == null ? '' : texteReference(l.groupe)];
   }),
   [], ['Repère', NOTE_PASSAGES], ['Passage', 'Nombre'], ...topPaires.map(([k, n]) => [k, n]),
 ];
