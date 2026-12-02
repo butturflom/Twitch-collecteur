@@ -23,7 +23,7 @@ type Tab = "top" | "invested"
 function TabBar({ tab, onPick, nTop, nInv }: { tab: Tab; onPick: (t: Tab) => void; nTop: number; nInv: number }) {
   const items: [Tab, string, number][] = [["top", "Top des chaînes", nTop], ["invested", "Communautés investies", nInv]]
   return (
-    <div role="group" aria-label="Classement affiché" className="mb-4 inline-flex gap-0.5 rounded-lg border border-white/5 bg-zinc-950/80 p-1">
+    <div role="group" aria-label="Classement affiché" className="mb-4 inline-flex max-w-full flex-wrap gap-0.5 rounded-lg border border-white/5 bg-zinc-950/80 p-1">
       {items.map(([k, label, n]) => (
         <button key={k} type="button" aria-pressed={tab === k} onClick={() => onPick(k)}
           className={cn("flex h-8 items-center gap-1.5 rounded-md px-3 text-xs font-medium whitespace-nowrap transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-primary/60 focus-visible:outline-none",

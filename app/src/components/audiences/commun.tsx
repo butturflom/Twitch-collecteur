@@ -54,7 +54,7 @@ function Matrix({ data }: { data: MatrixData }) {
   // teinte relative à la plus forte case : les parts entre chaînes sont souvent de quelques pour cent
   const max = Math.max(0, ...data.rows.flatMap((r) => r.cells.map((c) => c?.r ?? 0))) || 1
   return (
-    <div ref={cue} className={cn(panel, "scroll-cue overflow-x-auto")}>
+    <div ref={cue} className={cn(panel, "scroll-cue relative overflow-x-auto")}>
       <table className="w-full border-collapse font-mono text-[12px] tabular-nums">
         <thead>
           <tr className="border-b border-border bg-white/[.015]">

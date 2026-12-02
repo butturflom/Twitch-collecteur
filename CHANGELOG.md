@@ -489,3 +489,14 @@ Côté collecteur : version 1.6.14 (voir ci-dessous). `schema.sql` n’est pas �
 - Encart du menu : « Données anonymisées » devient « Données pseudonymisées ».
 - Aucun calcul ni donnée ne change.
 - Côté collecteur : version 1.6.14, inchangée.
+
+## Tableau de bord 2.0.25 (02/12/2026)
+
+`schema.sql` n’est pas à rejouer.
+
+- Refonte, lot 2 (correctifs mobiles, thème inchangé) : « Jour par jour » sous 640 px s’affiche transposé, une ligne par journée avec les trois mesures en colonnes ; une journée sans donnée s’écrit une seule fois, sur toute la ligne. Ordinateur inchangé.
+- « Raids reçus » : liste fixe à la place du bandeau défilant (plus d’animation, de fondu ni de barre de défilement). Deux colonnes sur ordinateur ; sur mobile, trois lignes et un bouton « Afficher les N autres raids ». Mêmes données et mêmes libellés.
+- Audiences à 390 px : la page ne dépasse plus à droite. Les pastilles de chaînes de la matrice « Entre chaînes » et des tableaux (positionnées en absolu) échappaient au bloc défilant et élargissaient la page ; elles restent maintenant dans leur bloc. Le sélecteur « Top des chaînes / Communautés investies » ne dépasse plus à 320 px.
+- Graphiques en courbes : une étiquette d’axe n’est dessinée que si elle est à 64 px au moins de la précédente (et ne la touche pas) ; on en saute plutôt que de les coller.
+- Aucun calcul ni donnée ne change.
+- Côté collecteur : version 1.6.14, inchangée.

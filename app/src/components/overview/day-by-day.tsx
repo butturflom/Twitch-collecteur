@@ -114,6 +114,51 @@ function Chart({ cols }: { cols: Day[] }) {
   )
 }
 
+/** Mobile : le graphique transposé, une ligne par journée (la plus récente en haut) et une colonne par mesure, avec une barre sous chaque valeur. */
+function ChartRows({ cols }: { cols: Day[] }) {
+  const maxes = ROWS.map((r) => Math.max(0, ...cols.map((c) => c[r.key] ?? 0)))
+  const grid = "grid grid-cols-[4.25rem_repeat(3,minmax(0,1fr))] gap-x-2"
+  return (
+    <div className={cn(panel, "px-3 pt-3 pb-1.5")}>
+      <div role="img" aria-label={`Graphique jour par jour sur ${cols.length} journées : pic de viewers simultanés, viewers actifs et messages. Les valeurs sont dans la vue Tableau.`}>
+        <div className={cn(grid, "border-b border-white/10 pb-2 text-[11px] leading-tight text-muted-foreground")}>
+          <span>Jour</span>
+          {ROWS.map((r) => (
+            <b key={r.key} className="flex items-center gap-1 font-medium text-foreground"><i aria-hidden className={cn("size-2 shrink-0 rounded-[2px]", r.color)} />{r.key === "peak" ? "Viewers" : r.key === "actives" ? "Actifs" : "Messages"}</b>
+          ))}
+        </div>
+        {[...cols].reverse().map((c) => (
+          <div key={c.d} className={cn(grid, "items-start border-b border-white/5 py-2 last:border-b-0")}>
+            <div className="text-[12px] leading-snug text-muted-foreground">
+              {c.today ? <><b className="block font-medium text-foreground">auj.</b><span className="text-[11px] text-dusk">en cours</span></> : <b className="font-medium">{dayLbl(noon(c.d)).replace(/ [^ ]+$/, "")}</b>}
+            </div>
+            {c.none ? (
+              <span className="col-span-3 text-[12px] text-dusk">pas de données</span>
+            ) : (
+              ROWS.map((r, i) => {
+                const v = c[r.key]
+                const approx = r.key === "actives" && !c.today ? "≈ " : ""
+                return (
+                  <div key={r.key} className="min-w-0">
+                    {v == null ? (
+                      <span className="font-mono text-[12px] text-dusk">—</span>
+                    ) : (
+                      <>
+                        <span className="block font-mono text-[12px] whitespace-nowrap text-foreground tabular-nums">{approx}{compact(v)}</span>
+                        <span className={cn("mt-1 block h-1.5 min-w-0.5 rounded-[2px]", r.color, c.today && "to2-hatch")} style={{ width: `${Math.max(3, Math.round((v / (maxes[i] || 1)) * 100))}%` }} />
+                      </>
+                    )}
+                  </div>
+                )
+              })
+            )}
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
 function Table({ cols }: { cols: Day[] }) {
   const rows = cols.filter((c) => !c.none).reverse()
   const num = (v: number | null, prefix = "") => (v == null ? "—" : prefix + fmt(v))
@@ -209,7 +254,12 @@ export function DayByDay({ today }: { today: TodayData }) {
   return (
     <Section title="Jour par jour" action={action}>
       <Missing st={st} info={info} days={days} today={today.d} />
-      {view === "table" ? <Table cols={info.cols} /> : <Chart cols={info.cols} />}
+      {view === "table" ? <Table cols={info.cols} /> : (
+        <>
+          <div className="max-sm:hidden"><Chart cols={info.cols} /></div>
+          <div className="sm:hidden"><ChartRows cols={info.cols} /></div>
+        </>
+      )}
       <p className="mt-2.5 max-w-[92ch] px-0.5 text-xs leading-relaxed text-dusk [&_b]:font-semibold [&_b]:text-muted-foreground">
         <b>Viewers</b> : le plus haut total relevé au même moment sur toutes tes chaînes suivies (un relevé toutes les 2 min) ; quelqu’un qui regarde deux lives compte deux fois.{" "}
         <b>Viewers actifs</b> : personnes distinctes qui ont écrit au moins un message, toutes chaînes ; estimées à ± 2,3 % pour les journées passées (≈), exactes pour aujourd’hui.
