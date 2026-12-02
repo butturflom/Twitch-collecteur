@@ -94,6 +94,8 @@ Les composants doivent fonctionner sur les environnements clair et sombre. Ne pa
 
 **Ciel étoilé et barre latérale (décision du 02/12/2026).** Le ciel étoilé est présent sur toutes les pages d'Overlap, Carte comprise (elle garde le fond de son moteur). Sur une page Light Editorial, il occupe une bande sombre en tête de page (en-tête et titre), et la feuille claire des analyses vient par-dessus : aucune étoile sous les tableaux, matrices ni textes denses. La barre latérale est toujours sombre, quel que soit le thème de la page.
 
+**Mise à jour du 02/12/2026 (lot 3 abandonné).** Audiences, essayée en Light Editorial, reste en Dark Cosmic sur décision de l'utilisateur après avoir vu le rendu. Aucune page n'est en thème clair à ce jour ; l'alternance Dark / Light / Mixed ci-dessus reste la direction écrite, mais son application page par page attend une nouvelle décision (`SUIVI.md` §0). Les jetons `.theme-light` existent dans `index.css`, inutilisés.
+
 ## 6. Asset Library
 
 Bibliothèque cohérente et réutilisable : Orb, Planet, Bubble, Orbit Ring, Star, Liquid Blob, Crystal Shape, Floating Capsule, Cosmic Cloud, Inflated Letter.
