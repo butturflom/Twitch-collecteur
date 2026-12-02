@@ -9,13 +9,14 @@ import type { RaidTickerData } from "@/legacy/bridge"
 
 const FOLDED = 3 // lignes visibles sur mobile tant que la liste est repliée
 
-export function RaidTicker({ d }: { d: RaidTickerData }) {
+export function RaidTicker({ d, embedded }: { d: RaidTickerData; embedded?: boolean }) {
   const [open, setOpen] = useState(false)
   if (!d.rows.length) return null
   const rest = d.rows.length - FOLDED
+  // embedded : posé dans le haut de page (hero), qui fournit déjà le cadre
   return (
-    <div role="region" aria-label="Raids reçus" className={cn(panel, "mt-9 px-4 py-3")}>
-      <h2 className="text-[13px] font-semibold">
+    <div role="region" aria-label="Raids reçus" className={embedded ? "min-w-0 px-5 py-4" : cn(panel, "mt-9 px-4 py-3")}>
+      <h2 className={embedded ? "text-[15px] font-semibold" : "text-[13px] font-semibold"}>
         Raids reçus
         {d.older && <span className="ml-2 text-[11px] font-normal text-dusk max-sm:ml-0 max-sm:block">les derniers, aucun aujourd'hui</span>}
       </h2>

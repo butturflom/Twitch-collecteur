@@ -500,3 +500,14 @@ Côté collecteur : version 1.6.14 (voir ci-dessous). `schema.sql` n’est pas �
 - Graphiques en courbes : une étiquette d’axe n’est dessinée que si elle est à 64 px au moins de la précédente (et ne la touche pas) ; on en saute plutôt que de les coller.
 - Aucun calcul ni donnée ne change.
 - Côté collecteur : version 1.6.14, inchangée.
+
+## Tableau de bord 2.0.26 (02/12/2026)
+
+`schema.sql` n’est pas à rejouer.
+
+- Refonte, lot 4a (haut de la Vue d’ensemble, toujours en sombre) : le titre « Vue d’ensemble » passe en Bubble 3D (texte SVG gonflé, dégradé, reflet et ombre douce, rendu une fois, sans animation, sans police ni dépendance ajoutée ; composant réutilisable `components/ui/bubble-title.tsx`, réservé aux titres de pages, pas à la Carte). Le vrai titre reste du texte pour les lecteurs d’écran, et un dégradé plat remplace l’effet si le filtre d’éclairage n’est pas pris en charge. Autres pages inchangées.
+- En-tête de la Vue d’ensemble : ciel étoilé, petite composition décorative (planète à anneau, bulle, capsule, étoile, immobile, à partir de 1 320 px), sélecteur de période et « Aller à » sous le titre. Sur mobile, l’en-tête occupe toute la largeur. Les replis et le bouton « Aller à une section » viennent à l’étape 4b.
+- KPI du jour en deux familles repérées par une couleur et leur libellé : « Sur Twitch · nombre annoncé » (cyan) et « Dans le chat · viewers actifs » (violet, messages en rose). Chiffres à 34 px. Mêmes indicateurs, libellés, unités, périodes et notes.
+- Nouveau bloc « En direct » sous les KPI : chaînes en live sur chaînes suivies, heure du relevé, lien vers « En ce moment », et les raids reçus (liste fixe) déplacés du dessous de « Jour par jour » vers ce bloc. Mêmes données ; `raidsbande=0|2|anciens` fonctionne comme avant.
+- Aucun calcul ni donnée ne change.
+- Côté collecteur : version 1.6.14, inchangée.

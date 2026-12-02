@@ -23,13 +23,20 @@ function title(a: ActivityData, p: PeriodInfo | undefined) {
   return `${p.label} · ${days}`
 }
 
-const group = "rounded-none bg-transparent shadow-none [&>[data-slot=stat-card]]:flex-[1_1_9rem] [&>[data-slot=stat-card]>div:first-child]:min-h-10 [&>[data-slot=stat-card]>div:first-child>span]:whitespace-normal"
+const group = "rounded-none bg-transparent shadow-none [&>[data-slot=stat-card]]:flex-[1_1_9rem] [&>[data-slot=stat-card]>div:first-child]:min-h-10 [&>[data-slot=stat-card]>div:first-child>span]:whitespace-normal [&_[data-slot=stat-card-value]]:[font-size:clamp(22px,6.2vw,34px)]"
+/** 34 px dès `sm`. Une valeur longue (7 chiffres) tomberait hors de sa carte à 1440 px : 28 px jusqu'à 2xl dans ce cas. */
+const BIG = "sm:[&_[data-slot=stat-card-value]]:text-[34px]/[38px]"
+const BIG_LONG = "sm:[&_[data-slot=stat-card-value]]:text-[28px]/[36px] 2xl:[&_[data-slot=stat-card-value]]:text-[34px]/[38px]"
 
-function Cluster({ head, className, children }: { head: string; className: string; children: ReactNode }) {
+/** Rôles de couleur (CALCULS.md) : cyan = nombre annoncé par Twitch, violet = viewers actifs, rose = messages. Repère de forme, jamais de lueur. */
+const TONE = { twitch: "bg-[#75dff5]", chat: "bg-[#b65cff]", msg: "bg-[#f17bd7]" } as const
+const Dot = ({ tone }: { tone: keyof typeof TONE }) => <span aria-hidden className={cn("mr-1.5 inline-block size-2.5 shrink-0 rounded-[3px] align-baseline", TONE[tone])} />
+
+function Cluster({ head, tone, className, long, children }: { head: string; tone: keyof typeof TONE; className: string; long?: boolean; children: ReactNode }) {
   return (
     <div role="group" aria-label={head} className={cn("-mt-px -ml-px flex min-w-0 flex-col border-t border-l border-border", className)}>
-      <h3 className="px-[18px] pt-3 text-xs font-medium text-dusk">{head}</h3>
-      <StatCardGroup className={cn(group, "flex-1")}>{children}</StatCardGroup>
+      <h3 className="flex items-center gap-2 px-[18px] pt-3.5 text-[13px] font-semibold text-muted-foreground"><Dot tone={tone} />{head}</h3>
+      <StatCardGroup className={cn(group, long ? BIG_LONG : BIG, "flex-1")}>{children}</StatCardGroup>
     </div>
   )
 }
@@ -58,14 +65,15 @@ export function Activity({ a, kpis, period, hasApi }: { a: ActivityData; kpis: K
         </p>
       )}
       <div className="flex flex-wrap overflow-hidden rounded-[14px] border border-border bg-linear-to-b from-dome-crest/90 to-dome/85 shadow-console">
-        <Cluster head="Sur Twitch · nombre annoncé" className="flex-[1_1_21rem]">
-          <StatCard variant="plain" className="px-[18px] pt-2 pb-4" label="Pic de viewers simultanés" value={a.peak != null ? fmt(a.peak) : null} hint={peakHint} />
-          <StatCard variant="plain" className="px-[18px] pt-2 pb-4" label="Chaînes passées en live" value={a.lived != null ? fmt(a.lived) : null} hint={livedHint} />
+        <Cluster head="Sur Twitch · nombre annoncé" tone="twitch" long={(a.peak ?? 0) >= 1e6} className="flex-[1_1_21rem]">
+          <StatCard variant="plain" className="px-3 pt-2 pb-4 sm:px-[18px]" label="Pic de viewers simultanés" value={a.peak != null ? fmt(a.peak) : null} hint={peakHint} />
+          <StatCard variant="plain" className="px-3 pt-2 pb-4 sm:px-[18px]" label="Chaînes passées en live" value={a.lived != null ? fmt(a.lived) : null} hint={livedHint} />
         </Cluster>
-        <Cluster head="Dans le chat · viewers actifs" className="flex-[2_1_36rem]">
+        <Cluster head="Dans le chat · viewers actifs" tone="chat" long={kpis.some((k) => k.value.length > 7)} className="flex-[2_1_36rem]">
           {kpis.map((k) => (
-            <StatCard key={k.label} variant="plain" className="px-[18px] pt-2 pb-4"
-              label={k.label === MULTI ? <a href="#" data-goto="audiences" data-part="haut" className="-my-1 inline-block py-1 underline decoration-dusk decoration-dotted underline-offset-[3px] hover:text-foreground">{k.label}</a> : k.label}
+            <StatCard key={k.label} variant="plain" className="px-3 pt-2 pb-4 sm:px-[18px]"
+              label={k.label === MULTI ? <a href="#" data-goto="audiences" data-part="haut" className="-my-1 inline-block py-1 underline decoration-dusk decoration-dotted underline-offset-[3px] hover:text-foreground">{k.label}</a>
+                : /^messages/i.test(k.label) ? <><Dot tone="msg" />{k.label}</> : k.label}
               value={k.value} hint={k.hint || undefined} trend={k.trend ?? undefined} trendLabel={k.trendLabel || undefined} />
           ))}
         </Cluster>
