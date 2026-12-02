@@ -56,7 +56,7 @@ export function AppSidebar({ active, open, onNavigate, onClose, onAdd }: {
       <aside
         aria-label="Navigation"
         className={cn(
-          "fixed inset-y-0 left-0 z-40 flex w-[248px] flex-col border-r border-white/10 bg-zinc-900/70 shadow-2xl shadow-black/50 backdrop-blur-xl backdrop-saturate-150",
+          "fixed inset-y-0 left-0 z-40 flex w-[84%] max-w-[360px] flex-col lg:w-[248px] lg:max-w-none [--dusk:#868693] [color-scheme:dark] border-r border-white/10 bg-zinc-900/70 shadow-2xl shadow-black/50 backdrop-blur-xl backdrop-saturate-150",
           // fermé sous lg : hors écran ET invisible (la visibilité change à la fin du glissement), pour que Tab n'entre pas dans un menu qu'on ne voit pas
           "transition-[transform,visibility] duration-300 ease-[cubic-bezier(.32,.72,0,1)] motion-reduce:transition-none",
           open ? "translate-x-0 shadow-drawer" : "-translate-x-full max-lg:invisible max-lg:[transition-delay:0s,300ms] lg:translate-x-0",
@@ -68,7 +68,7 @@ export function AppSidebar({ active, open, onNavigate, onClose, onAdd }: {
             <div className="truncate text-sm font-semibold tracking-[-0.015em] text-zinc-100">Overlap</div>
             <div className="truncate text-xs text-dusk">Analyse d'audience</div>
           </div>
-          <Button variant="ghost" size="icon" className="size-8 lg:hidden" aria-label="Fermer la navigation" onClick={onClose}>
+          <Button variant="ghost" size="icon" className="size-12 lg:hidden" aria-label="Fermer la navigation" onClick={onClose}>
             <X />
           </Button>
         </div>
@@ -87,7 +87,7 @@ export function AppSidebar({ active, open, onNavigate, onClose, onAdd }: {
                         aria-current={on ? "page" : undefined}
                         onClick={() => onNavigate(id)}
                         className={cn(
-                          "group relative flex h-9 w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-[13.5px] font-medium transition-colors duration-200",
+                          "group relative flex h-12 w-full lg:h-9 items-center gap-2.5 rounded-lg px-2.5 text-left text-[15px] lg:text-[13.5px] font-medium transition-colors duration-200",
                           "outline-none focus-visible:ring-2 focus-visible:ring-ring",
                           on
                             ? "bg-white/[.07] text-white shadow-nav-active"
@@ -109,13 +109,13 @@ export function AppSidebar({ active, open, onNavigate, onClose, onAdd }: {
         <div className="shrink-0 border-t border-white/[.06] p-3">
           <div className="mb-2.5 rounded-xl border border-white/[.06] bg-zinc-950/50 p-3">
             <div className="mb-1 flex items-center gap-1.5 text-[12.5px] font-semibold text-zinc-100">
-              <ShieldCheck className="size-3.5 text-signal-green" /> Données anonymisées
+              <ShieldCheck className="size-3.5 text-signal-green" /> Données pseudonymisées
             </div>
             <p className="text-xs leading-snug text-zinc-400">
               Les pseudos sont remplacés par une empreinte et le texte des messages n'est jamais conservé.
             </p>
           </div>
-          <Button variant="secondary" className="w-full border border-white/10 bg-zinc-800/60 text-zinc-100 transition-colors duration-200 hover:border-white/20 hover:bg-zinc-800" onClick={onAdd}>
+          <Button variant="secondary" className="h-12 w-full border border-white/10 bg-zinc-800/60 text-zinc-100 transition-colors duration-200 hover:border-white/20 hover:bg-zinc-800 lg:h-9" onClick={onAdd}>
             <Plus /> Ajouter un streamer
           </Button>
         </div>

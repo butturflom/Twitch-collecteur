@@ -74,7 +74,7 @@ const PILLARS = [
   {
     title: "Anonyme par construction",
     text: "Les pseudos sont remplacés par une empreinte avant l’envoi, et le texte des messages n’est jamais conservé. Les données sont stockées dans ta propre base Supabase ; le collecteur tourne chez toi, sur ton PC ou dans Docker.",
-    where: "Dans l’app : encart « Données anonymisées », en bas du menu latéral.",
+    where: "Dans l’app : encart « Données pseudonymisées », en bas du menu latéral.",
   },
 ]
 

@@ -478,3 +478,14 @@ Côté collecteur : version 1.6.14 (voir ci-dessous). `schema.sql` n’est pas �
 - Refonte « Y2K Dreamscape », LOT 00 et LOT 01 : documents de pilotage (`ART_DIRECTION.md`, `UI_DESIGN_SYSTEM.md`, `UI_REDESIGN_*.md`) et Overlap Art Lab (`?artlab`, en développement seulement). Rien ne change à l’écran.
 - `twitch-overlap.html` ne contient plus les classes de l’Art Lab : Tailwind les ajoutait au fichier publié (9 Ko, 118 classes). `index.css` exclut `src/dev/art-lab/`, et `art-lab.css` produit ces classes, chargé avec `?artlab` seulement.
 - Côté collecteur : version 1.6.14, inchangée.
+
+## Tableau de bord 2.0.24 (02/12/2026)
+
+`schema.sql` n’est pas à rejouer.
+
+- Refonte « Y2K Dreamscape », lot 1 (socle et shell) : jetons de `DESIGN.md` ajoutés à `index.css` (marque, sombre, clair, quatre encres pour le texte sur fond clair, dégradés, deux lueurs `--glow-action` et `--glow-ambient`) et classe `.theme-light` scopée, qu’aucune page n’utilise encore. Les pages sombres ne changent pas d’apparence.
+- En-tête : à 768 px le fil d’Ariane ne passe plus sous la pastille « Collecteur en ligne » (nom de la page seul sous 1 024 px). Sous 600 px, deux lignes : menu, nom de la page et deux boutons icône de 48 px, puis une barre d’état pleine largeur avec l’état en toutes lettres et l’heure du dernier signal du collecteur. À 320 px, la pastille n’est plus réduite à un point et le sélecteur de période ne dépasse plus le bord droit.
+- Tiroir de navigation mobile : environ 84 % de la largeur, entrées et boutons de 48 px, toujours sombre. Cibles du shell : 48 px pour « Démarrer l’écoute » et sur mobile, 36 à 40 px sur ordinateur.
+- Encart du menu : « Données anonymisées » devient « Données pseudonymisées ».
+- Aucun calcul ni donnée ne change.
+- Côté collecteur : version 1.6.14, inchangée.
