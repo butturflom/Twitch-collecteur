@@ -106,6 +106,21 @@ Dépose ici tes idées en vrac, sans te censurer : une ligne chacune. L'orchestr
 
 ## Plan en cours
 
+### Lot 4 de la refonte : Vue d'ensemble en Dark Cosmic (décidé le 02/12, « tout en sombre » ; plan proposé, en attente de « lance »)
+
+Reprend l'écran 01 de `captures-c0/propositions/PROPOSITIONS.md` §3 **sans la feuille claire** : le hero change, les analyses du dessous gardent leurs panneaux sombres actuels. Deux étapes, une seule à la fois, validation de l'utilisateur entre les deux (un lot = une PR réversible, `npm run build`, captures avant/après).
+
+| Étape | Contenu | Fichiers probables | Modèle, effort | Contrôle | Coût |
+|---|---|---|---|---|---|
+| **4a · hero** | Titre « Vue d'ensemble » en Bubble 3D (SVG calculé, sans police ni dépendance ajoutée, moins de 30 Ko, texte accessible masqué, repli en dégradé plat) ; petite composition Soft 3D décorative ; KPI du jour regroupés en deux familles nommées « Sur Twitch · nombre annoncé » et « Dans le chat · viewers actifs » (cyan / violet / rose, chiffres 34 px) ; bloc « En direct » (chaînes en live sur suivies, lien « En ce moment ») avec **raids reçus en liste fixe** déplacés du bandeau actuel (O1) | `components/overview/overview.tsx`, `raid-ticker.tsx`, nouveau composant du titre, cartes KPI | Sonnet 5.5 medium (exécutant) puis relecture Opus 5.5 high sur captures et diff | build ; captures 1440, 768, 390, 320 de `?demo` et `?demo&raidsbande=*` ; `scrollWidth` ; contrastes mesurés ; poids du titre ; les pages sombres autres que la Vue d'ensemble comparées pixel à pixel à `main` ; chargement `file://` du fichier livré (à lancer par l'utilisateur ou serveur local) | M |
+| **4b · mobile** | « Aller à » en un bouton « Aller à une section (N) » ; cartes de chaînes compactes (3 premières, puis « Afficher les N autres ») ; « Hors ligne » avec ses trois chiffres sur une deuxième ligne ; sections après « Les chaînes » repliables avec phrase-résumé, « Recoupements » ouvert par défaut (O2) | `components/overview/*` (sections, cartes de chaînes) | Sonnet 5.5 medium ; relecture légère par moi sur captures | build ; captures 390 et 320 ; aucune note de méthode perdue (les sections repliées la gardent au dépliage, cas à signaler) ; `scrollWidth` | M |
+
+**À savoir.** (1) **O3 (Bubble 3D sur ce seul titre) n'était pas tranché** : je pars sur la recommandation (oui, uniquement ce titre, jamais sur la Carte) ; à refuser si tu ne veux pas. (2) Lot 2 a déjà fait le « Jour par jour » transposé et les raids en liste ; 4a ne fait que les déplacer dans le hero. (3) Rien ne touche `legacy.js`, `legacy.css`, `schema.sql`, les calculs ni les données.
+
+**Critère d'abandon** (adapté à « tout en sombre ») : retour à `main` pour l'étape concernée si un KPI, une unité, une période ou une note de méthode disparaît ou change ; si le titre Bubble 3D demande une dépendance, une police téléchargée ou plus de 30 Ko ; si un texte principal passe sous 4,5:1 ; si le build `file://` ou le mode démo casse ; si `legacy.js` ou `legacy.css` doit être modifié ; ou si, après 4a, tu juges le hero moins lisible que l'actuel (on garde alors l'actuel avec seulement les correctifs des lots 1 et 2).
+
+**Coût estimé.** 2 sessions Sonnet medium (4a, 4b) + 1 relecture Opus high (4a) ; part d'Opus : une relecture, pas de code. **Ce qu'on ne fait pas** : feuille claire, Light Editorial, nouveau calcul, redessin de la Carte (lot 5), planète Y2K (Q3, plus tard).
+
 ### Textes du 29/11 : agence et streamer (P1 à P6 validés le 29/11, P1 et P2 livrés)
 
 Déjà là : chevauchement et trajets (« Audiences »), part sur 2 chats ou plus, raids reçus, « Les streamers montants », jeux du moment, sanctions pour 1 000 messages, fidélité du chat, recommandations de raid, Carte. À noter : la liste suivie est à 100 sur 100 (26/11) ; suivre les créateurs d'une agence demande d'en retirer.
