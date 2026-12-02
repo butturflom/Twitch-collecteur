@@ -1,0 +1,7 @@
+# Sorties du prototype B3D-4 : rendus, page de comparaison, polices et caches (rien de tout cela n'est versionné)
+rendus/
+comparaison.html
+__pycache__/
+*.ttf
+*.otf
+*.woff2

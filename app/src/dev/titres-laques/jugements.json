@@ -1,0 +1,88 @@
+{
+  "notes": {
+    "avert": "Polices : V1 et V3 utilisent MV Boli, une police système Windows de caractère modéré (marqueur arrondi), marquée « police provisoire » : aucune police installée n'a la tenue d'un lettrage de logo comme Star ou Munki (voir le tableau des polices pour trois polices libres qui conviendraient). Les verdicts de reflets, de forme et de lisibilité sont des jugements visuels écrits à la main après lecture des rendus et de captures de cette page ; poids, contraste et rejeu sont mesurés par construire.mjs.",
+    "polices": "Licences : les polices Windows sont sous licence Microsoft (ou de la fonderie qui les a dessinées). Ce que je sais : elles sont fournies avec Windows pour l'affichage et l'impression. Ce que je ne sais pas : si leur contrat autorise explicitement de publier sur un site un rendu 3D du texte (une image du texte, sans redistribuer le fichier de police) ; c'est courant mais à vérifier dans le contrat de Windows et de la fonderie avant publication. Inter est sous licence SIL OFL 1.1 : libre d'usage, y compris dans un rendu publié. Environnement : studio.exr de Blender, CC0 (Poly Haven, Greg Zaal, voir license.txt du dossier studiolights/world). Les titres sont des images de textes fixes : aucune police n'est redistribuée ni embarquée."
+  },
+  "polices": [
+    {
+      "variante": "V1 et V3 (lettrage)",
+      "retenue": "MV Boli (mvboli.ttf), police provisoire",
+      "licence": "Microsoft, police système Windows. Usage dans un rendu publié : non vérifié (voir note).",
+      "essayees": "Aperçu à plat : Segoe Script Bold, Gabriola, MV Boli, Ink Free, Segoe Print Bold, Comic Sans MS Bold. Essai 3D complet : MV Boli, Segoe Script Bold, Gabriola. Ink Free, Segoe Print et Comic Sans : écartés après l'aperçu à plat (traits trop fins ou trop banals) ; leurs essais 3D ont été abandonnés quand le biseau de Blender produisait des pointes démesurées (voir LISEZMOI.md), puis non refaits après la correction.",
+      "pourquoi": "Seul candidat dont les lettres restent lisibles une fois épaissies par le biseau et la plaque : trait épais, liaisons arrondies, apostrophe courbe et « î » corrects. Segoe Script Bold a plus de souffle et de liaisons (le plus proche de Star) mais son trait fin se referme sous le biseau (les « u » et « e » se touchent) ; Gabriola est un chancelier condensé dont les ligatures et les swashes ne sont pas disponibles dans Blender, la plaque devient hérissée. MV Boli reste un marqueur de bureau : lisible, avec du caractère, mais loin d'un lettrage dessiné de logo."
+    },
+    {
+      "variante": "V2 (bloc)",
+      "retenue": "Inter Black (Inter-Black.ttf)",
+      "licence": "SIL OFL 1.1 : libre, y compris dans un rendu publié.",
+      "essayees": "Arial Black, Impact, Segoe UI Black, Inter Black.",
+      "pourquoi": "Même police que le titre SVG actuel et que l'application : la comparaison porte sur le traitement, pas sur le dessin. Impact (condensée, très « affiche ») a la présence de White and Fat Typo mais ses lettres se touchent dès que la tranche et le chanfrein s'ajoutent ; Arial Black et Segoe UI Black sont proches d'Inter mais moins nettes aux petites tailles. Les capitales n'ont pas été essayées. L'accent circonflexe de « î » et l'apostrophe sont corrects."
+    }
+  ],
+  "polices_libres": "Si MV Boli ne suffit pas pour V1 : Leckerli One (SIL OFL, script épais et rond de style rétro, le plus proche de Munki), Pacifico (SIL OFL, script de pinceau à queues, proche de Star pour le balancement) et Lobster Two Bold Italic (SIL OFL, script à liaisons, bon pour les accents). Pour V2, à l'esprit de White and Fat Typo : Bowlby One (SIL OFL, très grasse, capitales et bas-de-casse). Je ne les ai pas téléchargées ni vérifiées dans ce prototype ; licences à confirmer sur Google Fonts.",
+  "criteres": [
+    {
+      "cle": "reflets",
+      "nom": "Reflets : au moins deux reflets nets par grande lettre, qui suivent les courbes ; l'aspect laque est évident à 278 px",
+      "par": {
+        "v1": { "verdict": "GO", "mesure": "Chaque trait porte deux filets de reflet continus qui épousent les deux bords du biseau, plus une bande oblique plus large sur deux ou trois lettres (carte de reflet). L'aspect laque se lit encore à 278 px, mais les filets deviennent des traits d'un pixel : c'est la bande oblique et le dégradé brillant qui portent l'effet à cette taille." },
+        "v2": { "verdict": "NO-GO", "mesure": "Les faces planes ne montrent qu'une bande oblique sur quelques lettres et des éclats courts en pointillé le long du chanfrein ; sur la plupart des lettres on ne compte pas deux reflets nets. Le chanfrein à un segment n'a pas de courbe à suivre. À 278 px on voit un plastique mat, pas une laque." },
+        "v3": { "verdict": "NO-GO", "mesure": "Mieux que V2 grâce aux courbes de MV Boli : un reflet clair continu sur le chanfrein de la plupart des lettres et une bande oblique, mais le deuxième reflet net manque sur beaucoup de lettres, et les éclats en pointillé sur la face (échantillonnage du chanfrein) font bruit. L'aspect laque est présent à 576 px, pas évident à 278 px." }
+      }
+    },
+    {
+      "cle": "graphique",
+      "nom": "Graphique, pas gonflé : épaisseur biseautée et flanc contrasté visibles ; les lettres ne sont pas des ballons",
+      "par": {
+        "v1": { "verdict": "GO", "mesure": "Face à biseau arrondi et plaque de flanc violet profond bien visible tout autour (environ 0,05 em), ce n'est pas un ballon. Réserve : le biseau est large (0,055 em pour un trait d'environ 0,13 em), les lettres paraissent un peu « sucrées », plus proches de Marleen que de Star ou Munki." },
+        "v2": { "verdict": "GO", "mesure": "Extrusion franche (tranche plus sombre visible à droite), chanfrein net, ombre portée franche : clairement graphique et pas gonflé. C'est le plus proche de White and Fat Typo sur ce point, sans la mise en page empilée ni les facettes variées d'ART." },
+        "v3": { "verdict": "GO", "mesure": "Tranche franche, chanfrein et plaque de flanc sombre sous le lettrage : graphique, jamais gonflé. La plaque et la tranche se lisent mais s'ajoutent en 3 couches (face, tranche, plaque), un peu chargé à 278 px." }
+      }
+    },
+    {
+      "cle": "lisibilite",
+      "nom": "Lisibilité : « Vue d'ensemble » et « Par chaîne » se lisent à 278 px de large, accents compris",
+      "par": {
+        "v1": { "verdict": "GO", "mesure": "Les deux titres se lisent à 278 px ; l'accent circonflexe de « î » reste net et l'apostrophe courbe se distingue. La plaque sombre sépare bien les lettres entre elles." },
+        "v2": { "verdict": "GO", "mesure": "Se lit à 278 px (grandes lettres Inter Black). Les lettres voisines se touchent par la tranche (« ue », « ns ») malgré 12 % d'espacement ajouté ; le « î » est lisible, son accent est écrasé en petit." },
+        "v3": { "verdict": "GO", "mesure": "Se lit à 278 px ; accents corrects. Les lettres arrondies avec leur plaque sont les plus lisibles des trois. Le blanc des reflets sur les faces peut faire perdre le contour d'une lettre isolée (« d »)." }
+      }
+    },
+    {
+      "cle": "net",
+      "nom": "Net à 2x sur fond #090914 : aucun escalier, aucun halo ; reflets sans bruit de débruitage visible",
+      "par": {
+        "v1": { "verdict": "GO", "mesure": "Bords propres, aucun halo ; reflets lisses. À fort grossissement les filets de reflet sont légèrement adoucis par le débruiteur." },
+        "v2": { "verdict": "NO-GO", "mesure": "Les éclats en pointillé sur les chanfreins, visibles même à 576 px, ressemblent à du bruit d'échantillonnage ou de maillage ; à augmenter par plus d'échantillons ou par un maillage de chanfrein plus régulier." },
+        "v3": { "verdict": "NO-GO", "mesure": "Même défaut que V2 : éclats en pointillé sur la face (lisibles à 576 px). Le reste (bords, plaque) est net, sans halo." }
+      }
+    },
+    {
+      "cle": "file",
+      "nom": "Ouverture en file:// (Chrome headless, page autonome)",
+      "par": {
+        "v1": { "verdict": "GO", "mesure": "Capture de comparaison.html en file:// sans serveur : toutes les images s'affichent (data URL)." },
+        "v2": { "verdict": "GO", "mesure": "Idem." },
+        "v3": { "verdict": "GO", "mesure": "Idem." }
+      }
+    }
+  ],
+  "avis": {
+    "v1": {
+      "ressemblance": "Elle ressemble à Marleen (laque blanche et plaque colorée, lettres arrondies, reflets nets le long des courbes) plus qu'à Star ou Munki : leurs scripts à queues et à élans ne sont pas reproduits, car MV Boli est un marqueur de bureau.",
+      "tient": "L'effet réfléchissant : filets de reflet qui suivent les deux bords de chaque trait, bandes obliques de fenêtre, plaque de flanc nettement séparée, dégradé violet vers cyan, aucune lueur. Poids : 45,5 Ko au plus, 38 Ko en moyenne.",
+      "limites": "Le lettrage n'est pas de caractère ; le biseau large donne un côté bonbon. Les reflets les plus fins se perdent à 278 px."
+    },
+    "v2": {
+      "ressemblance": "Elle ressemble à White and Fat Typo pour l'extrusion franche et l'ombre portée, et pas du tout à ART (pas de facettes variées).",
+      "tient": "Le côté graphique : tranche, chanfrein et ombre franche sont lisibles ; très léger (30 Ko au plus).",
+      "limites": "L'effet réfléchissant, critère n°1, ne tient pas : la face reste presque mate, les reflets sont rares et en pointillé. Les lettres se touchent par la tranche. À reprendre avec un chanfrein arrondi à plusieurs segments (donc de vraies courbes à refléter) avant de la juger définitivement."
+    },
+    "v3": {
+      "ressemblance": "Ce n'est ni Star ni White and Fat Typo : un lettrage arrondi extrudé avec plaque, plus proche d'un autocollant 3D. On retrouve le flanc contrasté de Star et Munki et la tranche franche de V2.",
+      "tient": "Le mélange est lisible et graphique, et les courbes de MV Boli donnent au chanfrein des reflets qui suivent la lettre, ce que V2 n'a pas.",
+      "limites": "Trois couches (face, tranche, plaque) alourdissent à petite taille ; éclats en pointillé sur la face ; encore une police provisoire."
+    },
+    "global": "Des trois, V1 est la plus proche des références de l'utilisateur sur son critère n°1 (l'effet réfléchissant) et passe les critères de forme, de lisibilité et de netteté. Mais aucune des trois ne reproduit le lettrage expressif de Star, de Munki ou de Marleen : la limite est la police, pas la lumière. Si l'utilisateur retient cette direction, la prochaine étape utile est d'obtenir un vrai lettrage (une police libre à caractère, voire un lettrage dessiné) avant de raffiner le rendu. V2 et V3 n'atteignent pas l'effet laque sur cette passe ; V3 vaut la peine d'être gardée comme variante avec un chanfrein mieux échantillonné."
+  }
+}
