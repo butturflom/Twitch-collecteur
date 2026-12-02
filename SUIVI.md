@@ -434,7 +434,7 @@ Après toute modification de `app/src`, Claude lance `npm run build` dans `app/`
 
 ## 16. Outils 3D, HUD et contremaître (25/11, soir)
 
-**Mise à jour du 02/12** : Blender est l'outil à privilégier (§4, ligne « 3D »). **Point fragile constaté** : le script qui a produit les planètes R5 (`app/src/dev/planetes/planetes.py`, avec son prototype HTML) n'existe que dans le worktree `r5-planetes`, non versionné, alors que `/audit` propose de supprimer cette branche : à récupérer et versionner avant tout ménage. Les images livrées (`app/src/assets/planetes/`, 10 PNG d'environ 10 Ko chacun) sont, elles, dans `main`.
+**Mise à jour du 02/12** : Blender est l'outil à privilégier (§4, ligne « 3D »). **Point fragile constaté, réglé le 02/12 (B3D-0)** : le script qui a produit les planètes R5 n'existait que dans le worktree `r5-planetes`, non versionné ; `planetes.py`, `construire.mjs`, `mesurer.mjs` et `gabarit.html` sont maintenant dans `app/src/dev/planetes/` (le HTML généré de 532 Ko et le dossier `rendus/` restent non versionnés, régénérables). **Rejeu vérifié** avec Blender 5.3.0 : 22 s, sortie 0, et les empreintes SHA-256 des rendus `c1`, `c3`, `c5` et `c2-uv` sont identiques à celles des PNG livrés (contrôlé deux fois, par l'exécutant puis par moi). Non rejoués : `construire.mjs` et `mesurer.mjs`. Commande de rejeu dans `app/LISEZMOI.md`. La branche `r5-planetes` peut maintenant être supprimée sans perte. Les images livrées (`app/src/assets/planetes/`, 10 PNG d'environ 10 Ko chacun) sont, elles, dans `main`.
 
 | Outil | Rôle | Installé comme | Points d'attention |
 |---|---|---|---|

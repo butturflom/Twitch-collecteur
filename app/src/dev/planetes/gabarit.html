@@ -1,0 +1,693 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Planètes pré-rendues</title>
+<!-- Prototype R5, isolé et jetable. Gabarit : construire.mjs remplace la marque des données par les images (data URL).
+     Aucune requête réseau : polices système, aucune bibliothèque. Noms de chaînes et « photos » factices. -->
+<style>
+:root {
+  --background: #09090b; --foreground: #f4f4f5; --planet-night: #05041a; --primary: #8b7cff; --primary-foreground: #fafafa;
+  --dome: #121216; --dome-crest: #17171c; --orbit: #1d1d22; --haze: #a1a1aa; --dusk: #8a8a94; --hairline: rgba(255,255,255,.07);
+  --hairline-strong: rgba(255,255,255,.12); --font-sans: Inter, ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--background); color: var(--foreground); }
+body { font: 400 13.5px/1.5 var(--font-sans); letter-spacing: -0.006em; }
+main { max-width: 1440px; margin: 0 auto; padding: 24px 28px 64px; }
+h1 { font-size: 24px; font-weight: 600; letter-spacing: -0.025em; margin: 0 0 4px; }
+h2 { font-size: 15px; font-weight: 600; letter-spacing: -0.015em; margin: 0 0 10px; }
+.sous { color: var(--haze); font-size: 13px; max-width: 760px; margin: 0; }
+.note { color: var(--dusk); font-size: 12px; line-height: 1.625; max-width: 900px; margin: 10px 0 0; }
+.note b { color: var(--haze); font-weight: 600; }
+.bloc { margin-top: 36px; }
+.panneau { border: 1px solid var(--hairline); border-radius: 14px; padding: 16px;
+  background: linear-gradient(var(--dome-crest), var(--dome) 90px); box-shadow: inset 0 1px 0 rgba(255,255,255,.035), 0 12px 32px -20px rgba(0,0,0,.9); }
+.lib { font: 500 12px var(--font-sans); color: var(--dusk); }
+.num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.rangee { display: grid; grid-template-columns: 92px 1fr; align-items: center; gap: 12px; padding: 6px 0; border-top: 1px solid var(--hairline); }
+.rangee:first-of-type { border-top: 0; }
+.rangee .nom { font-weight: 500; font-size: 12.5px; color: var(--haze); }
+.rangee .nom small { display: block; color: var(--dusk); font-weight: 400; font-size: 11px; }
+.ligne { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; }
+.case { position: relative; flex: none; display: grid; place-items: center; }
+.case img, .case .planet { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
+.case .et { position: absolute; left: 0; right: 0; bottom: -2px; text-align: center; font-size: 10.5px; color: var(--dusk); white-space: nowrap; }
+.sep { width: 1px; align-self: stretch; background: var(--hairline); margin: 0 6px; }
+table { border-collapse: collapse; font-size: 12.5px; }
+th { font: 500 11px var(--font-sans); color: var(--dusk); text-align: left; padding: 6px 14px 6px 0; }
+td { padding: 6px 14px 6px 0; border-top: 1px solid var(--hairline); }
+td.num { text-align: right; }
+.ok { color: #4ade80; } .ko { color: #f2636f; } .moyen { color: #fbbf24; }
+button, select { font: 500 12.5px var(--font-sans); color: var(--foreground); background: rgba(29,29,34,.7); border: 1px solid var(--hairline-strong);
+  border-radius: 10px; height: 32px; padding: 0 12px; cursor: pointer; transition: background-color .2s, border-color .2s; }
+button:hover, select:hover { background: #27272a; }
+button:focus-visible, select:focus-visible { outline: 3px solid rgba(139,124,255,.5); outline-offset: 1px; }
+button.principal { background: #6a5ae0; border-color: transparent; box-shadow: inset 0 1px 0 rgba(255,255,255,.2), 0 6px 16px -8px rgba(139,124,255,.75); }
+.outils { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px; }
+.outils label { display: inline-flex; align-items: center; gap: 6px; color: var(--haze); font-size: 12.5px; }
+#carte { position: relative; height: 640px; border-radius: 14px; overflow: hidden; border: 1px solid var(--hairline); background: #040309; }
+#carte canvas, #carte svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+#hud { position: absolute; left: 12px; top: 10px; display: flex; gap: 10px; align-items: center; padding: 4px 12px; border-radius: 999px;
+  background: rgba(9,9,11,.6); border: 1px solid rgba(255,255,255,.08); font: 500 12px var(--font-sans); color: var(--haze); }
+#hud b { color: var(--foreground); font-family: var(--mono); font-weight: 600; font-variant-numeric: tabular-nums; }
+#banc { margin-top: 12px; }
+
+/* Planète actuelle (témoin), recopiée de app/src/index.css (.planet) pour comparer à l'identique. */
+.planet { --s: 20px; --pc: var(--c, var(--primary)); position: relative; isolation: isolate; display: inline-block; flex: none; width: var(--s); height: var(--s);
+  border-radius: 50%; vertical-align: middle; box-shadow: 0 0 0 1.5px var(--background), 0 0 calc(var(--s) * 0.5) color-mix(in srgb, var(--pc) 24%, transparent); }
+.planet::after { content: ""; position: absolute; inset: 0; z-index: 2; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle at 32% 26%, color-mix(in srgb, var(--foreground) 16%, transparent), transparent 46%),
+    radial-gradient(circle at 72% 78%, transparent 42%, color-mix(in srgb, var(--planet-night) 42%, transparent) 100%); }
+.planet > .pn-body { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; border-radius: 50%; overflow: hidden;
+  background: radial-gradient(circle at 34% 28%, color-mix(in srgb, var(--pc) 72%, var(--foreground)), var(--pc) 44%, color-mix(in srgb, var(--pc) 58%, var(--planet-night)) 100%); }
+.planet .pn-light { fill: var(--foreground); } .planet .pn-dark { fill: var(--planet-night); } .planet .pn-line { fill: none; stroke: var(--foreground); }
+.planet > .pn-init { position: absolute; inset: 0; z-index: 3; display: grid; place-items: center; pointer-events: none;
+  font: 600 calc(var(--s) * 0.46) / 1 var(--font-sans); color: var(--primary-foreground);
+  text-shadow: 0 1px 2px color-mix(in srgb, var(--planet-night) 75%, transparent), 0 0 5px color-mix(in srgb, var(--planet-night) 55%, transparent); }
+.planet.dort { filter: saturate(.15) brightness(.6); box-shadow: 0 0 0 1.5px var(--background); }
+@media (prefers-reduced-motion: reduce) { button, select { transition: none; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Planètes pré-rendues</h1>
+  <p class="sous">Prototype R5, isolé : trois pistes de planètes low-poly rendues une fois dans Blender (gris neutre), teintées dans le navigateur à la couleur de chaque chaîne. Noms et photos factices. Formes et reliefs ne portent aucune donnée ; la taille suit les viewers en direct.</p>
+
+  <section class="bloc" id="photo">
+    <h2>Étape 2 · Piste B, photo collée sur la planète : trois dosages</h2>
+    <h2>B2 avant et B2 adouci, avec la photo brute</h2>
+    <div class="panneau" id="grille-b2"></div>
+    <p class="note">Mêmes photos et mêmes formes, à 100 et 30 px. <b>B2 adouci</b> (retenu pour la Carte dense et « Essayer avec mes images ») : les clairs ne dépassent presque plus la photo, le côté sombre, les facettes et les paliers sont conservés. Réglage : <code>REFLET_B2</code> dans <code>gabarit.html</code>.</p>
+    <h2 style="margin-top:22px">Les trois dosages</h2>
+    <div class="panneau" id="grille-photo"></div>
+    <p class="note">La photo de profil <b>devient la surface</b> de la planète B et en prend le volume ; plus de pin's. <b>B1</b> : photo posée à plat sur le disque, ombrage et facettes légers (la plus lisible). <b>B2</b> (version adoucie) : photo enroulée sur le relief (une passe UV rendue par Blender dit, pour chaque pixel, où lire la photo ; les paliers la décalent en marches), ombrage franc du côté sombre, reflets adoucis. <b>B3</b> : relief B marqué ; les mers prennent la couleur de la chaîne (photo en deux tons), les terres gardent la photo. Dans les trois, la couleur de la chaîne reste lisible par son <b>limbe</b> (une bande de sa couleur posée sur le bord de la planète, comme l'atmosphère vue de loin ; rien ne déborde), le halo très faible autour (lueur ambiante, constante) et l'anneau éventuel, <b>sans décalage de teinte</b>. Rangée « photo brute » : la même photo en rond, pour juger ce que la planète fait perdre. Endormie : photo désaturée et éteinte, sans halo, limbe gris. Photo manquante : planète B à la couleur de la chaîne, initiale au centre. Twitch et jeux : sans photo.</p>
+    <h2 style="margin-top:22px">Les douze photos factices, à 48 et 30 px</h2>
+    <div class="panneau" id="galerie-photo"></div>
+    <p class="note">Visages dessinés, mascottes, logos inventés, un paysage, un texte ; fonds clairs, sombres et très chargés. Aucune vraie photo.</p>
+    <h2 style="margin-top:22px">Essayer avec mes images</h2>
+    <div class="outils"><label class="principal-fichier"><input type="file" id="mes-fichiers" accept="image/*" multiple> </label>
+      <label><input type="checkbox" id="opt-mes-carte" checked> Les utiliser aussi sur la Carte dense</label></div>
+    <div class="panneau" id="mes-images"><p class="lib" style="margin:0">Choisissez une ou plusieurs images sur ce PC (8 au plus affichées). Elles sont lues dans la page : rien ne quitte le PC, aucune requête réseau.</p></div>
+  </section>
+
+  <h2 class="bloc" style="color:var(--haze)">Étape 1 · pour mémoire</h2>
+  <section class="bloc" id="comparer" style="margin-top:12px">
+    <h2>1 et 2 · Pistes comparées, avec la planète actuelle</h2>
+    <div class="panneau" id="grilles"></div>
+    <p class="note">Pour chaque taille (diamètre de la planète, en px) : la planète <b>actuelle</b> (planète peinte de <code>planet.ts</code>), puis les pistes <b>A</b>, <b>B</b> et <b>C</b>. Dans chaque rangée : six chaînes, la planète Twitch, une chaîne <b>endormie</b> (hors ligne : plus petite et éteinte sur la Carte ; ici à la même taille pour comparer), puis deux planètes <b>jeux</b> (formes neutres, sans logo). La planète actuelle n'a pas de variante « jeu » : elle reçoit ici un nom de jeu factice.</p>
+  </section>
+
+  <section class="bloc" id="pins">
+    <h2>3 · Le pin's photo et son repli</h2>
+    <div class="panneau" id="grille-pins"></div>
+    <p class="note" id="note-pins"></p>
+  </section>
+
+  <section class="bloc" id="lisible">
+    <h2>Lisibilité à 40 px</h2>
+    <div class="panneau" id="grille-lisible"></div>
+    <p class="note">Sans les noms. Les deux dernières chaînes de chaque rangée (Kalyx et Azurine) ont des couleurs proches (#63b3ed et #5a9fe0) : seules la forme et le relief les séparent. Avec la planète actuelle, l'initiale et le motif peint font ce travail.</p>
+  </section>
+
+  <section class="bloc" id="dense">
+    <h2>4 · Carte dense : 100 planètes en mouvement</h2>
+    <div class="outils">
+      <label>Piste <select id="choix">
+        <option value="actuelle">Actuelle (témoin)</option><option value="A">A · Facettes</option><option value="B">B · Terrasses</option><option value="C">C · Éclats</option>
+        <option value="B1">B1 · photo légère</option><option value="B2" selected>B2 · adouci</option><option value="B3">B3 · photo et couleur</option>
+      </select></label>
+      <label><input type="checkbox" id="opt-pin" checked> Pin's photo</label>
+      <label><input type="checkbox" id="opt-liens" checked> Liens</label>
+      <label><input type="checkbox" id="opt-zoom"> Zoom continu (pire cas)</label>
+      <button id="anim">Pause</button>
+      <button id="lancer-banc" class="principal">Mesurer les pistes</button>
+    </div>
+    <div id="carte"><canvas id="fond"></canvas><svg id="scene" xmlns="http://www.w3.org/2000/svg"></svg>
+      <div id="hud">Images/s (médiane) <b id="fps">–</b> · 5e centile <b id="p5">–</b> · coût du script <b id="cout">–</b> · composition <b id="compo">–</b></div></div>
+    <div id="banc"></div>
+    <p class="note">Même technique que le moteur de la Carte (<code>legacy.js</code>) : un <b>SVG</b>, un groupe par planète, dont l'attribut <code>transform</code> est réécrit à chaque image. Pistes A, B et C : un seul <code>&lt;image&gt;</code> par planète, teint une fois au chargement (canvas hors écran puis data URL), halo et pin's compris ; aucun filtre recalculé. Témoin « actuelle » : les facettes et le médaillon HTML (<code>foreignObject</code>) du moteur actuel. 85 chaînes en direct (rayon 12 à 26 px, la règle <code>liveR</code>) et 15 endormies (8,5 px). Le compteur mesure les intervalles entre images (<code>requestAnimationFrame</code>) ; le coût du script est le temps passé à recalculer les positions.</p>
+  </section>
+
+  <section class="bloc" id="poids">
+    <h2>Poids et critères</h2>
+    <div class="panneau" id="table-poids"></div>
+  </section>
+</main>
+
+<script>
+"use strict";
+// une erreur s'affiche en tête de page (rien ne doit échouer en silence)
+const signaler = (m) => { const p = document.createElement("p"); p.className = "note ko"; p.textContent = "Erreur : " + m; document.querySelector("main").prepend(p) }
+addEventListener("error", (e) => signaler(e.message)); addEventListener("unhandledrejection", (e) => signaler(String(e.reason && e.reason.stack || e.reason)))
+const D = /*__DONNEES__*/null;
+const reduit = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+// ---------------------------------------------------------------- outils
+const hash = (s) => { let h = 2166136261; for (const ch of s) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return h >>> 0 };
+const rngDe = (seed) => () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296 };
+const hexRgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+const rgbHex = (c) => "#" + c.map((v) => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, "0")).join("");
+function rgbHsl([r, g, b]) { r /= 255; g /= 255; b /= 255; const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2; let h = 0, s = 0;
+  if (mx !== mn) { const d = mx - mn; s = l > .5 ? d / (2 - mx - mn) : d / (mx + mn); h = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h *= 60 }
+  return [h, s, l] }
+function hsl(h, s, l) { h = ((h % 360) + 360) % 360; s = Math.max(0, Math.min(1, s)); l = Math.max(0, Math.min(1, l));
+  const c = (1 - Math.abs(2 * l - 1)) * s, x = c * (1 - Math.abs((h / 60) % 2 - 1)), m = l - c / 2;
+  const [r, g, b] = h < 60 ? [c, x, 0] : h < 120 ? [x, c, 0] : h < 180 ? [0, c, x] : h < 240 ? [0, x, c] : h < 300 ? [x, 0, c] : [c, 0, x];
+  return [(r + m) * 255, (g + m) * 255, (b + m) * 255] }
+const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const el = (tag, attrs = {}, kids = []) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(attrs)) { if (k === "style") e.style.cssText = v; else if (k === "html") e.innerHTML = v; else e.setAttribute(k, v) } for (const k of kids) e.append(k); return e };
+
+// ---------------------------------------------------------------- données factices
+const CHAINES = [
+  { nom: "Pixelune", col: "#4fd1c5", f: "c1" }, { nom: "Brumevent", col: "#f6ad55", f: "c2" }, { nom: "Orbitine", col: "#f687b3", f: "c4" },
+  { nom: "Zéphyrin", col: "#68d391", f: "c6" }, { nom: "Kalyx", col: "#63b3ed", f: "c3" }, { nom: "Azurine", col: "#5a9fe0", f: "c5" },
+]
+const TWITCH = { nom: "Twitch", col: "#9146ff", f: "tw" }
+const ENDORMIE = { nom: "Somnale", col: "#ecc94b", f: "c2", dort: true }
+const JEUX = [{ nom: "Jeu de course", col: "#e8794a", f: "j1" }, { nom: "Jeu de cartes", col: "#5ec2e8", f: "j2" }]
+const TOUS = [...CHAINES, TWITCH, ENDORMIE, ...JEUX]
+const PISTES = Object.keys(D.manifeste.pistes)
+
+// ---------------------------------------------------------------- sources : pixels des rendus neutres
+const SRC = {}  // "A-c1" -> { w, h, px (Uint8ClampedArray RGBA), half, packed, lo, hi }
+async function charger() {
+  for (const pid of PISTES) for (const m of D.manifeste.pistes[pid].modeles) {
+    const img = new Image()
+    await new Promise((ok, ko) => { img.onload = ok; img.onerror = () => ko(new Error("image illisible : " + m.fichier)); img.src = D.images[m.fichier] })
+    const c = document.createElement("canvas"); c.width = img.width; c.height = img.height
+    const x = c.getContext("2d", { willReadFrequently: true }); x.drawImage(img, 0, 0)
+    const px = x.getImageData(0, 0, c.width, c.height).data
+    // niveaux automatiques (une fois par modèle) : la lumière occupe toute la rampe, ni terne ni boueuse
+    const vals = []; for (let i = 0; i < px.length; i += 4) if (px[i + 3] > 200) vals.push(px[i])
+    vals.sort((a, b) => a - b)
+    const lo = vals[Math.floor(vals.length * .02)] || 0, hi = vals[Math.floor(vals.length * .985)] || 255
+    SRC[pid + "-" + m.id] = { w: c.width, h: c.height, px, half: m.half, packed: m.packed, lo, hi: Math.max(hi, lo + 20) }
+    if (m.uv) { // passe UV de la piste B : où lire la photo, pixel par pixel
+      const iu = new Image()
+      await new Promise((ok, ko) => { iu.onload = ok; iu.onerror = () => ko(new Error("image illisible : " + m.uv)); iu.src = D.images[m.uv] })
+      x.clearRect(0, 0, c.width, c.height); x.drawImage(iu, 0, 0)
+      SRC[pid + "-" + m.id].uv = x.getImageData(0, 0, c.width, c.height).data
+    }
+  }
+}
+
+// ---------------------------------------------------------------- palettes (rampes de 256 tons) par piste et état
+function rampe(stops) { const lut = new Uint8ClampedArray(256 * 3)
+  for (let i = 0; i < 256; i++) { const t = i / 255; let k = 0; while (k < stops.length - 2 && t > stops[k + 1][0]) k++
+    const [t0, c0] = stops[k], [t1, c1] = stops[k + 1], u = Math.max(0, Math.min(1, (t - t0) / (t1 - t0)))
+    for (let j = 0; j < 3; j++) lut[i * 3 + j] = c0[j] + (c1[j] - c0[j]) * u }
+  return lut }
+const R = (h, s, l) => rampe([[0, hsl(h, s * .7, .07)], [.3, hsl(h, s * .85, l * .5)], [.62, hsl(h, s, l * .84)], [.85, hsl(h, s, l)], [1, hsl(h, s * .85, Math.min(.92, l + .2))]])
+function palette(col, pid, dort) {
+  let [h, s, l] = rgbHsl(hexRgb(col)); l = Math.max(.46, Math.min(.64, l)); s = Math.max(.45, s)
+  if (dort) { s = .07; l = .3 }
+  const viv = dort ? hsl(h, s, l) : hsl(h, Math.min(1, s * 1.05), .74)
+  // B : mer et terres dans LA couleur de la chaîne (même teinte), la mer plus sombre, les terres plus claires (décision du 27/11 : plus de décalage de teinte)
+  if (pid === "B") return { p0: R(h, Math.min(1, s * 1.05), l * .68), p1: R(h, s * .9, Math.min(.76, l * 1.16)), viv }
+  if (pid === "C") return { p0: R(h, s * .3, l * .42), p1: R(h, s * .45, l * .6), viv: dort ? viv : hsl(h, 1, .6) }
+  return { p0: R(h, s, l), p1: R(h + 8, s * .85, Math.min(.74, l * 1.15)), viv }
+}
+
+// ---------------------------------------------------------------- « photos » factices (dessinées ici, aucune vraie photo)
+// Douze photos de profil factices (256 px), dessinées ici : visages, mascottes, logos inventés, paysage, texte.
+// Fonds variés, deux sombres, deux très chargés : de quoi juger la déformation sur la planète.
+const PHOTOS = []
+function photos() {
+  const mk = (nom, fn) => { const c = document.createElement("canvas"); c.width = c.height = 256; const x = c.getContext("2d"); fn(x); PHOTOS.push({ nom, c }) }
+  const ell = (x, cx, cy, rx, ry, col, a0 = 0, a1 = 6.2832) => { x.fillStyle = col; x.beginPath(); x.ellipse(cx, cy, rx, ry, 0, a0, a1); x.fill() }
+  const fond = (x, a, b) => { const g = x.createLinearGradient(0, 0, 256, 256); g.addColorStop(0, a); g.addColorStop(1, b); x.fillStyle = g; x.fillRect(0, 0, 256, 256) }
+  // visage : épaules, cou, cheveux, tête, yeux, sourcils, bouche ; o.extra dessine casque, lunettes, casquette…
+  const visage = (x, o) => {
+    ell(x, 128, 280, 118, 92, o.haut)
+    x.fillStyle = o.peau; x.fillRect(108, 160, 40, 50)
+    if (o.long) ell(x, 128, 140, 78, 96, o.cheveux)
+    ell(x, 128, 120, 58, 70, o.peau)
+    ell(x, 128, 76, 62, 38, o.cheveux, Math.PI, 0); x.fillStyle = o.cheveux; x.fillRect(66, 74, 124, 14)
+    ell(x, 104, 120, 12, 8, "#fff"); ell(x, 152, 120, 12, 8, "#fff"); ell(x, 105, 121, 6, 6, o.yeux); ell(x, 153, 121, 6, 6, o.yeux)
+    x.strokeStyle = o.cheveux; x.lineWidth = 5; x.lineCap = "round"; x.beginPath(); x.moveTo(90, 102); x.lineTo(116, 99); x.moveTo(140, 99); x.lineTo(166, 102); x.stroke()
+    x.strokeStyle = "#7c2d2d"; x.lineWidth = 6; x.beginPath(); x.arc(128, 142, 20, .2 * Math.PI, .8 * Math.PI); x.stroke()
+    if (o.extra) o.extra(x)
+  }
+  mk("Visage clair", (x) => { fond(x, "#bfe3ff", "#6aa9e9"); visage(x, { haut: "#d94848", peau: "#f1c7a5", cheveux: "#5a3418", yeux: "#2b5d8a" }) })
+  mk("Casque (sombre)", (x) => { fond(x, "#0b1020", "#1e1b4b"); visage(x, { haut: "#111827", peau: "#8d5524", cheveux: "#111", yeux: "#2a1608",
+    extra: (x) => { x.strokeStyle = "#34d399"; x.lineWidth = 12; x.beginPath(); x.arc(128, 116, 74, Math.PI * 1.05, Math.PI * 1.95); x.stroke(); ell(x, 58, 128, 16, 26, "#34d399"); ell(x, 198, 128, 16, 26, "#34d399") } }) })
+  mk("Chat (mascotte)", (x) => { fond(x, "#2dd4bf", "#0f766e")
+    x.fillStyle = "#f59e0b"; x.beginPath(); x.moveTo(60, 120); x.lineTo(74, 34); x.lineTo(118, 80); x.moveTo(196, 120); x.lineTo(182, 34); x.lineTo(138, 80); x.fill()
+    ell(x, 128, 140, 84, 76, "#f59e0b"); ell(x, 128, 168, 44, 30, "#fde68a")
+    ell(x, 98, 128, 13, 17, "#1f2937"); ell(x, 158, 128, 13, 17, "#1f2937"); ell(x, 102, 122, 4, 5, "#fff"); ell(x, 162, 122, 4, 5, "#fff")
+    x.fillStyle = "#db2777"; x.beginPath(); x.moveTo(118, 156); x.lineTo(138, 156); x.lineTo(128, 168); x.fill()
+    x.strokeStyle = "#1f2937"; x.lineWidth = 3; for (const s of [-1, 1]) for (const d of [-8, 4]) { x.beginPath(); x.moveTo(128 + s * 30, 166 + d); x.lineTo(128 + s * 84, 158 + d * 2); x.stroke() } })
+  mk("Robot (mascotte)", (x) => { fond(x, "#f0abfc", "#a21caf")
+    x.strokeStyle = "#d4d4d8"; x.lineWidth = 6; x.beginPath(); x.moveTo(128, 60); x.lineTo(128, 30); x.stroke(); ell(x, 128, 26, 10, 10, "#facc15")
+    x.fillStyle = "#a1a1aa"; x.beginPath(); x.roundRect(52, 60, 152, 130, 28); x.fill(); x.fillStyle = "#18181b"; x.beginPath(); x.roundRect(68, 92, 120, 46, 20); x.fill()
+    ell(x, 100, 115, 13, 13, "#22d3ee"); ell(x, 156, 115, 13, 13, "#22d3ee"); x.fillStyle = "#3f3f46"; for (let i = 0; i < 5; i++) x.fillRect(88 + i * 18, 156, 10, 16)
+    ell(x, 128, 262, 100, 60, "#71717a") })
+  mk("Monogramme (logo)", (x) => { fond(x, "#7c3aed", "#f97316")
+    x.fillStyle = "#fff"; x.beginPath(); for (let k = 0; k < 6; k++) { const a = k / 6 * 6.2832 + Math.PI / 6; x.lineTo(128 + Math.cos(a) * 96, 128 + Math.sin(a) * 96) } x.fill()
+    x.fillStyle = "#4c1d95"; x.font = "900 92px system-ui, sans-serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText("NX", 128, 134) })
+  mk("Écusson (logo)", (x) => { fond(x, "#27272a", "#09090b")
+    x.fillStyle = "#dc2626"; x.beginPath(); x.moveTo(52, 44); x.lineTo(204, 44); x.lineTo(204, 128); x.quadraticCurveTo(204, 200, 128, 230); x.quadraticCurveTo(52, 200, 52, 128); x.fill()
+    x.fillStyle = "#fafafa"; x.beginPath(); for (let k = 0; k <= 10; k++) { const a = k / 10 * 6.2832 - Math.PI / 2, r = k % 2 ? 24 : 58; x.lineTo(128 + Math.cos(a) * r, 130 + Math.sin(a) * r) } x.fill() })
+  mk("Chargé", (x) => { const r = rngDe(31); fond(x, "#fde047", "#ec4899")
+    for (let i = 0; i < 14; i++) { x.fillStyle = rgbHex(hsl(r() * 360, .8, .55)); x.fillRect(0, i * 19, 256, 9) }
+    for (let i = 0; i < 90; i++) { x.fillStyle = rgbHex(hsl(r() * 360, .9, .5 + r() * .3)); x.beginPath(); x.arc(r() * 256, r() * 256, 3 + r() * 9, 0, 7); x.fill() }
+    visage(x, { haut: "#2563eb", peau: "#ffd7b5", cheveux: "#e11d48", yeux: "#111", long: true })
+    x.fillStyle = "#111"; x.font = "900 64px system-ui, sans-serif"; x.textAlign = "center"; x.fillText("GG", 200, 236) })
+  mk("Néon (sombre)", (x) => { x.fillStyle = "#050507"; x.fillRect(0, 0, 256, 256)
+    x.strokeStyle = "#22d3ee"; x.lineWidth = 8; x.shadowColor = "#22d3ee"; x.shadowBlur = 14; x.beginPath(); x.moveTo(70, 210); x.lineTo(70, 110); x.arc(128, 110, 58, Math.PI, 0); x.lineTo(186, 210)
+    for (let k = 0; k < 4; k++) x.lineTo(186 - (k + 1) * 29, k % 2 ? 210 : 190); x.stroke()
+    x.fillStyle = "#22d3ee"; x.beginPath(); x.arc(106, 118, 10, 0, 7); x.arc(150, 118, 10, 0, 7); x.fill(); x.shadowBlur = 0 })
+  mk("Lunettes et casquette", (x) => { fond(x, "#fb923c", "#c2410c"); visage(x, { haut: "#0f766e", peau: "#c68642", cheveux: "#2b1a10", yeux: "#1c1917",
+    extra: (x) => { x.strokeStyle = "#111"; x.lineWidth = 5; x.strokeRect(86, 106, 36, 28); x.strokeRect(134, 106, 36, 28); x.beginPath(); x.moveTo(122, 118); x.lineTo(134, 118); x.stroke()
+      ell(x, 128, 70, 66, 34, "#1d4ed8", Math.PI, 0); x.fillStyle = "#1d4ed8"; x.fillRect(118, 64, 100, 14) } }) })
+  mk("Pixel", (x) => { fond(x, "#6d28d9", "#3b0764"); const g = [
+      "....XXXXXXXX....", "...XXXXXXXXXX...", "..XXYYYYYYYYXX..", "..XYYYYYYYYYYX..", "..YYKKYYYYKKYY..", "..YYKKYYYYKKYY..", "..YYYYYYYYYYYY..", "..YYYYYYYYYYYY..",
+      "..YYRYYYYYYRYY..", "..YYYRRRRRRYYY..", "...YYYYYYYYYY...", ".....YYYYYY.....", "....BBBBBBBB....", "..BBBBBBBBBBBB..", ".BBBBBBBBBBBBBB.", "BBBBBBBBBBBBBBBB"]
+    const C = { X: "#facc15", Y: "#fcd9b6", K: "#111827", R: "#b91c1c", B: "#10b981" }
+    g.forEach((row, j) => [...row].forEach((ch, i) => { if (C[ch]) { x.fillStyle = C[ch]; x.fillRect(i * 16, j * 16, 16, 16) } })) })
+  mk("Paysage", (x) => { fond(x, "#fda4af", "#7c3aed"); ell(x, 170, 110, 40, 40, "#fef08a")
+    x.fillStyle = "#4c1d95"; x.beginPath(); x.moveTo(0, 200); x.lineTo(70, 110); x.lineTo(130, 190); x.lineTo(190, 120); x.lineTo(256, 200); x.lineTo(256, 256); x.lineTo(0, 256); x.fill()
+    x.fillStyle = "#1e1b4b"; x.fillRect(0, 214, 256, 42) })
+  mk("Texte", (x) => { x.fillStyle = "#facc15"; x.fillRect(0, 0, 256, 256); x.fillStyle = "#111"; x.font = "900 118px system-ui, sans-serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText("lol", 128, 124) })
+}
+// Photo prête à composer : recadrée au carré (comme une photo de profil), 160 px, pixels lus une fois.
+const PH = 160
+function preparer(img, nom) {
+  const c = document.createElement("canvas"); c.width = c.height = PH; const x = c.getContext("2d", { willReadFrequently: true })
+  const w = img.width, h = img.height, s = Math.min(w, h); x.imageSmoothingQuality = "high"
+  x.drawImage(img, (w - s) / 2, (h - s) / 2, s, s, 0, 0, PH, PH)
+  return { nom, c, px: x.getImageData(0, 0, PH, PH).data }
+}
+
+// ---------------------------------------------------------------- teinte : UNE fois par (modèle, couleur, état, taille, pin's)
+let BASE = {}   // "A-c1|#hex|dort" -> canvas à la résolution du rendu
+const BASE_VIDE = () => { BASE = {} }
+function base(pid, f, col, dort) {
+  const key = pid + "-" + f + "|" + col + "|" + (dort ? 1 : 0); if (BASE[key]) return BASE[key]
+  const s = SRC[pid + "-" + f], P = palette(col, pid, dort), c = document.createElement("canvas"); c.width = s.w; c.height = s.h
+  const x = c.getContext("2d"), out = x.createImageData(s.w, s.h), o = out.data, k = 255 / (s.hi - s.lo)
+  for (let i = 0; i < s.px.length; i += 4) {
+    const a = s.px[i + 3]; if (!a) continue
+    const L = Math.max(0, Math.min(255, (s.px[i] - s.lo) * k)) | 0, li = L * 3
+    const m2 = s.packed ? s.px[i + 1] / 255 : 0, m3 = s.packed ? s.px[i + 2] / 255 : 0
+    for (let j = 0; j < 3; j++) {
+      let v = P.p0[li + j] + (P.p1[li + j] - P.p0[li + j]) * m2
+      const vv = P.viv[j] * (.78 + .32 * L / 255)   // matière vive : claire, peu ombrée
+      o[i + j] = v + (vv - v) * m3
+    }
+    o[i + 3] = a
+  }
+  x.putImageData(out, 0, 0); return (BASE[key] = c)
+}
+const E_MIN = 1.45  // demi-largeur minimale de l'image teinte, en rayons : place du halo et du pin's
+const CACHE = new Map()
+/** Image d'une planète : { url, E } ; E = demi-largeur de l'image en rayons de la planète. diam : diamètre en px CSS. */
+function teinte(pid, ch, diam, pin, dpr = 2) {
+  const key = [pid, ch.f, ch.col, ch.dort ? 1 : 0, diam, pin || "", dpr].join("|"); const hit = CACHE.get(key); if (hit) return hit
+  const s = SRC[pid + "-" + ch.f], E = Math.max(s.half, E_MIN), px = Math.ceil(diam * E * dpr), Rp = px / (2 * E), cx = px / 2
+  const c = document.createElement("canvas"); c.width = c.height = px; const x = c.getContext("2d")
+  if (!ch.dort) { // atmosphère : lueur ambiante très faible et constante (règle des deux niveaux de lueur)
+    const g = x.createRadialGradient(cx, cx, Rp * .85, cx, cx, Rp * 1.42), [r, gg, b] = hexRgb(ch.col)
+    g.addColorStop(0, `rgba(${r},${gg},${b},.20)`); g.addColorStop(1, `rgba(${r},${gg},${b},0)`); x.fillStyle = g; x.fillRect(0, 0, px, px)
+  }
+  x.imageSmoothingEnabled = true; x.imageSmoothingQuality = "high"
+  const w = 2 * s.half * Rp; x.drawImage(base(pid, ch.f, ch.col, ch.dort), cx - w / 2, cx - w / 2, w, w)
+  if (pin) epingle(x, cx + Rp * .66, cx - Rp * .66, Rp * .5, ch, pin)
+  const r = { url: c.toDataURL("image/png"), E }; CACHE.set(key, r); return r
+}
+/** Pin's : médaillon cerclé de métal, accroché en haut à droite, avec une ombre portée sur la planète. pin = "photo" | "initiale". */
+function epingle(x, px, py, pr, ch, pin) {
+  x.save(); x.shadowColor = "rgba(0,0,0,.55)"; x.shadowBlur = pr * .35; x.shadowOffsetY = pr * .12
+  const rim = x.createLinearGradient(px - pr, py - pr, px + pr, py + pr); rim.addColorStop(0, "#fafafa"); rim.addColorStop(.5, "#a1a1aa"); rim.addColorStop(1, "#e4e4e7")
+  x.fillStyle = rim; x.beginPath(); x.arc(px, py, pr, 0, 7); x.fill(); x.restore()
+  const ri = pr - Math.max(1, pr * .16)
+  x.save(); x.beginPath(); x.arc(px, py, ri, 0, 7); x.clip()
+  if (pin === "photo") { const ph = PHOTOS[hash(ch.nom) % PHOTOS.length].c; x.drawImage(ph, px - ri, py - ri, ri * 2, ri * 2) }
+  else { const [h, s] = rgbHsl(hexRgb(ch.col)); x.fillStyle = rgbHex(hsl(h, s * .6, .2)); x.fillRect(px - ri, py - ri, ri * 2, ri * 2)
+    x.fillStyle = "#fafafa"; x.font = `600 ${ri * 1.15}px ${getComputedStyle(document.body).fontFamily}`; x.textAlign = "center"; x.textBaseline = "middle"
+    x.fillText([...ch.nom][0].toUpperCase(), px, py + ri * .06) }
+  // reflet du métal
+  const g = x.createLinearGradient(px, py - ri, px, py); g.addColorStop(0, "rgba(255,255,255,.22)"); g.addColorStop(1, "rgba(255,255,255,0)")
+  x.fillStyle = g; x.fillRect(px - ri, py - ri, ri * 2, ri); x.restore()
+}
+
+// ---------------------------------------------------------------- photo collée sur la planète B (étape 2)
+// Une composition par (forme, photo, dosage, couleur, état), à la résolution du rendu (160 px), faite une seule fois.
+// Pixel par pixel : lumière L (rendu Blender), coordonnées dans la photo (B1 : à plat sur le disque ; B2 et B3 : passe UV),
+// lecture bilinéaire de la photo, ombrage dosé, reflet sur les facettes les plus éclairées. L'anneau garde la couleur de la chaîne.
+const DOSES = { 1: { k: .36, nom: "B1 · photo légère" }, 2: { k: .82, nom: "B2 · adouci" }, "2av": { k: .82, nom: "B2 · avant" }, 3: { k: 1, nom: "B3 · photo et couleur" } }
+// B2 adouci : RÉGLAGE DU REFLET. REFLET_B2 = éclaircissement maximal de la facette la plus éclairée (0 = jamais plus claire que la
+// photo ; .08 = +8 % au plus ; « B2 avant » montait à +25 %, plus 41 niveaux ajoutés). Au-dessus de GENOU_B2, le gain est resserré
+// (les paliers restent distincts) ; au-dessus de 1, il s'efface à mesure que la couleur approche du blanc : rien ne brûle.
+// Sous GENOU_B2 (côté sombre), rien ne change. Les endormies gardent l'ancien calcul.
+const REFLET_B2 = .08, GENOU_B2 = .82
+function composer(f, ph, dose, col, dort) {
+  const s = SRC["B-" + f], W = s.w, c = document.createElement("canvas"); c.width = c.height = W
+  const x = c.getContext("2d"), out = x.createImageData(W, W), o = out.data, P = palette(col, "B", dort), k = DOSES[dose].k
+  const kL = 1 / (s.hi - s.lo), Rb = W / (2 * s.half), cx = W / 2, q = ph.px, N = PH - 1
+  for (let y = 0, i = 0; y < W; y++) for (let xx = 0; xx < W; xx++, i += 4) {
+    const a = s.px[i + 3]; if (!a) continue
+    const L = Math.max(0, Math.min(1, (s.px[i] - s.lo) * kL)), li = (L * 255 | 0) * 3
+    if (s.uv[i + 2] < 128) { o[i] = P.p1[li]; o[i + 1] = P.p1[li + 1]; o[i + 2] = P.p1[li + 2]; o[i + 3] = a; continue } // anneau
+    let u, v
+    if (dose === 1) { u = .5 + (xx + .5 - cx) / (2 * Rb); v = .5 + (y + .5 - cx) / (2 * Rb) }
+    else { u = s.uv[i] / 255; v = 1 - s.uv[i + 1] / 255 }
+    const fx = Math.max(0, Math.min(N, u * N)), fy = Math.max(0, Math.min(N, v * N)), x0 = fx | 0, y0 = fy | 0, x1 = Math.min(N, x0 + 1), y1 = Math.min(N, y0 + 1), tx = fx - x0, ty = fy - y0
+    const p00 = (y0 * PH + x0) * 4, p10 = (y0 * PH + x1) * 4, p01 = (y1 * PH + x0) * 4, p11 = (y1 * PH + x1) * 4
+    let r = 0, g = 0, b = 0
+    for (let j = 0; j < 3; j++) { const t = (q[p00 + j] * (1 - tx) + q[p10 + j] * tx) * (1 - ty) + (q[p01 + j] * (1 - tx) + q[p11 + j] * tx) * ty; if (j === 0) r = t; else if (j === 1) g = t; else b = t }
+    if (dort) { const gr = (.3 * r + .59 * g + .11 * b) * .5; r = g = b = gr }
+    else if (dose === 3 && s.px[i + 1] < 128) { // B3 : la mer passe aux tons de la chaîne (photo en deux tons), les terres gardent la photo
+      const lum = Math.min(255, .3 * r + .59 * g + .11 * b) | 0
+      r = P.p1[lum * 3] * .78 + r * .22; g = P.p1[lum * 3 + 1] * .78 + g * .22; b = P.p1[lum * 3 + 2] * .78 + b * .22 }
+    let mul = 1 - k + k * (.3 + L), hl = Math.max(0, L - .82) * 280 * k * (dort ? .3 : 1)
+    if (dose === 2 && !dort) { // B2 adouci : hautes lumières compressées, aucun reflet additif
+      if (mul > GENOU_B2) mul = GENOU_B2 + (mul - GENOU_B2) * (1 + REFLET_B2 - GENOU_B2) / (1 + .3 * k - GENOU_B2)
+      if (mul > 1) { const e = (mul - 1) / 255; r *= mul / (1 + e * r); g *= mul / (1 + e * g); b *= mul / (1 + e * b) }
+      else { r *= mul; g *= mul; b *= mul }
+      o[i] = r; o[i + 1] = g; o[i + 2] = b; o[i + 3] = a; continue
+    }
+    o[i] = r * mul + hl; o[i + 1] = g * mul + hl; o[i + 2] = b * mul + hl; o[i + 3] = a
+  }
+  x.putImageData(out, 0, 0); return c
+}
+const CACHE_PHOTO = new Map()
+/** Planète finale : atmosphère très faible (sauf endormie), planète (photo composée, ou B teintée), liseré fin à la couleur de la chaîne,
+ *  initiale si la photo manque (dès 20 px). ch : { nom, col, f, dort, ph (photo préparée ou null) }. cle : identifiant de cache. */
+function planetePhoto(ch, diam, dose, dpr = 2, cle = "") {
+  const key = [cle || ch.nom, ch.f, ch.col, ch.dort ? 1 : 0, ch.ph ? ch.ph.nom : "-", dose, diam, dpr].join("|"); const hit = CACHE_PHOTO.get(key); if (hit) return hit
+  const s = SRC["B-" + ch.f], E = Math.max(s.half, E_MIN), px = Math.ceil(diam * E * dpr), Rp = px / (2 * E), cx = px / 2
+  const c = document.createElement("canvas"); c.width = c.height = px; const x = c.getContext("2d"), [r, gg, b] = hexRgb(ch.col)
+  x.imageSmoothingEnabled = true; x.imageSmoothingQuality = "high"
+  const src = ch.ph && s.uv ? composer(ch.f, ch.ph, dose, ch.col, ch.dort) : base("B", ch.f, ch.col, ch.dort), w = 2 * s.half * Rp
+  x.drawImage(src, cx - w / 2, cx - w / 2, w, w)
+  // couleur de la chaîne : une atmosphère posée SUR le bord de la planète (bande de sa couleur le long du contour, à l'intérieur),
+  // comme le limbe d'une planète vue de loin. Ce n'est pas une lueur : rien ne déborde, rien ne varie avec l'état. Endormie : gris.
+  x.save(); x.globalCompositeOperation = "source-atop"
+  const lc = ch.dort ? "113,113,122" : `${r},${gg},${b}`, lg = x.createRadialGradient(cx, cx, Rp * .7, cx, cx, Rp * 1.1)
+  lg.addColorStop(0, `rgba(${lc},0)`); lg.addColorStop(.62, `rgba(${lc},.38)`); lg.addColorStop(1, `rgba(${lc},.95)`)
+  x.fillStyle = lg; x.fillRect(0, 0, px, px); x.restore()
+  // halo ambiant très faible, dessiné dessous (règle des deux niveaux de lueur) ; aucun pour une endormie
+  if (!ch.dort) { x.save(); x.globalCompositeOperation = "destination-over"; const g = x.createRadialGradient(cx, cx, Rp * .85, cx, cx, Rp * 1.42)
+    g.addColorStop(0, `rgba(${r},${gg},${b},.20)`); g.addColorStop(1, `rgba(${r},${gg},${b},0)`); x.fillStyle = g; x.fillRect(0, 0, px, px); x.restore() }
+  if (!ch.ph && ch.initiale && diam >= 20) {
+    x.font = `600 ${Rp * .95}px ${getComputedStyle(document.body).fontFamily}`; x.textAlign = "center"; x.textBaseline = "middle"
+    x.shadowColor = "rgba(5,4,26,.8)"; x.shadowBlur = Rp * .12; x.shadowOffsetY = Rp * .04; x.fillStyle = "#fafafa"; x.fillText([...ch.nom][0].toUpperCase(), cx, cx + Rp * .05) }
+  const res = { url: c.toDataURL("image/png"), E }; CACHE_PHOTO.set(key, res); return res
+}
+/** Photo brute en rond (référence) : ce que montrerait un avatar ordinaire à la même taille. */
+function photoBrute(ph, diam, dpr = 2) { const px = Math.ceil(diam * dpr), c = document.createElement("canvas"); c.width = c.height = px; const x = c.getContext("2d")
+  x.beginPath(); x.arc(px / 2, px / 2, px / 2, 0, 6.2832); x.clip(); x.imageSmoothingQuality = "high"; x.drawImage(ph.c, 0, 0, px, px); return c.toDataURL("image/png") }
+
+// ---------------------------------------------------------------- planète actuelle (copie de app/src/lib/planet.ts, pour le témoin)
+const n1 = (v) => Math.round(v * 10) / 10
+function motif(name) { const h = hash(name.toLowerCase()), r = rngDe(h), variant = h % 3; let s = ""
+  if (variant === 0) { const n = 3 + Math.floor(r() * 2), step = 76 / n; let bands = ""
+    for (let i = 0; i < n; i++) { const y = 12 + i * step + r() * 6, hh = 7 + r() * 9, w = (r() < .5 ? -1 : 1) * (3 + r() * 3)
+      bands += `<path class="${i % 2 ? "pn-dark" : "pn-light"}" fill-opacity="${i % 2 ? .26 : .24}" d="M-10 ${n1(y)}Q20 ${n1(y - w)} 50 ${n1(y)}T110 ${n1(y)}L110 ${n1(y + hh)}Q80 ${n1(y + hh + w)} 50 ${n1(y + hh)}T-10 ${n1(y + hh)}Z"/>` }
+    s = `<g transform="rotate(${n1(r() * 50 - 25)} 50 50)">${bands}</g>`
+  } else if (variant === 1) { for (let i = 0; i < 4; i++) { const a = r() * 6.283, d = 6 + r() * 30, cx = 50 + Math.cos(a) * d, cy = 50 + Math.sin(a) * d, rr = 7 + r() * 9
+      s += `<ellipse class="pn-dark" fill-opacity=".3" cx="${n1(cx)}" cy="${n1(cy)}" rx="${n1(rr)}" ry="${n1(rr * .8)}"/><ellipse class="pn-line" stroke-opacity=".34" stroke-width="2.2" cx="${n1(cx + 1.2)}" cy="${n1(cy + 1.6)}" rx="${n1(rr)}" ry="${n1(rr * .8)}"/>` }
+  } else { for (let i = 0; i < 5; i++) { const a = r() * 6.283, d = r() * 36, cx = 50 + Math.cos(a) * d, cy = 50 + Math.sin(a) * d, rx = 10 + r() * 12, ry = 5 + r() * 6, rot = r() * 180
+      s += `<ellipse class="${i % 2 ? "pn-dark" : "pn-light"}" fill-opacity="${i % 2 ? .26 : .24}" transform="rotate(${n1(rot)} ${n1(cx)} ${n1(cy)})" cx="${n1(cx)}" cy="${n1(cy)}" rx="${n1(rx)}" ry="${n1(ry)}"/>` } }
+  return s }
+const planetInner = (name) => `<svg class="pn-body" viewBox="0 0 100 100" aria-hidden="true">${motif(name)}</svg><b class="pn-init">${esc([...name][0].toUpperCase())}</b>`
+function planeteActuelle(ch, diam) { const sp = el("span", { class: "planet" + (ch.dort ? " dort" : ""), style: `--c:${ch.col};--s:${diam}px`, html: planetInner(ch.nom) }); return sp }
+// Facettes du moteur de la Carte (legacy.js : plRng, plMix, sphereTris, PL_TONE_PATHS, planetTones), recopiées telles quelles.
+const plN = (v) => +v.toFixed(3)
+const plMix = (a, b, t) => { const A = hexRgb(a), B = hexRgb(b); return "#" + A.map((v, i) => Math.round(v + (B[i] - v) * t).toString(16).padStart(2, "0")).join("") }
+function sphereTris(seed, NR, step = 6) { const TAU = 2 * Math.PI, rs = rngDe(seed), rings = [[{ x: 0, y: 0 }]], out = []
+  for (let i = 1; i <= NR; i++) { const a = i / NR * Math.PI / 2, m = step * i, ring = []
+    for (let k = 0; k < m; k++) { const t = (k + .5 * (i % 2) + (rs() - .5) * .35) / m * TAU, aa = i === NR ? a : a + (rs() - .5) * .12, rho = Math.sin(aa) * (i === NR ? 1.04 : 1); ring.push({ x: Math.cos(t) * rho, y: Math.sin(t) * rho }) }
+    rings.push(ring) }
+  for (let i = 1; i < rings.length; i++) { const P = rings[i - 1], Q = rings[i], na = P.length, nb = Q.length; let a = 0, b = 0
+    while (a < na || b < nb) { let tri; if (b < nb && (a >= na || (b + 1) / nb <= (a + 1) / na)) { tri = [P[a % na], Q[b % nb], Q[(b + 1) % nb]]; b++ } else { tri = [P[a % na], Q[b % nb], P[(a + 1) % na]]; a++ }
+      if (tri[0] !== tri[2]) out.push(tri) } }
+  return out }
+const PL_TONE_PATHS = (() => { const L = [.62, 0, .78], Ln = Math.hypot(...L), P = ["", "", "", "", ""]
+  for (const t of sphereTris(0xfa0e7, 5, 8)) { const x = (t[0].x + t[1].x + t[2].x) / 3, y = (t[0].y + t[1].y + t[2].y) / 3, z = Math.sqrt(Math.max(0, 1 - x * x - y * y)), l = Math.max(0, (x * L[0] + y * L[1] + z * L[2]) / Ln)
+    P[Math.min(4, Math.floor(l * 5.2))] += "M" + t.map((p) => plN(p.x) + " " + plN(p.y)).join("L") + "Z" }
+  return P })()
+const planetTones = (col) => [plMix(col, "#05030f", .68), plMix(col, "#05030f", .45), plMix(col, "#05030f", .22), col, plMix(col, "#ffffff", .35)]
+
+// ---------------------------------------------------------------- sections statiques
+// largeur d'une case : la même pour un modèle dans toutes les pistes (colonnes alignées) ; plus large s'il a un anneau
+const largeur = (ch, diam) => Math.round(diam * Math.max(1.02, ...PISTES.map((p) => SRC[p + "-" + ch.f].half * .84)) + (diam < 40 ? 6 : 0))
+function caseImg(pid, ch, diam, pin, label) {
+  const box = el("div", { class: "case", style: `width:${largeur(ch, diam)}px;height:${Math.round(diam * 1.3 + (label ? 16 : 0))}px` })
+  if (pid === "actuelle") box.append(planeteActuelle(ch, diam))
+  else { const t = teinte(pid, ch, diam, pin); const im = el("img", { src: t.url, width: Math.round(diam * t.E), height: Math.round(diam * t.E), alt: "" }); box.append(im) }
+  if (label) { box.lastChild.style.top = `calc(50% - 7px)`; box.append(el("span", { class: "et" }, [label])) }
+  return box
+}
+const doseDe = (pid) => /^B\d$/.test(pid) ? +pid[1] : 0
+const nomPiste = (pid) => pid === "actuelle" ? ["Actuelle", "planet.ts"] : doseDe(pid) ? [DOSES[doseDe(pid)].nom, ""] : [pid + " · " + D.manifeste.pistes[pid].nom, ""]
+function grilles() {
+  const root = document.getElementById("grilles")
+  for (const diam of [100, 48, 30, 22]) {
+    root.append(el("div", { class: "lib", style: "margin:14px 0 4px" }, [`Diamètre ${diam} px`]))
+    for (const pid of ["actuelle", ...PISTES]) {
+      const [n, sm] = nomPiste(pid), ligne = el("div", { class: "ligne" })
+      TOUS.forEach((ch, i) => { if (i === 6 || i === 8) ligne.append(el("span", { class: "sep" }))
+        ligne.append(caseImg(pid, ch, diam, null, diam === 100 ? (ch.dort ? "endormie" : ch.nom) : null)) })
+      root.append(el("div", { class: "rangee" }, [el("div", { class: "nom", html: esc(n) + (sm ? `<small>${sm}</small>` : "") }), ligne]))
+    }
+  }
+}
+function grillePins() {
+  const root = document.getElementById("grille-pins"), ch = CHAINES[0], ch2 = CHAINES[2]
+  for (const pid of PISTES) {
+    const ligne = el("div", { class: "ligne" })
+    for (const diam of [100, 48, 30, 22]) ligne.append(caseImg(pid, ch, diam, "photo", diam + " px"))
+    ligne.append(el("span", { class: "sep" }))
+    for (const diam of [100, 48, 30, 22]) ligne.append(caseImg(pid, ch2, diam, "initiale", diam + " px"))
+    root.append(el("div", { class: "rangee" }, [el("div", { class: "nom", html: esc(nomPiste(pid)[0]) + "<small>photo · repli initiale</small>" }), ligne]))
+  }
+  const p = (d) => Math.round(d * .5)  // diamètre du pin's : la moitié de celui de la planète
+  document.getElementById("note-pins").innerHTML = `Le pin's mesure la moitié du diamètre de la planète : <b class="num">${p(100)} px</b> à 100, <b class="num">${p(48)} px</b> à 48, <b class="num">${p(30)} px</b> à 30, <b class="num">${p(22)} px</b> à 22. La photo factice reste reconnaissable dès 48 px ; à 30 px on ne lit plus qu'une couleur et une silhouette ; <b>sous 20 px (pin's de 10 px et moins) la photo est illisible</b> : ce format garderait la planète seule, sans pin's. Le repli (initiale sur un disque sombre de la couleur de la chaîne) reste lisible jusqu'à 30 px. Les photos sont dessinées par le prototype (bustes et emblèmes), aucune vraie photo.`
+}
+function grilleLisible() {
+  const root = document.getElementById("grille-lisible")
+  for (const pid of ["actuelle", ...PISTES]) {
+    const ligne = el("div", { class: "ligne" }); for (const ch of CHAINES) ligne.append(caseImg(pid, ch, 40, pid === "actuelle" ? null : "photo"))
+    root.append(el("div", { class: "rangee" }, [el("div", { class: "nom" }, [nomPiste(pid)[0]]), ligne]))
+  }
+}
+// ---------------------------------------------------------------- étape 2 : sections « photo collée »
+let PRETES = [], USER = []
+const pret = (nom) => PRETES.find((p) => p.nom === nom)
+const largeurB = (f, diam) => Math.round(diam * Math.max(1.02, SRC["B-" + f].half * .84) + (diam < 40 ? 6 : 0))
+function caseP(it, diam, dose, label) {
+  const box = el("div", { class: "case", style: `width:${largeurB(it.f, diam)}px;height:${Math.round(diam * 1.3 + (label ? 16 : 0))}px` })
+  if (dose === "brute") { if (it.ph) box.append(el("img", { src: photoBrute(it.ph, diam), width: diam, height: diam, alt: "", style: it.dort ? "filter:grayscale(1) brightness(.5)" : "" })) }
+  else { const t = planetePhoto(it, diam, dose); box.append(el("img", { src: t.url, width: Math.round(diam * t.E), height: Math.round(diam * t.E), alt: "" })) }
+  if (label && box.lastChild) box.lastChild.style.top = "calc(50% - 7px)"
+  if (label) box.append(el("span", { class: "et" }, [label]))
+  return box
+}
+function rangeesDoses(root, items, tailles, sep = []) {
+  for (const diam of tailles) {
+    root.append(el("div", { class: "lib", style: "margin:14px 0 4px" }, [`Diamètre ${diam} px`]))
+    for (const dose of ["brute", 1, 2, 3]) {
+      const ligne = el("div", { class: "ligne" })
+      items.forEach((it, i) => { if (sep.includes(i)) ligne.append(el("span", { class: "sep" })); ligne.append(caseP(it, diam, dose, diam === 100 ? it.label : null)) })
+      const [n, sm] = dose === "brute" ? ["Photo brute", "référence"] : [DOSES[dose].nom.split(" · ")[0], DOSES[dose].nom.split(" · ")[1]]
+      root.append(el("div", { class: "rangee" }, [el("div", { class: "nom", html: esc(n) + `<small>${esc(sm)}</small>` }), ligne]))
+    }
+  }
+}
+/** Comparaison côte à côte, par photo : brute, B2 avant, B2 adouci. */
+function grilleB2() {
+  const root = document.getElementById("grille-b2")
+  const items = [["Pixelune", "#4fd1c5", "c1", "Visage clair"], ["Brumevent", "#f6ad55", "c3", "Chat (mascotte)"], ["Orbitine", "#f687b3", "c6", "Monogramme (logo)"],
+    ["Kalyx", "#63b3ed", "c4", "Néon (sombre)"], ["Zéphyrin", "#68d391", "c5", "Chargé"], ["Ombrelle", "#fc8181", "c2", "Casque (sombre)"]]
+    .map(([nom, col, f, p]) => ({ nom, col, f, ph: pret(p) }))
+  for (const diam of [100, 30]) {
+    root.append(el("div", { class: "lib", style: "margin:14px 0 4px" }, [`Diamètre ${diam} px`]))
+    const tout = el("div", { style: "display:flex;flex-wrap:wrap;gap:18px 40px" })
+    for (const it of items) {
+      const ligne = el("div", { class: "ligne" })
+      for (const [dose, lib] of [["brute", "brute"], ["2av", "avant"], [2, "adouci"]]) ligne.append(caseP(it, diam, dose, diam === 100 ? lib : null))
+      tout.append(el("div", {}, [el("div", { class: "lib" }, [it.ph.nom]), ligne]))
+    }
+    root.append(tout)
+  }
+}
+function grillePhoto() {
+  const items = [
+    { nom: "Pixelune", col: "#4fd1c5", f: "c1", ph: pret("Visage clair"), label: "visage" },
+    { nom: "Brumevent", col: "#f6ad55", f: "c3", ph: pret("Chat (mascotte)"), label: "mascotte" },
+    { nom: "Orbitine", col: "#f687b3", f: "c6", ph: pret("Monogramme (logo)"), label: "logo" },
+    { nom: "Kalyx", col: "#63b3ed", f: "c4", ph: pret("Néon (sombre)"), label: "sombre" },
+    { nom: "Zéphyrin", col: "#68d391", f: "c5", ph: pret("Chargé"), label: "très chargée" },
+    { nom: "Somnale", col: "#ecc94b", f: "c2", ph: pret("Casque (sombre)"), dort: true, label: "endormie" },
+    { nom: "Ombrelle", col: "#fc8181", f: "c2", ph: null, initiale: true, label: "photo manquante" },
+    { ...TWITCH, label: "Twitch" }, { ...JEUX[0], label: "jeu" }, { ...JEUX[1], label: "jeu" },
+  ]
+  const t = new URLSearchParams(location.search).get("tailles")  // ?tailles=30,22 : captures de près
+  rangeesDoses(document.getElementById("grille-photo"), items, t ? t.split(",").map(Number) : [100, 48, 30, 22], [5, 7])
+}
+const COULEURS = ["#4fd1c5", "#f6ad55", "#f687b3", "#63b3ed", "#68d391", "#ecc94b", "#fc8181", "#b794f4", "#76e4f7", "#e8794a", "#9ae6b4", "#fbb6ce"]
+const enItems = (phs) => phs.map((ph, i) => ({ nom: ph.nom, col: COULEURS[i % COULEURS.length], f: "c" + (1 + (i % 6)), ph }))
+function galeriePhoto() { rangeesDoses(document.getElementById("galerie-photo"), enItems(PRETES), [48, 30]) }
+async function mesImages(files) {
+  const root = document.getElementById("mes-images"); USER = []
+  for (const f of [...files].slice(0, 8)) {
+    const url = URL.createObjectURL(f), img = new Image()  // adresse blob: locale, lue dans la page ; rien n'est envoyé
+    try { await new Promise((ok, ko) => { img.onload = ok; img.onerror = ko; img.src = url }); USER.push(preparer(img, f.name)) } catch { signaler("image illisible : " + f.name) }
+    URL.revokeObjectURL(url)
+  }
+  root.innerHTML = ""; if (!USER.length) return
+  rangeesDoses(root, enItems(USER), [100, 48, 30, 22])
+  if (document.getElementById("opt-mes-carte").checked && /^B\d$/.test(piste)) { construireScene(); dessiner(0) }
+}
+
+function tablePoids(banc) {
+  const root = document.getElementById("table-poids"), lim = 500 * 1024, ko = (n) => (n / 1024).toFixed(1)
+  let h = `<table><thead><tr><th>Piste</th><th>Images</th><th>Binaire (Ko)</th><th>Base64 (Ko)</th><th>Poids ≤ 500 Ko</th><th>Images/s médiane</th><th>5e centile</th><th>Coût du script (ms)</th><th>≥ 55 i/s</th><th>Composition de 100 planètes (ms)</th></tr></thead><tbody>`
+  for (const pid of ["actuelle", ...PISTES, "B1", "B2", "B3"]) {
+    // B1 lit la photo à plat : les images B suffisent ; B2 et B3 ajoutent la passe UV
+    const p = D.poids[pid === "B1" ? "B" : doseDe(pid) ? "Bphoto" : pid], b = banc && banc[pid]
+    h += `<tr><td>${esc(nomPiste(pid)[0])}</td>` + (p ? `<td class="num">${p.images}</td><td class="num">${ko(p.octets)}</td><td class="num">${ko(p.base64)}</td><td class="${p.base64 <= lim ? "ok" : "ko"}">${p.base64 <= lim ? "oui" : "non"}</td>`
+      : `<td class="num">0</td><td class="num">0</td><td class="num">0</td><td>déjà là</td>`)
+      + (b ? `<td class="num">${b.fps.toFixed(1)}</td><td class="num">${b.p5.toFixed(1)}</td><td class="num">${b.js.toFixed(2)}</td><td class="${b.fps >= 55 ? "ok" : "ko"}">${b.fps >= 55 ? "oui" : "non"}</td><td class="num">${b.compo != null ? b.compo.toFixed(0) : "–"}</td>` : `<td colspan="5" class="lib">bouton « Mesurer les pistes »</td>`) + `</tr>`
+  }
+  root.innerHTML = h + `</tbody></table><p class="note">Poids : images PNG des modèles neutres d'une piste, en data URL dans ce fichier (c'est ce qu'ajouterait la piste au tableau de bord ; la teinte est calculée dans le navigateur et ne pèse rien). Fichier entier (gabarit et trois pistes) : <b class="num">${ko(D.tailleFichier)} Ko</b>. Fluidité : mesurée dans le navigateur qui affiche cette page, sur la Carte dense ci-dessus, 4 s par piste après 1 s de chauffe${banc && banc.zoom ? ", zoom continu activé" : ""}.</p>`
+}
+
+// ---------------------------------------------------------------- Carte dense
+const NS = "http://www.w3.org/2000/svg"
+const carte = document.getElementById("carte"), svg = document.getElementById("scene"), fond = document.getElementById("fond")
+let W = 0, H = 0, noeuds = [], liens = [], piste = "B2", enMarche = !reduit, tw = null, derniereCompo = null
+const PIN_MIN = 36  // sur la Carte, pin's seulement à partir de 36 px de diamètre (pin's de 18 px) : en dessous il charge la vue sans se lire
+function dessinerFond() {
+  const dpr = devicePixelRatio || 1; W = carte.clientWidth; H = carte.clientHeight; fond.width = W * dpr; fond.height = H * dpr
+  const x = fond.getContext("2d"); x.scale(dpr, dpr); x.fillStyle = "#040309"; x.fillRect(0, 0, W, H)
+  const r = rngDe(77)
+  for (const [cx, cy, rr, c, a] of [[W * .5, H * .5, H * .7, "124,58,237", .16], [W * .3, H * .35, H * .5, "79,70,229", .08], [W * .72, H * .66, H * .45, "168,85,247", .07]]) {
+    const g = x.createRadialGradient(cx, cy, 0, cx, cy, rr); g.addColorStop(0, `rgba(${c},${a})`); g.addColorStop(1, `rgba(${c},0)`); x.fillStyle = g; x.fillRect(0, 0, W, H) }
+  for (let i = 0; i < 900; i++) { const a = r() * .7; x.fillStyle = `rgba(230,225,255,${a * a})`; x.fillRect(r() * W, r() * H, r() < .1 ? 1.6 : 1, r() < .1 ? 1.6 : 1) }
+}
+function creerNoeuds() {
+  const r = rngDe(4242), pal = ["#4fd1c5", "#f6ad55", "#f687b3", "#68d391", "#63b3ed", "#ecc94b", "#fc8181", "#b794f4", "#76e4f7", "#f6e05e", "#9ae6b4", "#fbb6ce", "#e8794a", "#5ec2e8"]
+  const ids = Array.from({ length: 100 }, (_, i) => "chaine" + String(i + 1).padStart(2, "0"))
+  const vues = ids.map(() => Math.pow(r(), 2.2) * 9000 + 40), mv = Math.max(...vues)
+  noeuds = ids.map((id, i) => { const live = i >= 15, rr = live ? 12 + 14 * Math.sqrt(vues[i] / mv) : 8.5
+    return { id, col: pal[Math.floor(r() * pal.length)], f: "c" + (1 + (hash(id) % 6)), dort: !live, nom: id, r: rr,
+      a: 90 + r() * 470, e: .5 + r() * .12, ph: r() * 6.283, w: (r() < .5 ? -1 : 1) * (.03 + r() * .09), wob: r() * 6 } })
+  liens = Array.from({ length: 150 }, () => [Math.floor(r() * 100), Math.floor(r() * 100)]).filter(([a, b]) => a !== b)
+}
+function construireScene() {
+  const opt = { pin: document.getElementById("opt-pin").checked, liens: document.getElementById("opt-liens").checked }
+  let defs = `<defs><radialGradient id="mapglow"><stop offset=".35" stop-color="#d8b4fe" stop-opacity=".16"/><stop offset="1" stop-color="#5b21b6" stop-opacity="0"/></radialGradient>`
+  if (piste === "actuelle") defs += PL_TONE_PATHS.map((d, k) => `<path id="plt${k}" d="${d}" stroke-width=".012" stroke-linejoin="round"/>`).join("")
+  defs += `</defs>`
+  let h = defs + `<g class="liens" fill="none" stroke="#e6e1ff" stroke-opacity=".16" stroke-width="1.2" ${opt.liens ? "" : 'display="none"'}>` + liens.map(() => "<path/>").join("") + `</g><g class="noeuds">`
+  const twD = 64
+  if (piste === "actuelle") {
+    const T = planetTones(TWITCH.col); h += `<g class="tw"><g transform="scale(${twD / 2})"><g class="fac">${T.map((t, k) => `<use href="#plt${k}" fill="${t}" stroke="${t}"/>`).join("")}</g></g></g>`
+    for (const n of noeuds) { const col = n.dort ? "#3f3f46" : n.col, Tn = planetTones(col)
+      h += `<g class="n">${n.dort ? "" : `<circle r="1.6" fill="url(#mapglow)"/>`}<g class="pl"><g class="fac">${Tn.map((t, k) => `<use href="#plt${k}" fill="${t}" stroke="${t}"/>`).join("")}</g>`
+        + `<g class="glo"><ellipse cx=".55" cy="0" rx=".1" ry=".2" fill="#fff" fill-opacity=".75"/></g>`
+        + `<g transform="translate(-.66 -.66) scale(.0132)"><foreignObject width="100" height="100"><span xmlns="http://www.w3.org/1999/xhtml" class="planet${n.dort ? " dort" : ""}" style="--c:${col};--s:100px">${planetInner(n.nom)}</span></foreignObject></g></g></g>` }
+  } else if (doseDe(piste)) {
+    // 100 planètes avec photo : chaque composition est refaite ici (cache vidé) et chronométrée, comme au chargement réel
+    const dose = doseDe(piste), src = USER.length && document.getElementById("opt-mes-carte").checked ? USER : PRETES
+    CACHE_PHOTO.clear(); BASE_VIDE(); const t0 = performance.now()
+    const t = planetePhoto(TWITCH, twD, dose); h += `<g class="tw"><image href="${t.url}" x="${-twD * t.E / 2}" y="${-twD * t.E / 2}" width="${twD * t.E}" height="${twD * t.E}"/></g>`
+    noeuds.forEach((n, i) => { const d = Math.round(n.r * 2), tt = planetePhoto({ nom: n.nom, col: n.col, f: n.f, dort: n.dort, ph: src[i % src.length] }, d, dose, 2, n.id)
+      h += `<g class="n"><image href="${tt.url}" x="${(-d * tt.E / 2).toFixed(1)}" y="${(-d * tt.E / 2).toFixed(1)}" width="${(d * tt.E).toFixed(1)}" height="${(d * tt.E).toFixed(1)}"/></g>` })
+    derniereCompo = performance.now() - t0
+    document.getElementById("compo").textContent = derniereCompo.toFixed(0) + " ms"
+  } else {
+    const t = teinte(piste, TWITCH, twD, null); h += `<g class="tw"><image href="${t.url}" x="${-twD * t.E / 2}" y="${-twD * t.E / 2}" width="${twD * t.E}" height="${twD * t.E}"/></g>`
+    for (const n of noeuds) { const d = n.r * 2, pin = opt.pin && !n.dort && d >= PIN_MIN ? "photo" : null, t = teinte(piste, n, Math.round(d), pin)
+      h += `<g class="n"><image href="${t.url}" x="${(-d * t.E / 2).toFixed(1)}" y="${(-d * t.E / 2).toFixed(1)}" width="${(d * t.E).toFixed(1)}" height="${(d * t.E).toFixed(1)}"/></g>` }
+  }
+  svg.innerHTML = h + `</g>`
+  const G = [...svg.querySelectorAll("g.n")]
+  noeuds.forEach((n, i) => { n.g = G[i]; n.pl = G[i].querySelector(".pl"); n.fac = G[i].querySelector(".fac"); n.glo = G[i].querySelector(".glo") })
+  tw = svg.querySelector(".tw"); svg._liens = [...svg.querySelectorAll(".liens path")]
+}
+// une image : positions recalculées, attribut transform réécrit sur chaque groupe (comme le moteur de la Carte)
+let tAnim = 0, dernier = 0, coutJS = []
+function dessiner(dt) {
+  const t0 = performance.now(); tAnim += dt / 1000
+  const zoom = document.getElementById("opt-zoom").checked ? 1 + .12 * Math.sin(tAnim * .8) : 1, cx = W / 2, cy = H / 2
+  tw.setAttribute("transform", `translate(${cx.toFixed(1)} ${cy.toFixed(1)}) scale(${zoom.toFixed(3)})`)
+  const act = piste === "actuelle"
+  for (const n of noeuds) {
+    const a = n.ph + tAnim * n.w, x = cx + Math.cos(a) * n.a * zoom * .98, y = cy + Math.sin(a) * n.a * n.e * zoom + Math.sin(tAnim + n.wob) * 3
+    n.x = x; n.y = y
+    if (act) { n.g.setAttribute("transform", `translate(${x.toFixed(1)} ${y.toFixed(1)})`); n.pl.setAttribute("transform", `scale(${(n.r * zoom).toFixed(2)})`)
+      const A = (Math.atan2(cy - y, cx - x) * 57.3).toFixed(0); n.fac.setAttribute("transform", `rotate(${A})`); n.glo.setAttribute("transform", `rotate(${A})`) }
+    else n.g.setAttribute("transform", `translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${zoom.toFixed(3)})`)
+  }
+  if (document.getElementById("opt-liens").checked) svg._liens.forEach((p, i) => { const [a, b] = liens[i], A = noeuds[a], B = noeuds[b]
+    p.setAttribute("d", `M${A.x.toFixed(1)} ${A.y.toFixed(1)}L${B.x.toFixed(1)} ${B.y.toFixed(1)}`) })
+  coutJS.push(performance.now() - t0); if (coutJS.length > 240) coutJS.shift()
+}
+const ecarts = []
+const med = (a) => { const s = [...a].sort((x, y) => x - y); return s[Math.floor(s.length / 2)] || 0 }
+const pct = (a, p) => { const s = [...a].sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.floor(s.length * p))] || 0 }
+function boucle(now) {
+  const dt = dernier ? now - dernier : 16.7; dernier = now
+  if (enMarche) { ecarts.push(dt); if (ecarts.length > 240) ecarts.shift(); dessiner(Math.min(dt, 50)); if (banc.actif) banc.mesures.push(dt) }
+  requestAnimationFrame(boucle)
+}
+setInterval(() => { if (!enMarche || ecarts.length < 10) return
+  document.getElementById("fps").textContent = (1000 / med(ecarts)).toFixed(1)
+  document.getElementById("p5").textContent = (1000 / pct(ecarts, .95)).toFixed(1)
+  document.getElementById("cout").textContent = (coutJS.reduce((a, b) => a + b, 0) / coutJS.length).toFixed(2) + " ms" }, 500)
+
+// banc : chaque piste 1 s de chauffe puis 4 s de mesure ; résultats dans la page, la console et le titre
+const banc = { actif: false, mesures: [] }
+async function lancerBanc() {
+  const btn = document.getElementById("lancer-banc"); btn.disabled = true; const avant = enMarche; enMarche = true
+  const res = { zoom: document.getElementById("opt-zoom").checked }, attendre = (ms) => new Promise((r) => setTimeout(r, ms))
+  const liste = new URLSearchParams(location.search).get("pistes")?.split(",") || ["actuelle", ...PISTES, "B1", "B2", "B3"]
+  for (const pid of liste) {
+    document.getElementById("choix").value = pid; piste = pid; derniereCompo = null; construireScene()
+    document.getElementById("banc").innerHTML = `<p class="note">Mesure de ${esc(nomPiste(pid)[0])}…</p>`
+    await attendre(2000); coutJS.length = 0; banc.mesures = []; banc.actif = true; await attendre(4000); banc.actif = false
+    const m = banc.mesures; res[pid] = { fps: 1000 / med(m), p5: 1000 / pct(m, .95), js: coutJS.reduce((a, b) => a + b, 0) / coutJS.length, n: m.length, compo: derniereCompo }
+  }
+  enMarche = avant; btn.disabled = false
+  document.getElementById("banc").innerHTML = `<p class="note">Mesure faite (${navigator.userAgent.includes("Headless") ? "<b>navigateur sans écran : chiffres indicatifs</b>" : "navigateur réel"}). Résultats dans « Poids et critères ».</p>`
+  tablePoids(res); console.log("BANC " + JSON.stringify(res)); document.title = "BANC " + JSON.stringify(res)
+}
+
+// ---------------------------------------------------------------- démarrage
+(async () => {
+  const etape = (e) => { document.documentElement.dataset.etape = e }
+  etape("charger"); await charger(); photos(); PRETES = PHOTOS.map((p) => preparer(p.c, p.nom))
+  const seuleCarte = new URLSearchParams(location.search).has("carte")  // ?carte : rien d'autre n'est construit (mesures propres)
+  if (!seuleCarte) { etape("photo"); grilleB2(); grillePhoto(); galeriePhoto() }
+  document.getElementById("mes-fichiers").onchange = (e) => mesImages(e.target.files)
+  if (!seuleCarte) { etape("grilles"); grilles(); etape("pins"); grillePins(); etape("lisible"); grilleLisible() }
+  tablePoids(null)
+  etape("carte"); dessinerFond(); creerNoeuds(); construireScene(); dessiner(0); etape("fin")
+  const ab = document.getElementById("anim"); ab.textContent = enMarche ? "Pause" : "Animer (mouvements réduits actifs)"
+  ab.onclick = () => { enMarche = !enMarche; ab.textContent = enMarche ? "Pause" : "Animer"; dernier = 0 }
+  document.getElementById("choix").onchange = (e) => { piste = e.target.value; construireScene(); dessiner(0) }
+  for (const id of ["opt-pin", "opt-liens"]) document.getElementById(id).onchange = () => { construireScene(); dessiner(0) }
+  document.getElementById("lancer-banc").onclick = lancerBanc
+  addEventListener("resize", () => { dessinerFond(); dessiner(0) })
+  requestAnimationFrame(boucle)
+  const q = new URLSearchParams(location.search)
+  if (q.get("piste")) { piste = q.get("piste"); document.getElementById("choix").value = piste; construireScene(); dessiner(0) }
+  if (q.has("zoom")) document.getElementById("opt-zoom").checked = true
+  if (q.has("banc")) lancerBanc()
+  if (q.get("section") === "photo") for (const s of document.querySelectorAll("main > *")) if (s.id !== "photo") s.style.display = "none"
+  if (q.has("carte")) { // ?carte : la Carte dense seule (captures et mesures)
+    for (const s of document.querySelectorAll("main > section, main > h1, main > h2, main > .sous")) if (s.id !== "dense" && s.id !== "poids") s.style.display = "none"
+    dessinerFond(); construireScene(); dessiner(0) }
+  document.documentElement.dataset.pret = "1"
+})()
+</script>
+</body>
+</html>
