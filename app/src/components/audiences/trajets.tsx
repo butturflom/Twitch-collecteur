@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from "react"
 import { ArrowRight, ChevronDown, Info, Route } from "lucide-react"
 import { ChannelAvatar } from "@/components/channel-avatar"
 import { daysFromByDay, FlowsMap, longDay, mapOrder, useReducedMotion, type FlowDay } from "@/components/flows/flows-map"
-import { ChannelCell, DataTable, Empty, ShowMore, heat, muted, panel, type Col } from "@/components/overview/parts"
+import { ChannelCell, DataTable, Empty, HeadWithHint, ShowMore, heat, muted, panel, type Col } from "@/components/overview/parts"
 import { Kpis } from "@/components/shared/blocks"
 import { fmt, pct } from "@/lib/format"
 import { cn } from "@/lib/utils"
@@ -16,6 +16,39 @@ type TopRow = FlowsData["top"][number]
 
 /** En dessous de ce nombre de journées passées, la page dit que la lecture jour par jour est encore courte. */
 const ENOUGH_DAYS = 14
+
+/**
+ * Téléphone (< 640 px) : un tableau large se lit mal et déborde ; chaque ligne devient une carte (la première colonne en titre,
+ * les autres en paires libellé / valeur). Mêmes colonnes et mêmes cellules que le tableau. `wide` : colonnes sur toute la largeur de la carte.
+ */
+function CardRows<R>({ cols, rows, rowKey, limit, noun, bare, wide = [] }: { cols: Col<R>[]; rows: R[]; rowKey: (r: R) => string; limit?: number; noun?: [string, string]; bare?: boolean; wide?: string[] }) {
+  const [open, setOpen] = useState(false)
+  const cut = limit != null && rows.length > limit + 1 && !open
+  const shown = cut ? rows.slice(0, limit) : rows
+  const [first, ...rest] = cols
+  return (
+    <div className="sm:hidden">
+      <ul className="grid gap-2.5">
+        {shown.map((r) => (
+          <li key={rowKey(r)} className={cn(!bare && panel, bare && "rounded-xl border border-border bg-card", "p-4")}>
+            {/* l'en-tête de la première colonne reste dit (masqué pour « Chaîne », que la photo et le nom disent déjà) */}
+            <p className={cn("mb-1 text-[12px] leading-snug text-dusk", first.head === "Chaîne" && "sr-only")}>{first.title ? <HeadWithHint head={first.head} title={first.title} /> : first.head}</p>
+            <div className="font-sans text-[14px]">{first.cell(r)}</div>
+            <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3">
+              {rest.map((c) => (
+                <div key={c.key ?? c.head} className={cn("min-w-0", wide.includes(c.head) && "col-span-2")}>
+                  <dt className="text-[12px] leading-snug text-dusk">{c.title ? <HeadWithHint head={c.head} title={c.title} /> : c.head}</dt>
+                  <dd className="mt-0.5 font-mono text-[13px] tabular-nums">{c.cell(r)}</dd>
+                </div>
+              ))}
+            </dl>
+          </li>
+        ))}
+      </ul>
+      {limit != null && noun && rows.length > limit + 1 && <ShowMore className="mt-1 min-h-12 px-0.5" hidden={rows.length - limit} open={open} onToggle={() => setOpen((o) => !o)} noun={noun} />}
+    </div>
+  )
+}
 
 /** La carte des migrations et, à côté, les trajets de la journée choisie en chiffres. */
 function Migrations({ d, period }: { d: FlowsData; period: string }) {
@@ -61,7 +94,7 @@ function Migrations({ d, period }: { d: FlowsData; period: string }) {
   return (
     <Block title="Carte des migrations" className="mt-9">
       {few && (
-        <p className="mb-3 flex items-center gap-2.5 rounded-[10px] border border-border bg-white/[.02] px-3 py-2 text-[12.5px] text-muted-foreground">
+        <p className="mb-3 flex items-center gap-2.5 rounded-[10px] border border-border bg-card px-3 py-2.5 text-[13px] text-muted-foreground">
           <Info aria-hidden className="size-[15px] shrink-0 text-primary-soft" strokeWidth={1.75} />{few}
         </p>
       )}
@@ -75,7 +108,6 @@ function Migrations({ d, period }: { d: FlowsData; period: string }) {
               rows={routes.map((r) => ({
                 key: r.a.c + ">" + r.b.c,
                 v: r.n,
-                color: r.a.color,
                 right: <><b className="font-medium text-foreground">{fmt(r.n)}</b>{r.gap && <> · {r.gap}</>}{r.raid && <span className="font-sans text-primary-soft"> · raid</span>}</>,
                 label: (
                   <span className="flex min-w-0 items-center gap-1.5">
@@ -125,12 +157,12 @@ function Channels({ rows }: { rows: Row[] }) {
       title: "Arrivées − départs",
       cell: (r) => (
         <span className="inline-flex items-center justify-end gap-2.5">
-          {/* barre centrée : à droite si la chaîne gagne des viewers, à gauche si elle en perd */}
-          <span aria-hidden className="relative hidden h-1.5 w-24 overflow-hidden rounded-full bg-white/5 sm:block">
-            <span className="absolute inset-y-0 left-1/2 w-px bg-white/15" />
-            <span className={cn("absolute inset-y-0 rounded-full", r.net >= 0 ? "left-1/2 bg-signal-green" : "right-1/2 bg-destructive")} style={{ width: `${(Math.abs(r.net) / maxNet) * 50}%` }} />
+          {/* barre divergente autour d'un axe zéro : à droite si la chaîne gagne des viewers, à gauche si elle en perd ; le signe écrit double la couleur */}
+          <span aria-hidden className="relative h-2 w-28 overflow-hidden rounded-full bg-secondary">
+            <span className="absolute inset-y-0 left-1/2 w-px bg-foreground/50" />
+            <span className={cn("absolute inset-y-0", r.net >= 0 ? "left-1/2 rounded-r-full bg-signal-green" : "right-1/2 rounded-l-full bg-destructive")} style={{ width: `${(Math.abs(r.net) / maxNet) * 50}%` }} />
           </span>
-          <span className={cn("min-w-12", r.net > 0 ? "text-signal-green" : r.net < 0 ? "text-destructive" : undefined)}>{(r.net > 0 ? "+" : "") + fmt(r.net)}</span>
+          <span className={cn("min-w-12 text-left font-medium", r.net > 0 ? "text-signal-green" : r.net < 0 ? "text-destructive" : undefined)}>{r.net > 0 ? "+" : r.net < 0 ? "−" : ""}{fmt(Math.abs(r.net))}</span>
         </span>
       ),
     },
@@ -139,7 +171,8 @@ function Channels({ rows }: { rows: Row[] }) {
     <Block title="Chaîne par chaîne" className="mt-9">
       {rows.length ? (
         <>
-          <DataTable cols={cols} rows={shown} rowKey={(r) => r.c} />
+          <div className="max-sm:hidden"><DataTable cols={cols} rows={shown} rowKey={(r) => r.c} /></div>
+          <CardRows cols={cols} rows={shown} rowKey={(r) => r.c} />
           {cut && <ShowMore className="mt-2.5 px-0.5" hidden={rows.length - ROWS} open={open} onToggle={() => setOpen((o) => !o)} noun={["chaîne", "chaînes"]} />}
           <Note>
             Un solde positif = la chaîne reçoit plus de viewers actifs des autres qu’elle ne leur en envoie, sur la période. Arrivées et départs : personnes distinctes, une fois par trajet ; quelqu’un parti vers deux chaînes compte dans les deux. Où ils vont se lit sur la carte au-dessus, jour par jour.
@@ -175,7 +208,12 @@ function Raids({ d, period }: { d: FlowsData; period: string }) {
   ]
   return (
     <Block id="aud-raids" title="Raids reçus">
-      {d.raids.length ? <DataTable cols={cols} rows={d.raids} rowKey={(r) => r.when + r.to.c + (r.from?.c ?? "") + r.n} limit={4} noun={["raid", "raids"]} /> : <Empty>Aucun raid reçu par les chaînes suivies sur cette période.</Empty>}
+      {d.raids.length ? (
+        <>
+          <div className="max-sm:hidden"><DataTable cols={cols} rows={d.raids} rowKey={(r) => r.when + r.to.c + (r.from?.c ?? "") + r.n} limit={4} noun={["raid", "raids"]} /></div>
+          <CardRows cols={cols} rows={d.raids} rowKey={(r) => r.when + r.to.c + (r.from?.c ?? "") + r.n} limit={4} noun={["raid", "raids"]} />
+        </>
+      ) : <Empty>Aucun raid reçu par les chaînes suivies sur cette période.</Empty>}
       <Note>
         On ne voit que les raids qui arrivent sur une chaîne suivie (l’annonce passe dans le chat de celle qui reçoit).
         {d.raidCount > d.raids.length && <> La liste garde les {d.raids.length} plus récents.</>}
@@ -218,14 +256,15 @@ function Nomads({ rows }: { rows: TopRow[] }) {
             type="button"
             aria-expanded={open}
             onClick={() => setOpen((o) => !o)}
-            className="inline-flex items-center gap-1.5 rounded-md text-[12.5px] font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+            className="inline-flex items-center gap-1.5 rounded-md text-[12.5px] font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none max-sm:min-h-12"
           >
             <ChevronDown aria-hidden className={cn("size-3.5 transition-transform duration-200 motion-reduce:transition-none", open && "rotate-180")} />
             {open ? "Masquer les parcours" : rows.length > 1 ? `Afficher les ${rows.length} parcours les plus nomades` : "Afficher le parcours le plus nomade"}
           </button>
           {open ? (
             <div className="mt-3">
-              <DataTable bare cols={cols} rows={rows} rowKey={(r) => r.id + r.span} />
+              <div className="max-sm:hidden"><DataTable bare cols={cols} rows={rows} rowKey={(r) => r.id + r.span} /></div>
+              <CardRows bare cols={cols} rows={rows} rowKey={(r) => r.id + r.span} wide={["Parcours"]} />
             </div>
           ) : (
             <p className="mt-2 text-xs text-dusk">Replié par défaut : c’est un détail, pas une lecture de l’audience.</p>
@@ -241,7 +280,7 @@ function Nomads({ rows }: { rows: TopRow[] }) {
 
 export function Trajets({ d, period }: { d: FlowsData; period: string }) {
   return (
-    <Part id="aud-trajets" icon={<Route strokeWidth={1.75} />} title="Qui va où" sub="Des viewers actifs qui écrivent chez une chaîne, puis chez une autre moins de 3 h après. Ici le sens compte : de A vers B n’est pas de B vers A.">
+    <Part id="aud-trajets" icon={<Route strokeWidth={1.75} />} title="Qui va où" sub={<>Des viewers actifs qui écrivent chez une chaîne, puis chez une autre moins de 3 h après. <b>Ici le sens compte</b> : de A vers B n’est pas de B vers A.</>}>
       <Kpis
         items={[
           { label: "Ont changé de stream", value: fmt(d.move), hint: d.actives ? `${pct(d.move / d.actives)} des viewers actifs · au moins une fois` : "au moins une fois" },

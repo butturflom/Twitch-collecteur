@@ -76,7 +76,7 @@ export function Empty({ children }: { children: ReactNode }) {
 }
 
 /** Teinte des repères de valeur (barres, matrices) : le violet de l'interface. */
-const ACCENT = "139,124,255"
+const ACCENT = "var(--accent-rgb)"
 
 /**
  * Petite barre violette sous la valeur d'une cellule, proportionnelle au maximum de la colonne
@@ -87,7 +87,7 @@ export function heat(r: number | null | undefined): React.CSSProperties | undefi
   if (r == null || !isFinite(r) || r <= 0) return undefined
   const w = Math.max(Math.min(r / 0.4, 1) * 100, 3)
   return {
-    backgroundImage: `linear-gradient(90deg,rgba(${ACCENT},.35),rgb(${ACCENT})),linear-gradient(rgba(255,255,255,.06),rgba(255,255,255,.06))`,
+    backgroundImage: `linear-gradient(90deg,rgba(${ACCENT},.35),rgb(${ACCENT})),linear-gradient(var(--heat-track),var(--heat-track))`,
     backgroundSize: `${w.toFixed(1)}% 2px, 100% 2px`,
     backgroundPosition: "right bottom -5px, right bottom -5px",
     backgroundRepeat: "no-repeat",
@@ -135,7 +135,7 @@ export interface Col<R> {
 
 /** bare : sans panneau, pour un tableau posé dans un panneau existant (pas de carte dans une carte). */
 /** Titre de colonne avec sa définition : l'icône reste collée au dernier mot, même quand le titre passe à la ligne. */
-function HeadWithHint({ head, title }: { head: string; title: string }) {
+export function HeadWithHint({ head, title }: { head: string; title: string }) {
   const i = head.lastIndexOf(" ")
   return (
     <>
@@ -177,7 +177,7 @@ export function DataTable<R>({ cols, rows, rowKey, bare, limit, noun = ["chaîne
     <div className={bare ? "-mx-4 -mb-4 overflow-hidden border-t border-border" : cn(panel, "overflow-hidden")}>
       <Table className="font-mono text-[12.5px] tabular-nums">
         <TableHeader>
-          <TableRow className="border-border bg-white/[.015] hover:bg-white/[.015]">
+          <TableRow className="border-border bg-faint hover:bg-faint">
             {cols.map((c) => (
               <TableHead key={c.key ?? c.head} className={cn("h-10 px-3.5 py-2 align-bottom font-sans text-[11px] leading-snug font-medium whitespace-normal text-dusk", c.left ? "text-left max-sm:w-36" : "text-right max-sm:min-w-[5.75rem]")}>
                 {c.title ? <HeadWithHint head={c.head} title={c.title} /> : c.head}
@@ -187,7 +187,7 @@ export function DataTable<R>({ cols, rows, rowKey, bare, limit, noun = ["chaîne
         </TableHeader>
         <TableBody>
           {shown.map((r) => (
-            <TableRow key={rowKey(r)} className="border-white/5 hover:bg-primary/[.045]">
+            <TableRow key={rowKey(r)} className="border-hairline hover:bg-primary/[.045]">
               {cols.map((c) => (
                 <TableCell key={c.key ?? c.head} style={c.style?.(r)} className={cn("px-3.5 py-2.5", c.left ? "text-left font-sans text-[13px] max-sm:w-36" : "text-right")}>
                   {c.cell(r)}
@@ -198,7 +198,7 @@ export function DataTable<R>({ cols, rows, rowKey, bare, limit, noun = ["chaîne
         </TableBody>
       </Table>
       {limit != null && rows.length > limit + 1 && (
-        <div className="border-t border-white/5 px-3.5 py-2.5">
+        <div className="border-t border-hairline px-3.5 py-2.5">
           <ShowMore hidden={rows.length - limit} open={open} onToggle={() => setOpen((o) => !o)} noun={noun} />
         </div>
       )}

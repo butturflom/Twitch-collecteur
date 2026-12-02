@@ -500,3 +500,15 @@ Côté collecteur : version 1.6.14 (voir ci-dessous). `schema.sql` n’est pas �
 - Graphiques en courbes : une étiquette d’axe n’est dessinée que si elle est à 64 px au moins de la précédente (et ne la touche pas) ; on en saute plutôt que de les coller.
 - Aucun calcul ni donnée ne change.
 - Côté collecteur : version 1.6.14, inchangée.
+
+## Tableau de bord 2.0.26 (02/12/2026)
+
+`schema.sql` n’est pas à rejouer.
+
+- Refonte, lot 3 : l’onglet Audiences passe en « Light Editorial », premier écran clair de l’application (thème `.theme-light` scopé, les autres pages restent sombres). Le ciel étoilé est gardé : une bande sombre étoilée en tête (titre, phrase, période) puis la feuille claire des analyses. Encres claires à 4,5:1 minimum.
+- Mise en page éditoriale : chapitres « En commun » et « Qui va où » à 26 px avec pictogramme et point clé en gras ; « 96 % » en Orbit Purple (64 px) ; répartition 1 / 2 / 3 chaînes ou plus en barre empilée et tableau aligné ; matrice « Entre chaînes » teintée Orbit Purple selon le pourcentage (intensité plafonnée), diagonale hachurée, en-tête d’angle « Viewers actifs de ↓ / vus aussi chez → » (la matrice reste directionnelle, deux nombres par case) ; « Solde » en barre divergente autour de zéro, avec le signe écrit (+35, −8).
+- Carte des migrations : même mise en page, arcs et flèches en encre violette (au moins 1,5 px), étiquettes lisibles sur fond clair.
+- Mobile (sous 640 px) : « Viewers » en grille 2 × 2 ; matrice remplacée par « Viewers actifs de [chaîne] » et la liste de ses cases, avec « Voir la matrice entière » (défilement horizontal) ; « Chaîne par chaîne », « Raids reçus » et les parcours nomades en cartes ; « 96 % » au-dessus de sa phrase ; contrôles principaux à 48 px (36 px sur ordinateur).
+- Jetons ajoutés à `index.css` (`--hairline`, `--faint`, `--accent-rgb`, `--hatch`, jetons des cartes de chiffres en clair) ; les tableaux partagés les lisent avec les valeurs sombres d’origine : les autres pages ne changent pas.
+- Aucun calcul ni donnée ne change.
+- Côté collecteur : version 1.6.14, inchangée.

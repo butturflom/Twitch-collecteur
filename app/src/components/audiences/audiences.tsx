@@ -35,22 +35,22 @@ function Spread({ s, period }: { s: OverlapData["spread"]; period: string }) {
   const dist = [
     { k: "1 seule chaîne", v: s.one, c: "bg-primary" },
     { k: "2 chaînes", v: s.two, c: "bg-chart-2" },
-    { k: "3 chaînes ou plus", v: s.more, c: "bg-primary-soft" },
+    { k: "3 chaînes ou plus", v: s.more, c: "bg-chart-5" },
   ]
   return (
     <>
-      <div className={cn(panel, "grid items-center gap-x-10 gap-y-5 px-6 py-[22px] lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]")}>
+      <div className={cn(panel, "grid items-center gap-x-10 gap-y-5 px-5 py-6 sm:px-7 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]")}>
         <div>
-          <p className="flex items-baseline gap-4">
-            <span className="text-[52px] leading-none font-semibold tracking-[-0.04em] whitespace-nowrap tabular-nums">{pctBig(one)}</span>
-            <span className="max-w-[30ch] text-base leading-snug font-medium tracking-[-0.01em]">des viewers actifs n’écrivent que sur une seule de tes chaînes suivies</span>
+          <p className="flex flex-col gap-2 sm:flex-row sm:items-baseline sm:gap-5">
+            <span className="text-[56px] leading-none font-semibold tracking-[-0.04em] whitespace-nowrap text-primary tabular-nums sm:text-[64px]">{pctBig(one)}</span>
+            <span className="max-w-[30ch] text-lg leading-snug font-medium tracking-[-0.01em]">des viewers actifs n’écrivent que sur une seule de tes chaînes suivies</span>
           </p>
-          <p className="mt-2.5 text-[12.5px] text-muted-foreground">
+          <p className="mt-3 text-[13px] text-muted-foreground">
             {when}, <span className="font-mono text-foreground tabular-nums">{fmt(s.total)}</span> viewer{s.total > 1 ? "s" : ""} actif{s.total > 1 ? "s" : ""} sur les {fmt(s.chans)} chaînes {s.filtered ? "affichées (filtre de langue)" : "suivies"}.
           </p>
         </div>
         <div>
-          <div role="img" aria-label="Répartition des viewers actifs selon le nombre de chaînes où ils écrivent (détail ci-dessous)" className="flex h-2.5 gap-0.5 overflow-hidden rounded-full bg-white/5">
+          <div role="img" aria-label="Répartition des viewers actifs selon le nombre de chaînes où ils écrivent (détail ci-dessous)" className="flex h-3 gap-0.5 overflow-hidden rounded-full bg-secondary">
             {dist.filter((x) => x.v > 0).map((x) => <span key={x.k} className={cn("h-full min-w-[3px]", x.c)} style={{ width: `${((x.v / s.total) * 100).toFixed(2)}%` }} />)}
           </div>
           <ul className="mt-3 grid gap-1.5 text-[13px]">
@@ -90,19 +90,20 @@ export function Audiences() {
   if (!o || !f) return <Pending />
 
   const multi = o.spread.two + o.spread.more
-  const jump = "inline-flex h-7 items-center gap-1.5 rounded-full border border-white/10 bg-background/50 px-2.5 text-xs font-medium text-foreground transition-colors hover:border-white/25 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none [&>svg]:size-3.5"
+  const jump = "inline-flex min-h-12 items-center gap-1.5 rounded-full border border-input bg-card px-3.5 py-1.5 text-[13px] font-medium text-foreground transition-colors hover:border-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none sm:min-h-9 [&>svg]:size-4"
 
   return (
-    <div className="animate-in fade-in-0 slide-in-from-bottom-1 duration-300 motion-reduce:slide-in-from-bottom-0">
+    // feuille claire (Light Editorial) : seule cette page est claire, la bande sombre étoilée en tête est l'en-tête de page (App.tsx)
+    <div className="theme-light sheet-light animate-in fade-in-0 slide-in-from-bottom-1 duration-300 motion-reduce:slide-in-from-bottom-0">
       <div role="region" aria-label="Viewers actifs sur une seule chaîne">
         <Spread s={o.spread} period={period} />
-        <nav aria-label="Aller à une partie de la page" className="mt-3.5 flex flex-wrap items-center gap-1">
-          <span className="mr-1 text-xs font-medium text-dusk">Aller à</span>
+        <nav aria-label="Aller à une partie de la page" className="mt-4 flex flex-wrap items-center gap-2">
+          <span className="mr-1 text-[13px] font-medium text-dusk">Aller à</span>
           <button type="button" className={jump} onClick={() => goTo("commun", true)}>
-            <OverlapIcon />En commun · <span className="font-mono tabular-nums">{fmt(multi)}</span> sur 2 chaînes ou plus
+            <OverlapIcon /><span>En commun · <span className="font-mono tabular-nums">{fmt(multi)}</span> sur 2 chaînes ou plus</span>
           </button>
           <button type="button" className={jump} onClick={() => goTo("trajets", true)}>
-            <Route strokeWidth={1.75} />Qui va où · <span className="font-mono tabular-nums">{fmt(f.move)}</span> {f.move > 1 ? "ont" : "a"} changé de stream
+            <Route strokeWidth={1.75} /><span>Qui va où · <span className="font-mono tabular-nums">{fmt(f.move)}</span> {f.move > 1 ? "ont" : "a"} changé de stream</span>
           </button>
         </nav>
       </div>

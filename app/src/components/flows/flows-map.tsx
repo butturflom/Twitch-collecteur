@@ -166,7 +166,7 @@ export function FlowsMap({ days, order, idx, onMove, maxArcs = 12 }: { days: Flo
     const b = e.currentTarget.getBoundingClientRect()
     pick(Math.floor(((e.clientX - b.left) / Math.max(1, b.width)) * days.length))
   }
-  const iconBtn = "inline-grid size-8 place-items-center rounded-[10px] text-muted-foreground transition-colors hover:bg-accent/50 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50"
+  const iconBtn = "inline-grid size-12 sm:size-9 place-items-center rounded-[10px] text-muted-foreground transition-colors hover:bg-accent/50 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50"
 
   return (
     <div>
@@ -224,22 +224,22 @@ export function FlowsMap({ days, order, idx, onMove, maxArcs = 12 }: { days: Flo
                       d={d}
                       pathLength={1}
                       fill="none"
-                      stroke={r.a.color}
-                      strokeOpacity={0.62}
+                      stroke="var(--orbit-ink)"
+                      strokeOpacity={0.78}
                       strokeWidth={sw}
                       strokeLinecap="round"
                     />
-                    <polygon points={`${tip},${ey} ${tip + side * 8},${ey - 4.5} ${tip + side * 8},${ey + 4.5}`} fill={r.a.color} fillOpacity={0.9} />
+                    <polygon points={`${tip},${ey} ${tip + side * 8},${ey - 4.5} ${tip + side * 8},${ey + 4.5}`} fill="var(--orbit-ink)" />
                     <g ref={(el) => { if (el) labels.current.set(key, el); else labels.current.delete(key) }}>
                       {!reduced && Array.from({ length: dots }, (_, j) => (
-                        <circle key={`${dots}-${j}`} className="flow-dot" r={2 + sw * 0.12} style={{ fill: `color-mix(in srgb, ${r.a.color} 70%, var(--foreground))` }}>
+                        <circle key={`${dots}-${j}`} className="flow-dot" r={2 + sw * 0.12} style={{ fill: "var(--pink-ink)" }}>
                           {/* départ négatif : les points sont déjà répartis le long de l'arc quand ils apparaissent */}
                           <animateMotion path={d} dur={`${DOT_S}s`} begin={`${(-(j * DOT_S) / dots).toFixed(2)}s`} repeatCount="indefinite" />
                         </circle>
                       ))}
-                      <g textAnchor={side > 0 ? "start" : "end"} stroke="var(--background)" strokeWidth={3} strokeLinejoin="round" style={{ paintOrder: "stroke" }}>
+                      <g textAnchor={side > 0 ? "start" : "end"} stroke="var(--card)" strokeWidth={3} strokeLinejoin="round" style={{ paintOrder: "stroke" }}>
                         {/* point au sommet de l'arc : rattache l'étiquette à son arc quand des arcs s'emboîtent */}
-                        <circle cx={px} cy={ay} r={3.5} fill={r.a.color} strokeWidth={2} />
+                        <circle cx={px} cy={ay} r={3.5} fill="var(--orbit-ink)" strokeWidth={2} />
                         <text x={ax} y={r.raid ? ay - 2 : ay + 4} fontFamily="var(--font-mono)" fontSize={12} fontWeight={600} fill="var(--foreground)" style={{ fontVariantNumeric: "tabular-nums" }}>{fmt(r.n)}</text>
                         {r.raid && <text x={ax} y={ay + 11} fontFamily="var(--font-sans)" fontSize={10.5} fill="var(--primary-soft)">raid</text>}
                       </g>
@@ -277,9 +277,9 @@ export function FlowsMap({ days, order, idx, onMove, maxArcs = 12 }: { days: Flo
         {days.map((dd, i) => {
           const tt = dayTotals[i]
           return (
-            <div key={dd.d} className={cn("flex min-w-0 flex-col items-center gap-1 rounded-[8px] border pt-1.5 pb-1 transition-colors", dense ? "px-0" : "px-0.5", i === idx ? "border-primary/60 bg-white/[0.06]" : "border-transparent hover:bg-white/[0.03]")}>
+            <div key={dd.d} className={cn("flex min-w-0 flex-col items-center gap-1 rounded-[8px] border pt-1.5 pb-1 transition-colors", dense ? "px-0" : "px-0.5", i === idx ? "border-primary bg-secondary" : "border-transparent hover:bg-secondary/60")}>
               {!dense && <span className="font-mono text-[10.5px] text-foreground tabular-nums">{fmt(tt)}</span>}
-              <span className="flex h-11 w-full max-w-5 flex-col-reverse overflow-hidden rounded-[3px] bg-white/[0.04]">
+              <span className="flex h-11 w-full max-w-5 flex-col-reverse overflow-hidden rounded-[3px] bg-secondary">
                 <span
                   className={dd.today ? "bg-[repeating-linear-gradient(135deg,var(--primary)_0_3px,color-mix(in_srgb,var(--primary)_35%,transparent)_3px_6px)]" : "bg-primary"}
                   style={{ height: `${(tt / maxT) * 100}%` }}
