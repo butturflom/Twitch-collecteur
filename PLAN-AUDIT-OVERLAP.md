@@ -1,7 +1,7 @@
 # Plan directeur d'audit et d'évolution d'Overlap
 
 **État : phase d'audit et de documentation — aucune modification applicative, SQL, collecte, donnée ou configuration n'est autorisée sans demande explicite de l'utilisateur.**
-**Dernière mise à jour : 1 décembre 2026.**
+**Dernière mise à jour : 2 décembre 2026.**
 
 Ce document est le fil conducteur pour Claude Code et les agents qui travaillent sur Overlap. Il complète sans remplacer SUIVI.md (état opérationnel), PLAN-REFONTE-V2.md (refonte UI), PRODUCT.md, DESIGN.md et CALCULS.md.
 
@@ -27,7 +27,7 @@ Ce document est le fil conducteur pour Claude Code et les agents qui travaillent
 | **0.8** | **Priorisation des chantiers, dépendances, critères d'acceptation et plan de migration** | **Terminé : feuille de route priorisée, portes de validation et retours arrière documentés ; aucune implémentation autorisée** |
 | **A0** | **Vérification du collecteur actif, des appels cleanup, de pg_cron, de la rétention et des statuts** | **Terminé : preuves production et sources GitHub ; hôte exact du collecteur non identifié ; incohérence confirmée entre rétention source 1 j et récupération 7 j** |
 | **B0** | **Vérification des calculs métier, des fonctions SQL en production et de la parité des exports** | **Terminé en audit statique : Net Reach, HLL, chevauchement, rythme, fidélité, raids et exports examinés ; écart de classement de fidélité dans le rapport mensuel et dérives SQL documentés ; tests et exports réels non exécutés** |
-| **C0** | **Baseline visuelle et préparation des prototypes en mode démo** | **Préparation statique terminée et documentée ; captures réelles, tests de rendu et validation visuelle en attente d'un aperçu local / navigateur accessible** |
+| **C0** | **Baseline visuelle et préparation des prototypes en mode démo** | **Captures de référence faites le 02/12 (105 PNG en démo, 5 tailles, pleines pages et états ; 99 relus) ; anomalies listées ; grille de validation, tests clavier/contraste/performance et prototypes pas encore faits** |
 | **C1** | **Outillage UI/UX Pro Max et pipeline Blender → assets 3D web** | **Préparé et documenté ; inventaire des sources Blender, expérimentation du skill et prototypes pilotes à réaliser avant toute intégration** |
 | **C2** | **Gouvernance des agents, skills, MCP, hooks et outils IA** | **Terminé au niveau inventaire et propositions ; arbitrages utilisateur et audit des réglages locaux/effets des commandes en attente** |
 | **C3** | **Sélection des expertises métier Overlap, Data Engineer et sécurité Supabase** | **Évaluation terminée ; trois skills dans le dépôt et routés par l'orchestrateur depuis le 1/12 (C3.3 appliquée) ; tests runtime R1 à R10 exécutés le 02/12 : 9 OK dont 1 avec réserve (R6), 1 écart (R9), voir C3.2 §9** |
@@ -99,7 +99,7 @@ Aucun test automatisé ni export réel n'a été exécuté : aucun fichier de te
 
 ## Instructions pour Claude
 
-Au début d'un travail lié à Overlap, lire ce plan et les références pertinentes dans CLAUDE.md, SUIVI.md, app/CLAUDE.md, CALCULS.md, PRODUCT.md et DESIGN.md. Les dossiers 0.6, 0.7 et 0.8 sont consolidés. A0 et B0 sont terminés et documentés dans DOSSIER-A0-VERIFICATION-COLLECTEUR-RETENTION.md et DOSSIER-B0-AUDIT-CALCULS-EXPORTS.md. C0 est partiellement réalisé et documenté dans DOSSIER-C0-BASELINE-VISUELLE-PROTOTYPES.md : la préparation statique est prête, mais les captures réelles et tests visuels attendent un aperçu local ou des captures fournies. Les écarts B0 restent documentés et aucune correction n'est autorisée sans accord explicite. Ne pas corriger ni déployer sans accord explicite de l'utilisateur.
+Au début d'un travail lié à Overlap, lire ce plan et les références pertinentes dans CLAUDE.md, SUIVI.md, app/CLAUDE.md, CALCULS.md, PRODUCT.md et DESIGN.md. Les dossiers 0.6, 0.7 et 0.8 sont consolidés. A0 et B0 sont terminés et documentés dans DOSSIER-A0-VERIFICATION-COLLECTEUR-RETENTION.md et DOSSIER-B0-AUDIT-CALCULS-EXPORTS.md. C0 est partiellement réalisé et documenté dans DOSSIER-C0-BASELINE-VISUELLE-PROTOTYPES.md : la préparation statique est prête et les captures de référence en démo ont été faites le 02/12 (105 PNG, 99 relus) ; la validation visuelle, les tests d'accessibilité et les prototypes restent à faire. Les écarts B0 restent documentés et aucune correction n'est autorisée sans accord explicite. Ne pas corriger ni déployer sans accord explicite de l'utilisateur.
 
 **Ce plan n'autorise aucun chantier de modification.** Les demandes explicites de l'utilisateur restent la condition préalable à toute action qui modifie le projet, les données, les réglages ou l'environnement.
 
@@ -110,7 +110,9 @@ Livrable : [DOSSIER-C0-BASELINE-VISUELLE-PROTOTYPES.md](DOSSIER-C0-BASELINE-VISU
 
 La préparation statique a examiné la charte Y2K DREAMSCAPE, le shell React, les tokens CSS, le mode démo et l'Art Lab. Les prototypes prioritaires sont cadrés : Overview Mixed, Audiences Light Editorial et Carte Dark Cosmic, avec shell partagé et écran mobile dense. Les scénarios de démo et les viewports à capturer sont documentés.
 
-Limite : le navigateur local n'était pas accessible dans la session et aucune prévisualisation locale n'était fournie. Aucune capture réelle ni vérification du rendu, du responsive, du clavier, des contrastes en situation ou des performances n'a donc été exécutée. Le dossier distingue explicitement les maquettes statiques existantes des écrans fonctionnels. C0 reste partiellement ouvert jusqu'à réception d'un aperçu local ou des captures demandées.
+**Captures de référence (02/12/2026)** : le 30/11, aucune capture n'avait pu être prise faute de navigateur local. Le 02/12, 105 captures ont été produites en mode démo (serveur de dev, sans Supabase) : `?demo`, `?demo=audiences` (avec `&byday=3`), `?demo=map` et `?demo&raidsbande=2` aux cinq tailles prévues ; channel, chat, clip, game, rosters et settings à 1440×900 et 390×844 ; pleines pages, bandeau raids, états de démo, sidebar et tiroir mobile. Elles sont rangées dans `captures-c0/` (avec un `INDEX.md`) du worktree `c0-captures`, non versionnées. Anomalies principales : en-tête qui se chevauche à 768 (Vue d'ensemble et Audiences), « Jour par jour » illisible à 390, contenu d'Audiences rogné à 390, pastille et sélecteur de période à 320, pastille de la Carte sur 3 lignes à 390. Le bandeau raids existe : il est sous la ligne de flottaison de la Vue d'ensemble. Détail dans le dossier C0 (§9).
+
+Limites : 99 PNG relus sur 105 ; pas de pleine page pour chat, clip, game ni map ; aucun test clavier, lecteur d'écran, contraste mesuré ni performance n'a été exécuté ; les animations et le WebGL peuvent différer d'un vrai navigateur. **C0 reste ouvert** : validation visuelle (grille du §7) et prototypes Overview Mixed, Audiences Light Editorial et Carte Dark Cosmic encore à faire, puis validation explicite de l'utilisateur.
 
 Aucun code, SQL, donnée, configuration, branche ou déploiement n'a été modifié.
 

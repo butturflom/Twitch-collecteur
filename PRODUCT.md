@@ -8,7 +8,7 @@ web
 
 ## Users
 
-Aujourd'hui, une seule personne : le propriétaire du projet, qui l'utilise pour lui-même, par curiosité. Il suit une liste de chaînes Twitch qu'il choisit (100 au maximum) et ouvre le tableau de bord sur son ordinateur pour comprendre ces communautés : qui regarde quoi, comment les audiences se recoupent, comment vit chaque chat. Direction décidée le 25/11/2026 : faire évoluer l'outil vers les agences et les talent managers, et aussi vers les streamers, des petits aux gros (suivre un roster de 10 à 50 créateurs, mesurer l'audience réellement unique du groupe, produire des rapports pour leurs clients). Tant que les comptes, le partage et la vie privée ne sont pas revus (voir SUIVI.md, §12), le produit reste mono-utilisateur. En attendant, un client se sert à la main : une base Supabase et un collecteur par agence (`scripts/nouveau-client.mjs`), un rapport mensuel livré en PDF (`scripts/rapport-mensuel.mjs`).
+Aujourd'hui, une seule personne : le propriétaire du projet, qui prépare l'outil pour des agences et des streamers (prospection à partir de janvier 2027). Il suit une liste de chaînes Twitch qu'il choisit (100 au maximum) et ouvre le tableau de bord sur son ordinateur pour comprendre ces communautés : qui regarde quoi, comment les audiences se recoupent, comment vit chaque chat. Direction décidée le 25/11/2026 : faire évoluer l'outil vers les agences et les talent managers, et aussi vers les streamers, des petits aux gros (suivre un roster de 10 à 50 créateurs, mesurer l'audience réellement unique du groupe, produire des rapports pour leurs clients). Tant que les comptes, le partage et la vie privée ne sont pas revus (voir SUIVI.md, §12), le produit reste mono-utilisateur. En attendant, un client se sert à la main : une base Supabase et un collecteur par agence (`scripts/nouveau-client.mjs`), un rapport mensuel livré en PDF (`scripts/rapport-mensuel.mjs`).
 
 ## Product Purpose
 
@@ -42,14 +42,15 @@ Contrairement aux sites de stats publics (TwitchTracker, SullyGnome…), Overlap
 - `app/src/legacy/legacy.js` garde la collecte, le stockage, la synchronisation Supabase et les calculs. Il envoie les données à React par des événements `legacy:*`. Le moteur de dessin de la Carte reste volontairement impératif dans legacy.js : React gère la page autour.
 - Mode démo en dev seulement : `npm run dev` puis `?demo=<onglet>`.
 - La liste des chaînes ne se modifie qu'avec le code du tableau de bord (`codeTableau` dans `config.json`).
-- Limites de rétention : détail minute par minute gardé 7 jours, présences 1 jour (valeurs du 24/11, voir `config.json`). Les agrégats quotidiens (`daily_*`) sont conservés : ils nourrissent l'historique sur 30 et 90 jours. Les états « du moment » (pub déclarée, labels, réglages du chat) n'ont pas d'historique antérieur à leur ajout.
-- Un utilisateur, un ordinateur. Pas de comptes, pas de partage.
+- Limites de rétention : détail minute par minute 7 jours (défaut du code 14), présences 1 jour, événements et relevés 3 jours (relevé du 30/11 d'après le dossier A0 ; « on reste sur 7 et 14 jours », propos de l'utilisateur le 02/12 ; correspondance exacte avec `config.json` à confirmer). Les agrégats quotidiens (`daily_*`) sont conservés : ils nourrissent l'historique sur 30 et 90 jours. Les états « du moment » (pub déclarée, labels, réglages du chat) n'ont pas d'historique antérieur à leur ajout.
+- Un utilisateur, un ordinateur. Pas de comptes, pas de partage. Sur téléphone, les pages doivent rester lisibles (320 et 390 px), sans fonctions propres au mobile (`DESIGN.md` §10).
 
 ## Brand Commitments
 
 - Nom : « Overlap » (décision du 29/11/2026, à cause de la marque Twitch). « Twitch » reste le nom de la plateforme dans les phrases. Icône : `twitch-overlap.ico` (les noms de fichiers ne changent pas).
 - Vie privée : les pseudos des viewers sont remplacés par une empreinte avant l'envoi, le texte des messages n'est jamais conservé, ni le pseudo des personnes qui créent les clips. Aucune fonction future ne doit revenir là-dessus.
 - Langue : français, ton direct et tutoyé, comme dans `LISEZMOI.md`.
+- Apparence : `DESIGN.md` (Y2K DREAMSCAPE) fait foi.
 
 ## Evidence on Hand
 

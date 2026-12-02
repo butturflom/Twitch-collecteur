@@ -2,7 +2,7 @@
 ## Plan de reprise pour Claude Code
 Mise à jour : 30/11/2026
 
-> **Statut : planification validée, implémentation visuelle non autorisée à grande échelle.** Le prochain travail est un audit et des propositions visuelles. Ne pas commencer une transformation massive du code sans validation explicite de l'utilisateur.
+> **Statut (02/12) : propositions C0 validées ; implémentation par lots réversibles, un à la fois, validation de l'utilisateur entre chaque.**
 
 ## 1. Contexte produit et technique à préserver
 
@@ -22,7 +22,7 @@ Le fichier `twitch-overlap.html` à la racine est généré : ne jamais l'édite
 
 ## 2. Direction artistique officielle
 
-Référence obligatoire : `DESIGN.md` — **Y2K DREAMSCAPE v1.0**.
+Référence obligatoire : `DESIGN.md` — **Y2K DREAMSCAPE v1.1** (amendée le 02/12).
 
 Résumé :
 - Y2K Nostalgia, Bubble 3D Typography, Soft 3D, Glossy Design, Cosmic Design, Editorial Minimalism.
@@ -33,7 +33,7 @@ Résumé :
 - Typographie Bubble 3D expressive réservée au branding et aux titres majeurs ; typographie fonctionnelle moderne pour toutes les données et interactions. Conserver JetBrains Mono pour les données comparables si pertinent.
 - Assets Soft 3D réutilisables ; graphiques de données 2D et rigoureux.
 - Motion légère, accessible et compatible avec prefers-reduced-motion.
-- Desktop, tablette et mobile doivent avoir des compositions réellement adaptées.
+- Mobile : corriger les défauts (320 et 390 px), sans fonctions propres au téléphone tant que l'usage mobile n'est pas décidé (`DESIGN.md` §10).
 
 Cette charte remplace l'ancienne identité sombre monochrome « L'Observatoire » lorsqu'il y a conflit. Elle ne remplace jamais les exigences de lisibilité, d'exactitude, de confidentialité ou les invariants techniques.
 
@@ -77,6 +77,7 @@ Présenter les propositions à l'utilisateur et attendre sa validation avant le 
 - Ne pas créer un asset juste pour décorer un espace vide.
 
 ### Chantier 5 — Composants communs
+À noter pour le lot qui touche la barre latérale : corriger le libellé « Données anonymisées » (`app/src/components/app-sidebar.tsx`, `landing.tsx`) en « Données pseudonymisées », car les données sont pseudonymisées, pas anonymisées (aucun code modifié à ce stade).
 Refondre progressivement : Buttons, Cards, Stat cards, Navigation, Sidebar, Header, Tabs, Modals, Dropdowns, Tooltips, Tables, Graphiques, Badges, Notifications, Loading, Empty, Error, Skeleton et Viewer components.
 Documenter les variantes et vérifier leur comportement dans les deux thèmes.
 
@@ -90,7 +91,7 @@ Ordre à confirmer après audit et prototypes. Pour chaque page :
 - faire valider les étapes significatives.
 
 ### Chantier 7 — Responsive et motion
-- Recomposer les écrans pour desktop, tablette et mobile.
+- Mobile : corriger les défauts (320 et 390 px), sans fonctions propres au téléphone tant que l'usage mobile n'est pas décidé (`DESIGN.md` §10). Desktop et tablette : vérifier les compositions.
 - Ajouter seulement les animations utiles.
 - Respecter prefers-reduced-motion.
 - Vérifier performances, stabilité et accessibilité clavier.

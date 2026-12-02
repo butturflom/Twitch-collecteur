@@ -8,7 +8,7 @@ Projet en français (docs, interface, commentaires) : écrire dans la même lang
 
 Quand deux documents se contredisent, le plus haut gagne ; corrige ensuite le plus bas.
 
-1. **Décisions de l'utilisateur** : ce qu'il demande dans la session, et ce qui est consigné dans `SUIVI.md` §4 et §5 (« ne pas reposer »).
+1. **Décisions de l'utilisateur** : ce qu'il demande dans la session, et ce qui est consigné dans `SUIVI.md` §4 (décisions en vigueur au 02/12, « ne pas reposer » ; le §5 garde les remplacées).
 2. **Produit et design** : `PRODUCT.md` pour le produit, `DESIGN.md` pour l'apparence. Les suggestions de `ui-ux-pro-max` et des autres skills de design viennent après.
 3. **Règles et invariants** : ce fichier, et `app/CLAUDE.md` pour le tableau de bord.
 4. **Procédures** : `.claude/CLAUDE.md`, `.claude/agents/`, `.claude/skills/`. Elles disent comment faire, pas ce qui est vrai ; elles ne redéfinissent aucune règle des niveaux 1 à 3.
@@ -47,7 +47,7 @@ Pas de tests ni de lint. La seule vérification automatique est le contrôle de 
 
 Le plan global d'audit et de préparation des chantiers est `PLAN-AUDIT-OVERLAP.md`. Le suivre comme fil conducteur, en lecture seule, sans modifier code, données, SQL, configuration ni déployer sans autorisation explicite. Les dossiers 0.2 à 0.8, A0, B0 et C0 à C3.3 y sont tracés avec leur état réel : le tableau du plan fait foi, pas ce paragraphe. Ce plan ne remplace ni `SUIVI.md` ni le plan de refonte visuelle.
 
-**Direction artistique officielle (décision utilisateur du 30/11/2026)** : `DESIGN.md` contient Y2K DREAMSCAPE v1.0 et remplace les anciennes règles visuelles incompatibles. Le plan de reprise est `PLAN-REFONTE-V2.md`. Au démarrage d'un chantier de refonte, lire ces deux fichiers et `SUIVI.md`. Prochaine étape autorisée : audit UI/UX et propositions visuelles seulement ; attendre la validation explicite avant une refonte massive. Préserver toutes les fonctionnalités, la collecte, Supabase, les API, les calculs et les modèles de données.
+**Direction artistique officielle (décision utilisateur du 30/11/2026)** : `DESIGN.md` contient Y2K DREAMSCAPE v1.1 (amendée le 02/12) et remplace les anciennes règles visuelles incompatibles. Le plan de reprise est `PLAN-REFONTE-V2.md`. Au démarrage d'un chantier de refonte, lire ces deux fichiers et `SUIVI.md`. Propositions C0 validées le 02/12 : implémentation par lots réversibles, un à la fois, avec validation de l'utilisateur entre chaque. Préserver toutes les fonctionnalités, la collecte, Supabase, les API, les calculs et les modèles de données.
 ## Lancer Claude Code en orchestrateur
 
 `lancer-orchestrateur.bat`, à la racine, ouvre Claude Code dans ce dossier avec l'agent `orchestrateur` (`.claude/agents/orchestrateur.md`). Il lit `SUIVI.md`, découpe le travail et délègue aux autres agents. Équivalent manuel, depuis la racine : `claude --agent orchestrateur`.
@@ -62,7 +62,7 @@ Le plan global d'audit et de préparation des chantiers est `PLAN-AUDIT-OVERLAP.
 - Chaque lot a un id. L'idempotence est assurée côté SQL via `ingested_batches`. Les lots non envoyés sont persistés dans `en-attente.json` et renvoyés plus tard.
 - Il n'accepte qu'une seule instance, via le verrou `collecteur.pid` (pid:heartbeat). L'arrêt propre se demande en créant `arreter.flag`.
 - La liste des chaînes vient de la table `channels`, resynchronisée toutes les 60 s (max 100). Elle est modifiée depuis le tableau de bord, pas dans config.json.
-- La rétention est réglée dans config (`joursDetailMinute`, `joursPresence`, `joursEvenements`, `joursReleves`) et appliquée par la fonction SQL `cleanup`. Défauts du code : 14, 21, 60 et 30 jours. Valeurs recommandées à 86 chaînes : 2, 1, 2 et 2 (`CHANGELOG.md`, 1.6.11). Les valeurs réelles de `config.json` ne sont pas relues ici. Une alerte se déclenche au-delà de 400 Mo (palier gratuit Supabase : 500 Mo).
+- La rétention est réglée dans config (`joursDetailMinute`, `joursPresence`, `joursEvenements`, `joursReleves`) et appliquée par la fonction SQL `cleanup`. Défauts du code : 14, 21, 60 et 30 jours. Décision du 02/12 : on reste sur 7 et 14 jours (propos de l'utilisateur ; correspondance exacte avec `config.json` à confirmer, non relu ici) ; en place au 30/11 d'après A0 : présences 1 j, minutes 7 j, événements 3 j, relevés 3 j. La recommandation 2, 1, 2, 2 de la 1.6.11 est abandonnée. Une alerte se déclenche au-delà de 400 Mo (palier gratuit Supabase : 500 Mo).
 - Le fuseau horaire est Europe/Paris partout. `collecteur.log` tourne à 5 Mo.
 - `collecteur/` contient une **autre copie** du collecteur, utilisée par l'image Docker (`collecteur/Dockerfile`, avec metrics, retry-handler et task-queue). Une modification du collecteur doit être reportée dans les deux copies, ou alors il faut préciser laquelle est visée.
 

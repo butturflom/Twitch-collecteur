@@ -77,7 +77,7 @@ Les durées se règlent dans `config.json` :
 | `joursReleves` | 30 | Relevés de viewers |
 | `alertes` | `true` | Notifications Windows en cas d'envois bloqués ; `false` les coupe |
 
-Avec 86 chaînes, la version 1.6.11 a mesuré jusqu'à 19 Mo par heure aux heures de pointe, et recommande pour l'offre gratuite **2, 1, 2, 2** pour `joursDetailMinute`, `joursPresence`, `joursEvenements`, `joursReleves` : les périodes « 7 jours » et « 30 jours » ne montrent alors que 2 jours. Le fichier `config.exemple.json` garde les défauts du code ; c'est `config.json` qui fait foi. Une ligne supprimée ne fait pas baisser la taille annoncée tout de suite : la place est réutilisée pour les nouvelles données.
+Avec 86 chaînes, la version 1.6.11 a mesuré jusqu'à 19 Mo par heure aux heures de pointe, et recommande pour l'offre gratuite **2, 1, 2, 2** pour `joursDetailMinute`, `joursPresence`, `joursEvenements`, `joursReleves` : les périodes « 7 jours » et « 30 jours » ne montrent alors que 2 jours. Ce réglage n'est pas retenu : il réduit « 7 jours » à 2 jours. Décision du 02/12 : on reste sur 7 et 14 jours ; en place au 30/11 d'après le dossier A0 : 7 jours de détail minute, 1 de présences, 3 d'événements et de relevés (à confirmer dans `config.json`). Le fichier `config.exemple.json` garde les défauts du code ; c'est `config.json` qui fait foi. Une ligne supprimée ne fait pas baisser la taille annoncée tout de suite : la place est réutilisée pour les nouvelles données.
 
 Le bilan des viewers des raids reçus (`raid_bilan`) est calculé chaque nuit avant le ménage et n'est jamais purgé (environ 0,5 Mo par mois, estimé).
 

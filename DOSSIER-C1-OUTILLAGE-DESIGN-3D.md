@@ -125,7 +125,7 @@ Les étapes peuvent être préparées en parallèle lorsque leurs dépendances l
 
 ## 5. Dépendances avec la feuille de route Overlap
 
-- **C0** : fournit la baseline visuelle et les scénarios de démonstration ; reste partiellement bloqué par l'absence de captures réelles / aperçu navigateur.
+- **C0** : fournit la baseline visuelle et les scénarios de démonstration ; captures de référence en démo faites le 02/12 (voir C0 §9) ; validation visuelle et prototypes restent à faire.
 - **C1** : prépare les outils, les règles de conception et les assets pilotes.
 - **D — Design tokens et thèmes** : reste fondé sur DESIGN.md ; UI UX Pro Max peut aider à vérifier des choix, pas les remplacer.
 - **Chantier assets** : C1 prépare son inventaire et son pipeline avant la production de la bibliothèque.
