@@ -1,0 +1,22 @@
+{
+  "nettete": {
+    "nom": "Netteté : net à 2x, lisible à 278 px",
+    "verdict": "GO",
+    "mesure": "Lecture des rendus à 5x et de la capture de cette page : aucun bord en escalier, aucun halo sombre ou clair sur les bords alpha (fond #090914, alpha prémultiplié à la réduction). À 278 px de large, « Vue d'ensemble » reste lisible, accents de « Par chaîne » compris ; le SVG à cette taille a ses contreformes (e, o, s) bouchées par le contour. Défaut vu seulement en gros plan : petites fossettes aux angles rentrants (pied du u, creux du V)."
+  },
+  "qualite": {
+    "nom": "Qualité visuelle : nettement plus convaincant comme bulle 3D que le SVG",
+    "verdict": "GO",
+    "mesure": "Jugement du prototypeur après lecture des rendus et des captures : le rendu Blender a un vrai volume (dôme gonflé, reflets de boîtes à lumière qui suivent la forme, ombre douce portée) ; le SVG donne une lettre grasse à reflet de haut en bas, sans reflets dans la forme, et ses contreformes se ferment. Réserve forte : police différente (Segoe UI Black, plus étroite, plus ronde que Inter 900), donc le rythme et la largeur du titre ne sont pas comparables. À confirmer par ton propre regard : c'est le seul critère subjectif."
+  },
+  "contraste": {
+    "nom": "Contraste : le titre reste lisible",
+    "verdict": "GO",
+    "mesure": "Lisible sur le fond du cosmos à toutes les tailles montrées. Extrémité la plus sombre du dégradé (#7045FF) estimée à environ 3,7:1 sur #090914, au-dessus de 3:1 (grand texte) ; les reflets éclaircissent le rendu réel. Non mesuré avec un outil WCAG. Non testé ici : le vrai titre serait un h1 masqué + image avec alt (le prototype ne montre que les images)."
+  },
+  "file": {
+    "nom": "file:// : la page s'ouvre en double-clic",
+    "verdict": "GO",
+    "mesure": "Page autonome (images WebP et police Inter en data URL, aucune requête réseau), affichée en file:// avec Chrome headless en ligne de commande. Navigateurs autres que Chrome non essayés."
+  }
+}

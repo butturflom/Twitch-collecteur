@@ -1,0 +1,4 @@
+# Sorties du prototype B3D-1 : rendus, page de comparaison et caches (rien de tout cela n'est versionné)
+rendus/
+comparaison.html
+__pycache__/
