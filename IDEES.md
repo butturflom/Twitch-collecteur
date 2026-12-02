@@ -106,6 +106,16 @@ Dépose ici tes idées en vrac, sans te censurer : une ligne chacune. L'orchestr
 
 ## Plan en cours
 
+### Chantier B3D : Blender d'abord pour la 3D de l'application (décision du 02/12 ; plan proposé, en attente de « lance »)
+
+**B3D-0 · récupérer l'existant (S, Haiku ou Sonnet low, sans modèle payant)** : copier `app/src/dev/planetes/planetes.py` et `planetes-proto.html` du worktree `r5-planetes` dans `main` (dossier `app/src/dev/planetes/`, hors build), vérifier qu'ils tournent avec Blender 5.3 local (`blender -b -P planetes.py`), noter la commande dans `app/LISEZMOI.md`. À faire **avant** tout ménage de worktrees. Critère de fin : le script est versionné et rejoue au moins une planète.
+
+**B3D-1 · prototype « Bubble 3D » en Blender (M, Sonnet 5.5 high ; prototype isolé, jetable, rien dans `app/src` hors `dev/`)** : rendre « Vue d'ensemble » en lettres gonflées (matière bulle rose-violet, reflets, ombre douce), fond transparent, à 1× et 2×, exporté en WebP/PNG ; page de comparaison à côté du titre SVG de 4a, même fond. **Critère go/no-go écrit avant de commencer** : poids par titre ≤ 40 Ko en WebP (≈ 10 titres ≤ 400 Ko, soit moins de +25 % du HTML), net à 2×, lisible à 320 px, chargement `file://` du fichier unique, rendu stable (pas d'artefact de bords), texte alternatif exact. En dessous du critère : on garde le SVG. Au-dessus : on décide titre par titre (qualité contre poids). Blender local, **sans crédit Higgsfield** (N1).
+
+**B3D-2 · décision** : l'utilisateur compare à l'écran ; si Blender gagne, `BubbleTitle` bascule sur des images (même interface `text`), un titre par page, jamais dans la Carte ; sinon SVG conservé. L'intro d'accueil en Bubble 3D (Q2) se traite à part (rendu Blender animé ou Three.js, avec son propre critère).
+
+**Ce qu'on ne fait pas** : génération Higgsfield (payante, sur accord et devis), moteur de la Carte, dépendance Blender à l'exécution web. **Coût estimé** : 3 petites sessions, une seule en Sonnet high, aucune en Opus.
+
 ### Lot 4 de la refonte : Vue d'ensemble en Dark Cosmic (décidé le 02/12, « tout en sombre » ; plan proposé, en attente de « lance »)
 
 Reprend l'écran 01 de `captures-c0/propositions/PROPOSITIONS.md` §3 **sans la feuille claire** : le hero change, les analyses du dessous gardent leurs panneaux sombres actuels. Deux étapes, une seule à la fois, validation de l'utilisateur entre les deux (un lot = une PR réversible, `npm run build`, captures avant/après).

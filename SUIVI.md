@@ -211,6 +211,7 @@ Revue du 02/12/2026, sur mandat de l'utilisateur : toutes les décisions d'avant
 | Design | Encres pour le clair (#5B32E8, #0A6F90, #A62D82, #8A6100) ; jamais un pastel en texte ou en trait de donnée sur fond clair | 02/12 | 02/12 | `DESIGN.md` §4 |
 | Design | Ciel étoilé partout, Carte comprise (fond de son moteur) ; sur page claire, bande sombre en tête, aucune étoile sous les données | 25/11, refait le 02/12 | 02/12 | `DESIGN.md` §5 |
 | Design | **Tout en sombre** : Audiences essayée en Light Editorial, refusée (lot 3 abandonné, PR #128 fermée), puis toutes les pages gardées en Dark Cosmic ; Light Editorial et Mixed suspendus, à rouvrir seulement sur nouvelle décision. Remplace les lignes « quatre encres pour le clair » et « bande sombre sur page claire » ci-dessus, qui n'ont plus de page où s'appliquer | 02/12 | 02/12 | `DESIGN.md` §5 |
+| 3D | **Blender est l'outil à privilégier pour la 3D de l'application** (« on a déjà utilisé Blender pour les planètes ») : Blender 5.3 installé en local, rendu en images (ou export glTF) livrées dans le fichier HTML unique, jamais une dépendance d'exécution web. Three.js reste un complément autorisé (§16), pas le premier choix. Le Bubble 3D des titres, livré en SVG calculé en 4a (PR #131), est donc à comparer à un rendu Blender avant d'être figé (prototype isolé, critère de poids et de netteté écrit). Higgsfield seulement sur accord (devis, N2) | 02/12 | 02/12 | cette ligne ; `PLAN-REFONTE-V2.md` §Blender |
 | Design | Barre latérale toujours sombre ; quatre groupes (Observatoire, Analyse et flux, Exploration, Configuration) | 25/11, 02/12 | 02/12 | `DESIGN.md` §5, §1 de ce fichier |
 | Design | Lueurs : convention de mise en œuvre de « glow maîtrisé » (deux niveaux seulement ; vive sur l'action principale « Démarrer l'écoute », ambiante sur l'orbe du hero, aucune sur les données) ; la règle de `SUIVI.md` reste retirée (Q4 tranchée le 02/12) | 02/12 | 02/12 | `DESIGN.md` §7 |
 | Design | Cibles : 48 px pour l'action principale et sur mobile, 36 à 40 px pour les contrôles desktop | 02/12 | 02/12 | `DESIGN.md` §7 |
@@ -432,6 +433,8 @@ Après toute modification de `app/src`, Claude lance `npm run build` dans `app/`
 - **Stockage** (25/11) : 285 Mo (272 MB affichés), `presence` 145 Mo, `events` 40 Mo, `minutes` 33 Mo. Rollups : 23/11 et 24/11, 958 et 957 lignes, crons réussis à 03 h 30 et 03 h 40 UTC.
 
 ## 16. Outils 3D, HUD et contremaître (25/11, soir)
+
+**Mise à jour du 02/12** : Blender est l'outil à privilégier (§4, ligne « 3D »). **Point fragile constaté** : le script qui a produit les planètes R5 (`app/src/dev/planetes/planetes.py`, avec son prototype HTML) n'existe que dans le worktree `r5-planetes`, non versionné, alors que `/audit` propose de supprimer cette branche : à récupérer et versionner avant tout ménage. Les images livrées (`app/src/assets/planetes/`, 10 PNG d'environ 10 Ko chacun) sont, elles, dans `main`.
 
 | Outil | Rôle | Installé comme | Points d'attention |
 |---|---|---|---|
