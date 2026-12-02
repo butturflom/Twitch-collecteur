@@ -10,6 +10,7 @@ import { ChartFrame, niceMax, tableCls, useWidth } from "./frame"
 import type { LineSpec } from "@/legacy/bridge"
 
 const DAY = 86400000
+const MIN_TICK_GAP = 64 // écart minimal, en pixels, entre deux étiquettes de l'axe horizontal
 const compact = new Intl.NumberFormat("fr-FR", { notation: "compact", maximumFractionDigits: 1 })
 const ink = { dim: "#868693", mut: "#9a9aa8", grid: "rgba(255,255,255,.06)", gap: "rgba(154,154,168,.08)", surface: "#121217" }
 
@@ -48,7 +49,14 @@ export function LineChart({ spec, bare, label }: { spec: LineSpec; bare?: boolea
   // axe étroit (téléphone) : trois repères au lieu de cinq et des dates courtes (« 19/11 »), sinon les libellés se chevauchent
   const narrow = W < 480
   const xLbl = (t: number) => (multiDay && span > 2 * DAY ? (narrow ? dayNum(t) : dayLbl(t)) : hhmm(t))
-  const xTicks = narrow ? [0, 2, 4] : [0, 1, 2, 3, 4]
+  // une étiquette d'axe n'est dessinée que si elle est à 64 px au moins de la précédente et ne la touche pas : on en saute plutôt que de les coller
+  const xTicks: number[] = []
+  let prevX = -Infinity, prevRight = -Infinity
+  for (const i of narrow ? [0, 2, 4] : [0, 1, 2, 3, 4]) {
+    const x = X(x0 + (span * i) / 4), w = xLbl(x0 + (span * i) / 4).length * 6.3
+    const left = i === 0 ? x : i === 4 ? x - w : x - w / 2
+    if (x - prevX >= MIN_TICK_GAP && left - prevRight >= 16) { xTicks.push(i); prevX = x; prevRight = left + w }
+  }
 
   // tracés : un chemin par série, coupé aux trous ; un point isolé devient un rond
   const paths = series.map((s) => {

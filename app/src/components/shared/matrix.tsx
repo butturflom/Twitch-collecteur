@@ -16,7 +16,7 @@ export function Matrix({ data, label }: { data: MatrixData | null; label: string
 function MatrixTable({ data, label, keys }: { data: MatrixData; label: string; keys: MatrixData["rows"] }) {
   const cue = useScrollCue<HTMLDivElement>()
   return (
-    <div ref={cue} className={cn(panel, "scroll-cue overflow-x-auto p-2")}>
+    <div ref={cue} className={cn(panel, "scroll-cue relative overflow-x-auto p-2")}>
       <table className="w-full border-separate border-spacing-[3px] font-mono text-[12.5px] tabular-nums">
         <thead>
           <tr>
