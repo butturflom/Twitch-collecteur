@@ -17,8 +17,6 @@ const STATUS_LEGEND = [
 
 /** Ce que la pilule montre : le problème d'abord (il ne doit jamais être celui que la troncature coupe), puis l'état. */
 const alertLbl = (s: StatusData) => (s.alerts.length > 1 ? `${s.alerts.length} problèmes` : s.alerts[0]?.[0] ?? "")
-/** Sur téléphone, la pilule n'a la place que pour un mot ou deux. */
-const alertShort = (s: StatusData) => (s.alerts.length > 1 ? `${s.alerts.length} problèmes` : s.alerts.length ? "1 problème" : "")
 /** Titre d'erreur avec l'onglet concerné pour plus de clarté. */
 const alertTitle = (alert: StatusData["alerts"][0], tab: string) => alert[0] + (tab !== "overview" ? ` (${tab})` : "")
 
@@ -32,25 +30,25 @@ function StatusPill() {
   const alert = s ? alertLbl(s) : ""
   // annoncé aux lecteurs d'écran à chaque changement d'état (pas à chaque rafraîchissement des chiffres)
   const spoken = s ? [alert, s.head].filter(Boolean).join(" · ") : ""
+  // heure du dernier relevé : déjà calculée par l'ancien code (statusOf), affichée dans la barre d'état du mobile
+  const lastSeen = s?.facts.find(([k]) => k === "Dernier signal du collecteur")?.[1]
   return (
     <>
       <Popover.Root>
         <Popover.Trigger
           type="button"
           aria-label={spoken ? `État : ${spoken}. Afficher le détail` : "État du relevé"}
-          className="group flex h-8 min-w-0 flex-1 cursor-pointer items-center rounded-full border border-white/10 bg-zinc-900/70 px-2.5 text-xs sm:px-3 font-medium text-zinc-400 tabular-nums shadow-inset-top backdrop-blur-xl transition-colors hover:border-white/20 hover:text-zinc-200 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none data-[state=open]:border-white/20 data-[state=open]:text-zinc-200 sm:max-w-[min(520px,45vw)] sm:flex-none"
+          className="group flex min-w-0 cursor-pointer items-center rounded-full border border-white/10 bg-zinc-900/70 px-3 text-xs font-medium text-zinc-400 tabular-nums shadow-inset-top backdrop-blur-xl transition-colors hover:border-white/20 hover:text-zinc-200 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none data-[state=open]:border-white/20 data-[state=open]:text-zinc-200 max-[599px]:col-span-full max-[599px]:row-start-2 max-[599px]:h-12 max-[599px]:w-full max-[599px]:gap-2 max-[599px]:text-[13px] min-[600px]:h-9 min-[600px]:max-w-[min(520px,45vw)] min-[600px]:flex-none"
         >
           <span id="dot" className="dot" />
-          {/* ordinateur : problème · état ; téléphone : le problème s'il y en a un, sinon l'état court */}
-          <span className="min-w-0 truncate max-sm:hidden">
+          {/* barre d'état : problème · état en toutes lettres (jamais réduit au point), et sur mobile l'heure du dernier relevé */}
+          <span className="min-w-0 truncate max-[599px]:flex-1 max-[599px]:text-left">
             {alert && <span className="font-semibold text-destructive">{alert}</span>}
             {alert && s?.head && <span className="text-dusk"> · </span>}
             {s?.head}
           </span>
-          {s && (
-            <span className={cn("min-w-0 truncate sm:hidden", alert && "font-semibold text-destructive")}>{alert ? alertShort(s) : s.short}</span>
-          )}
-          <ChevronDown aria-hidden className="ms-1.5 size-3.5 shrink-0 text-dusk max-sm:hidden transition-transform duration-200 group-data-[state=open]:rotate-180" />
+          {lastSeen && <span className="shrink-0 text-xs text-zinc-400 max-[359px]:hidden min-[600px]:hidden">Signal {lastSeen}</span>}
+          <ChevronDown aria-hidden className="ms-1.5 size-3.5 shrink-0 text-dusk transition-transform duration-200 max-[599px]:ms-0 group-data-[state=open]:rotate-180 motion-reduce:transition-none" />
         </Popover.Trigger>
         {s && (
           <Popover.Portal>
@@ -127,25 +125,26 @@ function StatusPill() {
 
 export function AppHeader({ title, onMenu }: { title: string; onMenu: () => void }) {
   const period = usePeriodInfo()
+  // Mobile (< 600 px) : ligne 1 = menu, nom de la page, deux boutons icône de 48 px ; ligne 2 = barre d'état pleine largeur.
+  // Dès 600 px : une seule ligne ; le fil d'Ariane complet n'apparaît qu'à partir de lg (en dessous, le nom de la page seul), pour ne jamais passer sous la pastille.
   return (
-    <header className="sticky top-0 z-20 flex h-[58px] items-center gap-2 sm:gap-3 border-b border-white/[.06] bg-zinc-950/60 px-4 backdrop-blur-xl backdrop-saturate-150 sm:px-7">
-      <Button variant="secondary" size="icon" className="size-[34px] border border-input lg:hidden" aria-label="Ouvrir la navigation" onClick={onMenu}>
+    <header className="sticky top-0 z-20 grid grid-cols-[auto_minmax(0,1fr)_auto_auto] items-center gap-x-2 gap-y-2 border-b border-white/[.06] bg-zinc-950/60 px-4 py-2 backdrop-blur-xl backdrop-saturate-150 min-[600px]:flex min-[600px]:h-[58px] min-[600px]:gap-3 min-[600px]:px-7 min-[600px]:py-0">
+      <Button variant="secondary" size="icon" className="size-12 border border-input min-[600px]:size-10 lg:hidden" aria-label="Ouvrir la navigation" onClick={onMenu}>
         <Menu />
       </Button>
-      <nav aria-label="Fil d'Ariane" className="flex min-w-0 items-center gap-2 text-[13px] whitespace-nowrap">
-        <span className="hidden text-dusk sm:inline">Overlap</span>
-        <span className="hidden text-zinc-700 sm:inline">/</span>
-        <span className="truncate font-medium text-zinc-100">{title}</span>
+      <nav aria-label="Fil d'Ariane" className="flex min-w-0 items-center gap-2 overflow-hidden text-[15px] whitespace-nowrap min-[600px]:flex-1 min-[600px]:text-[13px]">
+        <span className="hidden text-dusk lg:inline">Overlap</span>
+        <span className="hidden text-zinc-700 lg:inline">/</span>
+        <span className="min-w-0 truncate font-medium text-zinc-100">{title}</span>
         {/* la période reste visible quand les filtres de la page ont défilé hors de l’écran */}
-        {period?.show && <span className="hidden text-dusk md:inline"><span aria-hidden className="me-2 text-zinc-700">/</span>Période : <span className="text-zinc-300">{period.label}</span></span>}
+        {period?.show && <span className="hidden text-dusk lg:inline"><span aria-hidden className="me-2 text-zinc-700">/</span>Période : <span className="text-zinc-300">{period.label}</span></span>}
       </nav>
-      <span className="hidden flex-1 sm:block" />
       <StatusPill />
-      <Button id="btnStart" title="Démarrer l'écoute" className="shadow-action">
-        <Play className="fill-current" /><span className="hidden sm:inline">Démarrer l'écoute</span>
+      <Button id="btnStart" title="Démarrer l'écoute" aria-label="Démarrer l'écoute" className="size-12 px-0 shadow-action min-[600px]:h-12 min-[600px]:w-auto min-[600px]:px-4">
+        <Play className="fill-current" /><span className="hidden min-[600px]:inline">Démarrer l'écoute</span>
       </Button>
-      <Button id="btnStop" variant="secondary" title="Arrêter" className="border border-white/10 bg-zinc-900/70 transition-colors duration-200 hover:bg-zinc-800" disabled>
-        <Square className="fill-current" /><span className="hidden sm:inline">Arrêter</span>
+      <Button id="btnStop" variant="secondary" title="Arrêter" aria-label="Arrêter" className="size-12 border border-white/10 bg-zinc-900/70 px-0 transition-colors duration-200 hover:bg-zinc-800 min-[600px]:h-10 min-[600px]:w-auto min-[600px]:px-4" disabled>
+        <Square className="fill-current" /><span className="hidden min-[600px]:inline">Arrêter</span>
       </Button>
     </header>
   )

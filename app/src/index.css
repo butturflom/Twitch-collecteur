@@ -175,6 +175,88 @@
   --white-12: rgba(255, 255, 255, 0.12);
 }
 
+/* Jetons Y2K DREAMSCAPE (DESIGN.md §4, lot 1). Ajoutés SANS changer les pages sombres actuelles : aucun composant existant ne les lit encore.
+   Les pastels de marque ne servent jamais de texte sur fond clair : les quatre « encres » le font (contrastes calculés, WCAG 2.x). */
+:root {
+  /* marque */
+  --orbit-purple: #7045ff;
+  --nebula-purple: #b65cff;
+  --bubble-pink: #f17bd7;
+  --dream-cyan: #75dff5;
+  --stardust-gold: #ffe08a;
+  --candy-coral: #ff8dad;
+  /* encres (texte et traits sur fond clair) : 6,33:1 sur #f7f5fc, 5,69:1, 6,33:1 et 5,54:1 sur blanc */
+  --orbit-ink: #5b32e8;
+  --cyan-ink: #0a6f90;
+  --pink-ink: #a62d82;
+  --gold-ink: #8a6100;
+  /* sombre (Dark Cosmic) */
+  --cosmic-black: #090914;
+  --deep-space: #171426;
+  --orbit-surface: #261c3c;
+  --nebula-border: #393348;
+  /* clair (Light Editorial) */
+  --pure-white: #ffffff;
+  --dream-white: #f7f5fc;
+  --soft-lavender: #eeeaf6;
+  --lavender-gray: #e5dff2;
+  /* dégradés */
+  --grad-nebula-dream: linear-gradient(120deg, #7045ff 0%, #b65cff 52%, #f17bd7 100%);
+  --grad-cosmic-flow: linear-gradient(120deg, #75dff5 0%, #b65cff 100%);
+  --grad-candy-orbit: linear-gradient(120deg, #f17bd7 0%, #ff8dad 55%, #ffe08a 100%);
+  --grad-deep-universe: linear-gradient(160deg, #261c3c 0%, #3a238f 38%, #090914 100%);
+  /* Deux niveaux de lueur, pas un de plus (DESIGN.md §7) : --glow-action sur l'action principale « Démarrer l'écoute » seule ;
+     --glow-ambient sur l'orbe décoratif du hero seul. Jamais sur les chiffres, les tableaux, les traits de données. */
+  --glow-action: 0 0 0 1px rgba(112, 69, 255, 0.55), 0 8px 28px -6px rgba(112, 69, 255, 0.65);
+  --glow-ambient: 0 0 120px 24px rgba(182, 92, 255, 0.16);
+  /* tailles d'interaction (DESIGN.md §7) */
+  --hit: 48px;
+  --hit-compact: 36px;
+}
+
+/* Thème clair, scopé : un conteneur de page passe en clair par cette seule classe (aucune page ne l'utilise encore). Elle redéfinit les jetons
+   shadcn lus par les classes Tailwind (bg-background, text-foreground…). Texte : 16,2:1 (principal), 7,8:1 (atténué), 5,6:1 (note) sur #eeeaf6.
+   Bord de champ 4,1:1 sur #f7f5fc (3:1 exigé). Le texte coloré prend toujours une encre, jamais un pastel. La barre latérale reste sombre. */
+.theme-light {
+  color-scheme: light;
+  --background: var(--dream-white);
+  --foreground: #1b1530;
+  --card: var(--pure-white);
+  --card-foreground: #1b1530;
+  --popover: var(--pure-white);
+  --popover-foreground: #1b1530;
+  --primary: var(--orbit-purple);
+  --primary-foreground: #ffffff; /* 5,27:1 sur #7045ff */
+  --primary-strong: var(--orbit-ink);
+  --primary-soft: var(--orbit-ink);
+  --secondary: var(--soft-lavender);
+  --secondary-foreground: #1b1530;
+  --muted: var(--soft-lavender);
+  --muted-foreground: #4a4362;
+  --dusk: #5f5878;
+  --accent: var(--soft-lavender);
+  --accent-foreground: #1b1530;
+  --destructive: #b3261e;
+  --border: var(--lavender-gray);
+  --input: var(--lavender-gray);
+  --field-edge: #7a7392;
+  --ring: var(--orbit-ink);
+  --signal-green: #0f7a55;
+  --signal-amber: var(--gold-ink);
+  --signal-red: #b3261e;
+  --live-red: #c21e45;
+  --dome-crest: var(--pure-white);
+  --dome: var(--pure-white);
+  --well: var(--soft-lavender);
+  --chart-1: var(--orbit-ink);
+  --chart-2: var(--cyan-ink);
+  --chart-3: #0f7a55;
+  --chart-4: var(--gold-ink);
+  --chart-5: var(--pink-ink);
+  background-color: var(--background);
+  color: var(--foreground);
+}
+
 @theme inline {
   --font-sans: "Inter", ui-sans-serif, system-ui, "Segoe UI", sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
@@ -281,6 +363,12 @@
 .legacy :where(a) { text-decoration: revert; }
 .legacy :where(img, svg, video, canvas) { display: revert; vertical-align: revert; }
 .legacy :where(img, video) { max-width: revert; height: revert; }
+
+/* Sélecteur de période sous 600 px : il ne dépasse plus le bord droit (4 boutons, 288 px utiles à 320 px). */
+@media (max-width: 599px) {
+  .legacy .filters .seg { max-width: 100%; box-sizing: border-box; }
+  .legacy .filters .seg button { padding-inline: 8px; flex: 0 1 auto; min-width: 0; }
+}
 
 /* Carte : la section de l'ancien code est vide (React affiche la carte au-dessus) ; elle ne doit pas réserver de hauteur. */
 .legacy #t-map { min-height: 0; height: auto !important; }
