@@ -167,6 +167,7 @@ Ordre : audit → propositions et validation → tokens/thèmes → assets → c
 | #78 | `carte-direct` | Carte en direct (2.0.7) | fusionnée le 27/11 |
 | #92 | `planetes-integration` | R5 : planètes avec photo (2.0.13) | fusionnée le 27/11 |
 | #110 | `menage-audit-30-11` | Ménage après l'audit : index, droits publics, copie Docker 1.6.14, migrations archivées | fusionnée le 30/11 |
+| #123 | `c0-captures` | C0 : captures de référence, propositions visuelles validées, `DESIGN.md` v1.1, décisions ramenées au 02/12 (documents seulement) | ouverte le 02/12 |
 
 Le 25/11, l'utilisateur a demandé de fusionner dans l'ordre #20, #21, #22, #24, puis #23 : c'est fait. La règle actuelle des fusions est au §4 (autorisation permanente du 26/11).
 
