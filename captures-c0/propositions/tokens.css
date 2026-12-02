@@ -1,0 +1,159 @@
+/* ==========================================================================
+   Overlap — jetons Y2K DREAMSCAPE (proposition C0, 02/12/2026)
+   Maquettes statiques uniquement : ce fichier n'est PAS branché sur app/.
+   Source : DESIGN.md v1.0 (palette, gradients, 4 px, rayons 8-24 px,
+   boutons ~48 px), règle des deux niveaux de lueur (SUIVI.md §17).
+   Contrastes calculés (WCAG 2.x) : voir PROPOSITIONS.md, § Jetons.
+   ========================================================================== */
+
+/* Polices déjà présentes dans le dépôt (aucune ressource réseau).
+   Si le navigateur refuse le chargement en file://, la pile retombe
+   sur Segoe UI / Cascadia Mono (polices système Windows). */
+@font-face { font-family: "Inter"; font-style: normal; font-weight: 100 900; font-display: swap; src: url("../../app/src/assets/fonts/inter-latin.woff2") format("woff2"); }
+@font-face { font-family: "JetBrains Mono"; font-style: normal; font-weight: 100 800; font-display: swap; src: url("../../app/src/assets/fonts/jetbrains-mono-latin.woff2") format("woff2"); }
+
+:root {
+  /* --- Marque (DESIGN.md §4) --------------------------------------------- */
+  --orbit-purple: #7045FF;
+  --nebula-purple: #B65CFF;
+  --bubble-pink: #F17BD7;
+  --dream-cyan: #75DFF5;
+  --stardust-gold: #FFE08A;
+  --candy-coral: #FF8DAD;
+
+  /* Variantes « encre » pour le clair : les pastels de marque ne passent
+     pas 4,5:1 sur fond blanc (cyan 1,6:1, or 1,3:1). Ajout proposé,
+     à valider (décision à trancher n° T1 dans PROPOSITIONS.md). */
+  --orbit-ink: #5B32E8;   /* 6,33:1 sur #F7F5FC */
+  --cyan-ink: #0A6F90;    /* 5,69:1 sur blanc */
+  --pink-ink: #A62D82;    /* 6,33:1 sur blanc */
+  --gold-ink: #8A6100;    /* 5,54:1 sur blanc */
+
+  /* --- Sombre (Dark Cosmic) ------------------------------------------------ */
+  --cosmic-black: #090914;
+  --deep-space: #171426;
+  --orbit-surface: #261C3C;
+  --nebula-border: #393348;
+
+  /* --- Clair (Light Editorial) --------------------------------------------- */
+  --pure-white: #FFFFFF;
+  --dream-white: #F7F5FC;
+  --soft-lavender: #EEEAF6;
+  --lavender-gray: #E5DFF2;
+
+  /* --- Dégradés (DESIGN.md §4) --------------------------------------------- */
+  --grad-nebula-dream: linear-gradient(120deg, #7045FF 0%, #B65CFF 52%, #F17BD7 100%);
+  --grad-cosmic-flow: linear-gradient(120deg, #75DFF5 0%, #B65CFF 100%);
+  --grad-candy-orbit: linear-gradient(120deg, #F17BD7 0%, #FF8DAD 55%, #FFE08A 100%);
+  --grad-deep-universe: linear-gradient(160deg, #261C3C 0%, #3A238F 38%, #090914 100%);
+
+  /* --- Typographie (DESIGN.md §3) ------------------------------------------ */
+  --font-sans: "Inter", "Segoe UI", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", "Cascadia Mono", ui-monospace, Consolas, monospace;
+  --fs-12: 12px;  /* minimum absolu : légendes d'axe, kbd */
+  --fs-13: 13px;  /* notes méthodologiques, sous-libellés */
+  --fs-14: 14px;  /* texte courant des tableaux */
+  --fs-16: 16px;  /* texte courant */
+  --fs-18: 18px;
+  --fs-20: 20px;  /* titres de section */
+  --fs-24: 24px;
+  --fs-32: 32px;  /* chiffres KPI */
+  --fs-40: 40px;
+  --lh-tight: 1.15;
+  --lh-text: 1.5;
+
+  /* --- Espacements : grille de 4 px ----------------------------------------- */
+  --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-5: 20px; --s-6: 24px;
+  --s-8: 32px; --s-10: 40px; --s-12: 48px; --s-16: 64px;
+
+  /* --- Rayons (8 à 24 px) ---------------------------------------------------- */
+  --r-8: 8px; --r-12: 12px; --r-16: 16px; --r-20: 20px; --r-24: 24px; --r-pill: 999px;
+
+  /* --- Tailles d'interaction --------------------------------------------------- */
+  --hit: 44px;        /* cible tactile minimale */
+  --btn-h: 48px;      /* bouton principal (DESIGN.md §7) */
+  --btn-h-compact: 36px; /* contrôles denses desktop (segments, filtres) */
+
+  /* --- Deux niveaux de lueur, et pas un de plus ------------------------------
+     1. --glow-action  : vive, réservée à l'action principale, à la sélection
+        et au focus (une seule par zone visible).
+     2. --glow-ambient : ambiante, diffuse, décor (halo des orbes du hero).
+     Aucune lueur sur les chiffres, les tableaux ou les traits de données. */
+  --glow-action: 0 0 0 1px rgba(112, 69, 255, .55), 0 8px 28px -6px rgba(112, 69, 255, .65);
+  --glow-ambient: 0 0 120px 24px rgba(182, 92, 255, .16);
+
+  --shadow-soft-dark: 0 1px 0 rgba(255, 255, 255, .04) inset, 0 12px 32px -16px rgba(0, 0, 0, .7);
+  --shadow-soft-light: 0 1px 2px rgba(38, 28, 60, .06), 0 8px 24px -12px rgba(38, 28, 60, .14);
+
+  /* --- Mouvement (DESIGN.md §9) -------------------------------------------- */
+  --ease-out: cubic-bezier(.2, .8, .2, 1);
+  --dur-fast: 160ms;
+  --dur-base: 240ms;
+  --dur-float: 9s;
+}
+
+/* ==========================================================================
+   Thèmes sémantiques. Un composant n'utilise QUE ces variables : il marche
+   ainsi en clair comme en sombre, et une page change de thème par une
+   seule classe sur son conteneur (pas de bascule globale de index.css).
+   ========================================================================== */
+.theme-dark {
+  color-scheme: dark;
+  --bg: var(--cosmic-black);
+  --surface: var(--deep-space);
+  --surface-2: var(--orbit-surface);
+  --surface-glass: rgba(23, 20, 38, .78);
+  --border: var(--nebula-border);
+  --border-soft: rgba(255, 255, 255, .08);
+  --text: #F4F1FF;        /* 17,8:1 sur #090914 */
+  --text-muted: #C9C2DE;  /* 9,3:1 sur #261C3C */
+  --text-subtle: #ABA3C4; /* 6,7:1 sur #261C3C : seuil bas des notes */
+  --accent: var(--orbit-purple);
+  --accent-text: #C58BFF; /* 7,3:1 sur #171426 */
+  --on-accent: #FFFFFF;   /* 5,3:1 sur #7045FF */
+  --focus: #75DFF5;
+  --live: #FF6B85;        /* 6,6:1 sur #171426 */
+  --up: #5BE3A6;
+  --down: #FF8DAD;
+  --warn: #FFE08A;
+  /* Séries de données : cyan = nombre annoncé par Twitch,
+     violet = viewers actifs (chat), rose = messages. */
+  --data-viewers: #75DFF5;
+  --data-actifs: #B65CFF;
+  --data-messages: #F17BD7;
+  --data-track: rgba(255, 255, 255, .08);
+  --grid-line: rgba(255, 255, 255, .08);
+  --shadow: var(--shadow-soft-dark);
+}
+
+.theme-light {
+  color-scheme: light;
+  --bg: var(--dream-white);
+  --surface: var(--pure-white);
+  --surface-2: var(--soft-lavender);
+  --surface-glass: rgba(255, 255, 255, .86);
+  --border: var(--lavender-gray);
+  --border-soft: #EEEAF6;
+  --text: #1B1530;        /* 16,2:1 sur #F7F5FC */
+  --text-muted: #4A4362;  /* 7,8:1 sur #EEEAF6 */
+  --text-subtle: #5F5878; /* 5,6:1 sur #EEEAF6 */
+  --accent: var(--orbit-purple);
+  --accent-text: var(--orbit-ink);
+  --on-accent: #FFFFFF;
+  --focus: var(--orbit-ink);
+  --live: #C21E45;        /* 5,9:1 sur blanc */
+  --up: #0F7A55;
+  --down: #B3261E;
+  --warn: var(--gold-ink);
+  --data-viewers: var(--cyan-ink);
+  --data-actifs: var(--orbit-purple);
+  --data-messages: var(--pink-ink);
+  --data-track: #EEEAF6;
+  --grid-line: #E5DFF2;
+  --shadow: var(--shadow-soft-light);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --dur-fast: 0ms; --dur-base: 0ms; }
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}

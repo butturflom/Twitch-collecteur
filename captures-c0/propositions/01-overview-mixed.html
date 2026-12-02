@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Proposition 01 — Vue d’ensemble (Mixed) · Overlap · données de démonstration</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="shell.css">
+<style>
+/* ---------- Hero Dark Cosmic ---------------------------------------------- */
+.hero { position: relative; overflow: hidden; padding: 28px 32px 64px; background:
+  radial-gradient(ellipse 46% 70% at 88% 0%, rgba(112,69,255,.42), transparent 62%),
+  radial-gradient(ellipse 40% 55% at 0% 100%, rgba(241,123,215,.13), transparent 62%),
+  linear-gradient(180deg, #100C24 0%, #090914 100%); }
+.hero::before { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .75; background-image:
+  radial-gradient(1.2px 1.2px at 12% 18%, #fff 50%, transparent 51%), radial-gradient(1px 1px at 33% 62%, #fff 50%, transparent 51%),
+  radial-gradient(1.4px 1.4px at 71% 34%, #FFE08A 50%, transparent 51%), radial-gradient(1px 1px at 56% 12%, #fff 50%, transparent 51%),
+  radial-gradient(1px 1px at 86% 76%, #75DFF5 50%, transparent 51%), radial-gradient(1.2px 1.2px at 24% 88%, #fff 50%, transparent 51%);
+  background-size: 340px 260px; }
+.hero > * { position: relative; }
+.hero-top { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 24px; }
+.hero-title .bubble-title svg { max-width: 600px; }
+.hero-title p { margin: 6px 0 0; color: var(--text-muted); font-size: 16px; }
+.hero-title .date { color: var(--text-subtle); font-size: 14px; margin-top: 2px; }
+.orbs { position: relative; width: 340px; height: 150px; }
+.orb { position: absolute; border-radius: 50%; animation: float var(--dur-float) ease-in-out infinite; }
+.orb.big { width: 118px; height: 118px; right: 58px; top: 10px; box-shadow: var(--glow-ambient); background: radial-gradient(circle at 34% 28%, #fff 0 5%, #E6D6FF 12%, #B65CFF 40%, #5B32E8 72%, #26154F 100%); }
+.orb.ring { width: 190px; height: 46px; right: 22px; top: 48px; border-radius: 50%; border: 3px solid rgba(117,223,245,.55); border-top-color: transparent; transform: rotate(-14deg); animation: none; }
+.orb.bub { width: 46px; height: 46px; right: 210px; top: 62px; animation-delay: -3s; background: radial-gradient(circle at 32% 28%, #fff 0 8%, #FBD3F2 16%, #F17BD7 46%, #A23CC9 100%); }
+.orb.dot { width: 22px; height: 22px; right: 18px; top: 4px; animation-delay: -5s; background: radial-gradient(circle at 32% 28%, #fff 0 9%, #BFF3FC 18%, #75DFF5 50%, #2A7FA8 100%); }
+.orb.cap { width: 54px; height: 22px; right: 250px; top: 18px; border-radius: 12px; animation-delay: -1.5s; background: linear-gradient(180deg, #FFF2C4 0%, #FFE08A 45%, #E0A93A 100%); box-shadow: inset 0 -3px 5px rgba(120,70,0,.35); }
+@keyframes float { 0%, 100% { translate: 0 0; } 50% { translate: 0 -6px; } }
+
+.hero-ctl { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; margin-top: 18px; }
+.ctl-group { display: flex; align-items: center; gap: 10px; }
+.jump { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.jump .chip { background: rgba(38,28,60,.7); border-color: #4A3F66; color: #E9E4FA; }
+.jump-m { display: none; }
+
+.kpis { margin-top: 22px; padding: 18px 8px 8px; border-radius: var(--r-24); background: rgba(23,20,38,.78); border: 1px solid rgba(255,255,255,.08); box-shadow: var(--shadow-soft-dark); }
+.kpis > h2 { margin: 0 16px 6px; font-size: 15px; font-weight: 650; }
+.kgroups { display: grid; grid-template-columns: 2fr 4fr; }
+.kgroup + .kgroup { border-left: 1px solid rgba(255,255,255,.08); }
+.kgroup h3 { display: flex; align-items: center; gap: 8px; margin: 8px 16px 0; font-size: 13px; font-weight: 600; color: var(--text-muted); }
+.kgroup h3 i { width: 10px; height: 10px; border-radius: 3px; }
+.kgrid { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); }
+.kpi { padding: 12px 16px 14px; min-width: 0; }
+.kpi + .kpi { border-left: 1px solid rgba(255,255,255,.05); }
+.kpi .lab { font-size: 14px; color: var(--text-muted); line-height: 1.35; min-height: 38px; }
+.kpi .lab abbr { text-decoration: underline dotted; text-underline-offset: 3px; cursor: help; }
+.kpi .val { display: flex; align-items: center; gap: 10px; margin-top: 6px; font-size: 34px; font-weight: 760; letter-spacing: -.02em; font-variant-numeric: tabular-nums; line-height: 1.1; white-space: nowrap; }
+.kpi .val svg { flex: none; }
+.kpi .sub { margin-top: 4px; font-size: 13px; color: var(--text-subtle); line-height: 1.4; }
+
+.live { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 0; margin-top: 16px; border-radius: var(--r-24); background: rgba(23,20,38,.78); border: 1px solid rgba(255,255,255,.08); }
+.live-now { padding: 18px 20px; border-right: 1px solid rgba(255,255,255,.08); }
+.live-now h2 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 15px; font-weight: 650; }
+.live-now .big { margin-top: 8px; font-size: 15px; color: var(--text-muted); }
+.live-now .big b { font-size: 30px; color: var(--text); font-weight: 760; margin-right: 6px; font-variant-numeric: tabular-nums; }
+.live-now .when { font-size: 13px; color: var(--text-subtle); margin-top: 2px; }
+.live-now a { display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; color: var(--accent-text); font-size: 13px; font-weight: 650; text-decoration: none; }
+.raids { padding: 16px 20px; min-width: 0; }
+.raids h2 { display: flex; align-items: baseline; gap: 10px; margin: 0 0 10px; font-size: 15px; font-weight: 650; }
+.raids h2 span { font-size: 13px; color: var(--text-subtle); font-weight: 500; }
+.raid-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 10px; margin: 0; padding: 0; list-style: none; }
+.raid { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 8px 12px; border-radius: var(--r-12); background: rgba(38,28,60,.7); border: 1px solid rgba(255,255,255,.06); min-width: 0; }
+.raid .who { display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 650; white-space: nowrap; overflow: hidden; min-width: 0; }
+.raid .who > span:last-child, .raid .who .pl, .raid .who svg { flex: none; }
+.raid .who .from { overflow: hidden; text-overflow: ellipsis; }
+.raid .who .unk { overflow: hidden; text-overflow: ellipsis; color: var(--text-subtle); font-weight: 550; font-style: italic; }
+.raid .who svg { color: var(--text-subtle); }
+.raid .meta { display: grid; justify-items: end; font-size: 13px; line-height: 1.35; color: var(--text-subtle); white-space: nowrap; }
+.raid .meta b { color: var(--text); font-family: var(--font-mono); font-weight: 600; }
+.raids .more { display: none; }
+
+/* ---------- Feuille Light Editorial ------------------------------------------ */
+.sheet { position: relative; margin-top: -28px; padding: 12px 32px 56px; border-radius: 28px 28px 0 0; background: var(--bg); color: var(--text); }
+.sheet .section:first-child { padding-top: 28px; }
+.sheet .section-head .ctl { display: flex; gap: 8px; flex-wrap: wrap; }
+.jpj-card { margin-top: 12px; padding: 18px 20px 12px; }
+.jpj { display: grid; grid-template-columns: 210px repeat(7, minmax(0, 1fr)); }
+.jpj .rowlab { padding: 10px 12px 10px 0; border-bottom: 1px solid var(--border-soft); }
+.jpj .rowlab b { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+.jpj .rowlab b i { width: 10px; height: 10px; border-radius: 3px; }
+.jpj .rowlab span { display: block; margin: 2px 0 0 18px; font-size: 13px; color: var(--text-subtle); line-height: 1.4; }
+.jpj .cell { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; height: 84px; padding-bottom: 8px; border-bottom: 1px solid var(--border-soft); }
+.jpj .cell .v { font-family: var(--font-mono); font-size: 13px; font-weight: 600; white-space: nowrap; }
+.jpj .cell .v .approx { color: var(--text-subtle); }
+.jpj .cell .bar { width: 40px; border-radius: 6px 6px 2px 2px; background: var(--c); }
+.jpj .cell .bar.today { background: repeating-linear-gradient(135deg, var(--c) 0 3px, color-mix(in srgb, var(--c) 30%, transparent) 3px 6px); }
+.jpj .cell.none .v { color: var(--text-subtle); font-weight: 500; }
+.jpj .day { padding: 8px 4px 2px; text-align: center; font-size: 13px; font-weight: 600; line-height: 1.35; }
+.jpj .day small { display: block; font-weight: 500; color: var(--text-subtle); font-size: 12px; }
+.jpj .day.today { color: var(--accent-text); }
+.jpj-m { display: none; }
+
+.two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; }
+.two > div { min-width: 0; }
+.card-h { margin: 0 0 10px; font-size: 15px; font-weight: 650; }
+.tcard { overflow: hidden; }
+.tcard .more-row { display: flex; align-items: center; gap: 6px; padding: 12px 14px; border-top: 1px solid var(--border-soft); font-size: 13px; font-weight: 600; color: var(--text-muted); }
+.pls { display: inline-flex; align-items: center; }
+.pls .pl { width: 20px; height: 20px; font-size: 0; margin-left: -6px; box-shadow: 0 0 0 2px var(--surface); }
+.pls .pl:first-child { margin-left: 0; }
+.vmeter { display: grid; gap: 4px; justify-items: end; }
+.vmeter .meter { width: 90px; height: 4px; }
+.vmeter .meter i { background: var(--data-viewers); }
+.inl { font-size: 12px; color: var(--text-subtle); }
+.up { color: var(--up); font-weight: 700; font-family: var(--font-mono); }
+.subnum { display: block; font-size: 12px; color: var(--text-subtle); font-family: var(--font-mono); }
+.raidtag { display: block; font-size: 12px; color: var(--accent-text); font-weight: 600; }
+.gamename { display: block; color: var(--text-subtle); font-weight: 500; font-size: 13px; }
+
+.ccards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.ccard { padding: 16px; border-top: 4px solid var(--c); }
+.ccard .hd { display: flex; align-items: center; gap: 10px; }
+.ccard .hd b { font-size: 15px; }
+.ccard .hd .meta { display: flex; align-items: center; gap: 6px; margin-top: 3px; font-size: 13px; color: var(--text-subtle); white-space: nowrap; overflow: hidden; }
+.ccard h4 { margin: 14px 0 6px; font-size: 12px; font-weight: 600; color: var(--text-subtle); }
+.ccard .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.ccard .st { padding: 8px 10px; border-radius: var(--r-12); background: var(--surface-2); }
+.ccard .st.full { grid-column: 1 / -1; }
+.ccard .st small { display: block; font-size: 12px; color: var(--text-subtle); }
+.ccard .st b { font-family: var(--font-mono); font-size: 15px; font-variant-numeric: tabular-nums; }
+.ccard .share { display: flex; justify-content: space-between; margin-top: 12px; font-size: 13px; color: var(--text-muted); }
+.ccard .share b { font-family: var(--font-mono); color: var(--text); }
+.ccard .meter { margin-top: 6px; }
+.ccard .meter i { background: var(--c); }
+.ccard a { display: inline-flex; align-items: center; gap: 6px; margin-top: 12px; font-size: 13px; font-weight: 650; color: var(--accent-text); text-decoration: none; }
+.offline { margin-top: 16px; }
+.offline .tbl td { padding: 10px 14px; }
+.ghost-btn { display: inline-flex; align-items: center; gap: 6px; margin-top: 12px; padding: 0; border: 0; background: none; font-size: 14px; font-weight: 650; color: var(--text-muted); cursor: pointer; min-height: 32px; }
+.only-m, .only-mb { display: none !important; }
+
+.recoup { padding: 20px 24px; }
+.recoup .links { display: flex; flex-wrap: wrap; gap: 8px; }
+.recoup .mid { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 28px; align-items: center; margin-top: 16px; }
+.cosmo { height: 170px; border-radius: var(--r-16); background: radial-gradient(ellipse at 50% 40%, #3A238F 0%, #171426 55%, #090914 100%); }
+.lead { margin: 0; font-size: 20px; line-height: 1.45; font-weight: 500; letter-spacing: -.005em; }
+.lead b { font-weight: 750; }
+.cols3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; margin-top: 18px; border-top: 1px solid var(--border-soft); }
+.cols3 > div { padding: 14px 18px 4px 0; }
+.cols3 > div + div { padding-left: 18px; border-left: 1px solid var(--border-soft); }
+.cols3 h3 { margin: 0; font-size: 14px; }
+.cols3 h3 + p { margin: 2px 0 10px; font-size: 13px; color: var(--text-subtle); }
+.prow { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px 10px; padding: 7px 0; }
+.prow .pair { grid-column: 1 / -1; }
+.prow .pair { display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; min-width: 0; }
+.prow .pair svg { color: var(--text-subtle); }
+.prow .n { font-family: var(--font-mono); font-size: 13px; color: var(--text-muted); white-space: nowrap; }
+.prow .meter { grid-column: 1; grid-row: 2; height: 4px; }
+.prow .n { grid-column: 2; grid-row: 2; }
+.lastraid { font-size: 14px; }
+.lastraid .big { font-size: 30px; font-weight: 760; font-variant-numeric: tabular-nums; }
+
+.chart-card { padding: 16px 18px 10px; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13px; color: var(--text-muted); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend i { width: 14px; height: 3px; border-radius: 2px; }
+.chart-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 8px; }
+.chart { width: 100%; }
+.stat3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin: 14px 0 16px; }
+.stat3 .card { padding: 16px 18px; }
+.stat3 small { display: block; font-size: 13px; color: var(--text-subtle); }
+.stat3 b { display: block; margin: 4px 0 2px; font-size: 30px; font-weight: 760; font-variant-numeric: tabular-nums; }
+.stat3 span { font-size: 13px; color: var(--text-muted); }
+.empty { padding: 26px; text-align: center; color: var(--text-muted); font-size: 14px; border-style: dashed; box-shadow: none; }
+.fold-sum { display: none; }
+
+/* ---------- Tablette (768) ---------------------------------------------------- */
+@container screen (max-width: 1023px) {
+  .hero { padding: 24px 24px 56px; }
+  .orbs { width: 220px; height: 120px; transform: scale(.8); transform-origin: right center; }
+  .kgroups { grid-template-columns: 1fr; }
+  .kgroup + .kgroup { border-left: 0; border-top: 1px solid rgba(255,255,255,.08); padding-top: 4px; }
+  .kgrid { grid-template-columns: repeat(var(--n), minmax(0, 1fr)); }
+  .live { grid-template-columns: 1fr; }
+  .live-now { border-right: 0; border-bottom: 1px solid rgba(255,255,255,.08); }
+  .sheet { padding: 12px 24px 48px; }
+  .ccards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .two { grid-template-columns: 1fr; }
+}
+/* ---------- Mobile (390, 320) : recomposition ---------------------------------- */
+@container screen (max-width: 599px) {
+  .hero { padding: 18px 16px 48px; }
+  .hero-top { grid-template-columns: 1fr; }
+  .orbs { display: none; }
+  .hero-title p { font-size: 15px; }
+  .hero-ctl { display: grid; gap: 12px; margin-top: 16px; }
+  .ctl-group { display: grid; gap: 6px; }
+  .ctl-group .seg { grid-template-columns: auto 1fr auto auto; width: 100%; }
+  .ctl-group .seg button { height: 40px; padding: 0 10px; }
+  .jump { display: none; }
+  .jump-m { display: flex; }
+  .jump-m .btn { width: 100%; height: var(--hit); justify-content: space-between; background: rgba(38,28,60,.7); border-color: #4A3F66; }
+  .kpis { padding: 14px 0 4px; margin-top: 16px; border-radius: var(--r-20); }
+  .kpis > h2 { margin: 0 14px 4px; }
+  .kgroup h3 { margin: 8px 14px 0; }
+  .kgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .kpi { padding: 10px 14px 12px; }
+  .kpi + .kpi { border-left: 0; }
+  .kgrid .kpi:nth-child(even) { border-left: 1px solid rgba(255,255,255,.05); }
+  .kpi .lab { font-size: 13px; min-height: 36px; }
+  .kpi .val { font-size: 27px; gap: 6px; }
+  .kpi .val svg { width: 30px; }
+  .live-now, .raids { padding: 14px; }
+  .raid-list { grid-template-columns: 1fr; gap: 6px; }
+  .raid-list li:nth-child(n+4) { display: none; }
+  .raid { gap: 8px; padding: 8px 10px; }
+  .raids .more { display: inline-flex; }
+  .raids h2 { display: block; }
+  .raids h2 span { display: block; margin-top: 2px; }
+  .sheet { margin-top: -24px; padding: 4px 16px 40px; border-radius: 24px 24px 0 0; }
+  .section { padding-top: 32px; }
+  .section-head { align-items: flex-start; }
+  .section-head .ctl { width: 100%; display: grid !important; grid-template-columns: 1fr; }
+  .section-head .ctl .seg { grid-auto-columns: 1fr; width: 100%; }
+  .section-head .ctl .seg button { height: 40px; }
+  .jpj-card { padding: 4px 0 0; }
+  .jpj { display: none; }
+  .jpj-m { display: block; }
+  .two { gap: 28px; }
+  .tcard .tbl th, .tcard .tbl td { padding: 9px 8px; }
+  .tcard .tbl th:first-child, .tcard .tbl td:first-child { padding-left: 12px; }
+  .tcard .tbl th:last-child, .tcard .tbl td:last-child { padding-right: 12px; }
+  .tcard .tbl th { white-space: normal; line-height: 1.3; }
+  .vmeter .meter { width: 56px; }
+  .hide-m { display: none; }
+  .ccards { grid-template-columns: 1fr; gap: 12px; }
+  .ccards .ccard:nth-child(n+4) { display: none; }
+  .only-d { display: none !important; }
+  .only-m { display: inline-flex !important; }
+  .only-mb { display: block !important; margin-top: 4px; }
+  .ccard .stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .ccard .st.full { grid-column: auto; }
+  .ccard h4 { margin-top: 10px; }
+  .offline .tbl td { padding: 10px 12px; }
+  .offline .tbl .hide-m { display: none; }
+  .fold .fold-body { display: none; }
+  .fold.open .fold-body { display: block; }
+  .fold .section-head { margin: 0; padding: 14px 16px; border-radius: var(--r-16); background: var(--surface); border: 1px solid var(--border); flex-wrap: nowrap; align-items: center; }
+  .fold.open .section-head { margin-bottom: 12px; }
+  .fold .section-head h2 { font-size: 17px; }
+  .fold .fold-sum { display: block; margin-top: 3px; font-size: 13px; color: var(--text-subtle); line-height: 1.4; }
+  .fold .tog { display: grid !important; place-items: center; width: var(--hit); height: var(--hit); flex: none; border-radius: var(--r-12); border: 1px solid var(--border); background: var(--surface-2); }
+  .fold.open .tog svg { rotate: 180deg; }
+  .fold .section-head .ctl { display: none !important; }
+  .fold { padding-top: 12px; }
+  .fold:first-of-type { padding-top: 32px; }
+  .recoup { padding: 16px; }
+  .recoup .mid { grid-template-columns: 1fr; gap: 14px; }
+  .cosmo { height: 130px; }
+  .lead { font-size: 17px; }
+  .cols3 { grid-template-columns: 1fr; }
+  .cols3 > div + div { padding-left: 0; border-left: 0; border-top: 1px solid var(--border-soft); }
+}
+@container screen (max-width: 359px) {
+  .hero { padding-left: 12px; padding-right: 12px; }
+  .kpi { padding: 10px 10px 12px; }
+  .kpi .val { font-size: 23px; }
+  .raid { grid-template-columns: 1fr; gap: 2px; }
+  .raid .meta { display: flex; gap: 8px; justify-items: start; }
+  .ctl-group .seg button { padding: 0 6px; font-size: 13px; }
+  .sheet { padding-left: 12px; padding-right: 12px; }
+}
+.tog { display: none !important; }
+
+/* Jour par jour, version mobile transposée : une ligne par jour,
+   les trois mesures en colonnes, barre proportionnelle sous chaque valeur. */
+.jpj-m table { width: 100%; border-collapse: separate; border-spacing: 0; }
+.jpj-m th { padding: 10px 6px; font-size: 12px; font-weight: 650; color: var(--text-muted); text-align: right; border-bottom: 1px solid var(--border); vertical-align: bottom; line-height: 1.3; }
+.jpj-m th:first-child { text-align: left; padding-left: 14px; }
+.jpj-m th:last-child, .jpj-m td:last-child { padding-right: 14px; }
+.jpj-m th i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 4px; }
+.jpj-m td { padding: 9px 6px; border-bottom: 1px solid var(--border-soft); text-align: right; vertical-align: top; }
+.jpj-m td:first-child { text-align: left; padding-left: 14px; font-size: 13px; font-weight: 650; white-space: nowrap; }
+.jpj-m td:first-child small { display: block; font-weight: 500; color: var(--text-subtle); font-size: 12px; }
+.jpj-m tr.today td:first-child { color: var(--accent-text); }
+.jpj-m .v { font-family: var(--font-mono); font-size: 13px; font-weight: 600; white-space: nowrap; }
+.jpj-m .b { height: 5px; margin: 5px 0 0 auto; border-radius: 3px; background: var(--c); }
+.jpj-m tr.today .b { background: repeating-linear-gradient(135deg, var(--c) 0 3px, color-mix(in srgb, var(--c) 30%, transparent) 3px 6px); }
+.jpj-m td.nod { text-align: center; color: var(--text-subtle); font-size: 13px; }
+.jpj-m tr:last-child td { border-bottom: 0; }
+</style>
+</head>
+<body class="board">
+<header class="board-head">
+  <h1>Proposition 01 — Vue d’ensemble en Mixed (hero Dark Cosmic, analyses Light Editorial)</h1>
+  <p>Maquette statique : HTML et CSS, un petit script local recopie le même écran dans chaque cadre. Les cadres sont des conteneurs CSS : la mise en page change selon leur largeur. Aucune ressource réseau.</p>
+  <p>Chiffres repris du mode démo (<code>?demo</code>, captures C0 du 02/12/2026) : ils sont fictifs et ne valident aucun calcul.</p>
+  <span class="demo-flag">Données de démonstration</span>
+</header>
+
+<section class="frame-wrap" data-key="d"><p class="frame-label">Desktop 1440 — page entière</p><div class="frame" style="width:1440px"></div></section>
+<section class="frame-wrap" data-key="t"><p class="frame-label">Tablette 768 — haut de page (en-tête corrigé)</p><div class="frame" style="width:768px;height:1024px"></div></section>
+<div class="frames-row">
+  <section class="frame-wrap" data-key="m"><p class="frame-label">Mobile 390 — page entière recomposée</p><div class="frame" style="width:390px"></div></section>
+  <section class="frame-wrap" data-key="s"><p class="frame-label">Mobile 320 — haut de page et « Jour par jour »</p><div class="frame" style="width:320px;height:2300px"></div></section>
+  <section class="frame-wrap" data-key="dr"><p class="frame-label">Mobile 390 — tiroir ouvert</p><div class="frame" style="width:390px;height:844px" data-drawer="1"></div></section>
+</div>
+
+<template id="screen">
+<div class="app theme-dark">
+  <aside class="sidebar" data-shell="sidebar" data-active="overview"></aside>
+  <div class="main">
+    <div class="demo-strip"><b>Démonstration</b> chiffres fictifs du mode démo, rien de réel</div>
+    <header class="topbar" data-shell="topbar" data-page="Vue d’ensemble" data-period="Aujourd’hui"></header>
+    <div class="statusbar" data-shell="statusbar" data-when="relevé de 1 h 03"></div>
+
+    <!-- ===== Hero Dark Cosmic ===== -->
+    <section class="hero" aria-labelledby="t-ov">
+      <div class="hero-top">
+        <div class="hero-title">
+          <h1 class="bubble-title" id="t-ov" data-text="Vue d'ensemble" data-size="72"></h1>
+          <p>L’activité de tes chaînes suivies, le direct, puis le détail.</p>
+          <p class="date">Aujourd’hui, 2 déc.</p>
+        </div>
+        <div class="orbs" aria-hidden="true"><i class="orb ring"></i><i class="orb big"></i><i class="orb bub"></i><i class="orb dot"></i><i class="orb cap"></i></div>
+      </div>
+      <div class="hero-ctl">
+        <div class="ctl-group"><span class="field-label" id="lab-per">Période</span>
+          <div class="seg" role="radiogroup" aria-labelledby="lab-per"><button role="radio" aria-checked="false">Tout</button><button role="radio" aria-checked="true">Aujourd’hui</button><button role="radio" aria-checked="false">7 jours</button><button role="radio" aria-checked="false">30 jours</button></div>
+        </div>
+        <nav class="jump" aria-label="Aller à une section"><span class="field-label">Aller à</span>
+          <a class="chip" href="#">Activité</a><a class="chip" href="#">En ce moment</a><a class="chip" href="#">Les chaînes</a><a class="chip" href="#">Recoupements</a><a class="chip" href="#">Courbes</a><a class="chip" href="#">Participation</a><a class="chip" href="#">Classements</a><a class="chip" href="#">Rythme</a>
+        </nav>
+        <div class="jump-m"><button class="btn" type="button" aria-haspopup="listbox">Aller à une section (8)<svg class="i sm" aria-hidden="true"><use href="#i-chev"/></svg></button></div>
+      </div>
+
+      <section class="kpis" aria-labelledby="t-act">
+        <h2 id="t-act">Aujourd’hui · mercredi 2 décembre, jusqu’à 0 h 55</h2>
+        <div class="kgroups">
+          <div class="kgroup"><h3><i style="background:var(--data-viewers)"></i>Sur Twitch · nombre annoncé</h3>
+            <div class="kgrid" style="--n:2">
+              <div class="kpi"><div class="lab">Pic de viewers simultanés</div><div class="val">48 300</div><div class="sub">à 0 h 29 · toutes tes chaînes ensemble</div></div>
+              <div class="kpi"><div class="lab">Chaînes passées en live</div><div class="val">13</div><div class="sub">sur 14 suivies · 11 en ce moment</div></div>
+            </div></div>
+          <div class="kgroup"><h3><i style="background:var(--data-actifs)"></i>Dans le chat · viewers actifs</h3>
+            <div class="kgrid" style="--n:4">
+              <div class="kpi"><div class="lab">Viewers actifs uniques</div><div class="val">18 432</div><div class="sub">ont écrit au moins un message</div></div>
+              <div class="kpi"><div class="lab"><abbr title="Personnes vues dans au moins 2 chats de tes chaînes suivies">Actifs dans 2 chats ou plus</abbr></div><div class="val">3 271</div><div class="sub">17,7 % du total</div></div>
+              <div class="kpi"><div class="lab">Messages</div><div class="val">246 118</div><div class="sub">au total · courbe par heure <svg width="44" height="18" viewBox="0 0 44 26" aria-hidden="true" style="vertical-align:middle"><path d="M2 22 8 19 13 20 18 14 23 15 28 9 33 11 38 5 42 3" fill="none" stroke="var(--data-messages)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="42" cy="3" r="2.4" fill="var(--data-messages)"/></svg></div></div>
+              <div class="kpi"><div class="lab">Abonnements et subs offerts</div><div class="val">1 284</div><div class="sub">annoncés dans le chat</div></div>
+            </div></div>
+        </div>
+      </section>
+
+      <section class="live" aria-label="En direct">
+        <div class="live-now">
+          <h2><span class="live-dot" aria-hidden="true"></span>En direct</h2>
+          <div class="big"><b>11</b>chaînes en live sur 14</div>
+          <div class="when">relevé de 1 h 03</div>
+          <a href="#">Voir « En ce moment »<svg class="i sm" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+        </div>
+        <div class="raids">
+          <h2>Raids reçus <span>5 sur la période, du plus récent au plus ancien</span></h2>
+          <ul class="raid-list" data-fill="raids"></ul>
+          <button class="ghost-btn more" type="button" style="color:var(--text-muted)"><svg class="i sm" aria-hidden="true"><use href="#i-chev"/></svg>Afficher les 2 autres raids</button>
+        </div>
+      </section>
+    </section>
+
+    <!-- ===== Feuille Light Editorial ===== -->
+    <div class="sheet theme-light">
+      <section class="section" aria-labelledby="t-jpj">
+        <div class="section-head">
+          <h2 id="t-jpj">Jour par jour</h2>
+          <div class="ctl">
+            <div class="seg" role="radiogroup" aria-label="Durée"><button role="radio" aria-checked="true">7 jours</button><button role="radio" aria-checked="false">30 jours</button><button role="radio" aria-checked="false">90 jours</button></div>
+            <div class="seg" role="radiogroup" aria-label="Affichage"><button role="radio" aria-checked="true">Graphique</button><button role="radio" aria-checked="false">Tableau</button></div>
+          </div>
+        </div>
+        <div class="note"><svg class="i sm" aria-hidden="true"><use href="#i-info"/></svg><div>4 journées terminées agrégées sur les 6 précédentes, plus aujourd’hui en cours. Une journée s’ajoute chaque nuit ; rien avant le 28/11.<br>Pic de viewers connu pour 2 des 4 journées : il ne se calcule que tant que les relevés du jour sont en base, puis une journée par nuit.</div></div>
+        <div class="card jpj-card"><div class="jpj" data-fill="jpj" role="img" aria-label="Jour par jour sur 7 jours : viewers, viewers actifs et messages par journée"></div><div class="jpj-m" data-fill="jpjm"></div></div>
+        <p class="method"><b>Viewers</b> : le plus haut total relevé au même moment sur toutes tes chaînes suivies (un relevé toutes les 2 min) ; quelqu’un qui regarde deux lives compte deux fois. <b>Viewers actifs</b> : personnes distinctes qui ont écrit au moins un message, toutes chaînes ; estimées à ± 2,3 % pour les journées passées (≈), exactes pour aujourd’hui. Les deux ne mesurent pas la même chose : ne les divise pas l’un par l’autre. Hachuré : aujourd’hui, pas fini. Ce bloc a sa propre durée, et ne suit ni la période ni le filtre de langue. Les journées passées gardent les chaînes suivies ces jours-là, même retirées depuis. Sur les 4 journées terminées disponibles, <b>≈ 72 300 viewers actifs uniques</b> au total : une même personne n’y compte qu’une fois, les jours ne s’additionnent pas.</p>
+      </section>
+
+      <section class="section" aria-labelledby="t-now">
+        <div class="section-head"><h2 id="t-now">En ce moment</h2><span style="display:flex;align-items:center;gap:8px;font-size:14px;color:var(--text-muted)"><span class="live-dot" aria-hidden="true"></span><b style="color:var(--text)">11</b> chaînes en live sur 14 · relevé de 1 h 03</span></div>
+        <div class="two">
+          <div><h3 class="card-h">Les jeux du moment</h3>
+            <div class="card tcard"><table class="tbl"><thead><tr><th>Jeu</th><th>Chaînes en live</th><th class="r">Viewers en direct</th><th class="r">Écrivent (10 min)</th></tr></thead><tbody data-fill="games"></tbody></table>
+              <div class="more-row"><svg class="i sm" aria-hidden="true"><use href="#i-chev"/></svg>Afficher les 2 autres jeux</div></div>
+            <p class="method">Classés par <b>viewers en direct</b> cumulés de tes chaînes suivies sur ce jeu : ce n’est pas l’audience du jeu sur Twitch. « Écrivent » : viewers actifs distincts qui ont écrit sur ces chaînes dans les 10 dernières minutes.</p></div>
+          <div><h3 class="card-h">Les streamers montants</h3>
+            <div class="card tcard"><table class="tbl"><thead><tr><th>Chaîne</th><th class="r">Viewers en direct</th><th class="r">Sur 30 min</th><th class="r">Msg/min (5 min)</th></tr></thead><tbody data-fill="rising"></tbody></table>
+              <div class="more-row"><svg class="i sm" aria-hidden="true"><use href="#i-chev"/></svg>Afficher les 2 autres chaînes</div></div>
+            <p class="method">Classés par <b>gain de viewers sur les 30 dernières minutes</b>, en part (dernier relevé de l’API Twitch contre celui d’il y a 30 min). Seulement les chaînes <b>en live depuis 30 min au moins</b>, avec <b>100 viewers ou plus</b> il y a 30 min, et qui montent. Un raid reçu fait monter d’un coup : il est signalé sous le nom. 1 chaîne en live depuis moins de 30 min n’est pas encore classée.</p></div>
+        </div>
+      </section>
+
+      <section class="section" aria-labelledby="t-ch">
+        <div class="section-head"><div><h2 id="t-ch">Les chaînes</h2><p class="sub">Chaînes en live (11)</p></div><span class="sub only-d" style="font-size:13px;color:var(--text-subtle)">2 premières hors ligne en cartes</span></div>
+        <div class="ccards" data-fill="cards"></div>
+        <button class="ghost-btn only-d" type="button"><svg class="i sm" aria-hidden="true"><use href="#i-chev"/></svg>Afficher les 3 autres chaînes en live</button>
+        <button class="ghost-btn only-m" type="button"><svg class="i sm" aria-hidden="true"><use href="#i-chev"/></svg>Afficher les 8 autres chaînes en live</button>
+        <div class="offline"><h3 class="card-h">Hors ligne (2)</h3>
+          <div class="card tcard"><table class="tbl"><tbody>
+            <tr><td><span class="ch"><span class="pl" style="--c:#2fbf71" aria-hidden="true">G</span><span>gotaga</span></span> <span class="badge">FR</span><div class="only-mb inl">Viewers max <b class="num">12 180</b> · Actifs <b class="num">5 878</b> · Messages <b class="num">52 310</b></div></td><td class="r hide-m"><span class="inl">Viewers max</span> <b class="num">12 180</b></td><td class="r hide-m"><span class="inl">Actifs</span> <b class="num">5 878</b></td><td class="r hide-m"><span class="inl">Messages</span> <b class="num">52 310</b></td><td class="r"><a href="#" style="color:var(--accent-text);font-weight:650;font-size:13px;text-decoration:none">Voir le détail →</a></td></tr>
+            <tr><td><span class="ch"><span class="pl" style="--c:#f5b83d" aria-hidden="true">K</span><span>kamet0</span></span> <span class="badge">FR · EN</span><div class="only-mb inl">Viewers max <b class="num">3 180</b> · Actifs <b class="num">2 232</b> · Messages <b class="num">24 172</b></div></td><td class="r hide-m"><span class="inl">Viewers max</span> <b class="num">3 180</b></td><td class="r hide-m"><span class="inl">Actifs</span> <b class="num">2 232</b></td><td class="r hide-m"><span class="inl">Messages</span> <b class="num">24 172</b></td><td class="r"><a href="#" style="color:var(--accent-text);font-weight:650;font-size:13px;text-decoration:none">Voir le détail →</a></td></tr>
+          </tbody></table></div></div>
+      </section>
+
+      <section class="section fold open" aria-labelledby="t-rec">
+        <div class="section-head"><div><h2 id="t-rec">Recoupements</h2><p class="fold-sum">21 % des actifs de xari écrivent aussi chez etoiles</p></div><button class="tog" type="button" aria-expanded="true" aria-label="Replier Recoupements"><svg class="i" aria-hidden="true"><use href="#i-chev"/></svg></button></div>
+        <div class="fold-body"><div class="card recoup">
+          <div class="links"><a class="chip" href="#"><svg class="i sm" aria-hidden="true"><use href="#i-ext"/></svg>Tout ce qui est en commun</a><a class="chip" href="#"><svg class="i sm" aria-hidden="true"><use href="#i-ext"/></svg>Qui va où</a><a class="chip" href="#"><svg class="i sm" aria-hidden="true"><use href="#i-ext"/></svg>Tous les raids</a></div>
+          <div class="mid"><div class="cosmo" data-fill="cosmo" aria-hidden="true"></div>
+            <p class="lead"><b>21 %</b> des viewers actifs de <b>xari</b> écrivent aussi chez <b>etoiles</b> (<b class="tab">1 304</b> personnes). Le trajet le plus fréquent va de <b>xari</b> vers <b>etoiles</b> (<b class="tab">612</b> personnes).</p></div>
+          <div class="cols3">
+            <div><h3>Paires les plus proches</h3><p>Part de la première aussi vue chez la seconde</p><div data-fill="pairs"></div></div>
+            <div><h3>Trajets les plus fréquents</h3><p>Personnes passées d’un chat à l’autre, délai médian</p><div data-fill="trips"></div></div>
+            <div class="lastraid"><h3>Dernier raid</h3><p>Reçu par une chaîne suivie</p><div style="display:flex;align-items:center;gap:6px;font-weight:650"><span class="ch"><span class="pl" style="--c:#d94f6b" aria-hidden="true">Z</span><span>ZeratoR</span></span><svg class="i sm" aria-hidden="true" style="color:var(--text-subtle)"><use href="#i-arrow"/></svg><span class="ch"><span class="pl" style="--c:#4d8dff" aria-hidden="true">E</span><span>etoiles</span></span></div><div style="margin-top:8px"><span class="big">4 120</span> <span style="color:var(--text-muted)">viewers apportés</span></div><div style="font-size:13px;color:var(--text-subtle)">il y a 2 h 05</div></div>
+          </div></div>
+          <p class="method">Pourcentage : part des viewers actifs de la première chaîne (la plus petite des deux) qu’on voit aussi chez la seconde. Paires classées par ressemblance (communs ÷ viewers des deux réunis). Un trajet = des personnes qui ont écrit chez A, puis chez B moins de 3 h après ; la durée affichée est le délai médian entre les deux.</p></div>
+      </section>
+
+      <section class="section fold" aria-labelledby="t-cour">
+        <div class="section-head"><div><h2 id="t-cour">Courbes</h2><p class="fold-sum">Messages par minute et viewers, 4 chaînes</p></div><button class="tog" type="button" aria-expanded="false" aria-label="Déplier Courbes"><svg class="i" aria-hidden="true"><use href="#i-chev"/></svg></button></div>
+        <div class="fold-body"><div class="two">
+          <div class="card chart-card"><div class="chart-top"><div><h3 class="card-h" style="margin:0 0 6px">Messages par minute</h3><div class="legend" data-fill="legend"></div></div><div class="seg" role="radiogroup" aria-label="Affichage"><button role="radio" aria-checked="true">Graphique</button><button role="radio" aria-checked="false">Tableau</button></div></div><div class="chart" data-fill="chart-msg"></div></div>
+          <div class="card chart-card"><div class="chart-top"><div><h3 class="card-h" style="margin:0 0 6px">Viewers</h3><div class="legend" data-fill="legend"></div></div><div class="seg" role="radiogroup" aria-label="Affichage"><button role="radio" aria-checked="true">Graphique</button><button role="radio" aria-checked="false">Tableau</button></div></div><div class="chart" data-fill="chart-view"></div></div>
+        </div>
+        <p class="method">Zone grisée : pas d’écoute (PC éteint ou en veille, chat coupé) : la courbe n’y est pas à zéro, elle n’est pas connue. Étiquettes de l’axe du temps espacées d’au moins 64 px : on en saute plutôt que de les laisser se toucher.</p></div>
+      </section>
+
+      <section class="section fold" aria-labelledby="t-part">
+        <div class="section-head"><div><h2 id="t-part">Participation du chat pendant les lives</h2><p class="fold-sum">3 chaînes · écrivent chaque minute, msg/min pour 1 000 viewers</p></div><div class="ctl"><button class="btn" type="button"><svg class="i sm" aria-hidden="true"><use href="#i-share"/></svg>Partager</button></div><button class="tog" type="button" aria-expanded="false" aria-label="Déplier Participation"><svg class="i" aria-hidden="true"><use href="#i-chev"/></svg></button></div>
+        <div class="fold-body"><div class="card tcard"><table class="tbl"><thead><tr><th>Chaîne</th><th class="r">Viewers moyens en live</th><th class="r">Écrivent chaque minute ⓘ</th><th class="r">Msg/min pour 1 000 viewers</th><th class="r">Actifs de la période ÷ viewers moyens</th><th class="r">Réactions</th><th class="r">Interactions</th></tr></thead><tbody data-fill="part"></tbody></table></div>
+        <p class="method">Rapporte l’activité du chat à la taille de l’audience, pour comparer des chaînes de tailles différentes. Calculé uniquement pendant les lives. Les très grosses chaînes ont presque toujours un taux plus bas (mode lent, chat qui défile trop vite pour suivre). « Actifs de la période ÷ viewers moyens » peut dépasser 100 %, surtout sur plusieurs jours.</p></div>
+      </section>
+
+      <section class="section fold" aria-labelledby="t-cls">
+        <div class="section-head"><div><h2 id="t-cls">Classements · audience et communautés</h2><p class="fold-sum">Top des chaînes (4) · Communautés investies (3)</p></div><button class="tog" type="button" aria-expanded="false" aria-label="Déplier Classements"><svg class="i" aria-hidden="true"><use href="#i-chev"/></svg></button></div>
+        <div class="fold-body">
+          <div class="seg" role="tablist" aria-label="Classement"><button role="tab" aria-pressed="true">Top des chaînes <span class="num" style="opacity:.7">4</span></button><button role="tab" aria-pressed="false">Communautés investies <span class="num" style="opacity:.7">3</span></button></div>
+          <div class="stat3"><div class="card"><small>Peak maximum</small><b>16 204</b><span>Plus haut pic d’audience relevé</span></div><div class="card"><small>Heures cumulées</small><b>60</b><span>Heures de stream cumulées</span></div><div class="card"><small>Croissance médiane</small><b>0,4 %</b><span>Médiane des followers gagnés, sur 3 chaînes de 100 followers ou plus au départ</span></div></div>
+          <div class="card tcard"><table class="tbl"><thead><tr><th>Chaîne</th><th class="r">Viewers</th><th class="r">Peak</th><th class="r">Heures</th><th class="r">Croissance</th><th class="r">Jours actifs</th></tr></thead><tbody data-fill="top"></tbody></table></div></div>
+      </section>
+
+      <section class="section fold" aria-labelledby="t-ry">
+        <div class="section-head"><div><h2 id="t-ry">Rythme des chaînes</h2><p class="fold-sum">Demande la base Supabase à jour</p></div><button class="tog" type="button" aria-expanded="false" aria-label="Déplier Rythme"><svg class="i" aria-hidden="true"><use href="#i-chev"/></svg></button></div>
+        <div class="fold-body"><div class="card empty">Les alertes de rythme demandent la base Supabase à jour (schema.sql à rejouer dans le SQL Editor).</div>
+        <p class="method">Viewers actifs par jour : moyenne des 7 dernières journées agrégées, comparée à celle des journées d’avant (jusqu’à 3 semaines). Une chaîne n’apparaît que si l’écart dépasse 15 % et sort de ses variations habituelles : une petite chaîne, plus irrégulière, demande un changement plus net.</p></div>
+      </section>
+
+      <button class="btn lg" type="button" style="margin-top:32px"><svg class="i sm" aria-hidden="true"><use href="#i-chev"/></svg>Afficher les analyses (3)</button>
+    </div>
+  </div>
+</div>
+</template>
+
+<script src="defs.js"></script>
+<script src="common.js"></script>
+<script>
+var RAIDS = [["ZeratoR", "etoiles", "4 120", "12 min"], ["Mynthos", "xari", "980", "48 min"], ["JBzz", "gotaga", "312", "2 h 05"], [null, "kamet0", "87", "3 h 40"], ["Maghla", "etoiles", "640", "5 h 12"]]
+var JPJ = { days: [["jeu. 26", "pas de données"], ["ven. 27", "pas de données"], ["sam. 28", ""], ["dim. 29", ""], ["lun. 30", ""], ["mar. 1", ""], ["auj.", "en cours"]],
+  rows: [["Viewers", "pic simultané · nombre annoncé par Twitch", "--data-viewers", [null, null, null, null, 55821, 52950, 48300], false, ""],
+         ["Viewers actifs", "personnes distinctes qui ont écrit", "--data-actifs", [null, null, 26896, 28903, 21982, 20851, 18432], true, ""],
+         ["Messages", "dans le chat", "--data-messages", [null, null, 449000, 482000, 367000, 348000, 246000], false, "k"]] }
+function v(n, unit) { return unit === "k" ? Math.round(n / 1000) + " k" : OV.fr(n) }
+function fillPage(f) {
+  var $ = function (s) { return f.querySelector('[data-fill="' + s + '"]') }
+  $("raids").innerHTML = RAIDS.map(function (r) {
+    return '<li class="raid"><div class="who">' + (r[0] ? '<span class="from">' + r[0] + "</span>" : '<span class="unk">Raideur inconnu</span>') + OV.ic("arrow", "sm") + OV.pl(r[1]) + "<span>" + r[1] + '</span></div><div class="meta"><span><b>' + r[2] + "</b> viewers</span><span>il y a " + r[3] + "</span></div></li>"
+  }).join("")
+  /* Jour par jour : grille desktop */
+  var g = ""
+  JPJ.rows.forEach(function (row) {
+    var max = Math.max.apply(null, row[3].filter(function (x) { return x != null }))
+    g += '<div class="rowlab"><b><i style="background:var(' + row[2] + ')"></i>' + row[0] + "</b><span>" + row[1] + "</span></div>"
+    row[3].forEach(function (n, i) {
+      var today = i === 6
+      if (n == null) { g += '<div class="cell none"><span class="v">–</span></div>'; return }
+      g += '<div class="cell" style="--c:var(' + row[2] + ')"><span class="v">' + (row[4] && !today ? '<span class="approx">≈</span>' : "") + v(n, row[5]) + '</span><span class="bar' + (today ? " today" : "") + '" style="height:' + Math.round(44 * n / max) + 'px"></span></div>'
+    })
+  })
+  g += "<div></div>" + JPJ.days.map(function (d, i) { return '<div class="day' + (i === 6 ? " today" : "") + '">' + d[0] + (d[1] ? "<small>" + d[1] + "</small>" : "") + "</div>" }).join("")
+  $("jpj").innerHTML = g
+  /* Jour par jour : tableau transposé mobile (jour le plus récent en haut) */
+  var maxes = JPJ.rows.map(function (r) { return Math.max.apply(null, r[3].filter(function (x) { return x != null })) })
+  var m = '<table><caption class="sr-only">Jour par jour, 7 jours</caption><thead><tr><th scope="col">Jour</th>' + JPJ.rows.map(function (r) { return '<th scope="col"><i style="background:var(' + r[2] + ')"></i>' + r[0] + "</th>" }).join("") + "</tr></thead><tbody>"
+  for (var i = 6; i >= 0; i--) {
+    var d = JPJ.days[i], vals = JPJ.rows.map(function (r) { return r[3][i] })
+    var empty = vals.every(function (x) { return x == null })
+    m += '<tr class="' + (i === 6 ? "today" : "") + '"><td>' + d[0] + (d[1] && !empty ? "<small>" + d[1] + "</small>" : "") + "</td>"
+    if (vals.every(function (x) { return x == null })) m += '<td class="nod" colspan="3">pas de données</td>'
+    else JPJ.rows.forEach(function (r, k) {
+      var n = r[3][i]
+      m += n == null ? '<td><span class="v" style="color:var(--text-subtle)">–</span></td>' : '<td style="--c:var(' + r[2] + ')"><span class="v">' + (r[4] && i !== 6 ? '<span class="approx">≈</span>' : "") + v(n, r[5]) + '</span><div class="b" style="width:' + Math.round(100 * n / maxes[k]) + '%"></div></td>'
+    })
+    m += "</tr>"
+  }
+  $("jpjm").innerHTML = m + "</tbody></table>"
+  $("games").innerHTML = [["Teamfight Tactics", ["etoiles"], 14520, "1 240"], ["Just Chatting", ["xari", "lunaestra", "tidou"], 10930, "1 500"], ["League of Legends", ["mirabelle_tv", "sablier"], 8600, "780"], ["VALORANT", ["zorvan"], 4100, "410"], ["Balatro", ["orionlive", "nopalgames"], 3900, "280"]].map(function (r) {
+    return '<tr><td><b style="font-weight:650">' + r[0] + '</b></td><td><span class="pls">' + r[1].map(function (c) { return OV.pl(c) }).join("") + '</span> <span class="num" style="margin-left:4px">' + r[1].length + '</span></td><td class="r"><div class="vmeter"><span class="num">' + OV.fr(r[2]) + '</span><span class="meter"><i style="width:' + Math.round(100 * r[2] / 14520) + '%"></i></span></div></td><td class="r num">' + r[3] + "</td></tr>"
+  }).join("")
+  $("rising").innerHTML = [["lunaestra", "Just Chatting", "3 800", "+65 %", "+1 500", "141"], ["tidou", "Just Chatting", "900", "+48 %", "+290", "29"], ["nopalgames", "Balatro", "1 300", "+33 %", "+320", "33"], ["xari", "Just Chatting", "6 230", "+30 %", "+1 430", "288"], ["mirabelle_tv", "League of Legends", "6 900", "+23 %", "+1 300", "188", "raid reçu à 0 h 47"]].map(function (r) {
+    return '<tr><td><div style="display:flex;align-items:center;gap:8px">' + OV.pl(r[0]) + '<div style="min-width:0"><b style="font-weight:650">' + r[0] + '</b><span class="gamename">' + r[1] + "</span>" + (r[6] ? '<span class="raidtag">' + r[6] + "</span>" : "") + '</div></div></td><td class="r num">' + r[2] + '</td><td class="r"><span class="up">' + r[3] + '</span><span class="subnum">' + r[4] + '</span></td><td class="r num">' + r[5] + "</td></tr>"
+  }).join("")
+  $("cards").innerHTML = [["etoiles", "Teamfight Tactics", "16 204", "6 210", "98 432", "412,6", 21], ["mirabelle_tv", "League of Legends", "7 728", "1 830", "16 920", "188", 18], ["xari", "Just Chatting", "8 300", "4 120", "71 204", "288,2", 38], ["zorvan", "VALORANT", "4 592", "1 230", "8 640", "96", 18], ["lunaestra", "Just Chatting", "4 256", "1 560", "12 690", "141", 18], ["orionlive", "Balatro", "2 912", "570", "4 860", "54", 18], ["velvetfox", "Minecraft", "2 128", "330", "4 230", "47", 18], ["sablier", "League of Legends", "1 904", "510", "5 490", "61", 18]].map(function (r) {
+    return '<article class="card ccard" style="--c:' + OV.C[r[0]] + '"><div class="hd">' + OV.pl(r[0], "lg") + '<div style="min-width:0"><b>' + r[0] + '</b> <span class="badge">FR</span><div class="meta"><span class="badge-live"><span class="live-dot" aria-hidden="true" style="width:6px;height:6px;box-shadow:none"></span>Live</span>' + r[1] + "</div></div></div>" +
+      '<h4>Sur la période</h4><div class="stats"><div class="st full"><small>Viewers max</small><b>' + r[2] + '</b></div><div class="st"><small>Actifs</small><b>' + r[3] + '</b></div><div class="st"><small>Messages</small><b>' + r[4] + "</b></div></div>" +
+      '<h4>Maintenant</h4><div class="stats"><div class="st full"><small>Msg/min (5 min)</small><b>' + r[5] + "</b></div></div>" +
+      '<div class="share"><span>Ont écrit pendant ce live ⓘ</span><b>' + r[6] + ' %</b></div><div class="meter"><i style="width:' + r[6] + '%"></i></div><a href="#">Voir le détail →</a></article>'
+  }).join("")
+  $("pairs").innerHTML = [["xari", "etoiles", "21 %", "1 304 personnes", 21], ["gotaga", "etoiles", "13 %", "745 personnes", 13], ["kamet0", "xari", "11 %", "290 personnes", 11]].map(function (r) {
+    return '<div class="prow"><span class="pair">' + OV.ch(r[0]) + OV.ic("overlap", "sm") + OV.ch(r[1]) + '</span><span class="n"><b style="color:var(--text)">' + r[2] + "</b> · " + r[3] + '</span><span class="meter"><i style="width:' + r[4] * 2 + '%"></i></span></div>'
+  }).join("")
+  $("trips").innerHTML = [["xari", "etoiles", "612 personnes", "8 min", 100], ["etoiles", "xari", "548 personnes", "11 min", 90], ["gotaga", "kamet0", "318 personnes", "25 min", 52]].map(function (r) {
+    return '<div class="prow"><span class="pair">' + OV.ch(r[0]) + OV.ic("arrow", "sm") + OV.ch(r[1]) + '</span><span class="n">' + r[2] + " · " + r[3] + '</span><span class="meter"><i style="width:' + r[4] + '%;background:var(--data-viewers)"></i></span></div>'
+  }).join("")
+  $("part").innerHTML = [["xari", "", "6 100", "7,2 %", "47,2", "67 %", "41 %", "22 %"], ["etoiles", "chat limité", "13 900", "3,1 %", "29,6", "45 %", "55 %", "12 %"], ["gotaga", "", "9 800", "2,4 %", "22,1", "60 %", "48 %", "9,8 %"]].map(function (r) {
+    return "<tr><td>" + OV.ch(r[0]) + (r[1] ? ' <span class="badge">' + r[1] + "</span>" : "") + "</td>" + r.slice(2).map(function (c) { return '<td class="r num">' + c + "</td>" }).join("") + "</tr>"
+  }).join("")
+  $("top").innerHTML = [["etoiles", "13 900", "16 204", "21,5 h", "0,4 %", "3"], ["gotaga", "9 800", "12 180", "14,2 h", "0,1 %", "3"], ["xari", "6 100", "8 300", "17,8 h", "1,9 %", "3"], ["kamet0", "2 232", "3 180", "6,1 h", "—", "2"]].map(function (r) {
+    return "<tr><td>" + OV.ch(r[0]) + "</td>" + r.slice(1).map(function (c) { return '<td class="r num">' + c + "</td>" }).join("") + "</tr>"
+  }).join("")
+  f.querySelectorAll('[data-fill="legend"]').forEach(function (el) { el.innerHTML = ["etoiles", "xari", "gotaga", "kamet0"].map(function (c) { return '<span><i style="background:' + OV.C[c] + '"></i>' + c + "</span>" }).join("") })
+  /* constellation décorative (aria-hidden) : 4 planètes, traits pâles */
+  var P = { kamet0: [50, 18], gotaga: [20, 44], xari: [80, 44], etoiles: [50, 80] }
+  var s = '<svg viewBox="0 0 100 100" preserveAspectRatio="none" width="100%" height="100%">'
+  ;[["gotaga", "etoiles"], ["xari", "etoiles"], ["kamet0", "xari"]].forEach(function (l) { s += '<line x1="' + P[l[0]][0] + '" y1="' + P[l[0]][1] + '" x2="' + P[l[1]][0] + '" y2="' + P[l[1]][1] + '" stroke="#B9A7FF" stroke-opacity=".75" stroke-width="1.2" vector-effect="non-scaling-stroke"/>' })
+  s += "</svg>"
+  var cos = $("cosmo"); cos.style.position = "relative"; cos.innerHTML = s + Object.keys(P).map(function (k) { return '<span style="position:absolute;left:calc(' + P[k][0] + '% - 12px);top:calc(' + P[k][1] + '% - 12px)">' + OV.pl(k) + "</span>" }).join("")
+  if (f.dataset.drawer) { var d = document.createElement("div"); d.setAttribute("data-shell", "drawer"); d.dataset.active = "overview"; d.style.cssText = "position:absolute;inset:0;z-index:20"; f.appendChild(d) }
+}
+function fillFrame(f) {
+  var r = OV.rnd(7), n = 61, xl = []
+  for (var i = 0; i < n; i++) xl.push(i % 15 === 0 ? ["21h04", "22h04", "23h04", "00h04", "01h04"][i / 15] : "")
+  function serie(base, amp, seed) { var r = OV.rnd(seed), out = [], cur = base; for (var i = 0; i < n; i++) { cur += amp * (r() - .5) * .7 + (base - cur) * .18; out.push(Math.max(0, cur + (i % 13 === 4 ? amp * 1.1 : 0))) } return out }
+  var msg = [["etoiles", 260, 120, 3], ["xari", 180, 90, 5], ["gotaga", 120, 60, 9], ["kamet0", 60, 40, 11]].map(function (s) { return { c: OV.C[s[0]], v: serie(s[1], s[2], s[3]) } })
+  var view = [["etoiles", 14000, 1500, 13], ["xari", 6200, 900, 17], ["gotaga", 9800, 900, 19], ["kamet0", 2300, 500, 23]].map(function (s) { return { c: OV.C[s[0]], v: serie(s[1], s[2], s[3]) } })
+  f.querySelectorAll('[data-fill="chart-msg"]').forEach(function (el) { OV.lines(el, msg, { h: 220, max: 500, fmt: function (v) { return Math.round(v) }, xl: xl, gap: [36, 41], label: "Messages par minute, 4 chaînes, de 21 h 04 à 1 h 04" }) })
+  f.querySelectorAll('[data-fill="chart-view"]').forEach(function (el) { OV.lines(el, view, { h: 220, max: 20000, fmt: function (v) { return v ? v / 1000 + " k" : "0" }, xl: xl, gap: [36, 41], label: "Viewers, 4 chaînes, de 21 h 04 à 1 h 04" }) })
+}
+</script>
+<script src="board.js"></script>
+</body>
+</html>

@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Proposition 03 — Carte (Dark Cosmic) · Overlap · données de démonstration</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="shell.css">
+<style>
+.mapwrap { padding: 16px 24px 24px; background: var(--bg); }
+.stage { position: relative; height: 768px; border-radius: var(--r-24); overflow: hidden; border: 1px solid rgba(255,255,255,.1); background: #1B1240; }
+.sky { position: absolute; inset: 0; background-repeat: no-repeat; }
+.engine-tag { position: absolute; left: 50%; bottom: 10px; translate: -50% 0; padding: 3px 10px; border-radius: var(--r-pill); background: rgba(9,9,20,.55); color: #C9C2DE; font-size: 12px; white-space: nowrap; }
+.glass { background: rgba(14, 12, 27, .82); border: 1px solid rgba(255,255,255,.12); box-shadow: 0 12px 32px -12px rgba(0,0,0,.7); backdrop-filter: blur(10px); }
+
+/* Barre de statut : une ligne, jamais plus ; le détail passe dans une bulle */
+.mstatus { position: absolute; top: 14px; left: 14px; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; max-width: calc(100% - 92px); }
+.chipbar { display: inline-flex; align-items: center; gap: 10px; height: 36px; padding: 0 6px 0 14px; border-radius: var(--r-pill); font-size: 13.5px; color: #E9E4FA; white-space: nowrap; max-width: 100%; }
+.chipbar .dot { width: 8px; height: 8px; border-radius: 50%; background: #5BE3A6; flex: none; }
+.chipbar b { font-weight: 700; color: #FFFFFF; }
+.chipbar .sep { width: 1px; height: 16px; background: rgba(255,255,255,.18); }
+.chipbar .txt { overflow: hidden; text-overflow: ellipsis; }
+.chipbar .since { color: #C9C2DE; }
+.chipbar .mood { display: inline-flex; align-items: center; gap: 6px; padding: 0 8px; height: 24px; border-radius: var(--r-pill); background: rgba(117,223,245,.14); color: #BFF3FC; font-weight: 600; font-size: 12.5px; }
+.chipbar .ib { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; border: 0; background: rgba(255,255,255,.08); color: #E9E4FA; cursor: pointer; flex: none; }
+.event { display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 12px; border-radius: var(--r-pill); font-size: 13px; color: #E9E4FA; }
+.event .k { color: #FFE08A; font-weight: 700; }
+
+/* Commandes : colonne groupée, 40 px, libellé au survol et au focus */
+.tools { position: absolute; top: 14px; right: 14px; display: flex; flex-direction: column; gap: 8px; }
+.tgroup { display: flex; flex-direction: column; gap: 2px; padding: 4px; border-radius: var(--r-16); }
+.tbtn { position: relative; display: grid; place-items: center; width: 40px; height: 40px; border: 0; border-radius: var(--r-12); background: transparent; color: #E9E4FA; cursor: pointer; }
+.tbtn[aria-pressed="true"] { background: #3A2C5C; color: #FFFFFF; box-shadow: inset 0 0 0 1px #8F7BD8; }
+.tbtn .tip { position: absolute; right: calc(100% + 10px); top: 50%; translate: 0 -50%; display: none; align-items: center; gap: 8px; height: 30px; padding: 0 10px; border-radius: var(--r-8); background: #F4F1FF; color: #1B1530; font-size: 13px; font-weight: 600; white-space: nowrap; }
+.tbtn .tip kbd { font-family: var(--font-mono); font-size: 12px; padding: 1px 5px; border-radius: 4px; background: #E5DFF2; }
+.tbtn.show-tip .tip { display: inline-flex; }
+.tbtn.show-tip { outline: 2px solid var(--dream-cyan); outline-offset: 1px; }
+
+/* Fiche de la chaîne choisie */
+.sheet { position: absolute; left: 14px; bottom: 14px; width: 400px; max-height: 46%; overflow: hidden; padding: 12px 14px; border-radius: var(--r-20); color: #F4F1FF; }
+.sheet::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 40px; border-radius: 0 0 20px 20px; background: linear-gradient(transparent, rgba(14,12,27,.95)); pointer-events: none; }
+.sheet .scrollcue { position: absolute; right: 14px; bottom: 8px; z-index: 1; font-size: 12px; color: #C9C2DE; }
+.sheet .hd { display: flex; align-items: center; gap: 10px; }
+.sheet .hd b { display: block; font-size: 16px; }
+.sheet .hd small { display: block; font-size: 13px; color: #C9C2DE; }
+.sheet .hd .tbtn { width: 36px; height: 36px; flex: none; }
+.sheet .open { display: inline-flex; align-items: center; gap: 8px; margin-top: 10px; height: 36px; padding: 0 14px; border: 0; border-radius: var(--r-12); background: linear-gradient(120deg, #6234F0 0%, #8E3FF0 60%, #A23CC9 100%); color: #fff; font-size: 13px; font-weight: 650; }
+.sheet p { margin: 10px 0 4px; font-size: 13px; color: #C9C2DE; line-height: 1.45; }
+.nb { padding: 7px 0; border-top: 1px solid rgba(255,255,255,.07); }
+.nb .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 14px; }
+.nb .row .ch { color: #F4F1FF; }
+.nb .row .v { font-family: var(--font-mono); font-size: 13px; color: #E9E4FA; white-space: nowrap; }
+.nb .meter { height: 5px; margin-top: 5px; background: rgba(255,255,255,.1); }
+.nb small { display: block; margin-top: 4px; font-size: 12.5px; color: #ABA3C4; }
+.sheet .more { margin-top: 6px; font-size: 13px; font-weight: 600; color: #C9C2DE; }
+
+/* Légende repliable : repliée, elle ne masque aucune planète */
+.legend { position: absolute; right: 14px; bottom: 14px; width: 330px; padding: 12px 14px; border-radius: var(--r-16); color: #E9E4FA; font-size: 13px; }
+.legend h3 { display: flex; justify-content: space-between; align-items: center; margin: 0 0 6px; font-size: 13px; font-weight: 700; }
+.legend h3 button { border: 0; background: none; color: #C9C2DE; font-size: 12.5px; font-weight: 600; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.legend ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 7px; }
+.legend li { display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: 10px; align-items: center; line-height: 1.35; }
+.legend .sw { display: flex; align-items: center; gap: 4px; }
+.legend .sw i { display: block; border-radius: 50%; background: #C9C2DE; }
+.legend .ln { display: block; height: 2px; width: 20px; border-radius: 2px; background: #D9D2F0; }
+.legend .sw i.star { width: 16px; height: 16px; border-radius: 50%; background: radial-gradient(circle, #FFF8DC 0 35%, #FFE08A 36% 60%, transparent 62%); }
+.sel-ring { position: absolute; border-radius: 50%; border: 2px dashed rgba(255,255,255,.85); pointer-events: none; }
+.sel-ring span { position: absolute; left: 100%; top: -18px; margin-left: 4px; padding: 1px 6px; border-radius: 6px; background: rgba(9,9,20,.7); color: #C9C2DE; font-size: 11.5px; white-space: nowrap; }
+.mobile-only { display: none; }
+
+/* ---------- Mobile ---------- */
+@container screen (max-width: 599px) {
+  .mapwrap { padding: 8px 8px 0; }
+  .stage { height: 594px; border-radius: var(--r-20); }
+  .mstatus { top: 10px; left: 10px; max-width: calc(100% - 20px); }
+  .chipbar { height: 36px; gap: 8px; padding-left: 12px; font-size: 13px; }
+  .chipbar .since, .chipbar .sep.s2 { display: none; }
+  .tools { display: none; }
+  .legend { display: none; }
+  .mobile-only { display: flex; }
+  .zoom { position: absolute; right: 10px; bottom: 116px; flex-direction: column; gap: 2px; padding: 4px; border-radius: var(--r-16); }
+  .zoom .tbtn { width: var(--hit); height: var(--hit); }
+  .sheet { left: 0; right: 0; bottom: 0; width: auto; max-height: none; padding: 8px 14px 14px; border-radius: 20px 20px 0 0; }
+  .sheet::after, .sheet .scrollcue { display: none; }
+  .sheet .grab { display: block; width: 40px; height: 4px; margin: 0 auto 8px; border-radius: 2px; background: rgba(255,255,255,.3); }
+  .sheet .hd .tbtn { width: var(--hit); height: var(--hit); }
+  .sheet .open { height: var(--hit); width: 100%; justify-content: center; }
+  .sheet.peek .body { display: none; }
+  .mbar { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 2px; padding: 6px 6px 8px; background: var(--bg); }
+  .mbar button { display: grid; justify-items: center; gap: 3px; height: 56px; padding: 6px 0 0; border: 0; border-radius: var(--r-12); background: transparent; color: #E9E4FA; font-size: 12px; font-weight: 600; cursor: pointer; }
+  .mbar button[aria-pressed="true"], .mbar button[aria-expanded="true"] { background: #261C3C; color: #FFFFFF; box-shadow: inset 0 0 0 1px #5B4A85; }
+}
+.mbar { display: none; }
+@container screen (max-width: 599px) { .mbar { display: grid; } }
+.grab { display: none; }
+
+/* Menu de la carte, mobile : feuille avec rubriques */
+.menu { position: absolute; left: 0; right: 0; bottom: 0; max-height: 78%; display: flex; flex-direction: column; border-radius: 20px 20px 0 0; color: #F4F1FF; }
+.menu .mh { display: flex; align-items: center; justify-content: space-between; padding: 8px 10px 0 16px; }
+.menu .mh b { font-size: 16px; }
+.menu .tabs { display: flex; gap: 4px; padding: 10px 12px; border-bottom: 1px solid rgba(255,255,255,.08); }
+.menu .tabs button { flex: 1; height: 40px; border: 0; border-radius: var(--r-12); background: transparent; color: #C9C2DE; font-size: 13px; font-weight: 650; }
+.menu .tabs button[aria-selected="true"] { background: #3A2C5C; color: #fff; }
+.menu .tabs .cnt { display: inline-grid; place-items: center; min-width: 18px; height: 18px; margin-left: 4px; border-radius: 9px; background: var(--orbit-purple); color: #fff; font-size: 11px; }
+.menu .mb { padding: 12px 16px 18px; overflow: hidden; }
+.active-f { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.active-f span { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 6px 0 12px; border-radius: var(--r-pill); background: #261C3C; border: 1px solid #5B4A85; font-size: 13px; font-weight: 600; }
+.active-f span svg { width: 14px; height: 14px; }
+.fgroup { margin-top: 12px; }
+.fgroup h4 { margin: 0 0 6px; font-size: 13px; color: #C9C2DE; font-weight: 650; }
+.fgroup .opts { display: flex; flex-wrap: wrap; gap: 6px; }
+.fgroup .opts button { height: 40px; padding: 0 12px; border-radius: var(--r-12); border: 1px solid #4A3F66; background: #171426; color: #E9E4FA; font-size: 13px; font-weight: 600; }
+.fgroup .opts button[aria-pressed="true"] { border-color: #B65CFF; background: #2E2150; color: #fff; }
+.fgroup .opts .n { margin-left: 6px; font-family: var(--font-mono); font-size: 12px; color: #ABA3C4; }
+.fgroup p { margin: 6px 0 0; font-size: 12.5px; color: #ABA3C4; }
+
+/* États */
+.state { position: relative; height: 100%; display: grid; place-items: center; text-align: center; padding: 24px; color: #E9E4FA; }
+.state p { max-width: 380px; margin: 12px auto 0; font-size: 14px; line-height: 1.5; color: #C9C2DE; }
+.state .ring { width: 90px; height: 90px; margin: 0 auto; border-radius: 50%; border: 2px solid rgba(117,223,245,.5); border-top-color: transparent; animation: spin 1.6s linear infinite; }
+@keyframes spin { to { rotate: 360deg; } }
+@media (prefers-reduced-motion: reduce) { .state .ring { animation: none; border-top-color: rgba(117,223,245,.5); border-style: dashed; } }
+.state > div { max-width: 100%; }
+.state .box { padding: 22px 24px; border-radius: var(--r-20); border: 1px dashed rgba(255,255,255,.22); background: rgba(14,12,27,.7); }
+.state .btns { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 14px; }
+.state .btns .btn { height: 40px; }
+</style>
+</head>
+<body class="board">
+<header class="board-head">
+  <h1>Proposition 03 — Carte en Dark Cosmic : le chrome autour du moteur</h1>
+  <p>Le fond de chaque cadre est la capture du moteur actuel (<code>captures-c0/map_1440x900.png</code> et <code>map_390x844.png</code>, recadrées pour retirer l’ancien chrome et la couture du bas). Le moteur n’est pas redessiné : planètes, traits, noms et lueurs sont ceux d’aujourd’hui. Seuls changent la barre de statut, les commandes, la fiche, la légende et les états.</p>
+  <p>Le cercle pointillé « sélection » est un repère de maquette : le vrai halo de sélection reste celui du moteur.</p>
+  <span class="demo-flag">Données de démonstration</span>
+</header>
+<section class="frame-wrap" data-key="d"><p class="frame-label">Desktop 1440 × 900 — chaîne choisie, légende dépliée, info-bulle au focus clavier</p><div class="frame" style="width:1440px;height:900px" data-v="main"></div></section>
+<div class="frames-row">
+  <section class="frame-wrap" data-key="m"><p class="frame-label">Mobile 390 × 844 — fiche repliée en bas</p><div class="frame" style="width:390px;height:844px" data-v="main"></div></section>
+  <section class="frame-wrap" data-key="mm"><p class="frame-label">Mobile 390 × 844 — menu ouvert (Filtres)</p><div class="frame" style="width:390px;height:844px" data-v="menu"></div></section>
+</div>
+<div class="frames-row">
+  <section class="frame-wrap" data-key="e1"><p class="frame-label">État — préparation</p><div class="frame" style="width:440px;height:330px" data-tpl="st-load"></div></section>
+  <section class="frame-wrap" data-key="e2"><p class="frame-label">État — filtres trop stricts</p><div class="frame" style="width:440px;height:330px" data-tpl="st-empty"></div></section>
+  <section class="frame-wrap" data-key="e3"><p class="frame-label">État — WebGL indisponible ou mouvement réduit</p><div class="frame" style="width:440px;height:330px" data-tpl="st-static"></div></section>
+</div>
+
+<template id="screen">
+<div class="app theme-dark">
+  <aside class="sidebar" data-shell="sidebar" data-active="map"></aside>
+  <div class="main">
+    <div class="demo-strip"><b>Démonstration</b> présences fictives, rien de réel</div>
+    <header class="topbar" data-shell="topbar" data-page="Carte"></header>
+    <div class="statusbar" data-shell="statusbar" data-when="relevé de 1 h 03"></div>
+    <div class="mapwrap">
+      <div class="stage" role="application" aria-label="Carte des chaînes : glisser pour déplacer, molette pour zoomer, ? pour l’aide">
+        <div class="sky" aria-hidden="true"></div>
+        <span class="engine-tag" aria-hidden="true">fond : capture du moteur actuel, inchangé</span>
+        <div class="mstatus">
+          <div class="chipbar glass" role="status"><span class="dot" aria-hidden="true"></span><span class="txt"><b>8 chaînes</b> en direct</span><span class="sep" aria-hidden="true"></span><span class="mood">calme</span><span class="sep s2" aria-hidden="true"></span><span class="since">liens depuis le 2 décembre</span><button class="ib" type="button" aria-label="Ce que montre la carte : liens et groupes calculés depuis le 2 décembre"><svg class="i sm" aria-hidden="true"><use href="#i-info"/></svg></button></div>
+          <div class="event glass" aria-live="polite"><span class="k">Passage</span>mynthos → etoiles</div>
+        </div>
+        <div class="tools">
+          <div class="tgroup glass"><button class="tbtn" type="button" aria-label="Menu de la carte : filtres, vue, recherche (M)" aria-expanded="false"><svg class="i" aria-hidden="true"><use href="#i-menu"/></svg><span class="tip">Menu <kbd>M</kbd></span></button></div>
+          <div class="tgroup glass"><button class="tbtn" type="button" aria-pressed="false" aria-label="Mettre en pause le mouvement (P)"><svg class="i" aria-hidden="true"><use href="#i-pause"/></svg><span class="tip">Pause <kbd>P</kbd></span></button><button class="tbtn show-tip" type="button" aria-pressed="true" aria-label="Mode Globe : glisser pour tourner en 3D (G)"><svg class="i" aria-hidden="true"><use href="#i-globe"/></svg><span class="tip">Mode Globe : glisser pour tourner en 3D <kbd>G</kbd></span></button></div>
+          <div class="tgroup glass"><button class="tbtn" type="button" aria-label="Zoomer (+)"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg></button><button class="tbtn" type="button" aria-label="Dézoomer (−)"><svg class="i" aria-hidden="true"><use href="#i-minus"/></svg></button><button class="tbtn" type="button" aria-label="Tout afficher, sans rotation (0)"><svg class="i" aria-hidden="true"><use href="#i-max"/></svg></button><button class="tbtn" type="button" aria-label="Recentrer (C)"><svg class="i" aria-hidden="true"><use href="#i-target"/></svg></button><button class="tbtn" type="button" aria-label="Remettre les chaînes à leur place"><svg class="i" aria-hidden="true"><use href="#i-reset"/></svg></button></div>
+          <div class="tgroup glass"><button class="tbtn" type="button" aria-haspopup="dialog" aria-label="Aide de la carte (?)"><svg class="i" aria-hidden="true"><use href="#i-help"/></svg></button></div>
+        </div>
+        <div class="zoom glass mobile-only"><button class="tbtn" type="button" aria-label="Zoomer"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg></button><button class="tbtn" type="button" aria-label="Dézoomer"><svg class="i" aria-hidden="true"><use href="#i-minus"/></svg></button></div>
+        <div class="sel-ring" data-ring aria-hidden="true"><span>sélection (moteur)</span></div>
+        <section class="sheet glass" data-sheet role="region" aria-label="Fiche etoiles">
+          <span class="grab" aria-hidden="true"></span>
+          <div class="hd"><span class="pl xl" style="--c:#4d8dff" aria-hidden="true">E</span><div style="flex:1;min-width:0"><b>etoiles</b><small>En direct · 14 520 viewers · Teamfight Tactics</small></div>
+            <button class="tbtn" type="button" aria-expanded="true" aria-label="Réduire la fiche"><svg class="i" aria-hidden="true"><use href="#i-chev"/></svg></button><button class="tbtn" type="button" aria-label="Recentrer sur cette chaîne (C)"><svg class="i" aria-hidden="true"><use href="#i-target"/></svg></button><button class="tbtn" type="button" aria-label="Fermer la fiche (Échap)"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></div>
+          <div class="body">
+            <button class="open" type="button">Ouvrir dans Par chaîne<svg class="i sm" aria-hidden="true"><use href="#i-arrow"/></svg></button>
+            <p>Part de ses viewers actifs qui écrivent aussi chez chaque voisine, puis le nombre de personnes passées dans chaque sens</p>
+            <div data-fill="nb"></div>
+            <div class="more">Voir les 2 autres voisines</div>
+          </div>
+          <div hidden>
+          </div>
+        </section>
+        <aside class="legend glass" aria-labelledby="lg-t">
+          <h3 id="lg-t">Lire la carte <button type="button">Replier</button></h3>
+          <ul>
+            <li><span class="sw"><i style="width:8px;height:8px"></i><i style="width:14px;height:14px"></i></span><span><b>Taille</b> = viewers en direct, maintenant</span></li>
+            <li><span class="sw"><i class="star"></i></span><span><b>Étoile</b> (couronne dorée) = le plus de viewers actifs du système ; plus près d’elle = plus en commun</span></li>
+            <li><span class="sw"><span class="ln" style="height:2px"></span><span class="ln" style="height:5px"></span></span><span><b>Trait</b> 10 % → 50 % et plus : part des viewers de la plus petite aussi vus chez l’autre, depuis le 2 décembre</span></li>
+          </ul>
+        </aside>
+      </div>
+    </div>
+    <nav class="mbar" aria-label="Commandes de la carte">
+      <button type="button" aria-expanded="false"><svg class="i" aria-hidden="true"><use href="#i-menu"/></svg>Menu</button>
+      <button type="button" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="#i-pause"/></svg>Pause</button>
+      <button type="button" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="#i-globe"/></svg>Globe</button>
+      <button type="button"><svg class="i" aria-hidden="true"><use href="#i-max"/></svg>Tout voir</button>
+      <button type="button"><svg class="i" aria-hidden="true"><use href="#i-target"/></svg>Recentrer</button>
+      <button type="button"><svg class="i" aria-hidden="true"><use href="#i-help"/></svg>Aide</button>
+    </nav>
+  </div>
+</div>
+</template>
+
+<template id="st-load"><div class="theme-dark" style="height:100%;background:radial-gradient(ellipse at 50% 40%, #2A1D5E 0%, #171426 55%, #090914 100%)"><div class="state" role="status"><div><div class="ring" aria-hidden="true"></div><p>Préparation de la carte…</p></div></div></div></template>
+<template id="st-empty"><div class="theme-dark" style="height:100%;position:relative;background:radial-gradient(ellipse at 50% 40%, #2A1D5E 0%, #171426 55%, #090914 100%)"><button class="tbtn glass" type="button" style="position:absolute;top:12px;right:12px;border-radius:12px" aria-label="Menu de la carte (M)"><svg class="i" aria-hidden="true"><use href="#i-menu"/></svg></button><div class="state"><div class="box"><div style="font-weight:700">Aucune chaîne à montrer</div><p style="margin-top:6px">Aucune chaîne en direct ne passe les filtres « Jeu en cours : VALORANT » et « 1 000 viewers ou plus ». Le menu reste là pour les élargir.</p><div class="btns"><button class="btn primary" type="button">Afficher aussi les hors ligne</button><button class="btn" type="button">Afficher toutes les chaînes</button></div></div></div></div></template>
+<template id="st-static"><div class="theme-dark" style="height:100%;position:relative;background:var(--grad-deep-universe)"><div class="sky" data-crop="1" style="opacity:.0"></div><div class="state"><div class="box"><div style="font-weight:700">Ciel fixe, carte complète</div><p style="margin-top:6px">WebGL indisponible ou « réduire les animations » demandé par le système : le ciel devient un dégradé fixe, les orbites et les lueurs s’arrêtent. Planètes, traits, noms, fiche et commandes restent identiques. Le bandeau « Passage » écrit toujours les comètes.</p></div></div></div></template>
+
+<script src="defs.js"></script>
+<script src="common.js"></script>
+<script>
+var NB = [["xari", "21 %", "1 304 pers.", "612 vers xari · 548 depuis xari", 42], ["zerator", "13 %", "745 pers.", "318 vers zerator · 204 depuis zerator", 26], ["sardoche", "9 %", "402 pers.", "moins de 10 passages : sens non dit", 18], ["mynthos", "6 %", "211 pers.", "41 vers mynthos · 63 depuis mynthos", 12]]
+OV.C.sardoche = "#8a8a99"
+function fillPage(f, w) {
+  if (f.dataset.v === "menu") {
+    f.querySelector("[data-sheet]").remove(); f.querySelector("[data-ring]").remove()
+    f.querySelector(".event").remove()
+    f.querySelector(".mbar button").setAttribute("aria-expanded", "true")
+    f.querySelector(".stage").insertAdjacentHTML("beforeend",
+      '<section class="menu glass" role="dialog" aria-label="Menu de la carte"><div class="mh"><b>Menu de la carte</b><button class="tbtn" type="button" aria-label="Fermer le menu (Échap)"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></div>' +
+      '<div class="tabs" role="tablist" aria-label="Rubriques du menu"><button role="tab" aria-selected="true">Filtres<span class="cnt">2</span></button><button role="tab" aria-selected="false">Vue</button><button role="tab" aria-selected="false">Aller</button><button role="tab" aria-selected="false">Journal</button><button role="tab" aria-selected="false">Outils</button></div>' +
+      '<div class="mb"><div class="active-f"><span>Francophones<button class="tbtn" style="width:24px;height:24px" type="button" aria-label="Retirer le filtre Francophones"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></span><span>100 viewers en direct<button class="tbtn" style="width:24px;height:24px" type="button" aria-label="Retirer le filtre d’audience"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></span></div>' +
+      '<div class="fgroup"><h4>Statut</h4><div class="opts" role="group" aria-label="Statut"><button aria-pressed="true">En direct<span class="n">8</span></button><button aria-pressed="false">Avec les hors ligne<span class="n">10</span></button></div></div>' +
+      '<div class="fgroup"><h4>Langue</h4><div class="opts" role="group" aria-label="Langue"><button aria-pressed="false">Toutes</button><button aria-pressed="true">Francophones</button><button aria-pressed="false">Anglophones</button></div><p>La langue vaut aussi pour les autres onglets.</p></div>' +
+      '<div class="fgroup"><h4>Audience minimale</h4><div class="opts" role="group" aria-label="Audience minimale"><button aria-pressed="false">Toutes</button><button aria-pressed="true">100</button><button aria-pressed="false">1 000</button><button aria-pressed="false">5 000</button></div><p>Garde les chaînes qui ont au moins ce nombre de viewers en direct, pour alléger une carte chargée.</p></div>' +
+      "</div></section>")
+  }
+  var nb = f.querySelector('[data-fill="nb"]')
+  if (nb) nb.innerHTML = NB.map(function (r) { return '<div class="nb"><div class="row">' + OV.ch(r[0]) + '<span class="v"><b>' + r[1] + "</b> · " + r[2] + '</span></div><div class="meter"><i style="width:' + r[4] * 2 + '%;background:' + OV.C[r[0]] + '"></i></div><small>' + r[3] + "</small></div>" }).join("")
+  if (w < 600 && f.dataset.v === "main") f.querySelector("[data-sheet]").classList.add("peek")
+}
+/* Fond : capture du moteur, recadrée (sans l'ancien chrome ni la couture), mise à l'échelle pour couvrir la scène */
+function fillFrame(f, w) {
+  var mob = w < 600
+  var src = mob ? { url: "../map_390x844.png", W: 390, H: 844, x: 20, y: 200, w: 308, h: 620, sel: [73, 512, 19] }
+                : { url: "../map_1440x900.png", W: 1440, H: 900, x: 290, y: 118, w: 1070, h: 664, sel: [865, 720, 27] }
+  f.querySelectorAll(".sky").forEach(function (sky) {
+    var bw = sky.clientWidth, bh = sky.clientHeight
+    if (!bw) return
+    var sc = Math.max(bw / src.w, bh / src.h), ox = (bw - src.w * sc) / 2, oy = (bh - src.h * sc) / 2
+    sky.style.backgroundImage = "url(" + src.url + ")"
+    sky.style.backgroundSize = src.W * sc + "px " + src.H * sc + "px"
+    sky.style.backgroundPosition = (ox - src.x * sc) + "px " + (oy - src.y * sc) + "px"
+    var ring = f.querySelector("[data-ring]")
+    if (ring && !sky.dataset.crop) {
+      var r = src.sel[2] * sc
+      ring.style.left = (ox + (src.sel[0] - src.x) * sc - r) + "px"; ring.style.top = (oy + (src.sel[1] - src.y) * sc - r) + "px"
+      ring.style.width = ring.style.height = 2 * r + "px"
+    }
+  })
+}
+</script>
+<script src="board.js"></script>
+</body>
+</html>
