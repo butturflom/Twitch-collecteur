@@ -84,17 +84,14 @@ Ces couleurs remplacent l'ancienne palette violet nébuleuse/zinc comme palette 
 
 ## 5. Mixed Background System
 
-L'alternance entre Dark Cosmic et Light Editorial est intentionnelle. Le thème est choisi selon la fonction de la page, pas arbitrairement.
+**Décision du 02/12/2026 : tout en sombre.** L'utilisateur a vu Audiences en Light Editorial, l'a refusée (« on garde en sombre ») puis a choisi de garder **toutes les pages en Dark Cosmic**. Light Editorial et Mixed sont **suspendus** : plus aucune page n'est prévue en thème clair, et rouvrir cette porte demande une nouvelle décision de l'utilisateur. La palette claire (§4) et la classe `.theme-light` d'`index.css` restent en place comme référence, sans page qui les utilise. Le reste de la charte (Bubble 3D, Soft 3D, Glossy, Cosmic, palette de marque, dégradés) s'applique sur fond sombre.
 
+Intention d'origine du 30/11, **suspendue** (gardée pour mémoire) :
 - **Dark Cosmic:** hero, présentation, sections immersives, visualisations majeures, marque, découverte et compositions graphiques.
 - **Light Editorial:** analyses détaillées, tables, historique, profils viewers, paramètres et listes.
 - **Mixed:** overview et dashboard principal qui combinent présentation, KPI et analyses.
 
-Les composants doivent fonctionner sur les environnements clair et sombre. Ne pas imposer un thème unique à toutes les pages.
-
-**Ciel étoilé et barre latérale (décision du 02/12/2026).** Le ciel étoilé est présent sur toutes les pages d'Overlap, Carte comprise (elle garde le fond de son moteur). Sur une page Light Editorial, il occupe une bande sombre en tête de page (en-tête et titre), et la feuille claire des analyses vient par-dessus : aucune étoile sous les tableaux, matrices ni textes denses. La barre latérale est toujours sombre, quel que soit le thème de la page.
-
-**Mise à jour du 02/12/2026 (lot 3 abandonné).** Audiences, essayée en Light Editorial, reste en Dark Cosmic sur décision de l'utilisateur après avoir vu le rendu. Aucune page n'est en thème clair à ce jour ; l'alternance Dark / Light / Mixed ci-dessus reste la direction écrite, mais son application page par page attend une nouvelle décision (`SUIVI.md` §0). Les jetons `.theme-light` existent dans `index.css`, inutilisés.
+**Ciel étoilé et barre latérale (décision du 02/12/2026).** Le ciel étoilé est présent sur toutes les pages d'Overlap, Carte comprise (elle garde le fond de son moteur). Aucune étoile sous les tableaux, matrices ni textes denses : ils vont sur des cartes opaques ou assez sombres pour garder le contraste 4,5:1. La barre latérale est toujours sombre.
 
 ## 6. Asset Library
 
