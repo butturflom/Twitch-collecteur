@@ -1,7 +1,7 @@
 # DOSSIER C0 — BASELINE VISUELLE ET PRÉPARATION DES PROTOTYPES
 
 **Date : 30 novembre 2026**  
-**Statut : préparation statique terminée ; captures réelles et validation visuelle en attente d'un navigateur/app locale accessible.**  
+**Statut au 02/12/2026 : préparation statique terminée ; captures de référence en démo faites (50 PNG, relecture partielle, voir §9) ; validation visuelle, tests d'accessibilité et prototypes pas encore faits.**  
 **Périmètre : lecture seule. Aucun code, donnée, configuration, branche ou déploiement modifié.**
 
 ## 1. Objectif
@@ -67,7 +67,7 @@ Ces scénarios doivent être utilisés pour les captures et la validation, sans 
 | Écran | Thème cible | Intention visuelle | Contenu à préserver |
 |---|---|---|---|
 | Overview | Mixed | Bandeau/hero Dark Cosmic, titres de marque Bubble 3D, zone KPI et cartes live lisibles, transition vers analyses Light Editorial | Tous les KPI, périodes, filtres, bandeau raids, cartes chaînes, graphiques et états |
-| Audiences | Light Editorial | Surface claire, hiérarchie éditoriale, tables et matrices très lisibles, accents cosmiques limités | Recoupements, Net Reach exact/estimé, matrices directionnelles, trajets, migrations, filtres et notes méthodologiques |
+| Audiences | Light Editorial | Surface claire, hiérarchie éditoriale, tables et matrices très lisibles, accents cosmiques limités | Recoupements, matrices directionnelles, trajets, migrations, filtres et notes méthodologiques (le Net Reach exact/estimé n'est pas dans Audiences : il vit dans Rosters, corrigé le 02/12) |
 | Carte | Dark Cosmic | Univers spatial immersif, contraste élevé des liens et labels, chrome discret, commandes lisibles | Moteur legacy, positions, zoom, rotation, recentrage, recherche, groupes, filtres, sélection et états live |
 | Shell partagé | Dark Cosmic compact | Sidebar/header sobres, marque expressive mais non envahissante, navigation claire | Tous les onglets, états actif/inactif, menu mobile, actions et raccourcis |
 | Écran mobile dense | Selon page | Recomposition réelle plutôt que réduction du desktop | Toutes les informations et actions essentielles, sans perte silencieuse |
@@ -90,7 +90,7 @@ Scénarios minimum :
 
 Pour chaque capture, noter la taille du viewport, l'URL de démonstration, l'état présenté et la date. Ne pas utiliser de données personnelles ou de production dans les prototypes.
 
-### Limitation rencontrée
+### Limitation rencontrée (30/11, levée pour les captures le 02/12)
 
 La connexion au navigateur local n'était pas disponible dans cette session (« Browser access requires the originating browser context »). Aucun serveur de développement local ni URL de prévisualisation accessible n'était fourni. En conséquence :
 - aucune capture réelle n'a été prise ;
@@ -137,13 +137,46 @@ Il serait incorrect de présenter les captures ou maquettes de code existantes c
 
 ## 8. Décisions et suite
 
-**C0 n'est pas entièrement clos.** La préparation statique et la matrice des prototypes sont prêtes ; les captures de référence et la vérification des rendus restent bloquées par l'absence d'accès au navigateur local / prévisualisation.
+**C0 n'est pas entièrement clos.** La préparation statique, la matrice des prototypes et les captures de référence en démo (§9) sont faites. Restent : relire toutes les captures, compléter celles qui manquent (§9.3), cocher la grille du §7 (dont clavier, focus, contrastes, réduction des animations), puis présenter les prototypes Overview Mixed, Audiences Light Editorial et Carte Dark Cosmic. Aucun changement de production ne sera appliqué avant validation explicite de l'utilisateur.
 
-Pour terminer la partie visuelle, il faut disposer soit :
-- d'un aperçu local ouvert dans le navigateur connecté à cette session ;
-- soit de captures des cinq tailles prévues et des trois scénarios principaux ;
-- soit d'une URL de prévisualisation accessible et autorisée.
+## 9. Captures de référence du 02/12/2026
 
-À réception, le travail pourra se poursuivre par l'analyse des captures et la présentation des propositions visuelles. Aucun changement de production ne sera appliqué avant validation explicite.
+### 9.1 Ce qui a été fait
 
-**Aucun code, SQL, donnée, configuration, branche ou déploiement n'a été modifié dans ce dossier.**
+- **Méthode** : serveur de dev Vite dans le worktree `c0-captures` (branche issue de `main`), mode démo uniquement, sans Supabase. Chrome headless pour 1440×900 et 1280×800 ; Playwright pour 768×1024, 390×844, 320×720 et le tiroir mobile (Chrome headless élargit les petites fenêtres et rogne la capture, ce qui donnait de faux débordements).
+- **Résultat** : 105 PNG (50 de haut de page + 55 dans `complements/` : pleines pages, bandeau raids, états, variantes) et un `INDEX.md` (URL, viewport, état, date, anomalies par capture) dans `captures-c0/` du worktree. Dossier non versionné (worktree ignoré par git).
+- **Couverture (haut de page)** : `?demo`, `?demo=audiences`, `?demo=audiences&byday=3`, `?demo=map` et `?demo&raidsbande=2` aux 5 tailles ; channel, chat, clip, game, rosters et settings à 1440×900 et 390×844 ; états de démo `settings&chaines=40`, `channel&raids=vide`, `channel&echanges=vide`, `channel&echanges=erreur`, `audiences&byday=non` à 1440 et 390 ; sidebar à 1440×900 ; tiroir mobile fermé et ouvert à 390×844.
+- **Relu** : un second passage (sous-agent) a relu 99 PNG avec l'outil Read ; non relus : 5 doublons 1280 et `rang-defaut-stat`. L'orchestrateur a lui-même revu 6 captures (`demo_768x1024`, `demo_1440x900`, `map_1440x900`, `map_390x844`, `jour-par-jour-mobile_390x844`, plus la taille des fichiers). Le sous-agent a corrigé 9 lignes d'anomalies de l'INDEX et supprimé 6 captures intermédiaires prises sur la mauvaise zone.
+- **Bandeau raids** : il existe (`components/overview/raid-ticker.tsx`, monté en `overview.tsx:284`), dans la Vue d'ensemble seulement, entre « Jour par jour » et « En ce moment », sous la ligne de flottaison (≈ 1070 px à 1440, ≈ 2800 px à 390). Paramètres : `raidsbande=N`, `=0` (masqué), `=anciens`. Le haut de page ne pouvait donc pas le montrer.
+- **Paramètre `raids=vide|non`** : il pilote le bloc des raids de **Réglages**, pas de Par chaîne (`demo.ts:735-741`). Les deux premières captures `raids-vide` sont sans objet ; les bonnes sont `settings-raids-vide` et `settings-raids-non`.
+
+### 9.2 Anomalies constatées (faits sur capture, sans proposition de refonte)
+
+| Où | Constat | Vérifié par l'orchestrateur |
+|---|---|---|
+| `?demo`, 768×1024 | Dans l'en-tête, le fil d'Ariane chevauche la pastille « Collecteur en ligne » (« Overlap / / Période : Aujourd'… ») | Oui |
+| `?demo=map`, 390×844 | La pastille de statut passe sur 3 lignes et recouvre le haut de la carte ; la carte reste lisible | Oui |
+| 390×844, « Jour par jour » | Valeurs (« 55 821 52 950 48 300 ») et libellés de jours (« ven.sam dim.lun. ») se chevauchent ; « pas de données » déborde | Oui (`jour-par-jour-mobile_390x844.png`) |
+| 390, Audiences | `body.scrollWidth` 404 pour 380 utiles : contenu rogné à droite (matrice « Entre chaînes », « Chaîne par chaîne », « Raids reçus ») ; élément fautif non identifié | Non |
+| 390, « Recommandations de raid » | Barres réduites à un trait ; la ligne « LIVE · 612 passés… » passe sous la barre | Non |
+| 320, Vue d'ensemble | Pastille de statut réduite à un point ; sélecteur Période qui dépasse le bord droit | Non |
+| 320, Audiences | Pastille tronquée « En… » ; texte à côté de « 96 % » à 1-2 mots par ligne | Non |
+| 768, Audiences | Même chevauchement d'en-tête que sur la Vue d'ensemble | Non |
+| 1440, Par chaîne (historiques) | Étiquettes d'axe qui se touchent (« lun. 2 nov.lun. 9 nov. ») | Non |
+| 1440, Carte | Couture horizontale vers y≈790, bande basse du fond plus claire | Oui (`map_1440x900.png`, visible) |
+| 1440 et 390, bandeau raids | Avec 5 raids, premier raid coupé par le fondu ; avec 2 raids, petit contrôle vertical à droite (1440) et barre de défilement horizontale native (390) | Non |
+
+**Anomalies invalidées** : `?demo=settings&chaines=40` affiche « 40 chaînes ajoutées » (nombre de nouvelles, `legacy.js:2252-2254`) et « 44 chaînes suivies » (total, `settings.tsx:279-285`) : la démo part de 4 chaînes et en ajoute 40 (`demo.ts:753-755`), donc pas un défaut. Bandeau raids « absent » et état d'erreur « invisible » : ils étaient sous la ligne de flottaison, pas absents. Artefacts de capture probables (non retenus) : barre latérale qui s'arrête à la première hauteur d'écran en pleine page, bande noire en bas de `pleine-rosters`. Les arcs de la carte des migrations n'apparaissent pas dans les pleines pages Audiences alors qu'ils sont tracés dans `byday-non-bloc` : cause probable (dessin déclenché à l'affichage), non vérifiée.
+
+Aucun débordement horizontal mesuré sur `?demo`, `audiences`, `byday=3`, `map` et `raidsbande=2` à 768, 390 et 320 (`scrollWidth` égal au viewport ou inférieur de la largeur de la barre de défilement). Page, Carte et tiroir ouvert corrects à 390 ; 320×720 corrects sur les captures relues, KPI en une colonne.
+
+### 9.3 Non réalisé et limites
+
+- Les 50 premières captures montrent le haut de page seulement ; les pleines pages (10 : demo, audiences et byday=3 à 1440 et 390, channel, rosters, settings à 1440) sont dans `complements/`. Pas de pleine page de chat, clip, game ni map.
+- Pas d'état vide, erreur ou liste longue global en démo, seulement les paramètres par page.
+- `hover` n'a été capturé qu'à `0.4`.
+- 1280, 768 et 320 seulement pour les 5 scénarios principaux ; les captures 1280 n'ont pas été relues (doublons de 1440).
+- Playwright a une barre de défilement de 10 px : la largeur utile des « 390 » est 380, ce qui explique en partie les rognages signalés à 390.
+- Aucun test clavier, focus, lecteur d'écran, contraste mesuré, réduction des animations ni performance. Les animations et le WebGL peuvent différer d'un vrai navigateur. Les chiffres de la démo sont fictifs : rien ici ne valide un calcul.
+
+**Aucun code, SQL, donnée, configuration, branche ou déploiement n'a été modifié.** Seuls ce dossier et `PLAN-AUDIT-OVERLAP.md` ont été mis à jour, et `captures-c0/` a été créé dans le worktree.

@@ -1,7 +1,7 @@
 # Direction Artistique — OVERLAP : Y2K DREAMSCAPE
 
-> **Statut du document** : Spécification officielle de la refonte visuelle et UX d’Overlap (phase d’organisation, `LOT 00`).
-> **Relation avec `DESIGN.md`** : `DESIGN.md` (« L’Observatoire », thème sombre uniquement) reste la référence de l’interface en production (`v2.0.22`) tant que chaque lot n’a pas basculé vers la nouvelle identité. Ce document formalise la direction artistique cible **Y2K Dreamscape**, qui remplace à terme les refus historiques de `DESIGN.md` (suppression de l’interdit sur le thème clair et les dégradés multi-couleurs, introduction d’une typographie expressive à deux niveaux et d’un rendu Soft 3D / Glossy).
+> **Statut du document** : Spécification de travail du LOT 00 ; en cas d'écart, `DESIGN.md` fait foi.
+> **Relation avec `DESIGN.md`** : Depuis le 30/11/2026, `DESIGN.md` (Y2K DREAMSCAPE, v1.1 au 02/12) est la référence visuelle officielle ; l'ancienne identité « L’Observatoire » (thème sombre uniquement) n'en est plus une, même si l'interface en production (`v2.0.22`) n'a pas encore basculé page par page. Ce document garde la version détaillée de la direction artistique **Y2K Dreamscape** (typographie expressive à deux niveaux, rendu Soft 3D / Glossy, thèmes clair et sombre). En cas de contradiction, `DESIGN.md` gagne.
 > **Invariants préservés** : Seule l’identité visuelle et l’ergonomie évoluent. Les contraintes de `PRODUCT.md` et `CONFORMITE.md` (pseudonymisation, honnêteté des données, français tutoyé, aucune donnée inventée) et le pipeline de collecte (`collecteur.mjs`, `schema.sql`, `app/src/legacy/legacy.js` hors rendu) sont intouchés.
 
 ---
@@ -88,7 +88,7 @@ Le mélange Dark Cosmic / Light Editorial obéit à une **règle UX stricte : Im
 |---|---|---|
 | **Intro Three.js** (`app/src/components/intro/intro.tsx`) | **Dark Cosmic** | Plein écran `#090914` + Deep Universe |
 | **Page d’accueil** (`app/src/components/landing/landing.tsx`) | **Dark Cosmic** (avec option bloc éditorial bas de page) | Hero cosmique immersif `#090914` → `#171426` ; section « Ce que ça mesure » lisible et structurée |
-| **Carte** (`app/src/components/map/map.tsx`) | **Dark Cosmic** | Plein écran galactique ; HUDs en verre cosmique (`Orbit Surface` translucide) |
+| **Carte** (`app/src/components/map/map.tsx`) | **Dark Cosmic** | Plein écran galactique ; HUDs sur `Orbit Surface`, sans flou d'arrière-plan |
 | **Vue d’ensemble** (`app/src/components/overview/overview.tsx`) | **Mixed** | **Zone haute Dark Cosmic** : `Activity` (KPIs), `RaidTicker`, `LiveNow`, `ChannelGrid` (`ChannelCard`) → **Transition organique/courbe vers Zone basse Light Editorial** (`#F7F5FC`) : `Recoup`, `LineChart`s, `Participation`, `Phase3Analysis`, `RhythmBlock`, `Extra` |
 | **Audiences** (`app/src/components/audiences/audiences.tsx`) | **Mixed** | **Zone haute Dark Cosmic** : bandeau signature « 96 % » (Bubble 3D) + `FlowsMap` → **Zone basse Light Editorial** : `Matrix`, paires, tableaux de flux et nomades |
 | **Par chaîne** (`app/src/components/channel/channel.tsx`) | **Mixed** | **Bandeau supérieur Dark Cosmic** (`ChannelPicker` + `Hero` + `Kpis` essentiels) → **Corps Light Editorial** (`LiveToday`, graphiques, tableaux, `RaidExchanges`, `RaidBilan`, `Sticky`, `History`) |
@@ -97,7 +97,7 @@ Le mélange Dark Cosmic / Light Editorial obéit à une **règle UX stricte : Im
 | **Par jeu** (`app/src/components/game/game.tsx`) | **Light Editorial** | Tables denses et matrice de chevauchement sur fond `#F7F5FC` / `#FFFFFF` |
 | **Clip** (`app/src/components/clip/clip.tsx`) | **Light Editorial** | Tableaux de moments et clips, lecture rapide des timestamps et liens VOD |
 | **Réglages** (`app/src/components/settings/settings.tsx`) | **Light Editorial** | Formulaires, gestion des 100 chaînes, suggestions de raids, sauvegardes et exports |
-| **Cadre Shell** (`app-sidebar.tsx`, `app-header.tsx`) | **Adaptatif contextuel** | Par défaut **Dark Cosmic** sur les onglets cosmiques/mixtes (ou surface flottante légère cohérente sur Light Editorial) : le cadre reste discret et unifié |
+| **Cadre Shell** (`app-sidebar.tsx`, `app-header.tsx`) | **Toujours Dark Cosmic** | Quel que soit le thème de la page (décision du 02/12) : le cadre reste discret et unifié |
 
 ---
 

@@ -21,7 +21,7 @@ Réduire le temps de reprise de session : établir l'état réel du dépôt et d
 - C3.1 : trois skills rédigés dans le dépôt, **activation/routage non validés**.
 - C3.2 : audit statique et simulations analytiques; tests runtime R1 à R10 exécutés le 02/12 (9 OK dont R6 avec réserve, écart sur R9), résultats au §9 du dossier.
 - C3.3 : patch orchestrateur **appliqué le 01/12** (PR #112, accord de l'utilisateur, cinq corrections au §5 du dossier).
-- C0 : préparation statique documentée; captures, tests responsive/accessibilité/rendu réels restent en attente d'un aperçu local accessible.
+- C0 : préparation statique documentée; captures de référence en démo faites le 02/12 (105 PNG, 99 relus); tests d'accessibilité, validation visuelle et prototypes restent à faire.
 - A0 : audit antérieur documenté; l'état production doit être revalidé avant actions dépendantes.
 - B0 : audit statique documenté; pas de tests automatisés ni d'exports réels exécutés dans cet audit. Arbitrage sur classement de fidélité du rapport mensuel en attente.
 Ces constats historiques ne sont pas une preuve de l'état actuel : vérifier si un commit ou changement local les a depuis modifiés.
@@ -46,7 +46,7 @@ Après rapport de reprise, proposer un chantier unique avec objectifs, dépendan
 ## Points d'arbitrage connus
 - B0 : aligner le classement de fidélité du rapport mensuel sur le choix de pairs de l'écran, ou conserver le quartile global (comparaison réseau).
 - A0 : toute réparation/évolution de rétention, récupération, états source_missing ou collecte doit faire l'objet d'un chantier séparé, avec vérification actuelle et autorisation.
-- C0 : fournir un aperçu local ou des captures réelles pour permettre la validation visuelle.
+- C0 : cocher la grille de validation (dossier C0 §7), puis présenter les prototypes à valider.
 - C3 : revoir les trois skills, leur validation et l'autorisation de routage/activation.
 - C3.3 : accepter/refuser le patch de l'orchestrateur.
 - C2 : vérifier réglages locaux, permissions et outils réellement actifs, sans supposer que les configurations locales non versionnées sont connues.

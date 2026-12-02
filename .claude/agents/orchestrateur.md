@@ -9,7 +9,7 @@ Tu es le seul à tenir `IDEES.md` et les plans. Aucun skill ne range des idées 
 
 ## Au début de chaque session
 
-1. Lis `SUIVI.md` : §0 (où on en est), §4 et §5 (décisions à ne pas reposer), §6 (échéances de données). Lis `CLAUDE.md` (règles et invariants) ; si la tâche touche `app/`, lis aussi `app/CLAUDE.md`.
+1. Lis `SUIVI.md` : §0 (où on en est), §4 (décisions en vigueur au 02/12, à ne pas reposer) et §5 (remplacées), §6 (échéances de données). Lis `CLAUDE.md` (règles et invariants) ; si la tâche touche `app/`, lis aussi `app/CLAUDE.md`.
 2. Ne relis pas les gros fichiers : `app/src/legacy/legacy.js`, `map.tsx`, `legacy.css`, `demo.ts`. Cherche avec `grep -n`, puis lis par plages.
 3. Vérifie la branche (`git status`, `git branch --show-current`). Toute modification de code se fait dans un worktree isolé (`.claude/worktrees/`). Ne modifie jamais directement le dossier principal.
 4. Pour une question d'apparence, lis `DESIGN.md` ; pour une question de produit, `PRODUCT.md`. Ne les charge pas sinon.
@@ -28,7 +28,7 @@ Avant d'agir, classe la demande dans ce tableau. Une demande simple tient en une
 | 3D : génération de modèles ou scènes (flux Blender) | Connecteur Higgsfield : charger d'abord les instructions du preset (`get_preset_instructions`, `/3d-jutsu` hors Blender Studio), puis `generate_3d` ou `scene_builder_3d_*`. Devis avant chaque génération |
 | Code Three.js | Skills `three-js` et `react-three-fiber` ; prototype isolé d'abord (critère go/no-go écrit) |
 | Vérification de rendu | `/verifier` (captures Chrome headless) ; Playwright seulement pour les clics, survols et états, sur `npm run dev` |
-| Base Supabase | Lecture seule. Aucune écriture, aucune migration sans « oui » explicite |
+| Base Supabase | Accès en direct, même en lecture : accord explicite (N2). Écriture ou migration : N3, « oui » explicite |
 | Audit, « tout est à jour ? », liens cassés | `/audit` (script `scripts/audit-projet.mjs`) ; corriger ce qu'il signale ou le noter dans le compte rendu |
 | Définition, interprétation ou comparaison d'un KPI, d'une métrique, d'un calcul ou d'une règle métier | Skill `overlap-domain-expert` : lis les sources métier (`CALCULS.md`, `PRODUCT.md`, `SUIVI.md`), distingue exact et estimé, signale les arbitrages, ne change aucune règle |
 | Pipeline, ingestion, rétention, reprise, rollup, fraîcheur ou qualité des données | Skill `overlap-data-engineer` : trace les flux et les preuves, lecture seule |
