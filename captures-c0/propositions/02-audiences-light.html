@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Proposition 02 — Audiences (Light Editorial) · Overlap · données de démonstration</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="shell.css">
+<style>
+.page { padding: 32px 32px 64px; background: var(--bg); }
+.ph { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 24px; align-items: end; }
+.ph h1 { display: flex; align-items: center; gap: 14px; margin: 0; font-size: 40px; font-weight: 780; letter-spacing: -.02em; line-height: 1.1; }
+.venn { position: relative; width: 58px; height: 38px; flex: none; }
+.venn i { position: absolute; top: 2px; width: 34px; height: 34px; border-radius: 50%; }
+.venn i:first-child { left: 0; background: radial-gradient(circle at 32% 28%, #fff 0 8%, #BFF3FC 16%, #75DFF5 46%, #2A7FA8 100%); }
+.venn i:last-child { right: 0; background: radial-gradient(circle at 32% 28%, #fff 0 8%, #FBD3F2 16%, #F17BD7 46%, #7045FF 100%); mix-blend-mode: multiply; opacity: .92; }
+.ph p { margin: 8px 0 0; max-width: 70ch; color: var(--text-muted); font-size: 16px; line-height: 1.5; }
+.ph .date { color: var(--text-subtle); font-size: 14px; margin-top: 2px; }
+.ph .ctl-group { display: flex; align-items: center; gap: 10px; }
+
+.find { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 32px; align-items: center; margin-top: 24px; padding: 24px 28px; }
+.find .big { display: flex; align-items: center; gap: 18px; }
+.find .big b { font-size: 64px; font-weight: 800; letter-spacing: -.03em; line-height: 1; font-variant-numeric: tabular-nums; color: var(--accent-text); white-space: nowrap; }
+.find .big span { font-size: 20px; font-weight: 650; line-height: 1.35; }
+.find .ctx { margin-top: 10px; font-size: 14px; color: var(--text-muted); }
+.stack { display: flex; height: 14px; border-radius: 7px; overflow: hidden; gap: 2px; background: var(--surface-2); }
+.stack i { display: block; }
+.dist { margin: 12px 0 0; padding: 0; list-style: none; }
+.dist li { display: grid; grid-template-columns: 14px minmax(0, 1fr) auto 64px; gap: 10px; align-items: center; padding: 5px 0; font-size: 14px; }
+.dist li i { width: 10px; height: 10px; border-radius: 3px; }
+.dist .num { text-align: right; }
+.jumps { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 14px; }
+
+.sec { padding-top: 48px; }
+.sec-h { display: flex; gap: 14px; align-items: flex-start; }
+.sec-h .ico { display: grid; place-items: center; width: 44px; height: 44px; border-radius: var(--r-12); background: var(--surface); border: 1px solid var(--border); color: var(--accent-text); flex: none; }
+.sec-h h2 { margin: 0; font-size: 26px; font-weight: 760; letter-spacing: -.015em; }
+.sec-h p { margin: 4px 0 0; color: var(--text-muted); font-size: 15px; line-height: 1.5; max-width: 72ch; }
+.sec-h p b { color: var(--text); }
+.filters { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin: 18px 0 4px; }
+.filters .seg button .num { opacity: .75; font-size: 12px; margin-left: 4px; }
+.filters small { font-size: 13px; color: var(--text-subtle); }
+.cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 28px; margin-top: 18px; }
+.cols > div { min-width: 0; }
+.blk-h { margin: 0 0 10px; font-size: 17px; font-weight: 700; }
+
+.pairs { padding: 6px 16px; }
+.pr { display: grid; grid-template-columns: minmax(0, 1fr) 84px 124px; gap: 12px; align-items: center; padding: 9px 0; border-bottom: 1px solid var(--border-soft); }
+.pr:last-child { border-bottom: 0; }
+.pr .who { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; }
+.pr .who .ch span { overflow: visible; }
+.pr .who svg { color: var(--text-subtle); flex: none; }
+.pr .who .ch { min-width: 0; }
+.pr .v { font-family: var(--font-mono); font-size: 13.5px; text-align: right; white-space: nowrap; }
+.pr .v b { color: var(--text); }
+.pr .v span { color: var(--text-subtle); }
+
+/* Matrice directionnelle */
+.mx { padding: 14px 14px 10px; }
+.mx table { width: 100%; border-collapse: separate; border-spacing: 3px; table-layout: fixed; }
+.mx th { font-size: 12px; font-weight: 600; color: var(--text-subtle); }
+.mx thead th { padding-bottom: 4px; }
+.mx thead th .pl { margin: 0 auto; display: grid; }
+.mx tbody th { text-align: left; padding-right: 6px; width: 118px; }
+.mx tbody th .ch { font-size: 13px; color: var(--text); }
+.mx .corner { text-align: left; line-height: 1.25; width: 118px; }
+.mx .corner b { color: var(--text-muted); font-weight: 650; }
+.mx td { height: 46px; border-radius: 8px; text-align: center; font-family: var(--font-mono); font-size: 12.5px; line-height: 1.2; background: color-mix(in srgb, var(--orbit-purple) calc(var(--a) * 1%), var(--surface)); color: var(--text); }
+.mx td small { display: block; font-size: 11.5px; color: #2E2647; }
+.mx td.diag { background: repeating-linear-gradient(135deg, var(--surface-2) 0 4px, var(--surface) 4px 8px); }
+.mx td.nil { color: var(--text-subtle); background: var(--surface); }
+.mx td.pick { box-shadow: 0 0 0 2px var(--orbit-ink); }
+.asym { display: flex; gap: 10px; align-items: flex-start; margin-top: 10px; padding: 10px 12px; border-radius: var(--r-12); background: var(--surface-2); font-size: 13px; color: var(--text-muted); line-height: 1.5; }
+.asym svg { color: var(--accent-text); margin-top: 1px; }
+.mx-m { display: none; }
+
+/* Net Reach (proposition) */
+.reach { margin-top: 28px; padding: 20px 22px; border: 1.5px dashed #B9ABDF; box-shadow: none; }
+.reach .tag { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 10px; border-radius: var(--r-pill); background: #FFF3CC; color: #5C4100; font-size: 12px; font-weight: 700; }
+.reach h3 { margin: 10px 0 2px; font-size: 18px; }
+.reach > p { margin: 0; font-size: 14px; color: var(--text-muted); }
+.rgrid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; margin-top: 14px; }
+.rcard { padding: 16px 18px; border-radius: var(--r-16); border: 1px solid var(--border); background: var(--surface); }
+.rcard .kind { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 750; letter-spacing: .04em; text-transform: uppercase; }
+.rcard .kind.ex { color: var(--up); }
+.rcard .kind.es { color: var(--gold-ink); }
+.rcard .kind i { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.rcard .kind.es i { background: transparent; border: 2px dashed currentColor; width: 10px; height: 10px; }
+.rcard .win { margin-top: 4px; font-size: 13px; color: var(--text-subtle); }
+.rcard .val { margin-top: 8px; font-size: 34px; font-weight: 780; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+.rcard .val small { font-size: 14px; font-weight: 500; color: var(--text-muted); letter-spacing: 0; margin-left: 6px; }
+.rcard dl { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; margin: 12px 0 0; font-size: 13.5px; }
+.rcard dt { color: var(--text-muted); }
+.rcard dd { margin: 0; text-align: right; font-family: var(--font-mono); }
+.rcard .lim { margin-top: 10px; font-size: 13px; color: var(--text-subtle); line-height: 1.5; }
+
+.kpis4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 18px; }
+.kpis4 > div { padding: 18px 20px; }
+.kpis4 > div + div { border-left: 1px solid var(--border-soft); }
+.kpis4 small { display: block; font-size: 14px; color: var(--text-muted); }
+.kpis4 b { display: block; margin: 6px 0 4px; font-size: 32px; font-weight: 780; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+.kpis4 span { font-size: 13px; color: var(--text-subtle); line-height: 1.4; display: block; }
+
+.mig { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 28px; margin-top: 14px; }
+.mig > div { min-width: 0; }
+.diag-card { padding: 16px 18px; }
+.diag-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.diag-top b { display: block; font-size: 15px; }
+.diag-top span { font-size: 13px; color: var(--text-subtle); }
+.diag-ctl { display: flex; gap: 6px; }
+.diag-ctl .btn { width: 40px; height: 40px; padding: 0; }
+.days { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin-top: 8px; align-items: end; }
+.days button { display: grid; justify-items: center; gap: 4px; padding: 8px 4px; border-radius: var(--r-12); border: 1px solid transparent; background: none; cursor: pointer; }
+.days button[aria-pressed="true"] { border-color: var(--orbit-ink); background: var(--surface-2); }
+.days .n { font-family: var(--font-mono); font-size: 12.5px; font-weight: 650; }
+.days .b { width: 22px; border-radius: 4px 4px 1px 1px; background: var(--data-actifs); }
+.days .today .b { background: repeating-linear-gradient(135deg, var(--data-actifs) 0 3px, color-mix(in srgb, var(--data-actifs) 30%, transparent) 3px 6px); }
+.days .d { font-size: 12px; color: var(--text-subtle); line-height: 1.3; text-align: center; }
+.flows { padding: 6px 16px; }
+.fl { display: grid; grid-template-columns: minmax(0, 1fr) 90px auto; gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--border-soft); }
+.fl:last-child { border-bottom: 0; }
+.fl .who { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 14px; }
+.fl .who svg { color: var(--text-subtle); flex: none; }
+.fl .v { font-family: var(--font-mono); font-size: 13px; white-space: nowrap; text-align: right; }
+.fl .v b { color: var(--text); }
+.fl .v .raid { color: var(--accent-text); font-weight: 700; }
+.fl .meter i { background: var(--data-actifs); }
+
+.solde { display: grid; grid-template-columns: 1fr 1fr; align-items: center; width: 120px; height: 16px; margin-left: auto; background: linear-gradient(var(--text-subtle), var(--text-subtle)) center / 1px 100% no-repeat; }
+.solde span { height: 8px; }
+.solde .neg { justify-self: end; background: var(--down); border-radius: 4px 0 0 4px; }
+.solde .pos { justify-self: start; background: var(--up); border-radius: 0 4px 4px 0; }
+.solde-wrap { display: flex; align-items: center; gap: 10px; justify-content: flex-end; }
+.solde-wrap b { width: 40px; text-align: right; font-family: var(--font-mono); }
+.solde-wrap b.p { color: var(--up); }
+.solde-wrap b.m { color: var(--down); }
+.pctbar { display: grid; gap: 4px; justify-items: end; }
+.pctbar .meter { width: 100px; height: 4px; }
+.cards-m { display: none; }
+.raidrow-m { display: none; }
+.nomad { padding: 16px; }
+.nomad .btn { width: 100%; justify-content: flex-start; }
+.nomad p { margin: 8px 2px 0; font-size: 13px; color: var(--text-subtle); }
+
+@container screen (max-width: 1023px) {
+  .page { padding: 24px 24px 48px; }
+  .find { grid-template-columns: 1fr; gap: 18px; }
+  .cols, .mig { grid-template-columns: 1fr; }
+  .kpis4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .kpis4 > div:nth-child(3) { border-left: 0; }
+  .kpis4 > div:nth-child(n+3) { border-top: 1px solid var(--border-soft); }
+}
+@container screen (max-width: 599px) {
+  .page { padding: 18px 16px 40px; }
+  .ph { grid-template-columns: 1fr; gap: 14px; }
+  .ph h1 { font-size: 32px; }
+  .venn { width: 46px; height: 30px; }
+  .venn i { width: 28px; height: 28px; }
+  .ph p { font-size: 15px; }
+  .ph .ctl-group { display: grid; gap: 6px; }
+  .ph .seg { grid-template-columns: auto 1fr auto auto; width: 100%; }
+  .ph .seg button { height: 40px; padding: 0 10px; }
+  .find { padding: 18px 16px; margin-top: 18px; }
+  .find .big { display: block; }
+  .find .big b { display: block; font-size: 52px; }
+  .find .big span { display: block; margin-top: 8px; font-size: 17px; }
+  .dist li { grid-template-columns: 14px minmax(0, 1fr) auto 56px; gap: 8px; }
+  .jumps { display: grid; grid-template-columns: 1fr; }
+  .jumps .chip { height: var(--hit); justify-content: flex-start; }
+  .jumps .field-label { display: none; }
+  .sec { padding-top: 40px; }
+  .sec-h h2 { font-size: 22px; }
+  .sec-h p { font-size: 14px; }
+  .filters { display: grid; }
+  .filters .seg { grid-template-columns: 1fr 1fr; grid-auto-flow: row; width: 100%; }
+  .filters .seg button { height: 44px; white-space: normal; line-height: 1.2; }
+  .filters .field-label { display: none; }
+  .pairs { padding: 4px 14px; }
+  .pr { grid-template-columns: minmax(0, 1fr) auto; gap: 6px 10px; }
+  .pr .who { grid-column: 1 / -1; }
+  .pr .meter { grid-column: 1; }
+  .mx { display: none; }
+  .mx-m { display: block; padding: 14px; }
+  .rgrid { grid-template-columns: 1fr; }
+  .reach { padding: 16px; }
+  .kpis4 > div { padding: 14px; }
+  .kpis4 b { font-size: 26px; }
+  .fl { grid-template-columns: minmax(0, 1fr) auto; }
+  .fl .who { flex-wrap: wrap; }
+  .fl .who .ch span { overflow: visible; }
+  .rcard .val small { display: block; margin: 2px 0 0; }
+  .fl .meter { grid-column: 1; grid-row: 2; }
+  .fl .v { grid-column: 2; grid-row: 1 / 3; }
+  .tbl-d { display: none; }
+  .cards-m { display: grid; gap: 10px; }
+  .raidrow-m { display: block; }
+  .diag-card { padding: 14px; }
+}
+@container screen (max-width: 359px) {
+  .page { padding: 16px 12px 40px; }
+  .find .big b { font-size: 46px; }
+  .ph .seg button { padding: 0 6px; }
+}
+/* Matrice mobile : une ligne choisie, ses cases en liste (le sens reste « de la ligne vers la colonne ») */
+.mx-m .sel { display: flex; align-items: center; justify-content: space-between; width: 100%; height: var(--hit); padding: 0 12px; border-radius: var(--r-12); border: 1px solid var(--border); background: var(--surface-2); font-size: 14px; font-weight: 650; color: var(--text); }
+.mx-m .sel span { display: flex; align-items: center; gap: 8px; }
+.mx-m .lbl { font-size: 13px; color: var(--text-subtle); margin: 0 0 6px; }
+.mx-m ul { margin: 10px 0 0; padding: 0; list-style: none; }
+.mx-m li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--border-soft); font-size: 14px; }
+.mx-m li:last-child { border-bottom: 0; }
+.mx-m li .meter { grid-column: 1 / -1; height: 5px; }
+.mx-m .v { font-family: var(--font-mono); font-size: 13px; }
+.mx-m .full { display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; font-size: 13px; font-weight: 650; color: var(--accent-text); }
+.cm { padding: 14px; }
+.cm .hd { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.cm dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; margin: 10px 0 0; }
+.cm dt { font-size: 12px; color: var(--text-subtle); }
+.cm dd { margin: 2px 0 0; font-family: var(--font-mono); font-size: 14px; font-weight: 600; }
+.rr { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 10px 14px; border-bottom: 1px solid var(--border-soft); font-size: 14px; }
+.rr:last-child { border-bottom: 0; }
+.rr .who { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-width: 0; }
+</style>
+</head>
+<body class="board">
+<header class="board-head">
+  <h1>Proposition 02 — Audiences en Light Editorial</h1>
+  <p>Fond clair, hiérarchie éditoriale, chiffres tabulaires. Accents cosmiques limités au pictogramme du titre et à la barre latérale. La matrice reste directionnelle (ligne → colonne), jamais symétrisée. Le bloc Net Reach en pointillés est une proposition, pas l’existant : voir PROPOSITIONS.md, décision T3.</p>
+  <p>Chiffres repris du mode démo (<code>?demo=audiences</code>, captures C0 du 02/12/2026) : fictifs.</p>
+  <span class="demo-flag">Données de démonstration</span>
+</header>
+<section class="frame-wrap" data-key="d"><p class="frame-label">Desktop 1440 — page entière</p><div class="frame" style="width:1440px"></div></section>
+<section class="frame-wrap" data-key="t"><p class="frame-label">Tablette 768 — haut de page (en-tête corrigé)</p><div class="frame" style="width:768px;height:1024px"></div></section>
+<div class="frames-row">
+  <section class="frame-wrap" data-key="m"><p class="frame-label">Mobile 390 — page entière recomposée</p><div class="frame" style="width:390px"></div></section>
+  <section class="frame-wrap" data-key="s"><p class="frame-label">Mobile 320 — haut de page</p><div class="frame" style="width:320px;height:1100px"></div></section>
+</div>
+
+<template id="screen">
+<div class="app theme-light">
+  <aside class="sidebar" data-shell="sidebar" data-active="audiences"></aside>
+  <div class="main">
+    <div class="demo-strip"><b>Démonstration</b> chiffres fictifs du mode démo, rien de réel</div>
+    <header class="topbar" data-shell="topbar" data-page="Audiences" data-period="Aujourd’hui"></header>
+    <div class="statusbar" data-shell="statusbar" data-when="relevé de 1 h 03"></div>
+    <main class="page">
+      <div class="ph">
+        <div>
+          <h1><span class="venn" aria-hidden="true"><i></i><i></i></span>Audiences</h1>
+          <p>Ce que tes chaînes ont en commun, et qui va de l’une à l’autre. Viewers actifs seulement : ceux qui écrivent dans le chat.</p>
+          <p class="date">Aujourd’hui, 2 déc.</p>
+        </div>
+        <div class="ctl-group"><span class="field-label" id="lab-p">Période</span>
+          <div class="seg" role="radiogroup" aria-labelledby="lab-p"><button role="radio" aria-checked="false">Tout</button><button role="radio" aria-checked="true">Aujourd’hui</button><button role="radio" aria-checked="false">7 jours</button><button role="radio" aria-checked="false">30 jours</button></div></div>
+      </div>
+
+      <section class="card find" aria-label="Viewers sur une seule chaîne">
+        <div>
+          <div class="big"><b>96 %</b><span>des viewers actifs n’écrivent que sur une seule de tes chaînes suivies</span></div>
+          <div class="ctx">Aujourd’hui, <b class="tab">12 488</b> viewers actifs sur les 8 chaînes suivies.</div>
+        </div>
+        <div>
+          <div class="stack" role="img" aria-label="Répartition : 96,0 % sur une chaîne, 3,1 % sur deux, 0,9 % sur trois ou plus"><i style="width:96%;background:var(--data-actifs)"></i><i style="width:3.1%;background:var(--data-messages)"></i><i style="width:.9%;background:var(--cyan-ink)"></i></div>
+          <ul class="dist">
+            <li><i style="background:var(--data-actifs)"></i><span>1 seule chaîne</span><span class="num">11 981</span><span class="num" style="color:var(--text-muted)">96,0 %</span></li>
+            <li><i style="background:var(--data-messages)"></i><span>2 chaînes</span><span class="num">386</span><span class="num" style="color:var(--text-muted)">3,1 %</span></li>
+            <li><i style="background:var(--cyan-ink)"></i><span>3 chaînes ou plus</span><span class="num">113</span><span class="num" style="color:var(--text-muted)">0,9 %</span></li>
+          </ul>
+        </div>
+      </section>
+      <p class="method">Un <b>viewer actif</b> a écrit au moins un message ; les viewers silencieux ne sont pas comptés. Aujourd’hui, 38 % n’ont écrit qu’un seul message et ne pouvaient donc pas être vus sur deux chaînes. Parmi ceux qui ont écrit au moins 3 messages, la part de ceux qui n’écrivent que sur une seule chaîne tombe à <b>91 %</b>. Seules les chaînes suivies sont vues : quelqu’un qui écrit ailleurs sur Twitch compte ici « sur une seule ».</p>
+      <nav class="jumps" aria-label="Aller à"><span class="field-label">Aller à</span><a class="chip" href="#"><svg class="i sm" aria-hidden="true"><use href="#i-overlap"/></svg>En commun · <b class="tab">499</b> sur 2 chaînes ou plus</a><a class="chip" href="#"><svg class="i sm" aria-hidden="true"><use href="#i-raid"/></svg>Qui va où · <b class="tab">412</b> ont changé de stream</a></nav>
+
+      <!-- ===== En commun ===== -->
+      <section class="sec" aria-labelledby="t-com">
+        <div class="sec-h"><span class="ico" aria-hidden="true"><svg class="i"><use href="#i-overlap"/></svg></span><div><h2 id="t-com">En commun</h2><p>Qui écrit chez plusieurs de tes chaînes, <b>sans ordre ni sens</b> : deux chaînes partagent des viewers actifs, c’est tout ce que ces chiffres disent.</p></div></div>
+        <div class="filters"><span class="field-label" id="lab-v">Viewers</span>
+          <div class="seg" role="radiogroup" aria-labelledby="lab-v"><button role="radio" aria-checked="true">Tous<span class="num">12 488</span></button><button role="radio" aria-checked="false">Sur 2 chaînes ou plus<span class="num">499</span></button><button role="radio" aria-checked="false">Ont changé de stream<span class="num">412</span></button><button role="radio" aria-checked="false">Souvent (3 fois ou plus)<span class="num">88</span></button></div>
+          <small>Ce filtre ne change que « En commun ».</small></div>
+        <div class="cols">
+          <div><h3 class="blk-h">Paires les plus proches</h3>
+            <div class="card pairs" data-fill="pairs"></div>
+            <p class="method">Part des viewers actifs de la première chaîne (la plus petite des deux) qu’on voit aussi chez la seconde, puis le nombre de personnes en commun. Les paires qui se ressemblent le plus (communs ÷ viewers des deux réunis), rangées sur ce pourcentage. Le signe entre les deux noms n’a pas de sens de lecture : ce n’est pas un trajet.</p></div>
+          <div><h3 class="blk-h">Entre chaînes</h3>
+            <div class="card mx" data-fill="mx"></div>
+            <div class="card mx-m" data-fill="mxm"></div>
+            <p class="method">Chaque case = % des viewers actifs de la <b>ligne</b> qu’on a aussi vus écrire dans la <b>colonne</b>. Le chiffre en dessous est le nombre de personnes. Les colonnes suivent l’ordre des lignes. Les 7 chaînes qui ont le plus de viewers actifs, sur 8.</p></div>
+        </div>
+
+        <div class="card reach" aria-labelledby="t-reach">
+          <span class="tag"><svg class="i sm" aria-hidden="true"><use href="#i-info"/></svg>Proposition : aujourd’hui dans Rosters, à trancher (T3)</span>
+          <h3 id="t-reach">Portée cumulée des 8 chaînes (Net Reach)</h3>
+          <p>Viewers actifs uniques du groupe, chacun compté une fois. Deux calculs différents, jamais mélangés : l’étiquette, le symbole et la couleur le disent.</p>
+          <div class="rgrid">
+            <div class="rcard"><span class="kind ex"><i></i>Compte exact</span><div class="win">Période affichée : aujourd’hui · empreintes de la base</div>
+              <div class="val">12 488<small>viewers actifs uniques</small></div>
+              <dl><dt>Audience brute (somme des chaînes)</dt><dd>13 092</dd><dt>Cannibalisation</dt><dd>4,6 %</dd><dt>Sur 2 chaînes ou plus</dt><dd>499</dd></dl>
+              <p class="lim">Calcul exact sur les viewers en base pour la période choisie en haut de page.</p></div>
+            <div class="rcard"><span class="kind es"><i></i>Estimation</span><div class="win">4 jours complets (28/11 → 1/12) · esquisses HyperLogLog</div>
+              <div class="val"><span class="approx" style="color:var(--gold-ink)">≈</span>72 300<small>viewers actifs uniques</small></div>
+              <dl><dt>Audience brute (somme des estimations)</dt><dd>≈ 78 900</dd><dt>Cannibalisation</dt><dd>≈ 8 % (± 3 points)</dd><dt>Sur 2 chaînes ou plus</dt><dd>non estimé</dd></dl>
+              <p class="lim">Estimation à ± 2,3 % sur les jours complets déjà agrégés ; aujourd’hui exclu. Pas d’exclusifs ni de paires en estimation.</p></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== Qui va où ===== -->
+      <section class="sec" aria-labelledby="t-qvo">
+        <div class="sec-h"><span class="ico" aria-hidden="true"><svg class="i"><use href="#i-raid"/></svg></span><div><h2 id="t-qvo">Qui va où</h2><p>Des viewers actifs qui écrivent chez une chaîne, puis chez une autre moins de 3 h après. <b>Ici le sens compte</b> : de A vers B n’est pas de B vers A.</p></div></div>
+        <div class="card kpis4">
+          <div><small>Ont changé de stream</small><b>412</b><span>3,3 % des viewers actifs · au moins une fois</span></div>
+          <div><small>Changent souvent</small><b>88</b><span>3 changements ou plus</span></div>
+          <div><small>Délai médian</small><b>11 min</b><span>entre le dernier message chez A et le premier chez B</span></div>
+          <div><small>Raids reçus</small><b>6</b><span>2 310 viewers apportés (annoncés)</span></div>
+        </div>
+        <p class="method">Changements comptés message par message, allers-retours compris, depuis le <b>24/11/2026</b> (collecteur 1.5).</p>
+
+        <h3 class="blk-h" style="margin-top:28px">Carte des migrations</h3>
+        <div class="note"><svg class="i sm" aria-hidden="true"><use href="#i-info"/></svg><div>4 journées passées résumées pour l’instant, une de plus chaque nuit : la lecture jour par jour prendra son sens à partir de 14 journées.</div></div>
+        <div class="mig">
+          <div class="card diag-card">
+            <div class="diag-top"><div><b>Aujourd’hui, en cours</b><span>Viewers actifs qui écrivent, par jour</span></div>
+              <div class="diag-ctl"><button class="btn" type="button" aria-label="Journée précédente"><svg class="i sm" aria-hidden="true" style="rotate:90deg"><use href="#i-chev"/></svg></button><button class="btn" type="button" aria-label="Rejouer les journées"><svg class="i sm" aria-hidden="true"><use href="#i-play"/></svg></button><button class="btn" type="button" aria-label="Journée suivante" disabled style="opacity:.45"><svg class="i sm" aria-hidden="true" style="rotate:-90deg"><use href="#i-chev"/></svg></button></div></div>
+            <div data-fill="diagram"></div>
+            <div class="days" role="group" aria-label="Journées">
+              <button type="button" aria-pressed="false"><span class="n">381</span><span class="b" style="height:44px"></span><span class="d">sam.<br>28</span></button>
+              <button type="button" aria-pressed="false"><span class="n">283</span><span class="b" style="height:33px"></span><span class="d">dim.<br>29</span></button>
+              <button type="button" aria-pressed="false"><span class="n">233</span><span class="b" style="height:27px"></span><span class="d">lun.<br>30</span></button>
+              <button type="button" aria-pressed="false"><span class="n">324</span><span class="b" style="height:37px"></span><span class="d">mar.<br>1</span></button>
+              <button type="button" aria-pressed="true" class="today"><span class="n">197</span><span class="b" style="height:23px"></span><span class="d">auj.<br>en cours</span></button>
+            </div>
+          </div>
+          <div>
+            <div class="card flows" data-fill="flows"></div>
+            <p class="method">Les trajets de la journée choisie, du plus gros au plus petit (12 au plus) : personnes distinctes et délai médian.</p>
+            <p class="method">Une flèche = des viewers actifs qui écrivent chez A, puis chez B moins de 3 h après, <b>le même jour</b>, comptés une fois par trajet. À droite, vers une chaîne placée plus bas ; à gauche, vers une chaîne placée plus haut. Épaisseur : même échelle pour toutes les journées. Les points qui avancent sur une flèche figurent ce passage : leur nombre suit le nombre de personnes, ce ne sont pas des personnes réelles. « raid » : un raid a eu lieu sur ce trajet ce jour-là ; on ne sait pas quels passages en viennent, aucune part due aux raids n’est calculée. Le chiffre au-dessus de chaque journée additionne les trajets dessinés (quelqu’un sur deux trajets y compte deux fois).</p>
+          </div>
+        </div>
+
+        <h3 class="blk-h" style="margin-top:32px">Chaîne par chaîne</h3>
+        <div class="card tcard tbl-d" style="overflow:hidden"><table class="tbl"><thead><tr><th>Chaîne</th><th class="r">Viewers actifs</th><th class="r">Ont changé de stream ⓘ</th><th class="r">Arrivent d’une autre chaîne</th><th class="r">Partent vers une autre chaîne</th><th class="r">Solde ⓘ</th></tr></thead><tbody data-fill="cpc"></tbody></table></div>
+        <div class="cards-m" data-fill="cpcm"></div>
+        <p class="method">Un solde positif = la chaîne reçoit plus de viewers actifs des autres qu’elle ne leur en envoie, sur la période. Arrivées et départs : personnes distinctes, une fois par trajet ; quelqu’un parti vers deux chaînes compte dans les deux. Où ils vont se lit sur la carte au-dessus, jour par jour.</p>
+
+        <div class="cols" style="margin-top:32px">
+          <div><h3 class="blk-h">Raids reçus</h3>
+            <div class="card tcard tbl-d" style="overflow:hidden"><table class="tbl"><thead><tr><th>Quand</th><th>De</th><th>Vers</th><th class="r">Viewers</th></tr></thead><tbody data-fill="raids"></tbody></table><div class="more-row" style="display:flex;gap:6px;padding:12px 14px;border-top:1px solid var(--border-soft);font-size:13px;font-weight:600;color:var(--text-muted)"><svg class="i sm" aria-hidden="true"><use href="#i-chev"/></svg>Afficher les 2 autres raids</div></div>
+            <div class="card raidrow-m" data-fill="raidsm"></div>
+            <p class="method">On ne voit que les raids qui arrivent sur une chaîne suivie (l’annonce passe dans le chat de celle qui reçoit).</p></div>
+          <div><h3 class="blk-h">Les parcours les plus nomades</h3>
+            <div class="card nomad"><button class="btn" type="button" aria-expanded="false"><svg class="i sm" aria-hidden="true"><use href="#i-chev"/></svg>Afficher les 10 parcours les plus nomades</button><p>Replié par défaut : c’est un détail, pas une lecture de l’audience.</p></div>
+            <p class="method">Chaque viewer n’est connu que par une empreinte, jamais son pseudo : on voit qu’une même personne passe d’un chat à l’autre, pas qui elle est. Le parcours montre les chaînes dans l’ordre de ses premiers messages de chaque journée ; le nombre de changements, lui, compte chaque aller-retour.</p></div>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+</template>
+
+<script src="defs.js"></script>
+<script src="common.js"></script>
+<script>
+var MX_C = ["etoiles", "xari", "gotaga", "kamet0", "mirabelle_tv", "zorvan", "velvetfox"]
+var MX = [
+  [null, [4.3, 134], [0.7, 22], [0.6, 18], [1.0, 31], [0.6, 19], [0.3, 9]],
+  [[6.8, 134], null, [0.6, 12], [1.3, 25], [0.4, 8], [0.3, 6], 0],
+  [[1.6, 22], [0.9, 12], null, [4.8, 68], [0.5, 7], 0, [0.8, 11]],
+  [[1.6, 18], [2.2, 25], [5.9, 68], null, 0, 0, [0.6, 7]],
+  [[3.6, 31], [0.9, 8], [0.8, 7], 0, null, [0.3, 3], 0],
+  [[2.4, 19], [0.8, 6], 0, 0, [0.4, 3], null, [3.3, 26]],
+  [[1.4, 9], 0, [1.7, 11], [1.1, 7], 0, [4.1, 26], null]]
+function pc(x) { return x.toFixed(1).replace(".", ",") + " %" }
+function fillPage(f, fw) {
+  var mob = fw < 600
+  var $ = function (s) { return f.querySelector('[data-fill="' + s + '"]') }
+  $("pairs").innerHTML = [["xari", "etoiles", 6.8, 134], ["kamet0", "gotaga", 5.9, 68], ["velvetfox", "zorvan", 4.1, 26], ["mirabelle_tv", "etoiles", 3.6, 31], ["nopalgames", "velvetfox", 3.1, 16], ["kamet0", "xari", 2.2, 25], ["velvetfox", "gotaga", 1.7, 11]].map(function (r) {
+    return '<div class="pr"><span class="who">' + OV.ch(r[0]) + OV.ic("overlap", "sm") + OV.ch(r[1]) + '</span><span class="meter"><i style="width:' + r[2] * 12 + '%"></i></span><span class="v"><b>' + pc(r[2]) + "</b> <span>· " + r[3] + " pers.</span></span></div>"
+  }).join("")
+  /* Matrice desktop */
+  var t = '<table><caption class="sr-only">Entre chaînes : part des viewers actifs de la ligne vus aussi dans la colonne</caption><thead><tr><th class="corner" scope="col"><b>Viewers actifs de</b> ↓<br>vus aussi chez →</th>' +
+    MX_C.map(function (c) { return '<th scope="col"><span class="sr-only">' + c + "</span>" + OV.pl(c) + "</th>" }).join("") + "</tr></thead><tbody>"
+  MX.forEach(function (row, i) {
+    t += '<tr><th scope="row">' + OV.ch(MX_C[i]) + "</th>"
+    row.forEach(function (cell, j) {
+      if (cell === null) t += '<td class="diag" aria-label="même chaîne"></td>'
+      else if (!cell) t += '<td class="nil">–</td>'
+      else { var a = Math.min(60, Math.round(cell[0] / 7 * 60)); t += '<td style="--a:' + a + '" class="' + ((i === 1 && j === 0) || (i === 0 && j === 1) ? " pick" : "") + '">' + pc(cell[0]) + "<small>" + cell[1] + "</small></td>" }
+    })
+    t += "</tr>"
+  })
+  $("mx").innerHTML = t + '</tbody></table><div class="asym"><svg class="i sm" aria-hidden="true"><use href="#i-info"/></svg><div>Lecture dans un sens seulement : <b>6,8 %</b> des actifs de xari écrivent chez etoiles, mais <b>4,3 %</b> des actifs d’etoiles écrivent chez xari. Mêmes 134 personnes, deux tailles de chaîne : la matrice n’est pas symétrique et ne doit pas l’être.</div></div>'
+  /* Matrice mobile : ligne choisie */
+  var r0 = MX[1]
+  $("mxm").innerHTML = '<p class="lbl" id="mxl">Viewers actifs de</p><button class="sel" type="button" aria-haspopup="listbox" aria-labelledby="mxl"><span>' + OV.pl("xari") + 'xari</span><svg class="i sm" aria-hidden="true"><use href="#i-chev"/></svg></button><ul>' +
+    r0.map(function (cell, j) { if (cell === null) return ""; return '<li><span>vus aussi chez <b>' + MX_C[j] + '</b></span><span class="v">' + (cell ? "<b>" + pc(cell[0]) + "</b> · " + cell[1] + " pers." : "–") + '</span><span class="meter"><i style="width:' + (cell ? cell[0] * 12 : 0) + '%"></i></span></li>' }).join("") +
+    '</ul><a class="full" href="#"><svg class="i sm" aria-hidden="true"><use href="#i-table"/></svg>Voir la matrice entière (7 × 7, à faire défiler)</a>'
+  /* Diagramme des migrations : planètes en colonne, arcs à droite vers le bas, à gauche vers le haut */
+  var order = ["etoiles", "mirabelle_tv", "zorvan", "kamet0", "gotaga", "nopalgames", "velvetfox"]
+  var flows = [["etoiles", "mirabelle_tv", 74, "8 min"], ["zorvan", "kamet0", 41, "7 min"], ["mirabelle_tv", "etoiles", 39, "13 min"], ["gotaga", "etoiles", 27, "2 min", 1], ["velvetfox", "nopalgames", 16, "19 min"]]
+  var W = mob ? 320 : 420, H = mob ? 540 : 430, cx = W / 2, top = 28, step = (H - 56) / (order.length - 1), FS = mob ? 13 : 12.5
+  var y = function (c) { return top + order.indexOf(c) * step }
+  var s = '<svg viewBox="0 0 ' + W + " " + H + '" width="100%" role="img" aria-label="Carte des migrations d’aujourd’hui : 5 trajets, détaillés dans la liste à droite"><defs><marker id="ah' + fw + '" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="var(--orbit-ink)"/></marker></defs>'
+  flows.forEach(function (fl) {
+    var y1 = y(fl[0]), y2 = y(fl[1]), down = y2 > y1, side = down ? 1 : -1, bulge = 40 + Math.abs(y2 - y1) * .45
+    if (mob) bulge = 28 + Math.abs(y2 - y1) * .36
+    var x1 = cx + side * 20, x2 = cx + side * 22
+    s += '<path d="M' + x1 + " " + y1 + " C " + (x1 + side * bulge) + " " + y1 + ", " + (x2 + side * bulge) + " " + y2 + ", " + (x2 + side * 6) + " " + y2 + '" fill="none" stroke="var(--orbit-ink)" stroke-opacity=".75" stroke-width="' + (1.5 + fl[2] / 12) + '" stroke-linecap="round" marker-end="url(#ah' + fw + ')"/>'
+    var mx = cx + side * (bulge * .78 + 24), my = (y1 + y2) / 2, lab = fl[2] + (fl[4] ? " · raid" : ""), anchor = down ? "start" : "end"
+    if (!down && mx - lab.length * FS * .62 < 2) { mx = cx - 20 - bulge * .75 + 10; anchor = "start" }
+    s += '<text x="' + mx + '" y="' + (my + 4) + '" text-anchor="' + anchor + '" font-size="' + FS + '" font-family="var(--font-mono)" fill="var(--text)" font-weight="600">' + fl[2] + (fl[4] ? " · raid" : "") + "</text>"
+  })
+  order.forEach(function (c) { s += '<text x="' + cx + '" y="' + (y(c) + 28) + '" text-anchor="middle" font-size="' + FS + '" fill="var(--text-muted)" paint-order="stroke" stroke="var(--surface)" stroke-width="4">' + c + "</text>" })
+  s += "</svg>"
+  var dg = $("diagram"); dg.style.position = "relative"; dg.style.margin = "6px auto 0"; dg.style.maxWidth = W + "px"
+  dg.innerHTML = s + order.map(function (c) { return '<span style="position:absolute;left:calc(50% - 15px);top:calc(' + (y(c) / H * 100) + '% - 15px)">' + '<span class="pl" style="--c:' + OV.C[c] + ';width:30px;height:30px;font-size:13px" aria-hidden="true">' + c[0].toUpperCase() + "</span>" + "</span>" }).join("")
+  $("flows").innerHTML = flows.map(function (fl) {
+    return '<div class="fl"><span class="who">' + OV.ch(fl[0]) + OV.ic("arrow", "sm") + OV.ch(fl[1]) + '</span><span class="meter"><i style="width:' + Math.round(fl[2] / 74 * 100) + '%"></i></span><span class="v"><b>' + fl[2] + "</b> · " + fl[3] + (fl[4] ? ' · <span class="raid">raid</span>' : "") + "</span></div>"
+  }).join("")
+  var CPC = [["mirabelle_tv", "1 980", 5.9, 74, 39, 35], ["kamet0", "1 150", 4.8, 41, 9, 32], ["velvetfox", "640", 3.1, 16, 5, 11], ["nopalgames", "520", 1.9, 7, 2, 5], ["etoiles", "3 120", 6.1, 66, 74, -8], ["xari", "790", 2.8, 4, 16, -12], ["gotaga", "860", 3.9, 3, 27, -24], ["zorvan", "1 410", 4.2, 12, 41, -29]]
+  function solde(v) { var w = Math.round(Math.abs(v) / 35 * 100); return '<div class="solde-wrap"><div class="solde" aria-hidden="true">' + (v < 0 ? '<span class="neg" style="width:' + w + '%"></span><span></span>' : '<span></span><span class="pos" style="width:' + w + '%"></span>') + '</div><b class="' + (v < 0 ? "m" : "p") + '">' + (v > 0 ? "+" : "−") + Math.abs(v) + "</b></div>" }
+  $("cpc").innerHTML = CPC.map(function (r) {
+    return "<tr><td>" + OV.ch(r[0]) + '</td><td class="r num">' + r[1] + '</td><td class="r"><div class="pctbar"><span class="num">' + pc(r[2]) + '</span><span class="meter"><i style="width:' + r[2] * 15 + '%"></i></span></div></td><td class="r num">' + r[3] + '</td><td class="r num">' + r[4] + '</td><td class="r">' + solde(r[5]) + "</td></tr>"
+  }).join("")
+  $("cpcm").innerHTML = CPC.map(function (r) {
+    return '<div class="card cm"><div class="hd">' + OV.ch(r[0]) + solde(r[5]) + '</div><dl><div><dt>Viewers actifs</dt><dd>' + r[1] + "</dd></div><div><dt>Ont changé de stream</dt><dd>" + pc(r[2]) + "</dd></div><div><dt>Arrivent d’une autre chaîne</dt><dd>" + r[3] + "</dd></div><div><dt>Partent vers une autre chaîne</dt><dd>" + r[4] + "</dd></div></dl></div>"
+  }).join("")
+  var RAIDS = [["21h22", "gotaga", "etoiles", "1 120"], ["20h05", "velvetfox", "mirabelle_tv", "540"], ["18h47", "nopalgames", "xari", "210"], ["16h30", "zorvan", "kamet0", "260"]]
+  $("raids").innerHTML = RAIDS.map(function (r) { return '<tr><td class="num">' + r[0] + "</td><td>" + OV.ch(r[1]) + "</td><td>" + OV.ch(r[2]) + '</td><td class="r num">' + r[3] + "</td></tr>" }).join("")
+  $("raidsm").innerHTML = RAIDS.map(function (r) { return '<div class="rr"><span class="num">' + r[0] + '</span><span class="who">' + OV.ch(r[1]) + OV.ic("arrow", "sm") + OV.ch(r[2]) + '</span><span class="num">' + r[3] + "</span></div>" }).join("") + '<div class="rr" style="grid-template-columns:1fr;color:var(--text-muted);font-weight:600;font-size:13px">Afficher les 2 autres raids</div>'
+}
+</script>
+<script src="board.js"></script>
+</body>
+</html>
