@@ -1,0 +1,47 @@
+{
+  "S": {
+    "lisibilite": {
+      "nom": "Lisibilité et dessin : chaque lettre reconnaissable à 278 px",
+      "verdict": "GO",
+      "mesure": "Lecture des 14 glyphes (grille de la section 4), de « Audiences » et « Overlap » à 576 px et à 278 px, et de captures grossies : toutes les lettres se lisent, y compris e, s, r, a, v. Dessin honnête mais sobre : sans empattement géométrique, bols presque ronds, terminaisons rondes. Points faibles : le trou du A est petit, la barre du e et les contreformes du s sont serrées (rayon de tube 0,085 em ; un essai à 0,10 ferme presque le e et le s, il faudrait redessiner ces lettres plus larges). Le r est un peu court. Les lettres sont plus légères qu'Inter Black."
+    },
+    "bulle": {
+      "nom": "Qualité « bulle » : volume, reflets, ombre ; aucune couture",
+      "verdict": "GO",
+      "mesure": "Même matière et mêmes boîtes à lumière que B3D-1 : volume en tube, reflets continus le long du trait, ombre douce. Aucune couture entre les traits d'une même lettre (A, e, d, a, p, r : jonctions fondues par le remaillage voxel et le lissage) ; deux défauts de dessin trouvés au rendu et corrigés (sommet du A et pointe du v arrondis, jonction barre/arc du e en congé). Pas de défaut de maillage du type « fossettes » (le volume vient d'un remaillage voxel et non d'un maillage plat gonflé). Entre lettres : voir « Jointures commun aux deux pistes » dans l'avis."
+    },
+    "cout": {
+      "nom": "Coût du dessin",
+      "verdict": "GO",
+      "mesure": "14 squelettes (JSON) dessinés d'un jet : 11 lettres acceptées au premier dessin, 3 corrigées (A, v : sommet aigu ; e : barre et arc décalés de 0,02 em, deux passes). Environ 20 minutes de temps mur pour dessiner, régler et rendre les 14 lettres (5 rondes de rendu, l'aperçu 2D des squelettes en 4 s évite d'attendre Cycles). Alphabet complet (minuscules, capitales des titres, é è ê î ç, chiffres, apostrophe, tiret) : environ 55 glyphes restants, dont une vingtaine de formes difficiles (g j k m w x y z q, S R B G M W, 2 3 5 6 8 9) ; estimation 1 à 1,5 journée de travail d'agent avec relecture, plus une table de crénage (une centaine de paires) et les accents (marque + lettre de base : peu coûteux)."
+    }
+  },
+  "I": {
+    "lisibilite": {
+      "nom": "Lisibilité et dessin : chaque lettre reconnaissable à 278 px",
+      "verdict": "GO",
+      "mesure": "Les 14 lettres, « Audiences » et « Overlap » se lisent sans effort à 576 px et à 278 px ; Inter Black donne un mot plus dense et plus lourd que S, plus proche du titre actuel (Inter 900) et de B3D-1. Contreformes petites (e, a, s) mais ouvertes."
+    },
+    "bulle": {
+      "nom": "Qualité « bulle » : volume, reflets, ombre ; aucune couture ni halo",
+      "verdict": "GO",
+      "mesure": "Même rendu que B3D-1 : volumes généreux, reflets de boîtes à lumière, ombre douce. Réserve : les petites fossettes aux angles rentrants déjà vues en B3D-1 sont visibles à 576 px (pied du u, creux du A, jonctions d, r, a, p) ; elles font « bouton » sur le volume et il faudrait les corriger (lissage local) avant un usage réel. Entre lettres : voir « Jointures commun aux deux pistes » dans l'avis."
+    },
+    "cout": {
+      "nom": "Coût du dessin",
+      "verdict": "GO",
+      "mesure": "Aucun dessin : les contours viennent d'Inter Black (OFL), accents, chiffres et ponctuation compris. Coût réel : l'avance se mesure lettre par lettre dans Blender (« cc » moins « c ») et le crénage d'Inter (table GPOS) n'est pas appliqué par Blender : une petite table écrite à la main (3 paires ici, une centaine pour un alphabet). Dépendance à un fichier de police externe non versionné (empreinte vérifiée par le script) et à son travail de contour."
+    }
+  },
+  "avis": "<b>Piste à poursuivre : S</b>, à une condition. Les deux pistes passent tous les critères mesurés (poids 2,6 Ko par glyphe en moyenne, soit ~155 Ko pour 60 glyphes, la moitié des dix titres entiers de B3D-1 ; rejeu identique à l'octet ; lisibles à 278 px). S l'emporte sur la qualité du volume (aucune fossette, jonctions fondues, reflets qui suivent le trait) et sur l'indépendance (alphabet à soi, des squelettes en JSON, retouchables lettre par lettre, aucune police tierce), ce qui correspond au choix « dessin sur mesure » de l'utilisateur. La condition : S est nettement plus légère qu'Inter Black, donc moins « volumes généreux » que DESIGN.md ne le demande ; le tube épais (0,10) corrige cela mais ferme e et s, il faut alors redessiner ces lettres plus larges. Avant de dessiner les 55 glyphes restants, faire valider par l'utilisateur la graisse (un second jeu de squelettes plus larges, une demi-journée). I est le meilleur plan B : zéro dessin, mot lourd, rendu proche de B3D-1, mais les fossettes sont à corriger et le crénage est à écrire à la main.<br><br><b>Jointures, commun aux deux pistes.</b> Posées simplement côte à côte, les lettres montrent des rectangles faibles : l'ombre douce de la lettre voisine (alpha de 0,1 à 0,5, jusqu'à 0,27 en moyenne sur certains recouvrements) voile le corps de la lettre déjà posée et s'arrête net au bord de son rectangle. La solution testée est une seconde passe CSS (les mêmes images en « lighten », qui laisse les ombres noires intactes et rend leur couleur aux corps) : plus de rectangle visible. À valider hors Chrome. <b>Et surtout : un rendu colorié d'après sa position dans le mot ne se réutilise pas</b> (ici 16 rendus pour 14 glyphes, « e » rendu deux fois) ; un vrai alphabet doit être rendu en neutre et colorié par le navigateur, sujet de l'étape suivante.",
+  "limites": [
+    "Chrome seulement (captures headless) ; ni Firefox ni Safari. La seconde passe en « mix-blend-mode: lighten » n'a pas été essayée ailleurs.",
+    "Le jeu de 14 glyphes ne contient ni accent, ni chiffre, ni ponctuation, ni capitale large (M, W) : le poids moyen est extrapolé en supposant que les autres glyphes pèsent comme ceux-ci (hypothèse optimiste pour les capitales et les chiffres, pessimiste pour i, l, ponctuation).",
+    "Chaque lettre est rendue seule : pas de reflet ni d'ombre portée d'une lettre sur sa voisine, et l'éclairage est le même pour toutes les lettres (boîtes placées autour de chaque lettre), contrairement à un titre entier où la lumière est fixe dans le mot.",
+    "Piste I : le crénage GPOS d'Inter n'est pas appliqué par Blender ; table minimale écrite à la main (Ov, Au, ve). Piste S : crénage et avances réglés à l'oeil, une seule vérification (« Audiences », « Overlap »).",
+    "Piste S : dessin fait en une session, non relu par un typographe ; l'équilibre des graisses et les espacements sont à affiner. Aucune comparaison avec d'autres alphabets Bubble.",
+    "Le titre B3D-1 de comparaison est rendu en Segoe UI Black (police système), pas en Inter ; sa taille est celle de B3D-1 (hauteur d'x 0,386) comme celle des deux pistes.",
+    "Le rendu dépend de la version de Blender et de ses bibliothèques (OIDN, OIIO) : l'identité à l'octet est vérifiée sur la même installation seulement (deux rejeux complets de 6 min : 72 fichiers identiques).",
+    "Les temps de rendu par glyphe (5 à 10 s) viennent d'un rejeu sur 12 coeurs, parfois en concurrence avec un autre processus."
+  ]
+}

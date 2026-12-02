@@ -1,0 +1,9 @@
+# Sorties du prototype B3D-3a et police téléchargée (rien de tout cela n'est versionné ; ne JAMAIS versionner de fichier de police)
+rendus/
+comparaison.html
+police/
+*.ttf
+*.otf
+*.woff
+*.woff2
+__pycache__/

@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Alphabet Bubble : test de style B3D-3a</title>
+<!-- Prototype B3D-3a, isolé et jetable. Gabarit : construire.mjs remplace la marque des données par les rendus (data URL) et la police Inter de l'application.
+     Aucune requête réseau. Les lettres sont superposées en position absolue (pourcentages du cadre du mot), sur le fond sombre du cosmos. -->
+<style>
+:root {
+  --foreground: #f4f4f5; --haze: #a1a1aa; --dusk: #8a8a94; --hairline: rgba(255,255,255,.08); --hairline-strong: rgba(255,255,255,.14);
+  --font-sans: Inter, ui-sans-serif, system-ui, "Segoe UI", sans-serif; --mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  --go: #6ee7a8; --nogo: #ff8f8f; --mid: #ffd27a;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; color: var(--foreground); background: #090914; }
+body { font: 400 13.5px/1.5 var(--font-sans); letter-spacing: -0.006em; background: linear-gradient(180deg, #090914 0%, #171426 100%) fixed; min-height: 100vh; }
+main { max-width: 1360px; margin: 0 auto; padding: 24px 28px 72px; }
+h1 { font-size: 24px; font-weight: 600; letter-spacing: -0.025em; margin: 0 0 4px; }
+h2 { font-size: 15px; font-weight: 600; letter-spacing: -0.015em; margin: 0 0 10px; }
+h3 { font-size: 12px; font-weight: 600; letter-spacing: .02em; color: var(--haze); margin: 18px 0 8px; }
+.sous { color: var(--haze); font-size: 13px; max-width: 900px; margin: 0; }
+.note { color: var(--dusk); font-size: 12px; line-height: 1.625; max-width: 960px; margin: 10px 0 0; }
+.note b, .sous b { color: var(--haze); font-weight: 600; }
+.bloc { margin-top: 34px; }
+.grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(0, auto)); gap: 18px; justify-content: start; }
+.panneau { border: 1px solid var(--hairline); border-radius: 14px; padding: 16px 18px 12px; background: linear-gradient(180deg, #090914, #151223); }
+.panneau .nom { font: 600 11px var(--font-sans); letter-spacing: .06em; text-transform: uppercase; color: var(--haze); margin-bottom: 10px; }
+.mesure { font: 400 11.5px/1.5 var(--mono); color: var(--dusk); margin-top: 8px; }
+.mesure b { color: var(--haze); font-weight: 500; }
+.mot { position: relative; display: block; }
+.mot img { position: absolute; display: block; }
+.titre img { display: block; max-width: 100%; height: auto; }
+.lignes { display: grid; gap: 14px; }
+.ligne { display: grid; grid-template-columns: 90px auto; gap: 14px; align-items: center; }
+.ligne .e { font: 600 11px var(--font-sans); letter-spacing: .05em; text-transform: uppercase; color: var(--haze); }
+.paves { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; }
+.pave { border: 1px solid var(--hairline); border-radius: 10px; background: #090914; padding: 6px 6px 4px; text-align: center; }
+.pave .im { height: 190px; display: flex; align-items: center; justify-content: center; }
+.pave img { display: block; }
+.pave .c { font: 500 10.5px var(--mono); color: var(--dusk); }
+table { border-collapse: collapse; font-size: 12.5px; }
+th, td { padding: 5px 10px; border-top: 1px solid var(--hairline); text-align: right; white-space: nowrap; }
+th { color: var(--haze); font-weight: 500; font-size: 11.5px; }
+th:first-child, td:first-child { text-align: left; }
+td { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+tr.tot td { color: var(--foreground); font-weight: 600; }
+.crit { border: 1px solid var(--hairline-strong); border-radius: 14px; padding: 16px 18px; background: rgba(255,255,255,.025); max-width: 1180px; margin-bottom: 14px; }
+.crit ul { list-style: none; margin: 0; padding: 0; }
+.crit li { display: grid; grid-template-columns: 72px 270px 1fr; gap: 12px; padding: 8px 0; border-top: 1px solid var(--hairline); align-items: baseline; }
+.crit li:first-of-type { border-top: 0; }
+.v { font: 700 11.5px var(--mono); padding: 2px 8px; border-radius: 6px; text-align: center; }
+.v.GO { background: rgba(110,231,168,.14); color: var(--go); }
+.v.NOGO { background: rgba(255,143,143,.14); color: var(--nogo); }
+.v.NA { background: rgba(255,210,122,.14); color: var(--mid); }
+.crit .cn { font-weight: 600; }
+.crit .cm { color: var(--haze); font-size: 12.5px; }
+.avis { border: 1px solid rgba(255,210,122,.35); background: rgba(255,210,122,.06); border-radius: 12px; padding: 12px 14px; color: #e9d9b0; font-size: 13px; max-width: 1180px; }
+.defil { overflow-x: auto; padding-bottom: 6px; }
+.pied { margin-top: 28px; font: 400 11px/1.6 var(--mono); color: var(--dusk); word-break: break-all; }
+ul.lim { color: var(--haze); font-size: 12.5px; max-width: 980px; padding-left: 18px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Alphabet « Bubble » : test de style (B3D-3a)</h1>
+  <p class="sous">Deux pistes de lettres pour réutiliser une même typographie sur tous les titres. <b>S</b> : lettres dessinées sur mesure comme des traits (squelettes), chaque trait devenu un tube, fusionnés en un seul volume. <b>I</b> : contours d'<b>Inter Black</b> (OFL) maillés et gonflés comme B3D-1. Même matière, même éclairage, même cadre que B3D-1 ; chaque lettre est un rendu 2x séparé, colorié d'après sa position dans le mot, puis posée à côté des autres sur le fond #090914.</p>
+
+  <div class="bloc" id="verdict"></div>
+
+  <div class="bloc" id="b1"><h2>1. Les titres à 576 px de large (bureau)</h2><div class="lignes" id="t576"></div>
+    <p class="note">Chaque ligne a la même largeur d'affichage (576 px, cadre d'ombre compris). B3D-1 : titre entier d'un seul rendu (Segoe UI Black, le pipeline de <code>bubble-titre/bubble.py</code>). S et I : lettre par lettre, posées à leur plume avec la table d'avance et de crénage.</p></div>
+
+  <div class="bloc" id="b2"><h2>2. À 278 px de large (téléphone de 320 px)</h2><div class="lignes" id="t278"></div></div>
+
+  <div class="bloc" id="b3"><h2>3. Jointures : les mots à taille 2x grossie deux fois, empilement simple puis deux passes</h2><div class="defil" id="zoom"></div>
+    <p class="note">Les rendus 2x sont affichés à 2 fois leur taille native (donc 4 fois la taille d'affichage Retina) pour chercher une couture ou un halo sombre ou clair entre lettres voisines, sur #090914. Dans l'empilement simple, l'ombre douce de la lettre voisine (alpha de 0,1 à 0,5) voile le corps de la lettre déjà posée et s'arrête net au bord du rectangle de son image : rectangles faibles mais visibles. La seconde passe (mêmes images en « lighten ») les supprime ; les titres des sections 1 et 2 l'utilisent.</p></div>
+
+  <div class="bloc" id="b4"><h2>4. Les 14 glyphes de chaque piste (premier rendu de chaque lettre, agrandi)</h2><div id="grilles"></div></div>
+
+  <div class="bloc" id="b5"><h2>5. Poids et avances</h2><div class="panneau defil" id="poids"></div></div>
+
+  <div class="bloc" id="b6"><h2>6. Limites</h2><ul class="lim" id="limites"></ul></div>
+  <p class="pied" id="pied"></p>
+</main>
+<script>
+const DONNEES = /*__DONNEES__*/null
+const $ = (s) => document.querySelector(s)
+const ko = (n) => (n / 1024).toFixed(1).replace(".", ",") + " Ko"
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]))
+const st = document.createElement("style")
+st.textContent = `@font-face { font-family: "Inter"; font-style: normal; font-weight: 100 900; src: url("${DONNEES.police}") format("woff2"); }`
+document.head.appendChild(st)
+
+// #b1 ... #b6 dans l'adresse : n'affiche que cette section (captures)
+if (location.hash) { document.querySelectorAll(".bloc").forEach((b) => { b.hidden = b.id !== location.hash.slice(1) }); document.querySelector("h1").hidden = true; document.querySelector(".sous").hidden = true }
+const M = DONNEES.manifeste, MOTS = M.mots, PISTES = Object.keys(M.pistes)
+const NOM = { S: "S · sur mesure (squelettes)", I: "I · Inter Black gonflée" }
+const PPE = M.ppe2   // pixels 2x par em
+
+// ---- un mot composé : cadre = boîte englobante des images ; chaque image à gx, gy (pixels 2x), en pourcentages du cadre
+function mot(piste, m, largeurCss, zoom, secondePasse = true) {
+  const G = M.glyphes.filter((g) => g.piste === piste && g.mot === m)
+  const x0 = Math.min(...G.map((g) => g.gx)), x1 = Math.max(...G.map((g) => g.gx + g.w))
+  const y0 = Math.min(...G.map((g) => g.gy)), y1 = Math.max(...G.map((g) => g.gy + g.h))
+  const W = x1 - x0, H = y1 - y0
+  const lw = zoom ? W * zoom / 2 : largeurCss   // zoom : 1 pixel d'image = zoom/2 px CSS ... (zoom 4 = 2 px CSS par pixel d'image)
+  const d = document.createElement("div"); d.className = "mot"; d.style.width = lw + "px"; d.style.height = (lw * H / W) + "px"
+  d.setAttribute("role", "img"); d.setAttribute("aria-label", m)
+  // Deux passes : (1) toutes les lettres en « normal » (ombres et corps) ; (2) les mêmes images en « lighten », qui ne change rien aux pixels
+  // d'ombre (noirs) mais rend leur couleur exacte aux corps de lettres que l'ombre douce d'une voisine a voilé (voile d'alpha 0,1 à 0,5 sur
+  // le corps de la lettre voisine, avec le bord net du rectangle de l'image). Sans la seconde passe : rectangles visibles sur les lettres.
+  d.style.isolation = "isolate"
+  for (const passe of (secondePasse ? [0, 1] : [0])) for (const g of G) {
+    const im = document.createElement("img"); im.alt = ""; im.src = DONNEES.images[`${piste}-${m}-${g.rang}`]
+    im.style.cssText = `left:${(g.gx - x0) / W * 100}%;top:${(g.gy - y0) / H * 100}%;width:${g.w / W * 100}%;height:${g.h / H * 100}%` + (passe ? ";mix-blend-mode:lighten" : "")
+    d.appendChild(im)
+  }
+  return { el: d, W, H }
+}
+function titre(m, largeurCss) {
+  const t = DONNEES.titres[m]; if (!t) return null
+  const d = document.createElement("div"); d.className = "titre"; d.style.width = largeurCss + "px"
+  d.innerHTML = `<img alt="${esc(m)}" src="${t.image}">`
+  return d
+}
+function ligneCompare(cible, largeur) {
+  for (const m of MOTS) {
+    const p = document.createElement("div"); p.className = "panneau"
+    p.innerHTML = `<div class="nom">« ${esc(m)} » · ${largeur} px</div><div class="lignes"></div>`
+    const L = p.querySelector(".lignes")
+    const ajoute = (nom, el, mesure) => { const l = document.createElement("div"); l.className = "ligne"; l.innerHTML = `<div class="e">${nom}</div><div><div class="c"></div><div class="mesure">${mesure}</div></div>`; l.querySelector(".c").appendChild(el); L.appendChild(l) }
+    const t = titre(m, largeur)
+    if (t) ajoute("B3D-1<br>titre entier", t, `un seul rendu · ${DONNEES.titres[m].police} · ${ko(DONNEES.titres[m].octets)}`)
+    for (const piste of PISTES) {
+      const o = mot(piste, m, largeur)
+      const pistM = M.pistes[piste]
+      ajoute(`${piste}<br>lettre par lettre`, o.el, `${NOM[piste]} · ${M.glyphes.filter((g) => g.piste === piste && g.mot === m).length} rendus · ${ko(M.glyphes.filter((g) => g.piste === piste && g.mot === m).reduce((s, g) => s + g.webp, 0))}`)
+    }
+    $(cible).appendChild(p)
+  }
+}
+ligneCompare("#t576", 576)
+ligneCompare("#t278", 278)
+for (const m of MOTS) for (const piste of PISTES) for (const deux of [false, true]) {
+  const o = mot(piste, m, 0, 4, deux)
+  const p = document.createElement("div"); p.className = "panneau"; p.style.marginBottom = "14px"; p.style.width = "max-content"
+  p.innerHTML = `<div class="nom">${NOM[piste]} · « ${esc(m)} » · ${deux ? "composition en deux passes (corps rétablis par « lighten »)" : "empilement simple, sans seconde passe"} · 2x grossi 2 fois</div>`; p.appendChild(o.el); $("#zoom").appendChild(p)
+}
+
+// ---- grilles de glyphes (premier rendu de chaque lettre, ordre d'apparition)
+for (const piste of PISTES) {
+  const vus = new Set(), G = []
+  for (const g of M.glyphes.filter((x) => x.piste === piste)) if (!vus.has(g.lettre)) { vus.add(g.lettre); G.push(g) }
+  const s = DONNEES.stats[piste]
+  const h = document.createElement("div")
+  h.innerHTML = `<h3>${NOM[piste]}</h3><div class="paves"></div>`
+  for (const g of G) {
+    const d = DONNEES.stats[piste].detail.find((x) => x.lettre === g.lettre)
+    const av = piste === "I" ? M.pistes.I.avances[g.lettre] : null
+    const pv = document.createElement("div"); pv.className = "pave"
+    pv.innerHTML = `<div class="im"><img alt="${esc(g.lettre)}" src="${DONNEES.images[`${piste}-${g.mot}-${g.rang}`]}" style="width:${g.w * 0.9}px"></div><div class="c">${esc(g.lettre)} · ${g.w}×${g.h} · ${ko(g.webp)}${d.rendus > 1 ? ` (moy. ${ko(d.webp)})` : ""}</div>`
+    h.querySelector(".paves").appendChild(pv)
+  }
+  $("#grilles").appendChild(h)
+}
+
+// ---- poids et avances
+{
+  const lettres = [...new Set(M.glyphes.filter((g) => g.piste === PISTES[0]).map((g) => g.lettre))]
+  const avance = (piste, c) => piste === "I" ? M.pistes.I.avances[c] : null
+  let html = `<table><thead><tr><th>Glyphe</th>` + PISTES.map((p) => `<th>${p} : WebP 2x</th><th>${p} : PNG 2x</th><th>${p} : px</th><th>${p} : rendu (s)</th>`).join("") + `<th>avance S (unités B3D-1)</th><th>avance I (unités B3D-1)</th></tr></thead><tbody>`
+  const adv = {}
+  for (const c of lettres) {
+    html += `<tr><td>${esc(c)}</td>` + PISTES.map((p) => { const d = DONNEES.stats[p].detail.find((x) => x.lettre === c); return `<td>${ko(d.webp)}</td><td>${ko(d.png)}</td><td>${d.w}×${d.h}</td><td>${d.secondes.toFixed(0)}</td>` }).join("")
+    html += `<td>${DONNEES.avancesS?.[c] ?? ""}</td><td>${M.pistes.I?.avances?.[c] ?? ""}</td></tr>`
+  }
+  html += `<tr class="tot"><td>Total des 14</td>` + PISTES.map((p) => `<td>${ko(DONNEES.stats[p].total14)}</td><td></td><td></td><td></td>`).join("") + `<td></td><td></td></tr>`
+  html += `<tr class="tot"><td>Moyenne par glyphe</td>` + PISTES.map((p) => `<td>${ko(DONNEES.stats[p].moyenne)}</td><td></td><td></td><td></td>`).join("") + `<td></td><td></td></tr>`
+  html += `<tr class="tot"><td>Extrapolation, 60 glyphes</td>` + PISTES.map((p) => `<td>${ko(DONNEES.stats[p].extrap60)}</td><td></td><td></td><td></td>`).join("") + `<td></td><td></td></tr></tbody></table>
+  <p class="note">Avances : unités de Blender de B3D-1 (hauteur d'x 0,386) ; S est dessinée en em (avance du dessin = avance affichée / ${DONNEES.echelleS}) puis mise à l'échelle. Poids d'un glyphe rendu plusieurs fois (« e » : deux positions dans « Audiences ») = moyenne de ses rendus. Extrapolation = moyenne par glyphe × 60 (hypothèse : les autres glyphes pèsent comme ces 14 ; les capitales larges et les lettres à accent pèsent un peu plus, les i, l et ponctuation moins). Les rendus coloriés par position sont ${DONNEES.stats[PISTES[0]].occurrences} par piste.</p>`
+  $("#poids").innerHTML = html
+}
+
+// ---- verdict, limites, pied
+{
+  let h = `<h2>Verdict mesuré (critères fixés avant le travail)</h2>`
+  for (const p of PISTES) h += `<h3>${NOM[p]}</h3><div class="crit"><ul>` + DONNEES.criteres[p].map((c) => `<li><span class="v ${c.verdict === "N/D" ? "NA" : c.verdict.replace("-", "")}">${c.verdict}</span><span class="cn">${esc(c.nom)}</span><span class="cm">${c.mesure}</span></li>`).join("") + `</ul></div>`
+  if (DONNEES.avis) h += `<div class="avis"><b>Avis du prototypeur.</b> ${DONNEES.avis}</div>`
+  $("#verdict").innerHTML = h
+}
+$("#limites").innerHTML = DONNEES.limites.map((l) => `<li>${l}</li>`).join("")
+$("#pied").textContent = "Page de " + ko(DONNEES.tailleFichier) + ". Empreintes SHA-256 (12 premiers caractères) : " + Object.entries(DONNEES.empreintes).map(([k, v]) => `${k} ${v}`).join(" · ")
+</script>
+</body>
+</html>
