@@ -24,6 +24,7 @@ Exemple déjà en place : **Stat Card** (`src/components/ui/stat-card.tsx`) pour
 ## Comment c'est organisé (migration progressive)
 
 - `src/App.tsx`, `src/components/` : la partie React (barre latérale, en-tête, titre de page, indicateurs).
+- Titres de pages : `components/ui/bubble-title.tsx` affiche une image par titre (`src/assets/titres/`, rendus Blender « C1 » à 2x, même facteur d'échelle et même ligne de base pour tous), avec le texte réel dans le `h1`. La Carte reste en texte, comme tout titre sans image ; un nouveau titre ou un titre renommé demande un nouveau rendu.
 - `src/legacy/` : l'ancienne interface, gardée telle quelle le temps de convertir les onglets un par un.
   - `legacy.js` : tout l'ancien code (collecte, base locale, Supabase, calculs, graphiques, carte).
   - `legacy-markup.html` : les filtres et les onglets que remplit l'ancien code.

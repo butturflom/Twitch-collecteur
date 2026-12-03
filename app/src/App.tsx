@@ -107,11 +107,11 @@ export default function App() {
             tab === "overview" ? cn(OVERVIEW_HERO, "mt-4 sm:mt-5") : "pt-6 pb-5 sm:pt-7 sm:pb-6", tab === "map" && "hidden")}>
             {tab === "overview" && <HeroDecor />}
             <div className="min-w-0 max-w-full">
-              {tab === "overview"
-                ? <BubbleTitle text={title} size={64} />
-                : <h1 className="text-[21px] leading-tight font-semibold tracking-[-0.025em] sm:text-2xl">{title}</h1>}
-              {sub && <p className="mt-1.5 max-w-[640px] text-[13px] text-muted-foreground">{sub}</p>}
-              {period?.show && <p className="mt-1 text-[13px] text-dusk tabular-nums">{period.key === "today" ? period.range : `${period.label} : ${period.range[0].toLowerCase() + period.range.slice(1)}`}</p>}
+              {/* titre image pour les onglets qui en ont une ; la Carte n'en a pas et reste en texte */}
+              <BubbleTitle text={title} />
+              {/* relative : le texte passe devant l'ombre qui déborde de l'image du titre */}
+              {sub && <p className="relative mt-1.5 max-w-[640px] text-[13px] text-muted-foreground">{sub}</p>}
+              {period?.show && <p className="relative mt-1 text-[13px] text-dusk tabular-nums">{period.key === "today" ? period.range : `${period.label} : ${period.range[0].toLowerCase() + period.range.slice(1)}`}</p>}
             </div>
             <LegacyFilters />
             {tab === "overview" && <div id="ov-hero-slot" className="basis-full" />}

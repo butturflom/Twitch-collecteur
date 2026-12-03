@@ -511,3 +511,14 @@ Côté collecteur : version 1.6.14 (voir ci-dessous). `schema.sql` n’est pas �
 - Nouveau bloc « En direct » sous les KPI : chaînes en live sur chaînes suivies, heure du relevé, lien vers « En ce moment », et les raids reçus (liste fixe) déplacés du dessous de « Jour par jour » vers ce bloc. Mêmes données ; `raidsbande=0|2|anciens` fonctionne comme avant.
 - Aucun calcul ni donnée ne change.
 - Côté collecteur : version 1.6.14, inchangée.
+
+## Tableau de bord 2.0.27 (03/12/2026)
+
+`schema.sql` n’est pas à rejouer.
+
+- Titres de pages en images « C1 » (lettrage laqué violet vers cyan, rendu dans Blender, police Leckerli One, SIL OFL 1.1) sur Vue d’ensemble, Par chaîne, Par jeu, Chat, Clip, Audiences, Réglages et Rosters. Elles remplacent le titre SVG de la 2.0.26 et les titres en texte des autres pages. La Carte ne change pas.
+- Même échelle et même ligne de base pour tous les titres ; sous 468 px de large, ils rétrécissent ensemble avec l’écran.
+- Le titre reste du texte dans le `h1` pour les lecteurs d’écran ; avec les couleurs forcées, ou si une image manque, il s’affiche en texte.
+- Huit images WebP embarquées dans la page (environ 247 ko en base64), sans nouvelle dépendance ni requête réseau.
+- Aucun calcul ni donnée ne change.
+- Côté collecteur : version 1.6.14, inchangée.
