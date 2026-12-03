@@ -1,0 +1,14 @@
+{
+  "serie": [
+    { "slug": "vue-densemble", "texte": "Vue d’ensemble" },
+    { "slug": "audiences", "texte": "Audiences" },
+    { "slug": "rosters", "texte": "Rosters" },
+    { "slug": "par-chaine", "texte": "Par chaîne" },
+    { "slug": "par-jeu", "texte": "Par jeu" },
+    { "slug": "chat", "texte": "Chat" },
+    { "slug": "clip", "texte": "Clip" },
+    { "slug": "reglages", "texte": "Réglages" },
+    { "slug": "overlap", "texte": "Overlap" }
+  ],
+  "lot": ["vue-densemble", "par-chaine", "reglages", "audiences"]
+}

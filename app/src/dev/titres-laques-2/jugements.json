@@ -1,104 +1,66 @@
 {
   "notes": {
-    "avert": "Les verdicts de reflets, de forme, de lisibilité et de netteté sont des jugements visuels écrits à la main après lecture des rendus (à 2x, et réduits à 278 px et agrandis 3 fois sans lissage) et de cette page ; poids, contraste et rejeu sont mesurés par construire.mjs. Le nombre de reflets clairs et leur épaisseur à 278 px ont aussi été mesurés par un petit script d'essai (luminance de 0,93 ou plus après réduction) : ces chiffres sont des indices, pas une preuve, car la mesure ne dit pas à quelle lettre appartient chaque reflet. Titre « SVG actuel » : le « e » de Inter 900 y ressemble à un « o » à cette échelle, c'est le rendu du composant tel quel.",
-    "polices": "Licences : les trois polices sont sous SIL Open Font License 1.1 (texte OFL.txt de chaque police lu). La licence autorise l'usage, la copie, l'intégration, la modification et la redistribution gratuits ; la police ne peut pas être vendue seule ; une copie redistribuée garde le texte de licence ; une version modifiée ne peut pas porter le nom réservé ; la dernière condition précise que ces obligations ne s'appliquent pas à un document créé avec la police. Les titres sont des images de textes fixes : aucune police n'est redistribuée ni embarquée. Ce que je ne sais pas : si un juriste lirait « document » comme couvrant une image rendue en 3D ; c'est la lecture courante, je ne l'ai pas vérifiée. Environnement : studio.exr de Blender, CC0 (Poly Haven, Greg Zaal)."
+    "avert": "<b>Limites.</b> Prototype de style à juger à l'écran. Les deux reflets principaux de C1+ sont <b>peints dans la matière</b> (ils suivent le contour de chaque lettre) ; le vernis, le chanfrein et la tranche sont calculés par Cycles. Luminance, contraste, ombre, alignement, poids et rejeu sont mesurés ; séparation des lettres, reflets, aspect gonflé et netteté sont des jugements visuels. Le « SVG actuel » utilise Inter 900 : son « e » ressemble à un « o » à cette échelle, c'est le composant tel quel. Aucun passage sur un vrai téléphone.",
+    "mesures": "Face : pixels du plan avant seul (hors chanfrein et tranche), reflets compris, composés sur #090914 ; luminance relative et contraste WCAG 2.x. Zone la plus sombre : le mot en 20 colonnes, 10e centile par colonne, minimum retenu. La moyenne de C1 est tirée vers le haut par de larges aplats presque blancs (colonne « face claire » : la moitié ou plus de sa face), là où son dégradé disparaît ; sa médiane et sa moyenne ne disent donc pas la même chose que sa zone sombre. Poids d'ombre : somme de l'alpha des pixels d'ombre rapportée au nombre de pixels de lettre."
   },
-  "polices": [
-    {
-      "variante": "A1 et C1",
-      "retenue": "Leckerli One Regular (LeckerliOne-Regular.ttf, 43 212 octets)",
-      "licence": "SIL OFL 1.1, Gesine Todt, noms réservés « Leckerli » et « Leckerli One ». SHA-256 3F38ED99A07AB426EAA64C7D5773850A5DC8E6719B03125EFCE2CFBC82B083D7.",
-      "essayees": "Aucune autre : police choisie par l'utilisateur.",
-      "pourquoi": "Script épais et rond, trait régulier : le biseau et la plaque ne l'écrasent pas, contrairement à un script fin. Apostrophe courbe, « î » et liaisons corrects. Les pointes aux cuspides demandent la correction héritée de B3D-4. En bloc (C1) les lettres sont proches par nature : espacement porté à 110 %."
-    },
-    {
-      "variante": "A2",
-      "retenue": "Pacifico Regular (Pacifico-Regular.ttf, 329 380 octets)",
-      "licence": "SIL OFL 1.1, The Pacifico Project Authors. SHA-256 5B6C0D5334A7BF77DEA52B975C5A0C408878C0F7115ED5B6FB151F634B7BF701.",
-      "essayees": "Aucune autre : police choisie par l'utilisateur.",
-      "pourquoi": "Script de pinceau à liaisons continues. Son trait est plus fin que Leckerli One : le biseau en fait vite un tube (aspect néon) et un décalage de contour trop fort ferme les petites contre-formes des liaisons (points noirs) ou retourne la queue du « P » en un filet. Corrigé en limitant la croissance du contour à 0,02 em et en coupant les pointes filiformes ; un très court reste de la queue du « P » subsiste."
-    },
-    {
-      "variante": "B1",
-      "retenue": "Bowlby One Regular (BowlbyOne-Regular.ttf, 59 856 octets)",
-      "licence": "SIL OFL 1.1, Vernon Adams, noms réservés « Bowlby », « Bowlby One » et « Bowlby One SC ». SHA-256 C46A806D7B51FD4987E5F0BE449FE40A944CB407E43290CE1CDEED029A8CDC1D.",
-      "essayees": "Aucune autre : police choisie par l'utilisateur.",
-      "pourquoi": "Très grasse, bas-de-casse compris, sans cuspide : l'extrusion et le chanfrein à 6 segments sont propres. Les lettres sont serrées : espacement porté à 122 % pour que les tranches ne se touchent pas. L'apostrophe est un coin allongé qui reste proche du « d »."
-    }
-  ],
+  "dimensions_serie": { "rosters": [562, 174], "par-jeu": [582, 228], "chat": [378, 174], "clip": [340, 226], "overlap": [666, 218] },
   "criteres": [
     {
-      "cle": "reflets",
-      "nom": "Reflets : au moins deux reflets nets par grande lettre, en bandes larges (3 px ou plus à 278 px) qui suivent les courbes ; l'aspect laque est évident à 278 px",
+      "cle": "separation",
+      "nom": "Séparation des lettres : aucune paire brouillée par la tranche à 576 px ; lisible à 278 px, accents compris",
       "par": {
-        "a1": { "verdict": "NO-GO", "mesure": "À 2x et à 576 px : sur chaque grande lettre, deux filets blancs continus qui suivent les deux épaules du biseau, plus un voile clair sur la face ; l'aspect laque est évident. À 278 px : les filets font 1 à 2 px (le biseau entier mesure 0,07 em, soit 3,6 px à cette taille : un reflet dans le biseau ne peut pas dépasser cette largeur). Mesure d'essai : 1 reflet de 3 px ou plus dans « Vue d'ensemble », 3 dans « Par chaîne » (luminance 0,93 ou plus). La largeur de 3 px exigerait un biseau d'au moins 0,1 em, donc un tube, ce que l'utilisateur refuse." },
-        "a2": { "verdict": "MITIGÉ", "mesure": "Même principe, deux filets par trait et un voile sur le dessus. Le trait de Pacifico étant fin, le biseau occupe presque tout le trait : les reflets sont plus larges (médiane de 3 px, p90 de 4 à 5 px à 278 px, 5 et 7 reflets de 3 px ou plus) mais l'ensemble ressemble à un tube de néon plus qu'à une laque épaisse. Aspect laque évident à 278 px, bandes de 3 px atteintes sur une partie des lettres seulement." },
-        "b1": { "verdict": "MITIGÉ", "mesure": "Trois bandes obliques larges traversent les faces (8 à 14 px à 278 px, médiane de 8 px dans « Vue d'ensemble », 14 px dans « Par chaîne ») et une ligne de reflet suit le chanfrein arrondi de chaque lettre, sans pointillé. Mais les bandes obliques ne touchent qu'environ une lettre sur deux et ne suivent pas les courbes (elles traversent le mot) : sur les lettres hors bande il ne reste que le filet du chanfrein (1 à 2 px). L'aspect laque se lit à 278 px par les bandes, pas par lettre." },
-        "c1": { "verdict": "MITIGÉ", "mesure": "Les courbes du lettrage donnent à chaque lettre un reflet net le long du chanfrein, plus des bandes obliques larges sur une lettre sur deux (10 reflets de 3 px ou plus dans « Vue d'ensemble », 11 dans « Par chaîne », médiane de 3 et 6 px). La face reste violet sombre : les reflets se détachent bien. Le deuxième reflet large manque sur les lettres hors bande." }
+        "c1p": { "verdict": "GO", "mesure": "À 576 px et à 2x, sur les quatre titres : « en », « ns », « se », « em », « mb », « bl », « ud », « ie », « ch », « aî », « gl », « ag » se lisent lettre par lettre ; les liaisons du script sont continues (une seule forme, une seule tranche), sans trait de biseau en travers. À 278 px les quatre titres se lisent, « î », « é » et l'apostrophe compris. Jugement visuel." },
+        "c1c": { "verdict": "GO", "mesure": "Même géométrie. La face claire détache encore mieux les lettres de la tranche. Jugement visuel." }
+      }
+    },
+    { "cle": "face", "nom": "Face : luminance moyenne nettement supérieure à celle de C1, et contraste ≥ 3:1 pour la zone la plus sombre" },
+    {
+      "cle": "reflets",
+      "nom": "Reflets : au moins deux reflets nets par grande lettre, qui suivent la forme ; laque évidente à 278 px",
+      "par": {
+        "c1p": { "verdict": "GO", "mesure": "Chaque lettre porte un reflet large en haut à gauche et un filet en bas à droite, courbés comme elle, plus le filet du chanfrein. Comptage d'indice (taches de luminance ≥ 0,68 et 25 px ou plus à 2x) : au moins 2 par lettre sur les quatre titres, accents et apostrophe compris. À 278 px les reflets font 1 à 2 px sur un écran à 1 pixel par point : la brillance se lit nettement, mais moins spectaculaire qu'à 576 px." },
+        "c1c": { "verdict": "NO-GO", "mesure": "Mêmes reflets, mais blancs sur une face déjà très claire : visibles à 2x et à 576 px, faibles à 278 px, où l'aspect laque repose surtout sur le chanfrein et la tranche." }
       }
     },
     {
       "cle": "graphique",
-      "nom": "Graphique, pas gonflé : épaisseur biseautée et flanc ou tranche contrasté visibles ; les lettres ne sont pas des ballons",
+      "nom": "Graphique, pas gonflé : extrusion franche, biseau étroit, tranche contrastée",
       "par": {
-        "a1": { "verdict": "MITIGÉ", "mesure": "La plaque de flanc violet profond (0,085 em) se lit comme une seconde couche nette, le dôme est aplati à 60 % et le biseau est plus étroit qu'en B3D-4 : ce n'est plus un bonbon. Mais le biseau de 0,07 em sur un trait de 0,2 em donne encore un trait en demi-tube : ce n'est pas un ballon, ce n'est pas non plus franchement graphique. À 278 px la plaque et la face se distinguent bien." },
-        "a2": { "verdict": "MITIGÉ", "mesure": "Plaque bien visible, mais le trait fin de Pacifico est entièrement arrondi : on lit un tube de néon posé sur une plaque, pas un lettrage épais et laqué. Pas un ballon, pas très graphique non plus." },
-        "b1": { "verdict": "GO", "mesure": "Extrusion franche (0,12 em), chanfrein arrondi, tranche violet profond bien visible à droite et dessous, ombre franche : clairement un bloc graphique, aucune lettre gonflée." },
-        "c1": { "verdict": "GO", "mesure": "Tranche violet profond, extrusion franche et chanfrein arrondi sur un lettrage de caractère ; une seule couche de moins que le V3 précédent (pas de plaque). Graphique, pas gonflé." }
+        "c1p": { "verdict": "GO", "mesure": "Face géométriquement plate, chanfrein de 0,029 em (environ 7 px à 2x), tranche droite de 0,13 em nettement plus sombre que la face (luminance médiane vers 0,08 contre 0,40). Réserve : sur les traits fins, les reflets courbes donnent un rendu un peu « gel », plus rond que la géométrie ne l'est." },
+        "c1c": { "verdict": "GO", "mesure": "Même solide ; chanfrein plus coloré qui cerne la face claire, tranche contrastée." }
       }
     },
     {
-      "cle": "lisibilite",
-      "nom": "Lisibilité : « Vue d'ensemble » et « Par chaîne » se lisent à 278 px de large, accents compris ; les lettres ne se touchent pas par la tranche (B1, C1)",
+      "cle": "ombre",
+      "nom": "Ombre : plus douce et moins lourde que C1, aucune lueur",
       "par": {
-        "a1": { "verdict": "GO", "mesure": "Les deux titres se lisent à 278 px ; l'accent de « î » reste net, l'apostrophe courbe se distingue. La plaque sépare les lettres. Léger encombrement du « V » (boucle) et de « ns »." },
-        "a2": { "verdict": "GO", "mesure": "Le plus lisible des quatre à 278 px : traits fins bien séparés, « î » net, apostrophe nette. Seule limite : le très court reste de la queue du « P »." },
-        "b1": { "verdict": "MITIGÉ", "mesure": "Après passage de l'espacement à 122 %, les tranches ne se touchent plus dans « Vue d'ensemble » ; dans « Par chaîne » les lettres « ch » sont très proches. L'apostrophe (un coin allongé) frôle le « d » et le « e ». « î » lisible. Un premier rendu à 110 % d'espacement faisait se toucher plusieurs lettres (« ch », « in », « ne »)." },
-        "c1": { "verdict": "MITIGÉ", "mesure": "Se lit à 278 px, « î » compris. Les lettres d'un script se rejoignent par nature (« en », « ns », « mb ») : à 110 % d'espacement les tranches se touchent encore sur quelques paires, mais le lettrage reste lisible." }
+        "c1p": { "verdict": "GO", "mesure": "Poids d'ombre mesuré environ 0,10 contre 0,40 à 0,47 pour C1 ; alpha au plus 0,35 contre 0,75 ; décalage surtout vers le bas (0,055 em) au lieu de la longue ombre diagonale. Sur le fond sombre elle est discrète. Aucune lueur." },
+        "c1c": { "verdict": "GO", "mesure": "Même ombre." }
       }
     },
     {
       "cle": "net",
-      "nom": "Net à 2x sur fond #090914 : aucun escalier, halo ni pointillé sur les chanfreins ; reflets sans bruit visible",
+      "nom": "Net à 2x : aucun escalier, halo, pointillé ni bruit",
       "par": {
-        "a1": { "verdict": "GO", "mesure": "Bords propres, aucun halo, reflets lisses. À fort grossissement, quelques points clairs isolés sur la face." },
-        "a2": { "verdict": "MITIGÉ", "mesure": "Bords et reflets propres, aucun point noir (corrigé). Reste un très court filet à l'extrémité gauche de la queue du « P » dans « Par chaîne » (visible à 2x), et quelques points clairs isolés." },
-        "b1": { "verdict": "GO", "mesure": "Plus aucun pointillé sur les chanfreins (cause trouvée : la matière était choisie par la normale de chaque triangle ; corrigée par un anneau de sommets régulier et un chanfrein à 6 segments). Bords nets, sans halo. L'ombre, quantifiée sur 16 niveaux, montre de très légers paliers diagonaux." },
-        "c1": { "verdict": "GO", "mesure": "Même chanfrein propre, bords nets, aucun point noir dans les contre-formes (corrigé par une croissance de contour limitée à 0,01 em). Ombre à 16 niveaux comme B1." }
+        "c1p": { "verdict": "GO", "mesure": "Examen à 4x et plus : bords et reflets lisses, aucun halo, aucun pointillé ni grain (le monde sans image d'environnement a supprimé les points clairs du chanfrein)." },
+        "c1c": { "verdict": "GO", "mesure": "Idem." }
       }
     },
+    { "cle": "alignement", "nom": "Alignement : même ligne de base et même hauteur de capitale (écart ≤ 1 px à 2x)" },
+    { "cle": "poids", "nom": "Poids : ≤ 45 Ko par titre à 2x ; neuf titres ≤ 400 Ko" },
+    { "cle": "rejeu", "nom": "Rejeu : deux rejeux complets donnent les mêmes fichiers" },
     {
       "cle": "file",
       "nom": "Ouverture en file:// (Chrome headless, page autonome)",
       "par": {
-        "a1": { "verdict": "GO", "mesure": "Capture de comparaison.html en file:// sans serveur : toutes les images s'affichent (data URL)." },
-        "a2": { "verdict": "GO", "mesure": "Idem." },
-        "b1": { "verdict": "GO", "mesure": "Idem." },
-        "c1": { "verdict": "GO", "mesure": "Idem." }
+        "c1p": { "verdict": "GO", "mesure": "Capture de comparaison.html en file://, sans serveur : images, canevas agrandis et titre SVG s'affichent (data URL)." },
+        "c1c": { "verdict": "GO", "mesure": "Idem." }
       }
     }
   ],
-  "avis": {
-    "a1": {
-      "ressemblance": "Munki : partiel. Le lettrage épais et rond, la plaque contrastée et la laque brillante y sont ; manquent la longue queue en banderole, les deux tons crème et sombre et le biseau large de Munki. Marleen : partiel (laque et plaque colorée, mais plus fin). Star : loin (pas de ses volutes ni de ses pointes).",
-      "tient": "C'est la variante qui ressemble le plus à un logo laqué : plaque nettement séparée, dégradé violet vers cyan, filets de reflet continus le long des courbes. 44 Ko au plus.",
-      "limites": "Les reflets fins deviennent des traits de 1 à 2 px à 278 px. Le trait reste en demi-tube : il évite le ballon sans être franchement graphique."
-    },
-    "a2": {
-      "ressemblance": "Star : partiel à loin. Le script de pinceau et ses liaisons rappellent Star, mais le trait fin devient un tube de néon et il n'a ni les queues épaisses ni la plaque à pointes de Star. Munki : loin.",
-      "tient": "Le plus lisible à 278 px, l'écriture manuscrite est élégante, accents corrects.",
-      "limites": "Trait trop fin pour porter une laque épaisse : effet néon, reflets en filets. Une pointe filiforme du « P » a demandé une coupe, et un court reste en subsiste."
-    },
-    "b1": {
-      "ressemblance": "White and Fat Typo : partiel. Même épaisseur et même extrusion franche, ombre portée, mais pas de mise en page empilée ni de grandes faces mates en lumière douce. ART : loin (pas de facettes variées).",
-      "tient": "Le côté graphique et la netteté du chanfrein arrondi (le pointillé de B3D-4 a disparu) ; de larges bandes de reflet ; très léger (24 Ko au plus).",
-      "limites": "Les bandes de reflet traversent le mot au lieu de suivre les courbes ; les lettres sont serrées malgré 122 % d'espacement ; l'apostrophe est un coin lourd ; le lettrage n'a pas de caractère propre, c'est une grasse de titrage."
-    },
-    "c1": {
-      "ressemblance": "Munki en volume : partiel. On y retrouve le script rond de Munki avec une vraie profondeur et une tranche sombre, sans la banderole. Pas de référence directe pour le bloc laqué.",
-      "tient": "Le meilleur compromis : un lettrage de caractère, un volume franc, une face laquée avec reflets nets et bandes larges, moins de couches que le V3 précédent, 38 Ko au plus.",
-      "limites": "Les lettres se touchent par la tranche sur quelques paires ; la face est assez sombre ; l'ombre en diagonale est un peu lourde."
-    },
-    "global": "Sur les trois critères de l'utilisateur, aucune variante ne ressemble encore à Star ou à Munki (le dessin de leur lettrage est sur mesure), mais les polices libres changent nettement le résultat par rapport à MV Boli : le lettrage a du caractère. C1 (Leckerli One en bloc) est le meilleur compromis : lettrage de caractère, volume franc, reflets nets, pas de ballon. A1 est la plus proche de l'esprit laqué sur plaque mais elle ne passe pas la barre des 3 px de reflet à 278 px ; B1 est la plus graphique mais la moins expressive. A2 est la plus faible : Pacifico est trop fine pour la laque. Pistes non essayées faute de temps : un biseau de A1 à 0,1 em (reflets de 3 px mais lecture plus proche d'un tube) et une plaque de flanc en deux couches comme Star. Le gain de poids de q70 et de q60 est de 15 à 25 % ; aucun titre ne dépasse 60 Ko à q80."
-  }
+  "avis": [
+    { "titre": "C1+ : ce qui est gagné", "texte": ["Les lettres se lisent une à une, y compris « ensemble », et à largeur égale elles sont plus grandes que dans C1.", "Le dégradé violet vers cyan reste lisible comme un dégradé ; chaque lettre brille de la même façon ; la tranche violet profond dessine le volume.", "Rendu court (une trentaine de secondes par titre) et sans bruit : la série et d'éventuels nouveaux titres coûtent peu."] },
+    { "titre": "C1+ : ce qui reste en dessous des références", "texte": ["Ce sont les lettres d'une police, pas un lettrage dessiné : ni banderole (Munki), ni pointes et plaque colorée (Star), ni coulures (Marleen).", "Les reflets sont réguliers, presque systématiques ; un peintre les varierait, avec quelques éclats en étoile et des respirations.", "La face plate se devine moins que les reflets ne le laissent croire : impression « gel » sur les traits fins. Si elle gêne encore, réduire le reflet du bas à droite et la largeur du reflet principal.", "À 278 px sur un écran ordinaire, la laque devient un liseré clair."] },
+    { "titre": "C1+ clair, ou C1+ ?", "texte": ["C1+ clair donne un texte plus lumineux et se lit plus à plat, comme un émail cerclé de violet (moins « gel ») ; mais le dégradé tourne au pastel et les reflets blancs se perdent en petit. Je recommande <b>C1+</b>.", "Sur la luminance moyenne de la face, aucune des deux ne dépasse nettement C1 : la moyenne de C1 vient d'aplats presque blancs qui couvrent la moitié de sa face. C1+ relève en revanche la zone la plus sombre. Demander les deux à la fois (moyenne au-dessus de C1 et dégradé saturé) revient à blanchir la face."] }
+  ]
 }
