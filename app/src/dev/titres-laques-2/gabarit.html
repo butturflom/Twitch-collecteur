@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Titres laqués : C1 affiné (C1+)</title>
+<!-- Prototype B3D-6 (look-dev), isolé et jetable. Gabarit : construire.mjs remplace la marque des données par les rendus (data URL) et la police Inter.
+     Aucune requête réseau. Le titre « SVG actuel » est le composant BubbleTitle (lot4a-hero, PR #131) recopié en JavaScript, même filtre, même dégradé. -->
+<style>
+:root {
+  --foreground: #f4f4f5; --haze: #a1a1aa; --dusk: #8a8a94; --hairline: rgba(255,255,255,.08); --hairline-strong: rgba(255,255,255,.14);
+  --font-sans: Inter, ui-sans-serif, system-ui, "Segoe UI", sans-serif; --mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  --go: #6ee7a8; --nogo: #ff8f8f; --mid: #ffd27a;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; color: var(--foreground); background: #090914; }
+body { font: 400 13.5px/1.5 var(--font-sans); letter-spacing: -0.006em; background: linear-gradient(180deg, #090914 0%, #171426 100%) fixed; min-height: 100vh; }
+main { max-width: 1320px; margin: 0 auto; padding: 24px 24px 72px; }
+h1 { font-size: 24px; font-weight: 600; letter-spacing: -0.025em; margin: 0 0 4px; }
+h2 { font-size: 15px; font-weight: 600; letter-spacing: -0.015em; margin: 0 0 10px; }
+h3 { font: 600 11px var(--font-sans); letter-spacing: .06em; text-transform: uppercase; color: var(--haze); margin: 16px 0 6px; }
+.sous { color: var(--haze); font-size: 13px; max-width: 920px; margin: 0; }
+.note { color: var(--dusk); font-size: 12px; line-height: 1.625; max-width: 980px; margin: 8px 0 0; }
+.note b, .sous b { color: var(--haze); font-weight: 600; }
+.bloc { margin-top: 34px; }
+.avert { border: 1px solid rgba(255,210,122,.35); background: rgba(255,210,122,.06); border-radius: 12px; padding: 12px 14px; margin-top: 16px; color: #e9d9b0; font-size: 12.5px; max-width: 980px; }
+.grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(620px, 1fr)); gap: 12px; }
+.rang { display: flex; flex-wrap: wrap; gap: 12px; align-items: stretch; }
+.panneau { border: 1px solid var(--hairline); border-radius: 14px; padding: 12px 16px 10px; background: linear-gradient(180deg, #090914, #151223); min-width: 0; }
+.panneau.sel { border-color: rgba(182,92,255,.5); }
+.nom { font: 600 11px var(--font-sans); letter-spacing: .06em; text-transform: uppercase; color: var(--haze); margin-bottom: 8px; }
+.scene img, .scene canvas { display: block; max-width: 100%; height: auto; }
+.scene canvas { image-rendering: pixelated; }
+.mesure { font: 400 11px/1.5 var(--mono); color: var(--dusk); margin-top: 8px; }
+.mesure b { color: var(--haze); font-weight: 500; }
+table { border-collapse: collapse; font-size: 12.5px; }
+th, td { padding: 6px 12px; border-top: 1px solid var(--hairline); text-align: right; white-space: nowrap; }
+th { color: var(--haze); font-weight: 500; font-size: 11.5px; }
+th:first-child, td:first-child { text-align: left; }
+td { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.crit { border: 1px solid var(--hairline-strong); border-radius: 14px; padding: 8px 18px 14px; background: rgba(255,255,255,.025); overflow-x: auto; }
+.crit table { width: 100%; }
+.crit td, .crit th { white-space: normal; text-align: left; vertical-align: top; font-family: var(--font-sans); padding: 10px 12px; width: 41%; }
+.crit td.cn, .crit th:first-child { font-weight: 600; width: 18%; }
+.cm { color: var(--haze); font-size: 12px; margin-top: 6px; line-height: 1.55; }
+.v { display: inline-block; font: 700 11.5px var(--mono); padding: 2px 8px; border-radius: 6px; }
+.v.GO { background: rgba(110,231,168,.14); color: var(--go); }
+.v.NOGO { background: rgba(255,143,143,.14); color: var(--nogo); }
+.v.NA, .v.RÉSERVE { background: rgba(255,210,122,.14); color: var(--mid); }
+.avis { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 14px; }
+.carte { border: 1px solid var(--hairline-strong); border-radius: 14px; padding: 14px 16px; background: rgba(255,255,255,.025); font-size: 12.5px; color: var(--haze); }
+.carte h4 { margin: 0 0 6px; font-size: 13.5px; color: var(--foreground); }
+.carte p { margin: 6px 0 0; }
+.pied { margin-top: 28px; font: 400 11px/1.6 var(--mono); color: var(--dusk); word-break: break-all; }
+.svgtitre { display: block; margin: 0; line-height: 1; }
+.ligne { position: relative; display: flex; gap: 26px; align-items: flex-start; flex-wrap: nowrap; margin-bottom: 6px; }
+.ligne .base { position: absolute; left: 0; right: 0; height: 1px; background: rgba(110,231,168,.7); }
+.ligne img { display: block; flex: none; }
+.defile { overflow-x: auto; }
+#mesures th { white-space: normal; vertical-align: bottom; }
+#mesures th, #mesures td { padding: 6px 8px; font-size: 12px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Titres laqués : la variante C1 affinée</h1>
+  <p class="sous">Prototype B3D-6 (look-dev). Le 03/12, l'utilisateur a retenu <b>C1</b> (Leckerli One en bloc extrudé, laqué, dégradé violet vers cyan) et demandé de l'affiner. Ici : <b>C1 de B3D-5</b> (rejoué à l'identique), la proposition <b>C1+</b>, une alternative <b>C1+ clair</b> (face très claire contre reflets contrastés), et le titre <b>SVG actuel</b> en repère. Quatre titres : Vue d'ensemble, Par chaîne, Réglages, Audiences. Blender 5.3, fond transparent, aucune lueur.</p>
+  <div class="avert" id="avert"></div>
+
+  <div class="bloc"><h2>Verdict mesuré (critères fixés avant le travail)</h2><div class="crit" id="criteres"></div></div>
+
+  <div class="bloc"><h2>1. À la largeur d'une page de bureau : 576 px pour « Vue d'ensemble »</h2><div id="g576"></div>
+    <p class="note">Les autres titres gardent la même échelle de lettres que « Vue d'ensemble » de la même variante. À largeur égale, les lettres de C1+ sont environ 19 % plus hautes que celles de C1 (espacement naturel du script au lieu de 110 %).</p></div>
+  <div class="bloc"><h2>2. Téléphone 390 px : 348 px</h2><div id="g348"></div></div>
+  <div class="bloc"><h2>3. Téléphone 320 px : 278 px</h2><div id="g278"></div></div>
+  <div class="bloc"><h2>4. Les mêmes à 278 px, agrandis 3 fois sans lissage</h2><div id="zoom"></div>
+    <p class="note">Réduction faite par le navigateur dans un canevas à 1 pixel par pixel CSS (le pire cas : un écran de téléphone a 2 à 3 pixels par pixel CSS), puis agrandie sans lissage.</p></div>
+
+  <div class="bloc"><h2>5. Alignement : ligne de base et hauteur de capitale</h2>
+    <div class="panneau defile" id="align"></div>
+    <p class="note">En haut : les quatre rendus C1+ posés d'après le seul manifeste (ligne de base et marge gauche), comme le ferait le composant. En bas : image mesurée (superposition en transparence, puis un titre par rang ; vert = ligne de base, rouge = hauteur de capitale, jaune = hauteur d'x).</p>
+    <div class="panneau defile" style="margin-top:12px"><div class="scene"><img id="alignpng" alt="Titres superposés et empilés, calés sur la ligne de base"></div></div>
+  </div>
+
+  <div class="bloc"><h2>6. Mesures sur les pixels rendus</h2><div class="panneau defile" id="mesures"></div></div>
+  <div class="bloc"><h2>7. Poids et dimensions</h2><div class="panneau defile" id="poids"></div></div>
+  <div class="bloc"><h2>8. Mon avis</h2><div class="avis" id="avis"></div></div>
+
+  <p class="pied" id="pied"></p>
+</main>
+<script>
+const DONNEES = /*__DONNEES__*/null
+const $ = (s) => document.querySelector(s)
+const ko = (n) => (n / 1024).toFixed(1).replace(".", ",") + " Ko"
+const nb = (x, d = 2) => x.toFixed(d).replace(".", ",")
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]))
+const { lot, texte, variantes: V, mesures } = DONNEES
+
+const st = document.createElement("style")
+st.textContent = `@font-face { font-family: "Inter"; font-style: normal; font-weight: 100 900; src: url("${DONNEES.police}") format("woff2"); }`
+document.head.appendChild(st)
+$("#avert").innerHTML = DONNEES.notes.avert
+
+// ---------------------------------------------------------------- titre « SVG actuel » : recopie de BubbleTitle (bubble-title.tsx)
+const NS = "http://www.w3.org/2000/svg"
+let uidN = 0
+const el = (n, a = {}, p) => { const e = document.createElementNS(NS, n); for (const [k, v] of Object.entries(a)) e.setAttribute(k, v); if (p) p.appendChild(e); return e }
+function titreSvg(text, size = 64) {
+  const uid = "t" + ++uidN, pad = size * 0.16
+  const light = "SVGFESpecularLightingElement" in window
+  const wrap = document.createElement("div"); wrap.className = "svgtitre"; wrap.setAttribute("aria-label", text)
+  const svg = el("svg", { "aria-hidden": "true", focusable: "false", viewBox: `0 0 ${text.length * size * 0.64 + 24} ${size * 1.6}` }, wrap)
+  svg.style.cssText = `width:${text.length * size * 0.64 + 24}px;max-width:100%;height:auto;display:block;overflow:visible;visibility:hidden`
+  const defs = el("defs", {}, svg)
+  const lg = (id, stops) => { const g = el("linearGradient", { id: id + uid, x1: 0, y1: 0, x2: 0, y2: 1 }, defs); stops.forEach(([o, c, op]) => el("stop", { offset: o, "stop-color": c, ...(op != null ? { "stop-opacity": op } : {}) }, g)) }
+  lg("bf", [[0, "#FFD9F6"], [.36, "#F59BE0"], [.7, "#B98BFF"], [1, "#8F6BFF"]])
+  lg("bs", [[0, "#fff", .9], [.3, "#fff", .3], [.44, "#fff", 0]])
+  const f = el("filter", { id: "bg" + uid, x: "-6%", y: "-25%", width: "112%", height: "160%", "color-interpolation-filters": "sRGB" }, defs)
+  el("feGaussianBlur", { in: "SourceAlpha", stdDeviation: size * 0.045, result: "b" }, f)
+  const sl = el("feSpecularLighting", { in: "b", surfaceScale: 5, specularConstant: ".95", specularExponent: 20, "lighting-color": "#ffffff", result: "s" }, f)
+  el("feDistantLight", { azimuth: 240, elevation: 50 }, sl)
+  el("feComposite", { in: "s", in2: "SourceAlpha", operator: "in", result: "s2" }, f)
+  el("feComposite", { in: "SourceGraphic", in2: "s2", operator: "arithmetic", k1: 0, k2: 1, k3: ".6", k4: 0, result: "lit" }, f)
+  el("feGaussianBlur", { in: "SourceAlpha", stdDeviation: size * 0.1, result: "sh" }, f)
+  el("feOffset", { in: "sh", dy: size * 0.125, result: "sho" }, f)
+  el("feFlood", { "flood-color": "#05040c", "flood-opacity": ".65" }, f)
+  el("feComposite", { in2: "sho", operator: "in", result: "shadow" }, f)
+  const m = el("feMerge", {}, f); el("feMergeNode", { in: "shadow" }, m); el("feMergeNode", { in: "lit" }, m)
+  const d2 = el("defs", {}, svg)
+  const t = el("text", { id: "bt" + uid, x: 12, y: size * 0.96, "font-family": "Inter, 'Segoe UI', sans-serif", "font-weight": 900, "font-size": size, "letter-spacing": size * 0.03 }, d2)
+  t.textContent = text
+  const u = el("use", { href: "#bt" + uid, fill: `url(#bf${uid})`, stroke: light ? `url(#bf${uid})` : "none", "stroke-width": size * 0.075, "stroke-linejoin": "round", "paint-order": "stroke", ...(light ? { filter: `url(#bg${uid})` } : {}) }, svg)
+  if (light) { const u2 = el("use", { href: "#bt" + uid, fill: `url(#bs${uid})`, stroke: "none", opacity: ".9" }, svg); u2.style.mixBlendMode = "screen" }
+  ;(async () => {
+    try { await document.fonts.load(`900 ${size}px Inter`, text); await document.fonts.ready } catch (e) {}
+    const b = u.getBBox()
+    if (b.width > 0) { svg.setAttribute("viewBox", [b.x - pad, b.y - pad, b.width + pad * 2, b.height + pad * 2.4].join(" ")); svg.style.width = b.width + pad * 2 + "px" }
+    svg.style.visibility = "visible"
+  })()
+  return wrap
+}
+
+// ---------------------------------------------------------------- panneaux
+const largeur = (v, slug, W) => Math.round(W * v.titres[slug].w / v.titres["vue-densemble"].w)
+function panneau(nom, mesure, sel) { const p = document.createElement("div"); p.className = "panneau" + (sel ? " sel" : ""); p.innerHTML = `<div class="nom">${nom}</div><div class="scene"></div><div class="mesure">${mesure}</div>`; return p }
+function panneauImg(v, slug, W) {
+  const t = v.titres[slug], aff = largeur(v, slug, W)
+  const p = panneau(esc(v.nom), `${t.w} × ${t.h} px à 2x · WebP q80 <b>${ko(t.octets)}</b> · PNG ${ko(t.png)} · affiché à ${aff} px`, v.id === "c1p")
+  p.querySelector(".scene").innerHTML = `<img alt="${esc(texte[slug])}" src="${t.src}" style="width:${aff}px">`
+  return p
+}
+function panneauSvg(slug, W) {
+  const p = panneau("SVG actuel (repère)", "Composant de la PR #131, Inter 900")
+  p.querySelector(".scene").appendChild(titreSvg(texte[slug], 64 * W / 576))
+  return p
+}
+for (const [id, W, classe] of [["#g576", 576, "grille"], ["#g348", 348, "rang"], ["#g278", 278, "rang"]]) {
+  for (const slug of lot) {
+    const h = document.createElement("h3"); h.textContent = texte[slug]
+    const g = document.createElement("div"); g.className = classe
+    g.append(...V.map((v) => panneauImg(v, slug, W)), panneauSvg(slug, W))
+    $(id).append(h, g)
+  }
+}
+
+// zoom 3x à 278 px
+for (const slug of lot) {
+  const h = document.createElement("h3"); h.textContent = texte[slug]
+  const g = document.createElement("div"); g.className = "rang"
+  for (const v of V) {
+    const t = v.titres[slug], w = largeur(v, slug, 278), ht = Math.round(w * t.h / t.w)
+    const p = panneau(esc(v.nom) + " · 278 px × 3", "", v.id === "c1p"); p.querySelector(".mesure").remove()
+    const c = document.createElement("canvas"); c.width = w; c.height = ht; c.style.width = w * 3 + "px"; c.style.maxWidth = "none"
+    p.querySelector(".scene").appendChild(c); g.appendChild(p)
+    const im = new Image(); im.onload = () => { const x = c.getContext("2d"); x.imageSmoothingQuality = "high"; x.drawImage(im, 0, 0, w, ht) }; im.src = t.src
+  }
+  g.classList.add("defile")
+  $("#zoom").append(h, g)
+}
+
+// alignement d'après le manifeste
+const prop = V.find((v) => v.id === "c1p")
+for (const paire of [lot.slice(0, 2), lot.slice(2, 4)]) {
+  const k = 0.26, haut = 175
+  const l = document.createElement("div"); l.className = "ligne"; l.style.height = 240 * k + "px"
+  for (const slug of paire) { const t = prop.titres[slug]; const im = document.createElement("img"); im.src = t.src; im.alt = texte[slug]; im.style.width = t.w * k + "px"; im.style.marginTop = (haut - t.ligne_de_base) * k + "px"; l.appendChild(im) }
+  for (const y of [haut, haut - prop.capitale]) { const b = document.createElement("div"); b.className = "base"; b.style.top = y * k + "px"; if (y !== haut) b.style.background = "rgba(255,143,143,.6)"; l.appendChild(b) }
+  $("#align").appendChild(l)
+}
+$("#alignpng").src = DONNEES.alignement
+$("#alignpng").style.width = "100%"; $("#alignpng").style.maxWidth = "1240px"
+
+// verdicts
+const P = V.filter((v) => v.id !== "c1")
+const vc = (x) => x ? `<span class="v ${x.verdict === "N/D" ? "NA" : x.verdict.replace(/[- ]/g, "")}">${x.verdict}</span><div class="cm">${x.mesure}</div>` : ""
+$("#criteres").innerHTML = `<table><thead><tr><th>Critère</th>${P.map((v) => `<th>${esc(v.nom)}</th>`).join("")}</tr></thead><tbody>` +
+  DONNEES.criteres.map((c) => `<tr><td class="cn">${esc(c.nom)}</td>${P.map((v) => `<td>${vc(c.par[v.id])}</td>`).join("")}</tr>`).join("") + `</tbody></table>`
+
+// mesures
+$("#mesures").innerHTML = `<table><thead><tr><th>Variante</th><th>Titre</th><th>Face : moyenne</th><th>médiane</th><th>zone la plus sombre</th><th>contraste de cette zone</th><th>contraste moyen</th><th>Tranche (médiane)</th><th>Face claire (&gt; 0,72)</th><th>Poids d'ombre</th><th>Alpha d'ombre</th></tr></thead><tbody>` +
+  V.flatMap((v) => lot.map((s) => { const m = mesures.titres[v.id][s]; return `<tr><td>${esc(v.nom)}</td><td>${esc(texte[s])}</td><td>${nb(m.face_moyenne, 3)}</td><td>${nb(m.face_mediane, 3)}</td><td>${nb(m.face_zone_sombre, 3)}</td><td>${nb(m.contraste_zone_sombre)}:1</td><td>${nb(m.contraste_moyen, 1)}:1</td><td>${nb(m.tranche_mediane, 3)}</td><td>${Math.round(100 * m.reflets_part)} %</td><td>${nb(m.ombre_poids)}</td><td>${nb(m.ombre_alpha_max)}</td></tr>` })).join("") +
+  `</tbody></table><p class="note">${DONNEES.notes.mesures}</p>`
+
+// poids
+$("#poids").innerHTML = `<table><thead><tr><th>Variante</th><th>Titre</th><th>2x px</th><th>Ligne de base (px)</th><th>WebP q70</th><th>WebP q80</th><th>PNG</th><th>PSNR q80</th></tr></thead><tbody>` +
+  V.flatMap((v) => lot.map((s) => { const t = v.titres[s]; return `<tr><td>${esc(v.nom)}</td><td>${esc(texte[s])}</td><td>${t.w} × ${t.h}</td><td>${t.ligne_de_base ?? "—"}</td><td>${ko(t.q70)}</td><td style="color:#f4f4f5;font-weight:600">${ko(t.octets)}</td><td>${ko(t.png)}</td><td>${t.psnr} dB</td></tr>` })).join("") +
+  `</tbody></table><p class="note">Série de neuf titres, estimée d'après les octets par pixel des quatre titres rendus et les dimensions des cinq autres (aperçu basse qualité) : ${P.map((v) => `${esc(v.nom)} <b>${ko(DONNEES.estimation[v.id].q80)}</b> en q80, ${ko(DONNEES.estimation[v.id].q70)} en q70`).join(" ; ")}. Poids de cette page : ${ko(DONNEES.tailleFichier)}.</p>`
+
+$("#avis").innerHTML = DONNEES.avis.map((a) => `<div class="carte"${a.large ? ' style="grid-column:1/-1"' : ""}><h4>${esc(a.titre)}</h4>${a.texte.map((t) => `<p>${t}</p>`).join("")}</div>`).join("")
+$("#pied").textContent = "Empreintes SHA-256 (WebP, 12 premiers caractères) : " + Object.entries(DONNEES.empreintes).map(([k, v]) => `${k} ${v}`).join(" · ")
+</script>
+</body>
+</html>
