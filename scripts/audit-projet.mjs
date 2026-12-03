@@ -17,7 +17,9 @@ const LOCAUX = new Set([
   'config.json', 'en-attente.json', 'twitch-overlap.html', 'arreter.flag', 'collecteur.pid',
   'rapport.html', 'rapport.csv', 'rapport.pdf', 'INSTALLATION.md', 'Prompt.txt', '.hallmark/run.txt',
   // propre au PC, ignoré par git (.gitignore) : jamais présent dans un clone
-  '.claude/settings.local.json',
+  '.claude/settings.local.json', 'settings.local.json',
+  // pages et manifestes générés par les scripts de prototypes et de titres, ignorés par git
+  'planetes-proto.html', 'comparaison.html', 'couleurs.html', 'serie.html', 'serie-b.html', 'rendus/manifeste.json', 'rendus/serie-b/fichiers.json',
 ]);
 // Documents non audités : archives (historique) et docs de skills tiers (fournisseur).
 const DOCS_EXCLUS = /^(archives\/|\.claude\/skills\/(react-three-fiber|ui-ux-pro-max|three-js|vercel-|web-design|writing-|impeccable))/;
