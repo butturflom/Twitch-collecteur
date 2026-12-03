@@ -31,6 +31,8 @@ Plateforme d'analyse Twitch dans un univers digital coloré, cosmique, organique
 ### Brand typography
 Créer une typographie expressive Bubble / 3D pour le branding, les grands titres graphiques, les hero sections et les compositions illustratives. Elle doit être volumétrique et glossy. La police ou la technique exacte reste à sélectionner pendant la phase de prototypes ; ne pas imposer une dépendance ou un fichier de police avant validation.
 
+**Titres de pages (décision de l'utilisateur du 03/12/2026)** : lettres laquées (Leckerli One, images rendues) à face cyan unie #75DFF5 et bords indigo #3A22A8, reflets discrets, alignées à gauche, jamais sur la Carte. Pour ces titres, cette note prime sur les « dégradés pastel ».
+
 ### Functional typography
 Inter, Manrope ou Plus Jakarta Sans pour navigation, tables, graphiques, KPI, labels, textes, tooltips et formulaires. Préserver la typographie de données existante (JetBrains Mono et chiffres tabulaires) lorsqu'elle améliore la comparaison et la lecture. Ne jamais sacrifier la lisibilité à la direction artistique.
 
