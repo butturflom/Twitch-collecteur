@@ -13,6 +13,8 @@ import { MapView } from "@/components/map/map"
 import { Rosters } from "@/components/rosters/rosters"
 import { Landing, markLandingSeen, shouldShowLanding } from "@/components/landing/landing"
 import { cn } from "@/lib/utils"
+import { BubbleTitle } from "@/components/ui/bubble-title"
+import { HeroDecor, OVERVIEW_HERO } from "@/components/overview/hero"
 import { filtersHtml, loadLegacy, sectionsHtml, usePeriodInfo, type TabId } from "@/legacy/bridge"
 
 const PAGES: Record<TabId, [string, string]> = {
@@ -101,13 +103,18 @@ export default function App() {
         <AppHeader title={title} onMenu={() => setNavOpen(true)} />
         <main className={cn("mx-auto px-4 pb-16 sm:px-7", tab === "map" ? "max-w-none pt-3.5 pb-0" : "max-w-[1320px]")}>
           {/* en-tête de page : masqué (mais présent) sur la carte, car l'ancien code pilote les filtres */}
-          <div className={cn("flex flex-wrap items-end justify-between gap-x-6 gap-y-3.5 pt-6 pb-5 sm:pt-7 sm:pb-6", tab === "map" && "hidden")}>
-            <div className="min-w-0">
-              <h1 className="text-[21px] leading-tight font-semibold tracking-[-0.025em] sm:text-2xl">{title}</h1>
-              {sub && <p className="mt-1.5 max-w-[640px] text-[13px] text-muted-foreground">{sub}</p>}
-              {period?.show && <p className="mt-1 text-[13px] text-dusk tabular-nums">{period.key === "today" ? period.range : `${period.label} : ${period.range[0].toLowerCase() + period.range.slice(1)}`}</p>}
+          <div className={cn("flex flex-wrap items-end justify-between gap-x-6 gap-y-3.5",
+            tab === "overview" ? cn(OVERVIEW_HERO, "mt-4 sm:mt-5") : "pt-6 pb-5 sm:pt-7 sm:pb-6", tab === "map" && "hidden")}>
+            {tab === "overview" && <HeroDecor />}
+            <div className="min-w-0 max-w-full">
+              {/* titre image pour les onglets qui en ont une ; la Carte n'en a pas et reste en texte */}
+              <BubbleTitle text={title} />
+              {/* relative : le texte passe devant l'ombre qui déborde de l'image du titre */}
+              {sub && <p className="relative mt-1.5 max-w-[640px] text-[13px] text-muted-foreground">{sub}</p>}
+              {period?.show && <p className="relative mt-1 text-[13px] text-dusk tabular-nums">{period.key === "today" ? period.range : `${period.label} : ${period.range[0].toLowerCase() + period.range.slice(1)}`}</p>}
             </div>
             <LegacyFilters />
+            {tab === "overview" && <div id="ov-hero-slot" className="basis-full" />}
           </div>
           {tab === "overview" && <Overview />}
           {tab === "channel" && <Channel />}

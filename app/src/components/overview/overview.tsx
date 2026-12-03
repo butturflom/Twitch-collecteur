@@ -1,6 +1,7 @@
 // Onglet « Vue d'ensemble », en React. Les chiffres viennent de l'ancien code (événement legacy:overview).
 import { fmt, fmt1, pct } from "@/lib/format"
 import { useEffect, useState, type ReactNode } from "react"
+import { createPortal } from "react-dom"
 import { ChevronDown } from "lucide-react"
 import { Two } from "@/components/shared/blocks"
 import { cn } from "@/lib/utils"
@@ -12,7 +13,7 @@ import { DayByDay } from "./day-by-day"
 import { LiveNow } from "./live-now"
 import { RhythmBlock } from "./rhythm"
 import { Recoup } from "./recoup"
-import { RaidTicker } from "./raid-ticker"
+import { HeroLive } from "./hero"
 import { LineChart } from "@/components/charts/line-chart"
 import { ChannelCell, DataTable, Delta, Empty, Section, ShowMore, heat, muted, panel, type Col, Pending } from "./parts"
 import { ShareButton } from "@/components/share"
@@ -51,19 +52,23 @@ function JumpNav() {
     const t = setInterval(read, 1500)
     return () => clearInterval(t)
   }, [])
+  // la barre se range sous le titre, dans l'en-tête de page (App.tsx) ; sans emplacement, elle reste en tête du contenu
+  const [slot, setSlot] = useState<HTMLElement | null>(null)
+  useEffect(() => setSlot(document.getElementById("ov-hero-slot")), [])
   if (titles.length < 3) return null
-  return (
-    <nav aria-label="Aller à une section" className="-mt-2 mb-6 flex flex-wrap items-center gap-1">
-      <span className="mr-1 text-xs text-dusk">Aller à</span>
+  const nav = (
+    <nav aria-label="Aller à une section" className={cn("flex flex-wrap items-center gap-1.5", slot ? "mt-5" : "-mt-2 mb-6")}>
+      <span className="mr-1 text-[13px] text-muted-foreground">Aller à</span>
       {JUMPS.filter(([t]) => titles.includes(t)).map(([t, label]) => (
         <button key={t} type="button"
           onClick={() => regionOf(t)?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" })}
-          className="inline-flex h-7 items-center rounded-full border border-white/10 bg-zinc-950/50 px-2.5 text-xs font-medium text-zinc-300 transition-colors hover:border-white/25 hover:text-white focus-visible:ring-2 focus-visible:ring-primary/60 focus-visible:outline-none">
+          className="inline-flex h-9 items-center rounded-full border border-white/10 bg-zinc-950/50 px-3 text-[13px] font-medium text-zinc-300 transition-colors hover:border-white/25 hover:text-white focus-visible:ring-2 focus-visible:ring-primary/60 focus-visible:outline-none">
           {label}
         </button>
       ))}
     </nav>
   )
+  return slot ? createPortal(nav, slot) : nav
 }
 
 function Participation({ rows }: { rows: PartRow[] }) {
@@ -278,10 +283,10 @@ export function Overview() {
 
       <JumpNav />
 
-      {/* l'activité de la période, puis jour par jour, les raids, le direct et les chaînes */}
+      {/* le haut : l'activité de la période, puis le direct avec les raids reçus ; ensuite jour par jour, le direct détaillé et les chaînes */}
       <Activity a={d.activity} kpis={d.kpis} period={period} hasApi={d.hasApi} />
+      <HeroLive now={d.now} raids={d.raids} />
       <DayByDay today={d.today} />
-      <RaidTicker d={d.raids} />
       <LiveNow d={d.now} />
 
       <Section title="Les chaînes">
