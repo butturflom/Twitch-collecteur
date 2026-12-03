@@ -40,6 +40,17 @@ const bloc = (k) => v.titres.map((t) => {
   const droite = r ? boite({ ...t, w: r.w, h: r.h }, imagesRef[t.slug], k, `référence ${t.texte}`) : `<div class="vide">pas dans la référence</div>`
   return `<tr><th>${t.texte}<small>${t.w} x ${t.h} à 2x, ${(t.webp["80"].octets / 1000).toFixed(1).replace(".", ",")} ko</small></th><td>${boite(t, images[t.slug], k, t.texte)}</td><td>${droite}</td></tr>`
 }).join("\n")
+// B3D-7bis : « Rosters » avant, correction retenue, autre essai (serie_c1.py les range dans « essais »)
+const essais = v.essais ?? []
+const NOMS = { origine: "avant : le « o » de la police", ovale: "boucle fermée", bec: "boucle fermée avec bec", noue: "boucle nouée" }
+const rosters = v.titres.find((t) => t.slug === "rosters")
+const trio = rosters?.forme_o ? [
+  ["Avant", essais.find((e) => e.forme_o === "origine")], ["Correction recommandée", rosters], ...essais.filter((e) => e.forme_o !== "origine").map((e) => ["Autre essai", e]),
+].filter(([, e]) => e).map(([titre, e]) => [`${titre}<small>${NOMS[e.forme_o] ?? e.forme_o}, ${(e.webp["80"].octets / 1000).toFixed(1).replace(".", ",")} ko</small>`, e, uri(join(rendus, `${e.fichier}.webp`))]) : []
+const retouche = trio.length ? `<h2>Rosters : avant / correction recommandée / autre essai</h2>
+<div class="defile"><table><thead><tr><th></th><th>Taille normale</th><th>Taille téléphone (même facteur)</th></tr></thead><tbody>
+${trio.map(([titre, e, src]) => `<tr><th>${titre}</th><td>${boite(e, src, 1, "Rosters")}</td><td>${boite(e, src, telephone, "Rosters")}</td></tr>`).join("")}
+</tbody></table></div>` : ""
 const total = v.titres.reduce((s, t) => s + t.webp["80"].octets, 0)
 const nb = (x) => String(x).replace(".", ",")
 const resume = [
@@ -63,6 +74,7 @@ body.lignes .boite i{display:block}.vide{color:#55536c;font-size:12px}
 <h1>Titres de pages, variante C1 : la série complète</h1>
 <p>${resume}</p>
 <p><label><input type="checkbox" onchange="document.body.classList.toggle('lignes',this.checked)"> montrer la ligne de base</label></p>
+${retouche}
 <h2>Taille normale (moitié de l'image à 2x)</h2>
 <div class="defile"><table><thead><tr><th></th><th>B3D-7, série</th><th>Référence C1 (quatre titres déjà vus)</th></tr></thead><tbody>
 ${bloc(1)}

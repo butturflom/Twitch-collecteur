@@ -2,6 +2,8 @@
 # reference_c1.py est chargé tel quel (sans son appel final main()) et ce script réutilise sa géométrie, ses matières, ses lumières, sa caméra, sa graine,
 # son traitement d'image et son export. Seuls changent la liste des titres et le manifeste (ligne de base, boîte d'encre, marges, lettres).
 #
+# « Rosters » reçoit un « o » redessiné (o_rosters.py) ; TL_FORME_O=<forme> et TL_ESSAIS_O=<formes> choisissent, TL_APERCU=1 pour essayer vite.
+#
 #   "C:\Program Files\Blender Foundation\Blender 5.3\blender.exe" --background --factory-startup --python serie_c1.py
 # Sorties dans rendus/serie-c1/ (non versionné). TL_SORTIE=<dossier> écrit dans <dossier>/serie-c1/. TL_TITRES=a,b limite les titres (même échelle).
 
@@ -12,6 +14,7 @@ ICI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, ICI)
 sys.dont_write_bytecode = True
 import geometrie as G
+import o_rosters as O
 
 _chemin = os.path.join(ICI, "reference_c1.py")
 with open(_chemin, encoding="utf-8") as f: _src = f.read().rstrip()
@@ -24,6 +27,11 @@ SEULS = [s for s in (os.environ.get("TL_TITRES") or "").split(",") if s]
 TITRES = list(C1["_serie"].items())
 REFERENCE = C1["TITRES"][0]                      # « Vue d'ensemble » : fixe l'échelle commune, comme dans reference_c1.py
 SS, QUALITE = C1["SS"], C1["QUALITE"]
+# B3D-7bis : « o » redessiné de « Rosters » (o_rosters.py). RETENUE devient c1-rosters-2x ; ESSAIS sont rendus à côté (« origine » = le « o » de la police).
+RETENUE = os.environ.get("TL_FORME_O") or "ovale"
+ESSAIS = [s for s in os.environ.get("TL_ESSAIS_O", "origine,bec").split(",") if s]
+APERCU = os.environ.get("TL_APERCU") == "1"      # essais de forme rapides (24 échantillons), à écrire dans un autre dossier (TL_SORTIE)
+if APERCU: C1["ECHANTILLONS"] = 24
 
 def contours(texte, police, esp):
     """Contours des lettres (em, y = 0 sur la ligne de base, mise en page de Blender)."""
@@ -42,10 +50,17 @@ def calage(texte, police, esp):
     d = ((mn[:2] + mx[:2]) - (a + b)) / 2
     return liste, float(d[0]), float(d[1])
 
-def rendre(cfg, slug, texte, ppe):
+def rendre(cfg, slug, texte, ppe, forme=None, fichier=None):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     objs, centre, larg, haut = C1["construire"](cfg, texte, cfg["police"])
     print(f"[serie] {slug} géométrie {larg:.2f} x {haut:.2f} em, ppe {ppe:.2f}", flush=True)
+    retouche = None
+    if forme and forme != "origine":          # même cadrage que le titre d'origine : l'encombrement du mot ne change pas (contrôlé)
+        police = C1["police_charger"](cfg["police"])
+        _, dx, dy = calage(texte, police, cfg["esp"])
+        retouche = O.remplacer(C1, cfg, objs, texte, forme, dx, dy)
+        print(f"[serie] retouche du o : {json.dumps(retouche)}", flush=True)
+        assert retouche["temoin"]["ecart_max_em"] < 1e-3 and retouche["ecart_encombrement_titre_em"] < 1e-4
     sc = C1["scene_neuve"](cfg, centre, larg, haut, ppe)
     rx, ry = sc.render.resolution_x, sc.render.resolution_y
     assert rx >= ry, "cadre plus haut que large : l'échelle orthographique ne serait plus celle des autres titres"
@@ -60,7 +75,8 @@ def rendre(cfg, slug, texte, ppe):
     y0, y1, x0, x1 = C1["bornes"](brut)
     m = masque[y0:y1, x0:x1]
     assert m.shape[:2] == (H, W)
-    base = os.path.join(SORTIE, f"c1-{slug}-2x")
+    fichier = fichier or f"c1-{slug}-2x"
+    base = os.path.join(SORTIE, fichier)
     m8 = C1["u8"](m[..., 0] * m[..., 3])
     C1["png"](base + "-masque.png", np.dstack([m8, m8, m8, np.full_like(m8, 255)]))
     ys, xs = np.where(m[..., 3] > 0.5)
@@ -87,6 +103,8 @@ def rendre(cfg, slug, texte, ppe):
          "lettres": lettres, "controle": controle, "png": C1["png"](base + ".png", arr),
          "webp": {str(QUALITE): {"octets": octets, "psnr": round(C1["psnr"](arr.astype(np.float32) / 255, C1["lire"](p80)), 2)}}}
     os.remove(tmp)
+    if forme: e.update(fichier=fichier, forme_o=forme)
+    if retouche: e["retouche"] = retouche
     return e
 
 def main():
@@ -101,20 +119,24 @@ def main():
     mesure = lambda car: float(np.vstack([c for _, cs in contours(car, police, 1.0) for c in cs])[:, 1].max())
     capitale, bas_x = mesure("H") * ppe, mesure("x") * ppe
     chemin = os.path.join(SORTIE, "manifeste.json")
-    faits = []
+    faits, essais = [], []
     if SEULS and os.path.exists(chemin):
-        with open(chemin, encoding="utf-8") as f: faits = [t for t in json.load(f)["variantes"][0]["titres"] if t["slug"] not in SEULS]
+        with open(chemin, encoding="utf-8") as f: v = json.load(f)["variantes"][0]
+        faits = [t for t in v["titres"] if t["slug"] not in SEULS]
+        if "rosters" not in SEULS: essais = v.get("essais", [])
     for slug, texte in TITRES:
         if SEULS and slug not in SEULS: continue
-        e = rendre(cfg, slug, texte, ppe)
+        e = rendre(cfg, slug, texte, ppe, RETENUE if slug == "rosters" else None)
         faits.append(e)
+        if slug == "rosters":
+            essais = [rendre(cfg, slug, texte, ppe, f, f"c1-{slug}-{f}-2x") for f in ESSAIS]
         print(f"[serie] {slug} {e['w']}x{e['h']} base {e['ligne_de_base']} webp {e['webp'][str(QUALITE)]['octets']} o ({time.time() - t0:.0f} s)", flush=True)
     ordre = [s for s, _ in TITRES]
     faits.sort(key=lambda t: ordre.index(t["slug"]))
     manif = {"qualite": QUALITE, "echelle": 2,
              "unites": "pixels de l'image à 2x (en CSS, diviser par 2) ; ligne_de_base (décimale) et marges comptées depuis le haut et les bords de l'image",
-             "police": "Leckerli One (SIL OFL 1.1, Gesine Todt)", "apercu": False,
-             "variantes": [{"id": "c1", "nom": cfg["nom"], "ppe": round(ppe, 3), "capitale": round(capitale, 2), "hauteur_x": round(bas_x, 2), "titres": faits}]}
+             "police": "Leckerli One (SIL OFL 1.1, Gesine Todt)", "apercu": APERCU,
+             "variantes": [{"id": "c1", "nom": cfg["nom"], "ppe": round(ppe, 3), "capitale": round(capitale, 2), "hauteur_x": round(bas_x, 2), "titres": faits, "essais": essais}]}
     with open(chemin, "w", encoding="utf-8", newline="\n") as f: json.dump(manif, f, ensure_ascii=False, indent=1)
     print(f"[serie] fini en {time.time() - t0:.0f} s", flush=True)
 

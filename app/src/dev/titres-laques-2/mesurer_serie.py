@@ -1,5 +1,6 @@
 # B3D-7 : contrôles de la série C1 sur les images rendues par serie_c1.py. Python fourni par Blender (numpy et OpenImageIO inclus) :
 #   "C:\Program Files\Blender Foundation\Blender 5.3\5.3\python\bin\python.exe" mesurer_serie.py --reference <dossier d'un rendu de reference_c1.py> --rejeu <autre dossier serie-c1>
+#   (--avant <dossier serie-c1 d'avant la retouche du « o »> en plus pour B3D-7bis)
 # Écrit rendus/serie-c1/mesures.json (lu par serie.mjs). --rendus <dossier serie-c1> pour mesurer ailleurs.
 #
 # - Référence : les titres communs avec reference_c1.py, comparés par SHA-256 (png, webp, masque) et pixel à pixel (png).
@@ -15,6 +16,7 @@ def option(nom, defaut=None): return sys.argv[sys.argv.index(nom) + 1] if nom in
 R = option("--rendus", os.path.join(ICI, "rendus", "serie-c1"))
 REF = option("--reference", os.path.join(ICI, "rendus", "reference"))
 REJEU = option("--rejeu")
+AVANT = option("--avant")      # B3D-7bis : copie du dossier serie-c1 d'avant la retouche du « o » (commit 93b225e)
 
 def lire(p):
     i = oiio.ImageInput.open(p); a = np.asarray(i.read_image("uint8")); i.close(); return a
@@ -88,6 +90,40 @@ res["echelle"] = {"ppe": v["ppe"], "hauteur_face_e": haut, "ecart_hauteur_e": ro
 p = {t["slug"]: os.path.getsize(os.path.join(R, f"c1-{t['slug']}-2x.webp")) for t in titres}
 res["poids"] = {"octets": p, "total": sum(p.values()), "total_ko_1000": round(sum(p.values()) / 1000, 1), "total_ko_1024": round(sum(p.values()) / 1024, 1)}
 res["rognage"] = {t["slug"]: dict(t["controle"], marges=t["marges"]) for t in titres}
+
+# ---- retouche du « o » (B3D-7bis)
+if AVANT:
+    memes = [f"c1-{t['slug']}-2x{s}" for t in titres if t["slug"] != "rosters" for s in (".png", ".webp", "-masque.png")]
+    paires = [(f"c1-rosters-origine-2x{s}", f"c1-rosters-2x{s}") for s in (".png", ".webp", "-masque.png")]
+    res["avant"] = {"autres_titres_fichiers": len(memes), "autres_titres_differents": [n for n in memes if sha(os.path.join(R, n)) != sha(os.path.join(AVANT, n))],
+                    "origine_egale_ancien_rosters": all(sha(os.path.join(R, a)) == sha(os.path.join(AVANT, b)) for a, b in paires)}
+rosters = next((t for t in titres if t["slug"] == "rosters"), None)
+essais = {e["forme_o"]: e for e in v.get("essais", [])}
+if rosters and "origine" in essais:
+    o = essais["origine"]; res["retouche"] = {}
+    for e in [rosters] + [e for f, e in essais.items() if f != "origine"]:
+        # les deux images sont calées sur la ligne de base et sur le bord gauche de la première lettre
+        dx, dy = round(e["lettres"][0]["x0"] - o["lettres"][0]["x0"]), round(e["ligne_de_base"] - o["ligne_de_base"])
+        lettre = next(l for l in e["lettres"] if l["c"] == "o")
+        r = {"fichier": e["fichier"], "w_h": [e["w"], e["h"]], "w_h_origine": [o["w"], o["h"]], "decalage_cadre_px": [dx, dy],
+             "ligne_de_base": e["ligne_de_base"], "ligne_de_base_origine": o["ligne_de_base"], "ecart_ligne_hors_decalage_px": round(e["ligne_de_base"] - o["ligne_de_base"] - dy, 3),
+             "colonnes_du_o": [lettre["x0"], lettre["x1"]]}
+        for nom, suffixe in (("face", "-masque.png"), ("image", ".png")):
+            a = lire(os.path.join(R, o["fichier"] + suffixe)).astype(np.float64); b = lire(os.path.join(R, e["fichier"] + suffixe)).astype(np.float64)
+            if nom == "image":
+                fond = np.array([9, 9, 20.]); a, b = (x[..., :3] * x[..., 3:] / 255 + fond * (1 - x[..., 3:] / 255) for x in (a, b))
+            else: a, b = a[..., :1], b[..., :1]
+            y0, y1 = max(dy, 0), min(a.shape[0] + dy, b.shape[0]); x0, x1 = max(dx, 0), min(a.shape[1] + dx, b.shape[1])
+            d = np.abs(b[y0:y1, x0:x1] - a[y0 - dy:y1 - dy, x0 - dx:x1 - dx]).max(axis=2)
+            zone = np.zeros(d.shape, bool); zone[:, max(int(lettre["x0"]) - 16 - x0, 0):int(lettre["x1"]) + 16 - x0] = True
+            m = {"pixels_compares": int(d.size), "colonnes_zone_o": [int(lettre["x0"]) - 16, int(lettre["x1"]) + 16]}
+            for seuil in (8, 32):
+                ys, xs = np.where(d > seuil)
+                m[f"ecart_sup_{seuil}"] = {"pixels": int(len(xs)), "boite_xyxy": [int(xs.min()) + x0, int(ys.min()) + y0, int(xs.max()) + x0 + 1, int(ys.max()) + y0 + 1] if len(xs) else None,
+                                            "hors_zone_o": int(((d > seuil) & ~zone).sum())}
+            m["ecart_max_hors_zone_o"] = int(round(d[~zone].max()))
+            r[nom] = m
+        res["retouche"][e["forme_o"]] = r
 
 # ---- rejeu
 if REJEU:
