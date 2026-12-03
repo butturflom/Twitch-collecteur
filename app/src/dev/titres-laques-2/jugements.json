@@ -1,0 +1,66 @@
+{
+  "notes": {
+    "avert": "<b>Limites.</b> Prototype de style à juger à l'écran. Les deux reflets principaux de C1+ sont <b>peints dans la matière</b> (ils suivent le contour de chaque lettre) ; le vernis, le chanfrein et la tranche sont calculés par Cycles. Luminance, contraste, ombre, alignement, poids et rejeu sont mesurés ; séparation des lettres, reflets, aspect gonflé et netteté sont des jugements visuels. Le « SVG actuel » utilise Inter 900 : son « e » ressemble à un « o » à cette échelle, c'est le composant tel quel. Aucun passage sur un vrai téléphone.",
+    "mesures": "Face : pixels du plan avant seul (hors chanfrein et tranche), reflets compris, composés sur #090914 ; luminance relative et contraste WCAG 2.x. Zone la plus sombre : le mot en 20 colonnes, 10e centile par colonne, minimum retenu. La moyenne de C1 est tirée vers le haut par de larges aplats presque blancs (colonne « face claire » : la moitié ou plus de sa face), là où son dégradé disparaît ; sa médiane et sa moyenne ne disent donc pas la même chose que sa zone sombre. Poids d'ombre : somme de l'alpha des pixels d'ombre rapportée au nombre de pixels de lettre."
+  },
+  "dimensions_serie": { "rosters": [562, 174], "par-jeu": [582, 228], "chat": [378, 174], "clip": [340, 226], "overlap": [666, 218] },
+  "criteres": [
+    {
+      "cle": "separation",
+      "nom": "Séparation des lettres : aucune paire brouillée par la tranche à 576 px ; lisible à 278 px, accents compris",
+      "par": {
+        "c1p": { "verdict": "GO", "mesure": "À 576 px et à 2x, sur les quatre titres : « en », « ns », « se », « em », « mb », « bl », « ud », « ie », « ch », « aî », « gl », « ag » se lisent lettre par lettre ; les liaisons du script sont continues (une seule forme, une seule tranche), sans trait de biseau en travers. À 278 px les quatre titres se lisent, « î », « é » et l'apostrophe compris. Jugement visuel." },
+        "c1c": { "verdict": "GO", "mesure": "Même géométrie. La face claire détache encore mieux les lettres de la tranche. Jugement visuel." }
+      }
+    },
+    { "cle": "face", "nom": "Face : luminance moyenne nettement supérieure à celle de C1, et contraste ≥ 3:1 pour la zone la plus sombre" },
+    {
+      "cle": "reflets",
+      "nom": "Reflets : au moins deux reflets nets par grande lettre, qui suivent la forme ; laque évidente à 278 px",
+      "par": {
+        "c1p": { "verdict": "GO", "mesure": "Chaque lettre porte un reflet large en haut à gauche et un filet en bas à droite, courbés comme elle, plus le filet du chanfrein. Comptage d'indice (taches de luminance ≥ 0,68 et 25 px ou plus à 2x) : au moins 2 par lettre sur les quatre titres, accents et apostrophe compris. À 278 px les reflets font 1 à 2 px sur un écran à 1 pixel par point : la brillance se lit nettement, mais moins spectaculaire qu'à 576 px." },
+        "c1c": { "verdict": "NO-GO", "mesure": "Mêmes reflets, mais blancs sur une face déjà très claire : visibles à 2x et à 576 px, faibles à 278 px, où l'aspect laque repose surtout sur le chanfrein et la tranche." }
+      }
+    },
+    {
+      "cle": "graphique",
+      "nom": "Graphique, pas gonflé : extrusion franche, biseau étroit, tranche contrastée",
+      "par": {
+        "c1p": { "verdict": "GO", "mesure": "Face géométriquement plate, chanfrein de 0,029 em (environ 7 px à 2x), tranche droite de 0,13 em nettement plus sombre que la face (luminance médiane vers 0,08 contre 0,40). Réserve : sur les traits fins, les reflets courbes donnent un rendu un peu « gel », plus rond que la géométrie ne l'est." },
+        "c1c": { "verdict": "GO", "mesure": "Même solide ; chanfrein plus coloré qui cerne la face claire, tranche contrastée." }
+      }
+    },
+    {
+      "cle": "ombre",
+      "nom": "Ombre : plus douce et moins lourde que C1, aucune lueur",
+      "par": {
+        "c1p": { "verdict": "GO", "mesure": "Poids d'ombre mesuré environ 0,10 contre 0,40 à 0,47 pour C1 ; alpha au plus 0,35 contre 0,75 ; décalage surtout vers le bas (0,055 em) au lieu de la longue ombre diagonale. Sur le fond sombre elle est discrète. Aucune lueur." },
+        "c1c": { "verdict": "GO", "mesure": "Même ombre." }
+      }
+    },
+    {
+      "cle": "net",
+      "nom": "Net à 2x : aucun escalier, halo, pointillé ni bruit",
+      "par": {
+        "c1p": { "verdict": "GO", "mesure": "Examen à 4x et plus : bords et reflets lisses, aucun halo, aucun pointillé ni grain (le monde sans image d'environnement a supprimé les points clairs du chanfrein)." },
+        "c1c": { "verdict": "GO", "mesure": "Idem." }
+      }
+    },
+    { "cle": "alignement", "nom": "Alignement : même ligne de base et même hauteur de capitale (écart ≤ 1 px à 2x)" },
+    { "cle": "poids", "nom": "Poids : ≤ 45 Ko par titre à 2x ; neuf titres ≤ 400 Ko" },
+    { "cle": "rejeu", "nom": "Rejeu : deux rejeux complets donnent les mêmes fichiers" },
+    {
+      "cle": "file",
+      "nom": "Ouverture en file:// (Chrome headless, page autonome)",
+      "par": {
+        "c1p": { "verdict": "GO", "mesure": "Capture de comparaison.html en file://, sans serveur : images, canevas agrandis et titre SVG s'affichent (data URL)." },
+        "c1c": { "verdict": "GO", "mesure": "Idem." }
+      }
+    }
+  ],
+  "avis": [
+    { "titre": "C1+ : ce qui est gagné", "texte": ["Les lettres se lisent une à une, y compris « ensemble », et à largeur égale elles sont plus grandes que dans C1.", "Le dégradé violet vers cyan reste lisible comme un dégradé ; chaque lettre brille de la même façon ; la tranche violet profond dessine le volume.", "Rendu court (une trentaine de secondes par titre) et sans bruit : la série et d'éventuels nouveaux titres coûtent peu."] },
+    { "titre": "C1+ : ce qui reste en dessous des références", "texte": ["Ce sont les lettres d'une police, pas un lettrage dessiné : ni banderole (Munki), ni pointes et plaque colorée (Star), ni coulures (Marleen).", "Les reflets sont réguliers, presque systématiques ; un peintre les varierait, avec quelques éclats en étoile et des respirations.", "La face plate se devine moins que les reflets ne le laissent croire : impression « gel » sur les traits fins. Si elle gêne encore, réduire le reflet du bas à droite et la largeur du reflet principal.", "À 278 px sur un écran ordinaire, la laque devient un liseré clair."] },
+    { "titre": "C1+ clair, ou C1+ ?", "texte": ["C1+ clair donne un texte plus lumineux et se lit plus à plat, comme un émail cerclé de violet (moins « gel ») ; mais le dégradé tourne au pastel et les reflets blancs se perdent en petit. Je recommande <b>C1+</b>.", "Sur la luminance moyenne de la face, aucune des deux ne dépasse nettement C1 : la moyenne de C1 vient d'aplats presque blancs qui couvrent la moitié de sa face. C1+ relève en revanche la zone la plus sombre. Demander les deux à la fois (moyenne au-dessus de C1 et dégradé saturé) revient à blanchir la face."] }
+  ]
+}

@@ -1,5 +1,5 @@
 // Titres de pages rendus dans Blender, style « C1 » (lettrage laqué violet -> cyan), WebP à 2x, recopiés tels quels.
-// Origine : branche b3d-7, app/src/dev/titres-laques-2/serie_c1.py (rendus/serie-c1/, dimensions tirées de son manifeste.json).
+// Origine : app/src/dev/titres-laques-2/serie_c1.py (rendus/serie-c1/, dimensions tirées de son manifeste.json).
 // Police rendue : Leckerli One (Gesine Todt), SIL Open Font License 1.1. La police elle-même n'est pas embarquée.
 import audiences from "./c1-audiences-2x.webp"
 import chat from "./c1-chat-2x.webp"
