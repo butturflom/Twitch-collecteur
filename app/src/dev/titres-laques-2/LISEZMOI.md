@@ -120,3 +120,33 @@ Après validation de la série, seul ce glyphe, dans ce seul titre, est redessin
 Essayer vite : `TL_TITRES=rosters TL_APERCU=1 TL_FORME_O=ovale TL_ESSAIS_O=noue,bec TL_SORTIE=<autre dossier>`. Contrôler : ajouter `--avant <copie de rendus/serie-c1 d'avant la retouche>` à `mesurer_serie.py`.
 
 Mesures : les 8 autres titres (24 fichiers) et l'ancien « Rosters » re-rendu sont identiques (SHA-256) aux images du rendu de B3D-7 (code du commit `93b225e`) ; « Rosters » corrigé garde 588 x 214 et la ligne de base 135,05 ; masque de face différent seulement autour du « o » (833 pixels, boîte x 107 à 182, y 66 à 124, aucun hors des colonnes 88 à 202) ; image différente de plus de 8/255 sur 1 602 pixels, tous dans ces colonnes, 2/255 au plus ailleurs. Neuf webp : 207 638 octets. Rendu de la série complète puis de « Rosters » seul : 34 fichiers identiques. Contrôle du procédé : le « o » de la police reconstruit en courbe redonne le maillage d'origine à 0,00065 em près (0,13 px à 2x, 4 sommets de différence sur 13 414). Non vérifié : lecture par d'autres personnes, vrai téléphone.
+
+## B3D-9 : face cyan unie et bords bleu indigo (variante B retenue)
+
+Demande du 03/12 : plus de dégradé, une couleur unique cyan pour les lettres, un bleu du dégradé pour les bords. Trois bleus essayés (`couleurs_cyan.py`, page `couleurs.html`) ; **l'utilisateur a choisi B, bleu indigo `#3A22A8`, reflets tels quels**. Les titres restent alignés à gauche ; « Overlap » n'est pas rendu. La série n'est pas encore intégrée à l'application.
+
+Par rapport à C1 (police, géométrie, caméra, échelle, graine et échantillons inchangés) : face sans éclairage diffus, `#75DFF5` émis tel quel ; spéculaire de la face à 0 et vernis à 0,35 (avec les valeurs de C1, la face de « Vue d'ensemble » était presque blanche) ; chanfrein avant, tranche et chanfrein arrière en indigo ; tranche moins vernie ; lampes et cartes de reflet blanches, `studio.exr` désaturé ; émission des lettres vue par la caméra seulement.
+
+```
+B="/c/Program Files/Blender Foundation/Blender 5.3/blender.exe"
+PY="/c/Program Files/Blender Foundation/Blender 5.3/5.3/python/bin/python.exe"
+D=app/src/dev/titres-laques-2
+"$B" --background --factory-startup --python $D/serie_b.py                 # rendus/serie-b/ et son manifeste.json
+TL_SORTIE=<autre dossier> TL_TITRES=audiences,rosters "$B" --background --factory-startup --python $D/serie_b.py   # rejeu
+"$PY" -B $D/mesurer_serie.py --rendus $D/rendus/serie-b                    # ligne de base, échelle, rognage
+node $D/serie_b.mjs --rejeu <autre dossier>/serie-b                        # empreintes, poids, boîte, serie-b.html (autonome, non versionné)
+```
+
+Essai des trois bleus : `couleurs_cyan.py`, puis `mesurer_couleurs.py` et `node couleurs.mjs`.
+
+Mesures de la passe du 03/12 :
+
+- « Vue d'ensemble » et « Par jeu » : png, webp et masque identiques (SHA-256) aux essais B montrés à l'utilisateur. Rejeu d'« Audiences » et « Rosters » : images et entrées du manifeste identiques.
+- Ligne de base (masques) : écart maximal 0,21 px à 2x entre lettres identiques (15 lettres communes, 8 titres) ; hauteur de face du « e » à 0,17 px près ; échelle 199,255 px par em.
+- Poids WebP q80 : 190 476 octets pour les 8, soit 253 984 en base64 (185 212 octets pour les images C1).
+- Boîte commune : encre à 120,21 px au plus au-dessus de la ligne de base et 43,13 au-dessous, donc `TITLE_ASCENT` 121 et `TITLE_DESCENT` 44, inchangés. Largeur des lettres (`w - g - d`) identique à C1 pour les 8 titres. `w`, `h`, `base`, `g` et `d` changent : valeurs dans `rendus/serie-b/fichiers.json` (`index_ts`).
+- Face : couleur la plus sombre (5e centile) `#74DDF3`, contraste 12,6:1 sur `#090914` ; bord indigo sur le fond 1,9 à 2,1:1, face sur bord 6,0 à 7,9:1 (mesurés sur « Vue d'ensemble » et « Par jeu »).
+- Rognage : aucune silhouette de lettre hors du recadrage, au moins 98 px entre les lettres et le bord du cadre de rendu ; voile d'ombre coupé au bord des images à 12 % d'alpha au plus.
+- Durée : environ 10 minutes pour les 8 titres (583 s, processeur seul).
+
+Limites : la face n'est pas un aplat parfait (bandes obliques d'un cyan plus clair, vers `#92EBFF`, à bords nets, placées différemment d'un titre à l'autre) ; la tranche indigo se détache peu du fond et tire sur le violet ; le « o » de « Rosters » peut toujours se lire « œ » ; l'ombre n'est pas identique au pixel à celle de C1. Non vérifié : vrai téléphone, écran à fort ratio de pixels, intégration dans l'application, fond clair.
