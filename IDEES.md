@@ -4,6 +4,9 @@ Dépose ici tes idées en vrac, sans te censurer : une ligne chacune. L'orchestr
 
 ## En vrac
 
+- 2026-12-03 · « J'aimerai que le titre soit centré en haut de page. » → Centrer le titre de page (hypothèse : tous les titres, avec sous-titre et période ; Carte exclue ; à confirmer).
+- 2026-12-03 · « Je veux créer un logo "Overlap", à ajouter pour la suite. » → Dessiner un vrai logo Overlap, distinct du titre rendu dans la police des pages ; pour plus tard.
+- 2026-12-03 · « Pour les titres j'aimerai qu'il n'y ai pas de dégradé, je veux une couleur unique cyan pour les lettres et pour les bords tu peux mettre le bleu du dégradé. » → Titres en cyan uni, bords bleus.
 - 2026-12-02 · Encadré « asymétrie » de la maquette d'Audiences (exemple xari / etoiles : 6,8 % contre 4,3 %, mêmes 134 personnes, cases cerclées) → « pas maintenant » (utilisateur, 02/12). Il demanderait de choisir une paire réelle d'après les données (contenu nouveau) ; la matrice, elle, reste directionnelle et sa note l'explique déjà. À reprendre seulement si une refonte d'Audiences revient.
 - 2026-11-27 · Constat (agent SQL de R3, reproduit en base mémoire sur le code d’avant R3) : « sur une base neuve, `schema.sql` échoue » → `flows_by_day` appelle `board_ok()` avant sa création, et `add_streamers_batch` n’est défini que dans `schema_phase2_indexes.sql`. La base en place n’est pas touchée ; à corriger avant le premier projet Supabase d’un client (coût S).
 - 2026-11-25 · « Pour la landing page, entrer avec une animation de la carte : une galaxie des streamers en live, comme les premières secondes d'un jeu vidéo, jusqu'au titre du film. À la fin, le nom de l'application apparaît avec un effet adapté au style et à l'ambiance du site. » → (Intro animée de la page d'accueil : galaxie des chaînes en direct, puis révélation du titre.)
@@ -47,6 +50,14 @@ Dépose ici tes idées en vrac, sans te censurer : une ligne chacune. L'orchestr
 À remplir par l'utilisateur : liens, captures, films, jeux, avec une ligne sur ce qui plaît dans chacun.
 
 ## Évaluées
+
+### Titres et logo (03/12)
+
+| Idée | Valeur | Cohérence | Faisabilité | Risque | Plus-value /25 | Coût | Verdict |
+|---|---|---|---|---|---|---|---|
+| Titres cyan uni, bords bleus **[ton choix : remplace le dégradé violet → cyan de C1]** | 2 : apparence seule | 3 : palette respectée, mais `DESIGN.md` décrit des dégradés pour le Bubble 3D (à mettre à jour si validé) | 5 : seules les couleurs du script changent | 5 : images seules | 17 | M | Faire, après prototype du bleu (B3D-9a lancé) |
+| Titre centré en haut de page | 2 : mise en page | 4 : compatible avec `DESIGN.md` | 5 : un seul en-tête commun (`App.tsx`) | 4 : filtres et décor du hero à replacer | 17 | S | Faire, avec l'intégration des nouvelles couleurs (B3D-9b) |
+| Logo Overlap | 3 : identité du produit | 4 : `DESIGN.md` prévoit le branding | 3 : direction à définir, références à fournir avant de prototyper (leçon du chantier B3D) | 4 : rien d'existant touché au prototype | 17 | L | Prototype d'abord, après les titres ; remplace le placement de la marque « Overlap » en police des titres |
 
 | Idée | Valeur | Cohérence | Faisabilité | Risque | Plus-value /25 | Coût | Verdict | Raison |
 |---|---|---|---|---|---|---|---|---|
