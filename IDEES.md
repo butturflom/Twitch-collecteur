@@ -117,6 +117,8 @@ Dépose ici tes idées en vrac, sans te censurer : une ligne chacune. L'orchestr
 
 ## Plan en cours
 
+**Reprise (pause du 03/12)** : un chantier à la fois, sur « lance » : lot 4b (ci-dessous), puis l'échéance de données du 8/12 ; le logo « Overlap » attend des références. **Le chantier B3D est clos** : titres de pages en service (2.0.28) ; ses étapes ci-dessous sont l'historique, et l'alphabet Bubble (B3D-3) reste suspendu.
+
 ### Chantier B3D : Blender d'abord pour la 3D de l'application (décision du 02/12 ; plan proposé, en attente de « lance »)
 
 **B3D-0 · récupérer l'existant (S, Haiku ou Sonnet low, sans modèle payant) : FAIT le 02/12** (sources versionnées, rejeu identique octet pour octet, 1 session Sonnet low, estimé et réel concordent ; copié : `planetes.py`, `construire.mjs`, `mesurer.mjs`, `gabarit.html`, sans le HTML généré). Énoncé d'origine : copier `app/src/dev/planetes/planetes.py` et `planetes-proto.html` du worktree `r5-planetes` dans `main` (dossier `app/src/dev/planetes/`, hors build), vérifier qu'ils tournent avec Blender 5.3 local (`blender -b -P planetes.py`), noter la commande dans `app/LISEZMOI.md`. À faire **avant** tout ménage de worktrees. Critère de fin : le script est versionné et rejoue au moins une planète.
@@ -143,7 +145,7 @@ Dépose ici tes idées en vrac, sans te censurer : une ligne chacune. L'orchestr
 
 **Ce qu'on ne fait pas** : génération Higgsfield (payante, sur accord et devis), moteur de la Carte, dépendance Blender à l'exécution web. **Coût estimé** (à l'origine) : 3 petites sessions, une seule en Sonnet high, aucune en Opus.
 
-### Lot 4 de la refonte : Vue d'ensemble en Dark Cosmic (décidé le 02/12, « tout en sombre » ; plan proposé, en attente de « lance »)
+### Lot 4 de la refonte : Vue d'ensemble en Dark Cosmic (décidé le 02/12, « tout en sombre » ; **4a fait et fusionné le 03/12, PR #131 ; 4b en attente de « lance »**)
 
 Reprend l'écran 01 de `captures-c0/propositions/PROPOSITIONS.md` §3 **sans la feuille claire** : le hero change, les analyses du dessous gardent leurs panneaux sombres actuels. Deux étapes, une seule à la fois, validation de l'utilisateur entre les deux (un lot = une PR réversible, `npm run build`, captures avant/après).
 
