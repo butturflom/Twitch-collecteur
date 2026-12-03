@@ -109,9 +109,11 @@ Mesures de la passe du 03/12 :
 - Durée : environ 11 minutes pour les 9 titres (665 s et 664 s, processeur seul).
 - Rognage : aucune silhouette de lettre hors du recadrage, au moins 98 px entre les lettres et le bord du cadre de rendu. Le voile d'ombre est coupé au bord des images à 12 % d'alpha au plus (comportement de C1).
 
-Limites, vues sur les PNG (aspect de C1 non retouché) : le « o » de « Rosters » pouvait se lire « œ » (corrigé, voir plus bas) ; petits points clairs sur les chanfreins de tous les titres (lampes de `studio.exr`) ; faces presque blanches par endroits ; arêtes internes visibles aux liaisons entre lettres. Non vérifié : vrai téléphone, écran à fort ratio de pixels, arrondi des positions décimales par le navigateur, intégration dans l'application, fond clair.
+Limites, vues sur les PNG (aspect de C1 non retouché) : le « o » de « Rosters » peut se lire « œ » (accepté par l'utilisateur, voir plus bas) ; petits points clairs sur les chanfreins de tous les titres (lampes de `studio.exr`) ; faces presque blanches par endroits ; arêtes internes visibles aux liaisons entre lettres. Non vérifié : vrai téléphone, écran à fort ratio de pixels, arrondi des positions décimales par le navigateur, intégration dans l'application, fond clair.
 
-### B3D-7bis : le « o » de « Rosters »
+### B3D-7bis : le « o » de « Rosters » (essai NON RETENU)
+
+**Le 03/12, après avoir vu la correction, l'utilisateur garde le « o » d'avant (celui de la police).** `serie_c1.py` le rend de nouveau par défaut ; les essais ne se rejouent qu'à la demande (`TL_FORME_O=ovale TL_ESSAIS_O=origine,bec`). La suite décrit l'essai tel qu'il a été mené.
 
 Après validation de la série, seul ce glyphe, dans ce seul titre, est redessiné (`o_rosters.py`). La police n'a pas de « o » de rechange (aucune substitution GSUB). La forme retenue, `ovale`, remplace le « C » ouvert et sa petite boucle par une boucle fermée à une contre-forme ; le bas, le flanc gauche, le sommet et l'attache vers le « s » sont ceux de la police. Les pièces du « o » sont retirées du maillage de C1 et la nouvelle courbe est extrudée avec les mêmes réglages. `serie_c1.py` rend aussi l'ancien « o » (`c1-rosters-origine-2x`) et l'autre essai (`c1-rosters-bec-2x`, qui garde le bec en haut à droite), rangés dans `essais` du manifeste. La forme `noue` (langue rentrant dans la boucle) a été écartée à l'aperçu : elle ressemblait à une entaille.
 

@@ -27,9 +27,10 @@ SEULS = [s for s in (os.environ.get("TL_TITRES") or "").split(",") if s]
 TITRES = list(C1["_serie"].items())
 REFERENCE = C1["TITRES"][0]                      # « Vue d'ensemble » : fixe l'échelle commune, comme dans reference_c1.py
 SS, QUALITE = C1["SS"], C1["QUALITE"]
-# B3D-7bis : « o » redessiné de « Rosters » (o_rosters.py). RETENUE devient c1-rosters-2x ; ESSAIS sont rendus à côté (« origine » = le « o » de la police).
-RETENUE = os.environ.get("TL_FORME_O") or "ovale"
-ESSAIS = [s for s in os.environ.get("TL_ESSAIS_O", "origine,bec").split(",") if s]
+# B3D-7bis : « o » redessiné de « Rosters » (o_rosters.py), NON RETENU : le 03/12 l'utilisateur garde le « o » de la police (« origine », le défaut).
+# Pour revoir les essais : TL_FORME_O=ovale TL_ESSAIS_O=origine,bec (RETENUE devient c1-rosters-2x ; ESSAIS sont rendus à côté).
+RETENUE = os.environ.get("TL_FORME_O") or "origine"
+ESSAIS = [s for s in os.environ.get("TL_ESSAIS_O", "").split(",") if s]
 APERCU = os.environ.get("TL_APERCU") == "1"      # essais de forme rapides (24 échantillons), à écrire dans un autre dossier (TL_SORTIE)
 if APERCU: C1["ECHANTILLONS"] = 24
 
@@ -126,7 +127,7 @@ def main():
         if "rosters" not in SEULS: essais = v.get("essais", [])
     for slug, texte in TITRES:
         if SEULS and slug not in SEULS: continue
-        e = rendre(cfg, slug, texte, ppe, RETENUE if slug == "rosters" else None)
+        e = rendre(cfg, slug, texte, ppe, RETENUE if slug == "rosters" and RETENUE != "origine" else None)
         faits.append(e)
         if slug == "rosters":
             essais = [rendre(cfg, slug, texte, ppe, f, f"c1-{slug}-{f}-2x") for f in ESSAIS]
