@@ -1,6 +1,6 @@
 # Suivi du projet Overlap
 
-État au **02/12/2026**. Ce fichier est la référence de suivi : la mémoire de Claude y renvoie. À mettre à jour à chaque PR fusionnée ou décision prise.
+État au **03/12/2026**. Ce fichier est la référence de suivi : la mémoire de Claude y renvoie. À mettre à jour à chaque PR fusionnée ou décision prise.
 
 
 ## Décision du 30/11/2026 — refonte visuelle Y2K DREAMSCAPE
@@ -12,6 +12,17 @@ Plan de travail détaillé : `PLAN-REFONTE-V2.md`. **Statut : plan validé, pas 
 Ordre : audit → propositions et validation → tokens/thèmes → assets → composants communs → refonte page par page → responsive/motion → tests et documentation. Aucun changement fonctionnel ou de données ne doit être introduit pour des raisons esthétiques.
 
 ## 0. Pour reprendre (mis à jour le 03/12)
+
+### ▶ Reprise (pause du 03/12 : à lire en premier)
+
+- **État** : tableau de bord **2.0.28** sur `main`, collecteur **1.6.14**, aucune PR ouverte avant celle de cette mise à jour. Rien n'est déployé ailleurs ; `schema.sql` n'est pas à rejouer pour 2.0.27 et 2.0.28.
+- **Fait le 03/12** : hero de la Vue d'ensemble (lot 4a) ; titres de pages en images, face cyan et bords indigo, à gauche ; scripts de rendu versionnés (`app/src/dev/titres-laques-2/`, série en service : `serie_b.py`) ; ménage des dossiers de travail et des branches.
+- **Prochains, un à la fois, chacun sur « lance »** : (1) **lot 4b**, la Vue d'ensemble sur téléphone (`IDEES.md`, « Lot 4 de la refonte » ; M, Sonnet 5.5 medium) ; (2) **échéances de données** : 8/12 (alertes de rythme, carte des migrations, §6), 23/12 (trajectoire) ; (3) **logo « Overlap »**, centré en haut de page : **attend de l'utilisateur des références et les pages visées**, prototype d'abord ; ensuite intro d'accueil en Bubble 3D et prototype de planète Y2K ; prospection agences en janvier.
+- **Non vérifié** : 2.0.28 sur vrai téléphone, écran à fort ratio de pixels, Firefox, Safari et données réelles ; lots 1 et 2 de la refonte jamais confirmés sur son navigateur ; collecteur non recontrôlé depuis sa validation du 02/12 (trou de collecte du 02/12, 15:09 à 17:53, non rattrapable) ; contrôle du job de récupération passé à `recover_daily_processing(1)` sans trace dans ce suivi (lecture de la base = accord N2).
+- **Dossiers de travail** : `.claude/worktrees/lot4a-hero` (sert aux builds, dépendances installées ; captures non versionnées) et `.claude/worktrees/b3d-9` (rendus des titres). La police des titres n'est pas versionnée : source et empreinte dans le `LISEZMOI.md` de `titres-laques-2`.
+- **Pièges rencontrés** : le contrôle de sécurité de Claude Code refuse les suppressions en masse (préparer un script que l'utilisateur lance) ; dans l'outil Bash, un « heredoc » perd les doubles barres obliques inverses (écrire le script dans un fichier) ; ne jamais arrêter `node` par son nom, le collecteur tourne sur ce PC.
+
+*La suite de ce §0 est l'historique, du plus récent au plus ancien : ses « en attente » et « prochain » sont dépassés quand ils contredisent ce bloc.*
 
 **Ménage des dossiers de travail fait le 03/12** (demandé et approuvé par l'utilisateur ; suppression lancée par lui, le contrôle de sécurité de Claude Code l'ayant refusée à l'agent) : 42 dossiers de `.claude/worktrees` et 31 branches locales retirés (annoncé environ 4,8 Go, non mesuré après coup). Restent `lot4a-hero` (builds) et `b3d-9` (titres actuels). Gardées : `lot3-audiences`, `b3d-3a`, `archive/c3-trajets-deux-sauts`, `travail-2023` ; les branches GitHub n'ont pas été touchées. Fichiers hors git archivés (283, empreintes vérifiées) dans `C:/Users/User/Documents/overlap-archives/2026-12-03-menage` : captures de référence de la refonte (ex `c0-captures`) et des lots 2 et 3, rendus du prototype de planètes, SQL du prototype P3, maquette R3 ; liste des branches supprimées au même endroit. **Tous les chemins `.claude/worktrees/…` cités plus bas pour un dossier retiré sont historiques**, et les consignes « ne pas supprimer ces worktrees » sont levées. Les images et pages de comparaison des essais B3D-1 à B3D-7 et les polices d'essai sont supprimées (le code reste sur leurs branches).
 
@@ -130,7 +141,8 @@ Ordre : audit → propositions et validation → tokens/thèmes → assets → c
 
 ## 1. État en bref
 
-- **Collecteur (PC)** : en marche, version 1.6.13. Une lecture de `collector_status` le 25/11 indique une API Twitch « ok ».
+- **Au 03/12** : collecteur 1.6.14 (relancé le 02/12, relance automatique installée, non recontrôlé depuis) ; tableau de bord 2.0.28. Les autres puces de ce §1 datent du 25/11 ou du 26/11 : en cas de doute, §0.
+- **Collecteur (le 25/11)** : version 1.6.13 alors ; une lecture de `collector_status` indiquait une API Twitch « ok ».
 - **Base** : 285 Mo sur 500 Mo le 25/11 (§15, palier gratuit). Le collecteur alerte au-delà de 400 Mo.
 - **Rollups** : les crons `daily-overlap-rollup` (03 h 30 UTC) et `daily-hll` (03 h 40 UTC) sont actifs ; leurs derniers passages ont réussi le 25/11. Journées agrégées : 23/11 et 24/11 (1 915 lignes de chevauchement ; esquisses HyperLogLog pour le 24/11 seul).
 - **Historique 30 et 90 jours, viewers uniques, historique du réseau** : en production (PR #11, #12, #13). Les trois fonctions répondent sur la base (testé le 25/11). Sur deux journées, les courbes restent courtes : voir §6.
@@ -148,6 +160,8 @@ Ordre : audit → propositions et validation → tokens/thèmes → assets → c
 **Incidents passés** : timeouts 57014 et conflits 21000 (`ON CONFLICT`) corrigés le 24/11 (PR #3 pour les doublons, PR #6 pour les index et les rollups). Aucun 57014 depuis le 24/11 à 01 h UTC ; les 21000 se sont arrêtés le 24/11 à 22 h 06 UTC. La page « Par chaîne » noire et la vue d'ensemble bloquée sont revenues avec la PR #4.
 
 ## 2. Pull requests
+
+*Ce tableau n'est plus tenu ligne à ligne : l'état des PR récentes est au §0, la liste complète sur GitHub (`gh pr list --state all`).*
 
 | PR | Branche | Objet | État |
 |---|---|---|---|
@@ -270,6 +284,9 @@ Revue du 02/12/2026, sur mandat de l'utilisateur : toutes les décisions d'avant
 | Outils | Modèle et effort choisis par l'orchestrateur, délégation d'office (barème §7 validé) ; Haiku par défaut en session ; auto-compact coupé | 25/11, 27/11, 02/12 | 02/12 | §7 |
 | Outils | Agents : tâches ciblées, fichiers réservés, jamais deux chantiers en parallèle | 26/11, 01/12 | 02/12 | `orchestrateur.md` |
 | Outils | Refus de lecture versionnés ; `git push` et `gh pr create` en local | 25/11 | 02/12 | `.claude/settings.json` |
+| Design | **Titres de pages** : lettres Leckerli One en bloc laqué, face cyan unie #75DFF5, bords indigo #3A22A8, reflets discrets, **alignés à gauche**, jamais sur la Carte ; « Rosters » garde le « o » de la police (correction essayée puis refusée : ne pas la reproposer) | 03/12 | 03/12 | `DESIGN.md` §3, §0 |
+| Design | **Logo « Overlap »** à créer à part, centré en haut de page ; attend des références avant tout prototype. La marque écrite dans la police des titres n'est pas placée | 03/12 | 03/12 | `IDEES.md` |
+| Pilotage | Pour un style visuel : demander des références avant de prototyper (leçon du chantier B3D) | 03/12 | 03/12 | `IDEES.md`, mémoire |
 | Pilotage | Niveaux N0 à N3 ; Supabase en direct, même en lecture = N2 (accord explicite) ; écriture, déploiement, irréversible = N3 | 26/11, 01/12 | 02/12 | `orchestrateur.md` |
 | Pilotage | Fusion des PR autorisée en permanence ; pas de commit direct sur `main`, pas de `git push --force` | 26/11 | 02/12 | `orchestrateur.md` |
 | Pilotage | Un chantier à la fois, lancé sur « lance » (N3 pour le périmètre du plan) ; « je te laisse décider » = trancher et noter | 26/11, 27/11, 01/12 | 02/12 | §0, mémoire |
@@ -303,6 +320,8 @@ Ce qui attend aujourd'hui l'utilisateur est dans le §0.
 
 ## 6. Vérifications à refaire
 
+- **Tableau de bord 2.0.28** : titres et Vue d'ensemble sur un vrai téléphone, un écran à fort ratio de pixels, Firefox ou Safari, avec les vraies données.
+- **Collecteur** : pastille « Collecteur en ligne » à regarder à la reprise (relance automatique jamais éprouvée après la mort du processus).
 - **Chaque matin, après 03 h 40 UTC** : `select d, count(*) from daily_overlap_matrix group by d order by d;` doit gagner une journée par nuit. Les crons se lisent dans `cron.job_run_details`.
 - **Historique 30 jours** : à juger quand 7 journées sont agrégées (vers le 30/11). **90 jours** : pas avant environ 90 jours de données ; on ne peut vérifier que la cohérence des totaux.
 - **Phase 3 (Top des chaînes, communautés investies)** : le rendu réel n'a pas été vu, les données de démo sont vides. À regarder dans votre navigateur (#22 est fusionnée).
