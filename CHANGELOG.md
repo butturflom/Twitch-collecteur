@@ -522,3 +522,13 @@ Côté collecteur : version 1.6.14 (voir ci-dessous). `schema.sql` n’est pas �
 - Huit images WebP embarquées dans la page (environ 247 ko en base64), sans nouvelle dépendance ni requête réseau.
 - Aucun calcul ni donnée ne change.
 - Côté collecteur : version 1.6.14, inchangée.
+
+## Tableau de bord 2.0.28 (03/12/2026)
+
+`schema.sql` n’est pas à rejouer.
+
+- Titres de pages : nouvelle série d’images, choisie par l’utilisateur, à face cyan unie (#75DFF5) et bords indigo (#3A22A8) avec des reflets discrets, à la place du dégradé violet vers cyan. Mêmes huit pages, même police (Leckerli One, SIL OFL 1.1), même échelle, toujours alignés à gauche. La Carte ne change pas.
+- Aucun changement de mise en page : seules les dimensions et la ligne de base des images sont mises à jour.
+- Huit images WebP embarquées dans la page (environ 254 ko en base64), sans nouvelle dépendance ni requête réseau.
+- Aucun calcul ni donnée ne change.
+- Côté collecteur : version 1.6.14, inchangée.
