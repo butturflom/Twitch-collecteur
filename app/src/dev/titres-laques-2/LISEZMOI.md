@@ -82,3 +82,31 @@ Pour chaque variante : `ppe` (px par em à 2x, **le même pour tous les titres**
 - Rejeu : deux rejeux complets (propositions et référence), 52 images à l'empreinte SHA-256 identique. La référence C1 redonne octet pour octet les WebP de B3D-5 (« Vue d'ensemble » et « Par chaîne »).
 - Verdicts et avis : `jugements.json` et `comparaison.html`.
 - Non vérifié : aucun vrai téléphone ni écran à fort ratio de pixels ; le titre n'a pas été essayé dans une page de l'application ni sur un fond clair ; les cinq autres titres de la série n'ont été vus qu'en aperçu basse qualité ; le comptage des reflets par lettre est un indice, le jugement « suivent la forme » est visuel.
+
+## B3D-7 : la série complète en C1
+
+L'utilisateur a finalement gardé **C1 d'origine** (préféré à C1+ et C1+ clair). `serie_c1.py` rend les neuf titres de `titres.json` avec C1 inchangé : il charge `reference_c1.py` tel quel (sans son appel `main()`) et réutilise géométrie, matières, lumières, caméra, graine, ombre, échantillons et WebP 80. Échelle commune : 199,255 px par em à 2x, fixée par « Vue d'ensemble ».
+
+```
+B="/c/Program Files/Blender Foundation/Blender 5.3/blender.exe"
+PY="/c/Program Files/Blender Foundation/Blender 5.3/5.3/python/bin/python.exe"
+D=app/src/dev/titres-laques-2
+"$B" --background --factory-startup --python $D/serie_c1.py            # rendus/serie-c1/ (TL_SORTIE=<dossier> pour un rejeu ; TL_TITRES=chat,clip)
+"$B" --background --factory-startup --python $D/reference_c1.py        # rendus/reference/, les quatre titres de comparaison
+"$PY" -B $D/mesurer_serie.py --rejeu <autre dossier>/serie-c1          # rendus/serie-c1/mesures.json (--reference <dossier> au besoin)
+node $D/serie.mjs                                                       # serie.html (autonome, non versionné ; --reference <dossier> au besoin)
+```
+
+Manifeste `rendus/serie-c1/manifeste.json` : même forme que celui de C1+. `ligne_de_base` est décimale (ligne de base de la police, px à 2x depuis le haut) ; `encre` est la silhouette des lettres, tranche comprise, sans l'ombre (alpha du rendu de masque, fait après l'image) ; `capitale` 110,96 et `hauteur_x` 73,04 px à 2x (contours de la police). Pour chaque lettre, `bas_x` et `bas_em` situent son point le plus bas (contrôle d'alignement) ; `controle` consigne le rognage.
+
+Mesures de la passe du 03/12 :
+
+- Référence : les 4 titres communs (png, webp q80, masque : 12 fichiers) ont la même empreinte SHA-256 que le rendu de `reference_c1.py` (worktree `b3d-6`) ; « Vue d'ensemble » et « Par chaîne » (png, webp) sont aussi identiques à ceux de B3D-5.
+- Ligne de base (masques) : écart maximal 0,21 px à 2x entre lettres identiques (16 lettres communes, les 9 titres couverts) ; 66 lettres entre -2,69 et -2,40 px du contour de la police (retrait constant de la face de C1).
+- Échelle : hauteur de face du « e » à 0,17 px près (7 titres) ; largeur d'encre moins étendue prévue des lettres à 0,7 px près (9 titres).
+- Poids WebP q80 : 207 614 octets pour les 9 (207,6 ko de 1000, 202,7 Ko de 1024) ; de 13,8 ko (Clip) à 37,9 ko (Vue d'ensemble).
+- Rejeu : deux rendus complets, 28 fichiers (27 images et le manifeste) identiques.
+- Durée : environ 11 minutes pour les 9 titres (665 s et 664 s, processeur seul).
+- Rognage : aucune silhouette de lettre hors du recadrage, au moins 98 px entre les lettres et le bord du cadre de rendu. Le voile d'ombre est coupé au bord des images à 12 % d'alpha au plus (comportement de C1).
+
+Limites, vues sur les PNG (aspect de C1 non retouché) : le « o » de « Rosters » (boucle intérieure et attache de la police) peut se lire « œ » ; petits points clairs sur les chanfreins de tous les titres (lampes de `studio.exr`) ; faces presque blanches par endroits ; arêtes internes visibles aux liaisons entre lettres. Non vérifié : vrai téléphone, écran à fort ratio de pixels, arrondi des positions décimales par le navigateur, intégration dans l'application, fond clair.
