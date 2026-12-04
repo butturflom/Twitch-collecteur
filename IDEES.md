@@ -54,6 +54,17 @@ Dépose ici tes idées en vrac, sans te censurer : une ligne chacune. L'orchestr
 
 À remplir par l'utilisateur : liens, captures, films, jeux, avec une ligne sur ce qui plaît dans chacun.
 
+### Références reçues le 05/12 (logo et intro)
+
+« J'aime bien ces inspirations ». Images d'autrui : on s'en inspire, rien n'est copié ni versionné. Ce qui plaît dans chacune n'est pas encore précisé ; la répartition logo ou intro est mon hypothèse.
+
+- Dossier `C:\Users\User\Desktop\hugo\SCREEN\logo` : planche de 20 logos d'agences spatiales (symbole argent et bleu au-dessus d'un nom en capitales espacées) ; planète blanche à anneau sur bleu ; signe plat blanc sur violet, soucoupe et lettre en creux (marque déposée affichée) ; 12 orbes irisés « Lumière » ; Terre holographique bleue à orbites croisées ; six cubes irisés en couronne ; forme concave rouge aux arêtes irisées ; page enregistrée « Motion inspiration - Shapes » (non ouverte, titre lu seulement).
+- https://dribbble.com/shots/6676318-Cosmos-Ecosystem-of-Blockchains (Max Demin, vu dans le navigateur) : vidéo de maquette, grand horizon de Terre photographique sur fond d'espace sombre, la caméra se déplace d'une section à l'autre, texte centré, mot-marque petit et espacé.
+- **Trait commun** : fond sombre, un seul objet central, lumière sur les bords, beaucoup de vide.
+- **Pistes pour D7** (hypothèses) : A, deux orbes irisés qui se chevauchent (l'intersection dit « overlap ») ; B, signe plat, anneau qui coupe une sphère pour former un O ; C, symbole d'orbite au-dessus du mot espacé. Chacune en version plate (22 px) et rendue.
+- **Pour D8** : horizon de planète et caméra lente ; les deux orbes qui se rejoignent amènent le logo.
+- **Tensions** : bleu dominant (palette bleutée refusée : reprendre les formes, couleurs de `DESIGN.md`) ; capitales espacées (refusées pour les libellés, à trancher pour le mot-marque) ; Terre photographique et vidéo (poids du HTML unique, `file://`) ; anneau (confusion possible avec l'anneau du top 3).
+
 ## Évaluées
 
 ### Campagne design (05/12)
