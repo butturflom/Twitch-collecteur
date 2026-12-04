@@ -859,7 +859,9 @@ end $$;
 -- Participation par chaîne et par jour (04/12/2026) : de quoi refaire le bloc « Participation » de la Vue d'ensemble sur une période,
 -- sans le détail brut. Que des sommes, aucune identité. Même définition que participation() dans legacy.js : une minute compte comme
 -- « en live » si un relevé live existe entre 2 min 30 avant elle et 30 s après ; le temps de live se compte en tranches de 2 min.
--- Les journées dont les relevés ou les minutes sont déjà purgés gardent null (ou 0 après le calcul, faute de données).
+-- Une journée sans source n'est jamais remise à zéro : sans aucun relevé du jour, les live_* gardent leur valeur (null, ou calculée plus
+-- tôt) ; sans aucun mot du jour, les kind_* de même. Un rattrapage sur des jours déjà purgés ne détruit donc rien (04/12/2026, relecture).
+-- Une chaîne absente d'une source qui existe ce jour-là compte bien 0 : elle n'a eu aucun relevé live, ou aucun mot.
 alter table daily_streamer_rollup add column if not exists live_snaps int;      -- relevés live du jour
 alter table daily_streamer_rollup add column if not exists live_vsum bigint;    -- somme de leurs viewers
 alter table daily_streamer_rollup add column if not exists live_min int;        -- minutes de live (tranches de 2 min couvertes × 2)
@@ -876,28 +878,36 @@ declare
   t0 bigint := (extract(epoch from (target_date::timestamp at time zone 'Europe/Paris'))*1000)::bigint;
   t1 bigint := (extract(epoch from ((target_date + 1)::timestamp at time zone 'Europe/Paris'))*1000)::bigint;
 begin
-  with sn as (select c, count(*)::int as n, sum(v)::bigint as vs, (count(distinct (t / 120000)) * 2)::int as mins
-              from snaps where t >= t0 and t < t1 and live = 1 group by c),
-       mi as (select m.c, sum(m.u)::bigint as w, sum(m.m)::bigint as msgs
-              from minutes m
-              where m.t >= t0 and m.t < t1
-                and exists (select 1 from snaps s where s.c = m.c and s.live = 1 and s.t between m.t - 150000 and m.t + 30000)
-              group by m.c),
-       kd as (select w.c, sum(e.value::int)::int as total,
-                     sum(case when e.key in ('re', 'va') then e.value::int else 0 end)::int as react,
-                     sum(case when e.key in ('ad', 'co') then e.value::int else 0 end)::int as inter
-              from words w, jsonb_each_text(w.k) e
-              where w.d = jour group by w.c)
-  update daily_streamer_rollup r set
-    live_snaps   = coalesce((select sn.n from sn where sn.c = r.c), 0),
-    live_vsum    = coalesce((select sn.vs from sn where sn.c = r.c), 0),
-    live_min     = coalesce((select sn.mins from sn where sn.c = r.c), 0),
-    live_writers = coalesce((select mi.w from mi where mi.c = r.c), 0),
-    live_msgs    = coalesce((select mi.msgs from mi where mi.c = r.c), 0),
-    kind_react   = coalesce((select kd.react from kd where kd.c = r.c), 0),
-    kind_inter   = coalesce((select kd.inter from kd where kd.c = r.c), 0),
-    kind_total   = coalesce((select kd.total from kd where kd.c = r.c), 0)
-  where r.d = jour;
+  -- live_* : seulement si des relevés existent pour ce jour (les minutes ne comptent « en live » que près d'un relevé live)
+  if exists (select 1 from snaps where t >= t0 and t < t1) then
+    with sn as (select c, count(*)::int as n, sum(v)::bigint as vs, (count(distinct (t / 120000)) * 2)::int as mins
+                from snaps where t >= t0 and t < t1 and live = 1 group by c),
+         mi as (select m.c, sum(m.u)::bigint as w, sum(m.m)::bigint as msgs
+                from minutes m
+                where m.t >= t0 and m.t < t1
+                  and exists (select 1 from snaps s where s.c = m.c and s.live = 1 and s.t between m.t - 150000 and m.t + 30000)
+                group by m.c)
+    update daily_streamer_rollup r set
+      live_snaps   = coalesce((select sn.n from sn where sn.c = r.c), 0),
+      live_vsum    = coalesce((select sn.vs from sn where sn.c = r.c), 0),
+      live_min     = coalesce((select sn.mins from sn where sn.c = r.c), 0),
+      live_writers = coalesce((select mi.w from mi where mi.c = r.c), 0),
+      live_msgs    = coalesce((select mi.msgs from mi where mi.c = r.c), 0)
+    where r.d = jour;
+  end if;
+  -- kind_* : seulement si des mots existent pour ce jour
+  if exists (select 1 from words w0 where w0.d = jour) then
+    with kd as (select w.c, sum(e.value::int)::int as total,
+                       sum(case when e.key in ('re', 'va') then e.value::int else 0 end)::int as react,
+                       sum(case when e.key in ('ad', 'co') then e.value::int else 0 end)::int as inter
+                from words w, jsonb_each_text(w.k) e
+                where w.d = jour group by w.c)
+    update daily_streamer_rollup r set
+      kind_react = coalesce((select kd.react from kd where kd.c = r.c), 0),
+      kind_inter = coalesce((select kd.inter from kd where kd.c = r.c), 0),
+      kind_total = coalesce((select kd.total from kd where kd.c = r.c), 0)
+    where r.d = jour;
+  end if;
 end $$;
 
 -- Rattrapage : agrège les « days » derniers jours terminés (ceux dont il reste des présences en base).
