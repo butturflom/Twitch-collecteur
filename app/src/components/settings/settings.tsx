@@ -306,7 +306,7 @@ function BulkAdd({ limit }: { limit: number | null }) {
     const r = window.addChanList?.(text)
     if (!r) return
     setReport([
-      r.added ? `${r.added} ajoutée(s)` : "Aucune chaîne ajoutée",
+      !r.added ? "Aucune chaîne ajoutée" : r.pending ? `${r.added} envoyée(s) à la base : le résultat s'affiche en haut de ce bloc` : `${r.added} ajoutée(s)`,
       r.already ? `${r.already} déjà suivie(s)` : "",
       r.invalid.length ? `pseudo(s) invalide(s) : ${r.invalid.join(", ")}` : "",
       r.over.length ? `au-delà de la limite de ${limit} : ${r.over.join(", ")}` : "",

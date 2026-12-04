@@ -636,3 +636,16 @@ Carte : couture du ciel. `schema.sql` : pas à rejouer. Collecteur inchangé. Le
 - La couture des captures du 02/12 à 1440 × 900 venait de la méthode de capture en ligne de commande (page dessinée sur une hauteur plus petite, puis agrandie pour la photo) ; elle y disparaît aussi.
 - Pendant qu'on tire la fenêtre, les planètes et les traits gardent leur place jusqu'au redessin, comme avant.
 - Vérifié en démo avec Chrome (1440, 1024, 390) ; non vérifié sur de vraies données, sur un vrai téléphone ni dans un autre navigateur.
+
+## Tableau de bord 2.0.39 (04/12/2026)
+
+Liste des chaînes : plus d'ajout ni de retrait annoncé sans avoir eu lieu. `schema.sql` : pas à rejouer. Collecteur inchangé.
+
+- **Le défaut** : avec un mauvais code ou une adresse bloquée, la base répond « 0 » sans erreur ; le tableau de bord annonçait quand même l'ajout ou le retrait, et un enregistrement de la liste complète pouvait compter deux essais ratés.
+- **Avant d'écrire**, le tableau de bord demande à la base si le code est accepté (`board_ok`, lecture seule, aucun essai compté). S'il est refusé, rien n'est envoyé et le message le dit : code incorrect, ou adresse bloquée 30 minutes après trop d'essais ratés.
+- **Après écriture**, le message dit ce que la liste relue dans la base montre : ajoutée, retirée, déjà suivie, déjà absente, pas ajoutée (liste pleine quand c'est le cas), toujours suivie. Sans relecture possible, il dit que le résultat n'est pas vérifié.
+- La liste affichée revient à celle de la base après un échec.
+- **Ajouter plusieurs** : le bilan sous le champ dit « envoyée(s) à la base » ; le résultat s'affiche en haut du bloc.
+- **Code refusé ou manquant** : la pastille d'état affiche de nouveau « Code du tableau refusé » avec son explication, y compris pour une adresse bloquée.
+- Base sans `board_ok` : les erreurs restent celles d'avant.
+- Vérifié avec le vrai `legacy.js` contre une base simulée et une capture Chrome (code refusé, 1280) ; non vérifié sur la vraie base, sur un vrai téléphone ni dans un autre navigateur.

@@ -491,7 +491,7 @@ declare global {
     removeChan?: (c: string) => void
     saveChanList?: (text: string) => void
     /** ajoute plusieurs chaînes (pseudos ou adresses séparés par des espaces, virgules ou retours à la ligne) ; over : au-delà de la limite */
-    addChanList?: (text: string) => { added: number; already: number; invalid: string[]; over: string[] }
+    addChanList?: (text: string) => { added: number; already: number; invalid: string[]; over: string[]; pending: boolean }
     saveApi?: (clientId: string, token: string) => void
     genToken?: (clientId: string, secret: string) => Promise<boolean>
     exportDb?: () => void
