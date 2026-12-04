@@ -27,14 +27,19 @@ export function RhythmBlock() {
   const note = "Viewers actifs par jour : moyenne des 7 dernières journées agrégées, comparée à celle des journées d'avant (jusqu'à 3 semaines). Une chaîne n'apparaît que si l'écart dépasse 15 % et sort de ses variations habituelles : une petite chaîne, plus irrégulière, demande un changement plus net."
   if (st.s === "loading") return null
 
-  let body
+  // phrase du bloc replié (téléphone) : elle décrit l'état, sans chiffre
+  let body, summary = "Chaînes qui décollent ou ralentissent"
+  if (st.s !== "ok") summary = st.s === "none" ? "Demande la base Supabase à jour" : "Les alertes n'ont pas pu être lues"
+  else if (st.rows.length === 0) summary = "Pas encore assez de journées agrégées"
   if (st.s === "none") body = <Empty>Les alertes de rythme demandent la base Supabase à jour (schema.sql à rejouer dans le SQL Editor).</Empty>
   else if (st.s === "error") body = <Empty>Les alertes de rythme n'ont pas pu être lues : {st.msg}</Empty>
   else if (st.rows.length === 0) body = <Empty>Pas encore 14 journées agrégées : les alertes apparaîtront d'elles-mêmes, sans rien à faire.</Empty>
   else {
     const flags: Flag[] = st.rows.flatMap((x) => { const r = rhythmOf(x); return r ? [{ ...x, r }] : [] }).sort((a, b) => Math.abs(b.r.rel) - Math.abs(a.r.rel))
-    if (flags.length === 0) body = <Empty>Aucune chaîne ne sort de son rythme habituel, sur les {st.rows.length} suivies qui ont assez de journées.</Empty>
-    else {
+    if (flags.length === 0) {
+      summary = "Aucune chaîne ne sort de son rythme habituel"
+      body = <Empty>Aucune chaîne ne sort de son rythme habituel, sur les {st.rows.length} suivies qui ont assez de journées.</Empty>
+    } else {
       const cols: Col<Flag>[] = [
         { head: "Chaîne", left: true, cell: (x) => <ChannelCell who={x} /> },
         { head: "Tendance", left: true, cell: (x) => <span className={x.r.kind === "up" ? "font-sans text-signal-green" : "font-sans text-signal-amber"}>{x.r.kind === "up" ? "Décolle" : "Ralentit"}</span> },
@@ -45,5 +50,5 @@ export function RhythmBlock() {
       body = <DataTable cols={cols} rows={flags} rowKey={(x) => x.c} />
     }
   }
-  return <Section title="Rythme des chaînes" note={note}>{body}</Section>
+  return <Section title="Rythme des chaînes" note={note} fold={{ summary }}>{body}</Section>
 }

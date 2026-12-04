@@ -114,7 +114,7 @@ export default function App() {
               {period?.show && <p className="relative mt-1 text-[13px] text-dusk tabular-nums">{period.key === "today" ? period.range : `${period.label} : ${period.range[0].toLowerCase() + period.range.slice(1)}`}</p>}
             </div>
             <LegacyFilters />
-            {tab === "overview" && <div id="ov-hero-slot" className="basis-full" />}
+            {tab === "overview" && <div id="ov-hero-slot" className="basis-full max-sm:w-full" />}
           </div>
           {tab === "overview" && <Overview />}
           {tab === "channel" && <Channel />}

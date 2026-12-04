@@ -50,7 +50,7 @@ export function Phase3Analysis() {
   if (!d) return <PendingPhase3 />
 
   return (
-    <Section title="Classements · audience et communautés">
+    <Section title="Classements · audience et communautés" fold={{ summary: "Top des chaînes et communautés investies" }}>
       <TabBar tab={tab} onPick={setTab} nTop={topStreamers.length} nInv={investedCommunities.length} />
       {tab === "top" && (
         <>

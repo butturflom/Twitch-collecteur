@@ -5,11 +5,12 @@ import { ChannelAvatar } from "@/components/channel-avatar"
 import { Hint } from "@/components/ui/hint"
 import { fmt, fmt1, pct } from "@/lib/format"
 import { useAvatarColor } from "@/lib/avatar-color"
+import { cn } from "@/lib/utils"
 import type { ChannelInfo } from "@/legacy/bridge"
 
-function Metric({ label, value, title }: { label: string; value: string; title?: string }) {
+function Metric({ label, value, title, className }: { label: string; value: string; title?: string; className?: string }) {
   return (
-    <div className="min-w-0 rounded-[10px] border border-white/[.05] bg-white/[.02] px-2.5 py-2">
+    <div className={cn("min-w-0 rounded-[10px] border border-white/[.05] bg-white/[.02] px-2.5 py-2 max-sm:px-2 max-sm:py-1.5", className)}>
       {/* le libellé lui-même ouvre la définition (souligné en pointillés) : pas d'icône qui mange la largeur */}
       <div className="flex min-w-0 text-[11px] text-muted-foreground">
         {title ? (
@@ -30,7 +31,7 @@ export function ChannelCard({ ch }: { ch: ChannelInfo }) {
   const color = useAvatarColor(ch.img, ch.color)
   return (
     <article
-      className="relative flex min-w-0 flex-col overflow-hidden rounded-[14px] border border-border bg-linear-to-b from-dome-crest/90 to-dome/85 p-4 shadow-console"
+      className="relative flex min-w-0 flex-col overflow-hidden rounded-[14px] border border-border bg-linear-to-b from-dome-crest/90 to-dome/85 p-4 shadow-console max-sm:p-3"
       style={{ "--c": color } as React.CSSProperties}
     >
       <span aria-hidden className="absolute inset-x-0 top-0 h-0.5 bg-linear-to-r from-(--c) to-transparent to-80%" />
@@ -65,21 +66,22 @@ export function ChannelCard({ ch }: { ch: ChannelInfo }) {
       </header>
 
       {/* deux échelles de temps, jamais mélangées : la période choisie en haut de page, puis l'instant présent */}
-      <div className="relative mt-3.5">
+      {/* sur téléphone, la carte est compacte : les trois chiffres de la période sur une rangée, qui passe à la ligne plutôt que de rogner */}
+      <div className="relative mt-3.5 max-sm:mt-2.5">
         <p className="mb-1 text-[11px] text-dusk">Sur la période</p>
-        <div className="grid grid-cols-2 gap-1.5">
+        <div className="grid grid-cols-2 gap-1.5 max-sm:flex max-sm:flex-wrap max-sm:[&>*]:flex-auto">
           <div className="col-span-2">
             <Metric label="Viewers max" title={PEAK_HINT} value={ch.peak != null ? fmt(ch.peak) : "—"} />
           </div>
           <Metric label="Actifs" title="Viewers différents de cette chaîne qui ont écrit au moins un message sur la période" value={fmt(ch.uniq)} />
           <Metric label="Messages" value={fmt(ch.msgs)} />
         </div>
-        <p className="mt-2.5 mb-1 text-[11px] text-dusk">Maintenant</p>
-        <Metric label="Msg/min (5 min)" title="Messages par minute sur les 5 dernières minutes" value={ch.recent != null ? fmt1(ch.recent) : "—"} />
+        <p className="mt-2.5 mb-1 text-[11px] text-dusk max-sm:mt-2">Maintenant</p>
+        <Metric className="max-sm:flex max-sm:items-baseline max-sm:justify-between max-sm:gap-3" label="Msg/min (5 min)" title="Messages par minute sur les 5 dernières minutes" value={ch.recent != null ? fmt1(ch.recent) : "—"} />
       </div>
 
       {ch.wrote != null && (
-        <div className="relative mt-3">
+        <div className="relative mt-3 max-sm:mt-2.5">
           <div className="mb-1 flex items-baseline justify-between text-xs">
             <span className="inline-flex items-center gap-1 text-muted-foreground">
               Ont écrit pendant ce live
@@ -96,7 +98,7 @@ export function ChannelCard({ ch }: { ch: ChannelInfo }) {
       <button
         type="button"
         data-open={ch.c}
-        className="relative mt-3.5 inline-flex min-h-6 items-center gap-1 self-start rounded-md text-[12.5px] font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+        className="relative mt-3.5 inline-flex min-h-6 items-center gap-1 self-start max-sm:mt-1 max-sm:-mb-1.5 max-sm:min-h-11 rounded-md text-[12.5px] font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
       >
         Voir le détail <ArrowRight className="pointer-events-none size-3.5" />
       </button>
@@ -111,22 +113,23 @@ export function ChannelCard({ ch }: { ch: ChannelInfo }) {
 export function ChannelRow({ ch }: { ch: ChannelInfo }) {
   const color = useAvatarColor(ch.img, ch.color)
   return (
-    <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 px-3.5 py-2.5">
-      <div className="flex min-w-0 flex-1 basis-44 items-center gap-2.5">
+    <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 px-3.5 py-2.5 max-sm:gap-x-3">
+      <div className="flex min-w-0 flex-1 basis-44 items-center gap-2.5 max-sm:basis-0 max-sm:flex-wrap max-sm:gap-y-1">
         <ChannelAvatar {...ch} color={color} size={28} />
         <span className="truncate text-[13.5px] font-medium">{ch.c}</span>
         <LangBadge langs={ch.langs} className="h-[18px]" />
       </div>
-      <dl className="flex flex-wrap items-baseline gap-x-5 gap-y-1 text-xs">
-        <div className="flex items-baseline gap-1.5" title={PEAK_HINT}>
+      {/* sur téléphone, les trois chiffres occupent leur propre ligne, sous le nom et le lien */}
+      <dl className="flex flex-wrap items-baseline gap-x-5 gap-y-1 text-xs max-sm:order-last max-sm:grid max-sm:basis-full max-sm:grid-cols-3 max-sm:gap-x-2">
+        <div className="flex items-baseline gap-1.5 max-sm:flex-col max-sm:gap-0" title={PEAK_HINT}>
           <dt className="text-muted-foreground">Viewers max</dt>
           <dd className="font-mono text-[13px] font-medium text-foreground tabular-nums">{ch.peak != null ? fmt(ch.peak) : "—"}</dd>
         </div>
-        <div className="flex items-baseline gap-1.5">
+        <div className="flex items-baseline gap-1.5 max-sm:flex-col max-sm:gap-0">
           <dt className="text-muted-foreground">Actifs</dt>
           <dd className="font-mono text-[13px] font-medium text-foreground tabular-nums">{fmt(ch.uniq)}</dd>
         </div>
-        <div className="flex items-baseline gap-1.5">
+        <div className="flex items-baseline gap-1.5 max-sm:flex-col max-sm:gap-0">
           <dt className="text-muted-foreground">Messages</dt>
           <dd className="font-mono text-[13px] font-medium text-foreground tabular-nums">{fmt(ch.msgs)}</dd>
         </div>
@@ -134,7 +137,7 @@ export function ChannelRow({ ch }: { ch: ChannelInfo }) {
       <button
         type="button"
         data-open={ch.c}
-        className="inline-flex min-h-6 items-center gap-1 rounded-md text-[12.5px] font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+        className="inline-flex min-h-6 items-center gap-1 rounded-md text-[12.5px] font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none max-sm:min-h-11"
       >
         Voir le détail <ArrowRight className="pointer-events-none size-3.5" />
       </button>
