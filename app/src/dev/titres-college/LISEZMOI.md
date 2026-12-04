@@ -1,6 +1,37 @@
-# Titres de pages : polices libres au style universitaire (prototype isolé)
+# Titres de pages : Quantico Bold (série livrée) et prototype des polices universitaires
 
-Décision de l'utilisateur du 04/12 : « une police sous licence libre au même style » que Varsity, finition laquée à face cyan et bord indigo gardée. Rien de l'application n'importe ce dossier. Aucune police n'est commitée. Varsity (droits non établis) ne sert qu'à la comparaison à plat.
+Décision de l'utilisateur du 04/12 : « une police sous licence libre au même style » que Varsity, finition laquée à face cyan et bord indigo gardée. Après la comparaison : **Quantico Bold sans contour, face cyan, bords indigo**, livrée dans le tableau de bord 2.0.33. Rien de l'application n'importe ce dossier (seules les images rendues sont recopiées dans `src/assets/titres/`). Aucune police n'est commitée. Varsity (droits non établis) ne sert qu'à la comparaison à plat.
+
+## Rendre la série livrée (`q1-*.webp`)
+
+Blender 5.3, Git Bash, depuis la racine du dépôt. La police (SIL OFL 1.1, Matthew Desmond, nom réservé « Quantico ») se télécharge hors dépôt :
+
+```
+S=<dossier hors dépôt>
+mkdir -p "$S/polices-college/quantico" && cd "$S/polices-college/quantico"
+curl -sSfLO https://raw.githubusercontent.com/google/fonts/main/ofl/quantico/Quantico-Bold.ttf
+curl -sSfLO https://raw.githubusercontent.com/google/fonts/main/ofl/quantico/OFL.txt
+sha256sum -c <<'FIN'
+e3a88a18c85bfa8c08577abb07e3d490e9264fc09c3c690c6de382c8628901ff *Quantico-Bold.ttf
+25995bcf8e8ddea1aafa5449870567cbbeae7e26b27ba30aca5642f2c02e9757 *OFL.txt
+FIN
+cd -
+D=app/src/dev/titres-college
+TC_POLICES="$S/polices-college" TC_VARIANTES=q1 TC_TITRES=tous TC_SORTIE=$D/rendus/q1 \
+  "/c/Program Files/Blender Foundation/Blender 5.3/blender.exe" --background --factory-startup --python $D/rendre.py
+```
+
+Sortie : `rendus/q1/q1-<slug>-2x.webp` (à recopier tels quels dans `src/assets/titres/`) et `rendus/q1/q1.json` (`w`, `h`, `base`, `g`, `d` à reporter dans `index.ts`). Contrôle du rejeu : comparer avec `sha256sum` les fichiers rendus et ceux du dépôt. Ne pas poser `TC_APERCU` ni `TC_VERNIS`. Un titre nouveau ou renommé s'ajoute à `TITRES` dans `rendre.py`.
+
+**Série du 04/12** (Blender 5.3) : huit WebP, 133 364 octets. Rejeu identique (SHA-256 du WebP et du PNG) sur trois titres :
+
+| Fichier | SHA-256 |
+|---|---|
+| q1-vue-densemble-2x.webp | `313b5ab200db6e1dc76f400e2cb2971d045ea851fc276d838646ea5f8779286a` |
+| q1-par-chaine-2x.webp | `939a1a6a26033abf1939b130d7fb3f96e98ee06360e4f0a8a1a630136def5269` |
+| q1-reglages-2x.webp | `d41d5960d4db0b3f7e84152c2b30b757e4cfed1b733830b972d97cff2b5c5323` |
+
+**Approche des lettres** (variante `q1`, fonction `approche()`) : le prototype mettait le même blanc entre les boîtes des lettres, sans crénage. La série reprend les blancs visibles, en pixels à 2x : « Vu » 7,0 ; « d’ » et « ’e » 4,9 ; « le » 4,2 ; « Au » 1,4 ; « st » 3,9 ; « te » 3,0 ; « Pa » 13,7 ; « aî » 11,7 ; entre « Par » et « jeu » 5,9 ; « at » 15,1 ; « li » 4,2 ; « la » 4,6 (moins de 1 px ailleurs). Le crénage de la police (table GPOS) n'est pas repris : de nos paires, elle n'a que « AT ». La variante `quantico` est inchangée.
 
 ## Polices examinées
 
@@ -82,7 +113,7 @@ Extrapolation : trois titres rendus ; pour les cinq autres, octets par pixel d'i
 
 Lecture (jugement visuel sur captures Chrome à un pixel par pixel CSS) : les trois se lisent à 278 px ; le « î » de Tourney et de Graduate avec contour devient une tache, celui de Quantico se lit. « Tourney Bold, fente d'origine » : la fente (0,02 de capitale) fait environ 1 px CSS dans l'application, la tranche domine ; écartée. Seul « Réglages » a été rendu pour cette variante.
 
-Limites : à l'intégration, le coefficient `0.0813vw` de `bubble-title.tsx` serait à baisser (environ 0,070 pour Quantico avec contour), ainsi que `TITLE_ASCENT` et `TITLE_DESCENT` à remesurer. Pas de crénage. Les petits contre-poinçons (R, A) se réduisent à un point. Non vérifié : vrai téléphone, écran à fort ratio de pixels, cinq des huit titres, intégration dans une page, fond clair.
+Mesures ci-dessus : prototype, avant la série livrée. Limites relevées alors : à l'intégration, le coefficient `0.0813vw` de `bubble-title.tsx` serait à baisser (environ 0,070 pour Quantico avec contour), ainsi que `TITLE_ASCENT` et `TITLE_DESCENT` à remesurer. Pas de crénage. Les petits contre-poinçons (R, A) se réduisent à un point. Non vérifié : vrai téléphone, écran à fort ratio de pixels, cinq des huit titres, intégration dans une page, fond clair.
 
 Planches (non versionnées, `rendus/planches/`) : `comparaison-application.png`, `comparaison-278px.png`, `comparaison-grand.png`, `comparaison-complete.png`, `planche-a-plat.png`.
 

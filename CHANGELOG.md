@@ -574,3 +574,12 @@ Refonte, lot 5 : le tour de la Carte (statut, commandes, fiche, légende, états
 - **Sous 600 px** : les commandes passent sous la carte avec leur nom, + et − (et « Remettre les chaînes ») flottent sous le statut, la page ne défile plus et les rubriques du menu ne sont plus rognées.
 - Préparation de la carte et « filtres trop stricts » dans le même style.
 - Vérifié en démo avec Chrome (1440, 1024, 768, 390, 320) ; non vérifié sur de vraies données, sur un vrai téléphone ni dans un autre navigateur.
+
+## Tableau de bord 2.0.33 (04/12/2026)
+
+Titres de pages en Quantico Bold. `schema.sql` : pas à rejouer. Collecteur inchangé.
+
+- Les huit titres (Vue d'ensemble, Audiences, Rosters, Par chaîne, Par jeu, Chat, Clip, Réglages) sont rendus en **Quantico Bold** (SIL OFL 1.1, police non embarquée), grande initiale et petites capitales, sans contour, avec la même finition laquée (face cyan #75DFF5, bords indigo #3A22A8). Remplace Leckerli One.
+- Blancs entre les lettres repris à l'œil là où un trou se voyait (« Pa », « aî », « at », « Vu », l'apostrophe, entre « Par » et « jeu »).
+- Même hauteur de capitale sur grand écran ; sur téléphone elle gagne environ 1 px. « Vue d'ensemble » tient à 320 px. Le contenu sous le titre descend de moins de 2 px sur téléphone et ne bouge pas sur grand écran.
+- Images : 133 Ko pour les huit (190 Ko avant). Les anciennes `c1-*.webp` restent dans le dépôt et ne sont plus dans le build. La Carte n'a toujours pas de titre image.

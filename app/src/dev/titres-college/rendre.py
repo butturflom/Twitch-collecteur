@@ -4,7 +4,8 @@
 #
 #   blender --background --factory-startup --python rendre.py
 # TC_POLICES=<dossier hors dépôt> (obligatoire), TC_VARIANTES=a,b  TC_TITRES=slug,slug  TC_SORTIE=<dossier> (défaut : rendus/ à côté, non versionné)
-# TC_MESURE=1 : géométrie seule (tailles des huit titres), aucun rendu.
+# TC_MESURE=1 : géométrie seule (tailles des huit titres), aucun rendu. TC_TITRES=tous : les huit.
+# Série livrée (src/assets/titres/q1-*.webp) : TC_VARIANTES=q1 TC_TITRES=tous.
 
 import bpy, math, os, sys, json, time, struct
 import numpy as np
@@ -23,8 +24,8 @@ K, S = SB["K"], SB["S"]; C1 = S["C1"]
 CFG = C1["VARIANTES"]["c1"]
 SS, QUALITE = C1["SS"], C1["QUALITE"]
 
-POLICES = os.environ["TC_POLICES"]
-SORTIE = os.environ.get("TC_SORTIE") or os.path.join(ICI, "rendus")
+POLICES = os.path.abspath(os.environ["TC_POLICES"])
+SORTIE = os.path.abspath(os.environ.get("TC_SORTIE") or os.path.join(ICI, "rendus"))     # absolu : Blender lit un chemin relatif depuis la racine du disque
 MESURE = os.environ.get("TC_MESURE") == "1"
 if os.environ.get("TC_APERCU") == "1": C1["ECHANTILLONS"] = 12        # essais de forme, à écrire dans un autre dossier (TC_SORTIE)
 PPE = 199.255                       # échelle de la série B (px à 2x par unité de scène)
@@ -54,6 +55,9 @@ VARIANTES = {
     # choix de l'utilisateur après la première planche : Quantico sans contour, couleurs inversées (face sombre, bords cyan) ; violet = secours lisibilité
     "quantico-inverse": dict(SIMPLE, police="quantico", fut=0.200, face="#3A22A8", bord="#75DFF5", vernis=0.05),
     "quantico-violet": dict(SIMPLE, police="quantico", fut=0.200, face="#7045FF", bord="#75DFF5", vernis=0.05),
+    # q1 : la série livrée (décision du 04/12) = « quantico » (face cyan, bords indigo) avec les blancs corrigés à l'œil (approche optique, voir approche()) ;
+    # les noms de sortie q1-<slug>-2x.webp sont ceux de src/assets/titres/
+    "q1": dict(SIMPLE, police="quantico", fut=0.200, optique=dict(force=0.8, tolerance=0.135, profondeur=0.22, mini=0.62, mini_mot=0.84, apostrophe=0.66)),
 }
 # teintes et vernis de face de la série B, rétablis pour les variantes qui ne les changent pas
 B_FACE, B_BORD, B_VERNIS = K["CYAN"], K["COURANT"]["bleu"], K["FACE"]["vernis"]
@@ -76,13 +80,43 @@ def glyphe(cle, car):
         vus[car] = [G._echantillonner(s, pas=0.006 / ech) * ech for s in sp]
     return vus[car]
 
-def composer(v, texte):
+def profil(cs, ys):
+    """(bord gauche, bord droit) des contours d'une lettre à chaque hauteur ys ; NaN là où elle n'a pas d'encre."""
+    g, d = np.full(len(ys), np.nan), np.full(len(ys), np.nan)
+    a = np.vstack(cs); b = np.vstack([np.roll(c, -1, axis=0) for c in cs])
+    for i, y in enumerate(ys):
+        m = (a[:, 1] <= y) != (b[:, 1] <= y)
+        if m.any():
+            x = a[m, 0] + (b[m, 0] - a[m, 0]) * (y - a[m, 1]) / (b[m, 1] - a[m, 1])
+            g[i], d[i] = x.min(), x.max()
+    return g, d
+
+def approche(v, gauche, droite, mot):
+    """Crénage optique : la composition met le même blanc entre les boîtes des lettres, ce qui laisse un trou sous un V, un P, un T, au-dessus du pied d'un L
+    ou autour d'une apostrophe. Renvoie le recul (unités, positif) de la lettre de droite. `gauche`, `droite` : (caractère, contours placés, épaississement).
+    Le blanc est la moyenne, à la hauteur des petites capitales, de l'écart horizontal entre les deux lettres, plafonné à `profondeur` au-delà du plus
+    serré. Entre deux fûts droits il vaut le blanc nominal ; les paires ordinaires de Quantico (coins coupés, bras du E) le dépassent d'environ
+    `tolerance` : seul ce qui va au-delà est repris, à raison de `force`. La distance réelle entre les deux silhouettes ne descend pas sous `mini`."""
+    o = v["optique"]; (ca, a, da), (cb, b, db) = gauche, droite
+    nominal = (v["espace"] if mot else v["ecart"]) * CAP
+    ys = np.linspace(0.012, K_PETITE - 0.012, 160) * CAP
+    ecart = (profil(b, ys)[0] - db) - (profil(a, ys)[1] + da)
+    pa, pb = np.vstack(a), np.vstack(b)
+    dist = float(np.sqrt(((pa[:, None, :] - pb[None, :, :]) ** 2).sum(2)).min()) - da - db
+    if ca in "’'" or cb in "’'":
+        return max(0.0, dist - o["apostrophe"] * nominal)
+    plafond = np.nanmin(ecart) + o["profondeur"] * CAP
+    blanc = float(np.mean(np.where(np.isnan(ecart), plafond, np.minimum(ecart, plafond))))
+    voulu = o["force"] * max(0.0, blanc - nominal - o["tolerance"] * CAP)
+    return max(0.0, min(voulu, dist - o["mini_mot" if mot else "mini"] * nominal))
+
+def composer(v, texte, journal=None):
     """Grande initiale, le reste en capitales réduites. La réduction amincit le trait : chaque petite capitale est d'abord réduite un peu plus, puis
     épaissie, pour que sa hauteur finale soit K_PETITE et son fût celui de la grande. Renvoie [(caractère, contours, épaississement en unités)]."""
     s = v["fut"]
-    res, x, premier = [], 0.0, True
+    res, x, premier, mot = [], 0.0, True, False
     for car in texte:
-        if car == " ": x += (v["espace"] - v["ecart"]) * CAP; continue
+        if car == " ": x += (v["espace"] - v["ecart"]) * CAP; mot = True; continue
         if premier:
             k, plus, police = 1.0, 0.0, v["police"]
         elif v.get("natif"):                       # fente d'origine : un épaississement la fermerait ; la graisse Black n'en a pas
@@ -97,6 +131,11 @@ def composer(v, texte):
         dx = x - (a[:, 0].min() - d)
         haut = 0.0
         if car in "’'": haut = (1.0 if premier else K_PETITE) * CAP - (a[:, 1].max() + d - plus * CAP)
+        if v.get("optique") and res:
+            recul = approche(v, res[-1], (car, [c + (dx, plus * CAP + haut) for c in cs], d), mot)
+            dx -= recul
+            if journal is not None: journal.append((res[-1][0] + (" " if mot else "") + car, round(recul * PPE, 1)))
+        mot = False
         res.append((car, [c + (dx, plus * CAP + haut) for c in cs], d))
         x = dx + a[:, 0].max() + d + v["ecart"] * CAP
         premier = False
@@ -263,7 +302,9 @@ def mesurer(nom):
     res, fine, G_FINE = {}, G_FINE, 500
     v = VARIANTES[nom]
     for slug, texte in TITRES:
-        gr, coeur, lisere, fond = champs(v, composer(v, texte))
+        journal = []
+        gr, coeur, lisere, fond = champs(v, composer(v, texte, journal))
+        if journal: print(f"[college] {nom} {slug} reculs (px à 2x) : " + ", ".join(f"{p} {r}" for p, r in journal if r > 0), flush=True)
         ys, xs = np.where((coeur if fond is None else fond) > 0)
         res[slug] = [round((xs.max() - xs.min()) / gr.g * PPE, 1), round((ys.max() - ys.min()) / gr.g * PPE, 1)]
     G_FINE = fine
@@ -274,6 +315,7 @@ def main():
     noms = [n for n in (os.environ.get("TC_VARIANTES") or ",".join(VARIANTES)).split(",") if n]
     slugs = [n for n in (os.environ.get("TC_TITRES") or ",".join(A_RENDRE)).split(",") if n]
     textes = dict(TITRES)
+    if slugs == ["tous"]: slugs = [s for s, _ in TITRES]
     for nom in noms:
         chemin = os.path.join(SORTIE, f"{nom}.json")
         if MESURE:
