@@ -1,6 +1,6 @@
 -- Rejeu PARTIEL du lot B : modération en rollup quotidien (tableau de bord 2.0.36, 04/12/2026).
--- À coller dans le SQL Editor de Supabase, À LA PLACE d'un rejeu de schema.sql : la base diffère du fichier sur la sécurité du code
--- du tableau (SUIVI.md §6 bis). Ce script ne touche NI check_board_code, NI board_ok, add_channels, remove_channels, set_board_code,
+-- À coller dans le SQL Editor de Supabase, À LA PLACE d'un rejeu de schema.sql, jamais essayé en production (sécurité du code du
+-- tableau alignée dans le fichier le 04/12 seulement, SUIVI.md §6 bis). Ce script ne touche NI check_board_code, NI board_ok, add_channels, remove_channels, set_board_code,
 -- record_board_code_attempt. Il ajoute six colonnes à daily_streamer_rollup, crée build_daily_moderation et channel_moderation,
 -- remplace run_daily_overlap_rollup (le calcul de nuit appelle en plus la modération) et pose leurs droits. Rejouable.
 -- Suppose la base à jour pour la 2.0.31. Copie des définitions de schema.sql. Retour arrière : scripts/retour-arriere-moderation.sql.
