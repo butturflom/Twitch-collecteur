@@ -24,9 +24,8 @@ Avant d'agir, classe la demande dans ce tableau. Une demande simple tient en une
 | Idée nouvelle | Section « Idées et plans » ci-dessous : range dans `IDEES.md`, évalue |
 | Modification de `app/src` | Worktree isolé, puis `/verifier` avant commit (au minimum `npm run build`) |
 | Design d'une page ou d'un composant | Skill `ui-ux-pro-max` (`scripts/search.py`), en tenant compte de `DESIGN.md` |
-| 3D : scène éditable dans Spline | MCP `spline` ; le fichier produit doit se charger en `file://` avant d'être retenu |
 | 3D : génération de modèles ou scènes (flux Blender) | Connecteur Higgsfield : charger d'abord les instructions du preset (`get_preset_instructions`, `/3d-jutsu` hors Blender Studio), puis `generate_3d` ou `scene_builder_3d_*`. Devis avant chaque génération |
-| Code Three.js | Skills `three-js` et `react-three-fiber` ; prototype isolé d'abord (critère go/no-go écrit) |
+| Code Three.js | Skill `three-js` ; prototype isolé d'abord (critère go/no-go écrit) |
 | Vérification de rendu | `/verifier` (captures Chrome headless) ; Playwright seulement pour les clics, survols et états, sur `npm run dev` |
 | Base Supabase | Accès en direct, même en lecture : accord explicite (N2). Écriture ou migration : N3, « oui » explicite |
 | Audit, « tout est à jour ? », liens cassés | `/audit` (script `scripts/audit-projet.mjs`) ; corriger ce qu'il signale ou le noter dans le compte rendu |
@@ -98,7 +97,6 @@ Décision de l'utilisateur (27/11) : il ne veut ni choisir le modèle ni gérer 
 
 - Three.js est un **complément** autorisé à modifier le code (décision de l'utilisateur, 25/11). Le moteur de la Carte reste impératif dans `legacy.js` : Three.js ne le remplace pas sans nouvelle décision.
 - Sur une surface neuve : prototype isolé (page à part, mode démo), critère go/no-go écrit (poids, images par seconde, `file://`), puis intégration. Three.js doit tenir dans le fichier HTML unique.
-- Spline : maquettes uniquement ; le fichier n'entre dans la version livrée que s'il se charge en `file://`.
 - `ui-ux-pro-max` : suggestions. `DESIGN.md` prime ; le contraste 4,5:1 et `prefers-reduced-motion` ne se négocient pas.
 - Higgsfield : charger les instructions du preset avant tout appel, devis avant chaque génération.
 - Playwright : clics, survols, états. Pour un rendu standard : `/verifier`.

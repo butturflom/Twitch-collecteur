@@ -1,7 +1,7 @@
 # DOSSIER C2 — Gouvernance des agents, skills et outils IA
 
 **Date : 30 novembre 2026**  
-**Statut : audit documentaire et proposition de gouvernance — décisions d'activation, d'archivage ou de modification en attente de l'utilisateur.**
+**Statut : CLOS le 4 décembre 2026 (voir §12). Les §1 à §11 décrivent l'état au 30/11 et ne sont plus à jour.**
 
 ## 1. Objet et périmètre
 
@@ -48,7 +48,7 @@ L'orchestrateur est le point d'entrée recommandé. Il doit rester un routeur et
 | `.claude/skills/verifier/SKILL.md` | Build, diff, démo, captures et vérifications | Contrôle après un changement autorisé ou baseline demandée | Certaines vérifications peuvent exécuter des scripts ; inspecter les effets avant usage |
 | `.claude/skills/ui-ux-pro-max/SKILL.md` | Recherche de systèmes visuels, UX, accessibilité, responsive, graphiques et stack | Recommandations ciblées pour la refonte | Ses recommandations sont consultatives ; DESIGN.md et les invariants Overlap priment. Vérifier les options persistantes/génératrices avant exécution |
 | `.claude/skills/three-js/SKILL.md` | Conseils de conception et d'optimisation Three.js | Prototypes 3D et optimisation d'assets/scènes | Préserver le moteur de Carte legacy et éviter les dépendances inutiles |
-| `.claude/skills/react-three-fiber/SKILL.md` | Scènes Three.js déclaratives dans React, assets et starters | Uniquement si une scène React dédiée est réellement retenue | `@react-three/fiber` n'est pas actuellement une dépendance de l'application ; le skill seul ne justifie pas son ajout |
+| `archives/outils-claude/skills/react-three-fiber/SKILL.md` (archivé le 04/12) | Scènes Three.js déclaratives dans React, assets et starters | Uniquement si une scène React dédiée est réellement retenue | `@react-three/fiber` n'est pas actuellement une dépendance de l'application ; le skill seul ne justifie pas son ajout |
 
 UI UX Pro Max est déjà présent dans le dépôt : aucune installation supplémentaire n'est nécessaire sur la base de cet audit.
 
@@ -200,3 +200,41 @@ Aucune de ces propositions n'est une modification déjà effectuée ni une déci
 L'environnement versionné est relativement compact : un orchestrateur, cinq skills actifs, deux serveurs MCP configurés, deux hooks principaux et plusieurs outils externes documentés. Les anciennes familles d'agents et skills sont archivées. Le principal enjeu n'est pas d'ajouter davantage d'outils, mais d'expliciter le routage, les permissions, les effets des scripts, les accès externes et la validation humaine.
 
 **C2 est terminé au niveau inventaire et proposition de gouvernance.** La prochaine étape est l'arbitrage utilisateur sur la matrice de décisions. Aucun agent, skill, MCP, hook, permission, réglage, dépendance, code, donnée ou déploiement n'a été modifié.
+
+## 12. Clôture du 4 décembre 2026
+
+Lancée par l'utilisateur (« Lance la clôture de C2 en trois points et retire les si nous avons plus besoin de ces outils pour la suite », puis « oui » sur la liste des fichiers touchés).
+
+### 12.1 Arbitrages de l'utilisateur
+
+| Élément | Décision | Motif |
+|---|---|---|
+| Skill `react-three-fiber` | **Retiré**, déplacé dans `archives/outils-claude/skills/` | `@react-three/fiber` n'est pas une dépendance ; le skill `three-js` couvre les conseils utiles |
+| Serveur MCP Spline | **Retiré** de `.mcp.json` | Aucune scène ni usage dans l'application ; la 3D passe par Blender et Three.js. Remplace « Higgsfield et Spline pour la 3D » (26/11) : Higgsfield reste |
+| Playwright MCP | **Conservé, version fixée à 0.0.86** | Reproductibilité. Testé le 04/12 : démarrage, 25 outils, navigation, clic, largeur 390, capture. Changer de version = refaire ce test |
+
+Les autres lignes du §8 restent telles que proposées, sans arbitrage contraire.
+
+### 12.2 État des étapes du §9
+
+- C2.1 (matrice) : arbitrée par le tableau ci-dessus.
+- C2.2 (réglages locaux) et C2.3 (effets de toutes les commandes) : **écartées pour l'instant**, aucun incident ne les justifie. Contrepartie : les permissions locales effectives restent non vérifiées.
+- C2.4 (routage) : faite pour l'essentiel par C3.3 (01/12) : routage dans l'orchestrateur, niveaux N0 à N3 à la place des A0 à A4 du §6.
+- C2.5 (MCP) : Playwright fixé, Spline retiré.
+- C2.6 (mise en œuvre) : cette clôture.
+
+### 12.3 Ajout à l'inventaire : connecteur Supabase
+
+Absent du §3 au 30/11.
+
+| Élément | Constat | Encadrement |
+|---|---|---|
+| Connecteur Supabase (Claude.ai, hors `.mcp.json`) | Présent dans les sessions. Il permet de lire **et d'écrire** : SQL, migrations, fonctions Edge, branches, pause du projet. Utilisé le 04/12 pour remplacer deux fonctions en production (projet `twitch-overlap`) | Accès même en lecture : accord explicite (N2). Écriture ou migration : « oui » explicite sur le périmètre exact (N3), retour arrière préparé. Audit statique par `overlap-supabase-auditor` |
+
+Les autres connecteurs visibles en session (navigateur Chrome, artefacts) n'ont pas été audités.
+
+### 12.4 Autres écarts avec le 30/11
+
+- Skills actifs au 04/12 : `audit`, `verifier`, `ui-ux-pro-max`, `three-js`, `overlap-domain-expert`, `overlap-data-engineer`, `overlap-supabase-auditor`.
+- Blender : les scripts de rendu des titres sont versionnés dans `app/src/dev/`.
+- Rappel de démarrage : il recopiait tout `SUIVI.md` §0 (environ 70 Ko), tronqué à l'affichage. Le §0 a été raccourci et son historique déplacé dans `archives/suivi-historique.md`.
