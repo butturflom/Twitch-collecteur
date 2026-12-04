@@ -544,12 +544,12 @@ Côté collecteur : version 1.6.14 (voir ci-dessous). `schema.sql` n’est pas �
 
 ## Tableau de bord 2.0.30 (04/12/2026)
 
-**`schema.sql` est à rejouer** dans le SQL Editor de Supabase (il n'est pas encore appliqué à la base).
+**`schema.sql` est à rejouer** dans le SQL Editor de Supabase. Sur la base du projet, les objets de cette version ont déjà été rejoués le 04/12 (rejeu partiel, avec la correction ci-dessous) ; les journées n'y sont pas encore remplies par `build_daily_participation`.
 
 - Participation de la Vue d'ensemble sur 7 jours, 30 jours et Tout : « écrivent chaque minute », messages par minute pour 1 000 viewers, réactions et interactions viennent des rollups quotidiens (`daily_streamer_rollup`, nouvelles colonnes `live_*` et `kind_*`). « Actifs de la période » vient de `period_reach` : viewers distincts sur toute la fenêtre, par chaîne.
 - Une minute compte comme « en live » avec la même règle que le détail brut : un relevé live entre 2 min 30 avant elle et 30 s après.
 - Sur ces fenêtres, la participation porte sur les jours terminés (aujourd'hui exclu) et la pastille « chat limité » n'apparaît plus.
 - Les journées pour lesquelles minutes et relevés ont déjà été purgés gardent null (ou leur valeur déjà calculée) et n'apparaissent pas dans les sommes. Correction avant tout rejeu (relecture du 04/12, entrée gardée dans 2.0.30 car la version n'est pas fusionnée) : `build_daily_participation` ne remet plus rien à zéro quand une journée n'a aucun relevé (colonnes `live_*`) ou aucun mot (colonnes `kind_*`) ; sans cela, un rattrapage ou `backfill_daily_rollup` sur des jours dont les relevés sont purgés aurait écrasé une participation correcte par des zéros. La nuit normale (veille, sources présentes) calcule les mêmes valeurs qu'avant.
 - Nouvelles fonctions : `build_daily_participation(date)` (appelée chaque nuit et dans `run_daily_overlap_rollup`, même quand la présence est purgée) et `channel_participation(int)`.
-- Non vérifié sur la base réelle : le SQL est écrit mais pas encore exécuté. Pour remplir les journées récentes après le rejeu : `select build_daily_participation(date '2026-12-03');` puis la même chose pour chaque jour encore dans les relevés (3 jours) et les minutes (7 jours).
+- Non vérifié sur des chiffres réels : le SQL a été rejoué en base le 04/12 (objets présents, droits en place), mais aucune journée n'est encore calculée. Pour remplir les journées récentes après le rejeu : `select build_daily_participation(date '2026-12-03');` puis la même chose pour chaque jour encore dans les relevés (3 jours) et les minutes (7 jours).
 - Recoupements, trajets, modération et courbes ne changent pas.
