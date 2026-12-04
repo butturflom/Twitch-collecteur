@@ -84,6 +84,7 @@
   --black-40: rgba(0, 0, 0, .4);
   --black-55: rgba(0, 0, 0, .55);
   --black-60: rgba(0, 0, 0, 0.6);
+  --black-70: rgba(0, 0, 0, 0.7);
   --black-90: rgba(0, 0, 0, 0.9);
   --black-95: rgba(0, 0, 0, .95);
   --rgb-10-10-20-72: rgba(10, 10, 20, .72);
@@ -126,6 +127,7 @@
   --rgb-91-147-255-3_5: rgba(91, 147, 255, .035);
   --rgb-91-147-255-50: rgba(91, 147, 255, .5);
   --c-000000: #000;
+  --c-2a1d5e: #2a1d5e;
   --c-0a0a14: #0a0a14;
   --c-0f0e22: #0f0e22;
   --c-130f2c: #130f2c;
@@ -402,16 +404,62 @@ body {
 .legacy { --bg: var(--background); --card2: var(--secondary); --card3: var(--accent); --txt: var(--foreground); --mut: var(--muted-foreground); --dim: var(--dusk); --acc-strong: var(--primary-strong); }
 *::-webkit-scrollbar-thumb { background: var(--c-27272a); border-color: transparent; background-clip: padding-box; }
 
+/* Carte, chrome autour du moteur (components/map/) : statut, commandes, fiche, légende et états. Le moteur et son ciel ne sont
+   pas concernés. Verre sombre réservé aux petits panneaux ; un bouton pressé a un fond et un liseré, pas de lueur.
+   --map-ink-muted sur le verre posé sur la zone la plus claire du ciel reste au-dessus de 4,5:1. */
+:root {
+  --map-ink: #e9e4fa;
+  --map-ink-muted: #c9c2de;
+  --map-glass: rgba(14, 12, 27, 0.86);
+  --map-glass-solid: rgba(14, 12, 27, 0.94);
+  --map-press: #3a2c5c;
+  --map-press-edge: #8f7bd8;
+  --map-mood: rgba(117, 223, 245, 0.14);
+  --map-mood-ink: #bff3fc;
+}
+.map-frame { container: mapframe / size; }
+@layer components {
+  .map-glass {
+    border: 1px solid var(--white-12); background-color: var(--map-glass); color: var(--map-ink);
+    box-shadow: 0 12px 32px -12px var(--black-70); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  }
+  /* commandes : 40 px sur ordinateur, 48 px sur petit écran (classes posées par map.tsx) */
+  .map-tool {
+    position: relative; display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 12px; color: var(--map-ink); cursor: pointer;
+    transition: background-color 0.2s, color 0.2s;
+  }
+  .map-tool:hover { background: var(--white-8); color: var(--c-ffffff); }
+  .map-tool[aria-pressed="true"], .map-tool[data-on] { background: var(--map-press); color: var(--c-ffffff); box-shadow: inset 0 0 0 1px var(--map-press-edge); }
+  .map-tool:focus-visible { outline: 2px solid var(--dream-cyan); outline-offset: -2px; }
+  .map-tool > svg { width: 18px; height: 18px; }
+  /* sous la carte, avec leur nom */
+  .map-tool-bar { display: flex; flex: 1 1 auto; flex-direction: column; align-items: center; justify-content: center; gap: 2px; width: auto; min-width: 0; height: 48px; background: var(--deep-space); font: 600 11px/1.2 var(--sans); white-space: nowrap; }
+  /* boutons de la fiche */
+  .map-tool-sheet { width: 36px; height: 36px; }
+  .map-tool-sheet > svg { width: 16px; height: 16px; }
+  @media (width < 600px) { .map-tool-sheet { width: 48px; height: 48px; } }
+}
+/* fiche : le bas s'estompe tant qu'il reste quelque chose à faire défiler */
+.map-more-below { mask-image: linear-gradient(to bottom, var(--c-000000) calc(100% - 40px), transparent); }
+.map-sheet-links .text-dusk { color: var(--map-ink-muted); font-size: 12px; }
+/* légende : en bas à droite ; elle se range à gauche des commandes si la carte est basse, et évite la fiche (380 px à gauche) */
+.map-legend { position: absolute; right: 10px; bottom: 10px; z-index: 10; }
+.map-legend-panel { width: min(330px, calc(100cqw - 86px)); }
+.map-legend[data-sheet] .map-legend-panel { width: min(330px, calc(100cqw - 416px)); }
+@container mapframe (max-height: 640px) { .map-legend[data-open] { right: 66px; } }
+@container mapframe (max-width: 699px) {
+  .map-legend[data-sheet][data-open] { right: 66px; bottom: calc(46% + 20px); }
+  .map-legend[data-sheet] .map-legend-panel { width: min(330px, calc(100cqw - 86px)); }
+}
+/* statut : sur une carte étroite, « liens depuis le… » reste dans la bulle ⓘ (et la légende de l'aide) */
+@container mapframe (max-width: 599px) { .map-since { display: none; } }
+.map-state { background: radial-gradient(ellipse at 50% 40%, var(--c-2a1d5e) 0%, var(--deep-space) 55%, var(--cosmic-black) 100%); }
+
 /* Carte : galaxie en volume dessinée par <Galaxy /> (components/map/galaxy.tsx), qui suit le globe ; couleur de secours tant qu'elle n'est pas dessinée. */
 .legacy .mapstage { background: var(--c-241d5c); }
 .legacy .radar::after { background: radial-gradient(ellipse at center, transparent 62%, var(--rgb-5-4-20-30) 100%); }
-.legacy .radar-hud {
-  left: 12px; top: 10px; gap: 8px; padding: 4px 12px; border-radius: 999px;
-  background: var(--rgb-9-9-11-60); border: 1px solid var(--white-8); backdrop-filter: blur(8px);
-  font: 500 12px var(--sans); letter-spacing: 0; color: var(--muted-foreground); text-shadow: none; font-variant-numeric: tabular-nums;
-}
-.legacy .radar-hud i { width: 6px; height: 6px; background: var(--primary); box-shadow: 0 0 0 3px var(--rgb-139-124-255-16), 0 0 6px var(--rgb-139-124-255-50); }
-.legacy .radar-hud .act, .legacy .radar-hud .cap { color: var(--c-d4d4d8); }
+/* le moteur écrit toujours son bandeau et son journal ; React les recopie dans la ligne de statut (components/map/chrome.tsx) */
+.legacy .radar-hud, .legacy .radar-log { visibility: hidden; }
 
 /* Nœuds : halo ambiant à la couleur de la chaîne dessous (.glow) ; planète (.pl : une image, sa photo collée sur une planète
    à facettes, lib/planet.ts). */
@@ -445,19 +493,12 @@ body {
 .legacy .mapn:hover .glow, .legacy .mapn.sel .glow { opacity: 1; }
 .legacy .mapn .ping { stroke-width: 1; filter: none; } /* écho radar adouci : anneau fin et pâle */
 .legacy .mfx .mdot { filter: drop-shadow(0 0 1.5px var(--white-90)) drop-shadow(0 0 6px var(--rgb-192-132-252-55)); }
-/* Signaux (legacy.js, fire) : pastilles au-dessus des chaînes, dans le style des noms ; journal sous le bandeau « radar ». */
+/* Signaux (legacy.js, fire) : pastilles au-dessus des chaînes, dans le style des noms. */
 .legacy .mtop .mpill rect { fill: var(--rgb-9-9-11-68); stroke: var(--white-12); stroke-width: 1; }
 .legacy .mtop .mpill text { font: 500 10px var(--mono); letter-spacing: 0; fill: var(--c-e4e4e7); stroke: none; paint-order: normal; font-variant-numeric: tabular-nums; }
 /* mode Globe : le curseur dit que glisser fait tourner l'univers (le bandeau écrit « mode Globe ») */
 .legacy .mapsvg.globe { cursor: grab; }
 .legacy .mapsvg.globe:active { cursor: grabbing; }
-.legacy .radar-log {
-  position: absolute; left: 12px; top: 40px; padding: 4px 12px; border-radius: 999px; background: var(--rgb-9-9-11-60); border: 1px solid var(--white-8);
-  backdrop-filter: blur(8px); font: 500 12px var(--sans); letter-spacing: 0; color: var(--foreground); white-space: nowrap; max-width: calc(100% - 80px);
-  overflow: hidden; text-overflow: ellipsis; pointer-events: none; opacity: 0; transform: translateY(-3px); transition: opacity 0.25s, transform 0.25s;
-}
-.legacy .radar-log.on { opacity: 1; transform: none; }
-@media (prefers-reduced-motion: reduce) { .legacy .radar-log { transition: none; } }
 
 /* Réduire les animations : l'arrivée d'une vue garde son fondu (le changement reste visible) mais ne bouge plus ;
    le point LIVE cesse de pulser (l'étiquette « Live » porte déjà l'état). L'ancien code a sa propre règle, limitée à .legacy. */

@@ -1,37 +1,28 @@
 // Onglet « Carte ». React possède la page : menu de filtres, boutons, fiche de la chaîne choisie, messages.
 // La carte elle-même (radar, disposition, rotation, glisser, zoom, activité en direct) est dessinée image par image par le
 // moteur de l’ancien code, dans les éléments que React lui fournit (mount) ; il renvoie ses commandes (MapApi).
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react"
-import { ChevronDown, CircleQuestionMark, Crosshair, Globe, Maximize2, Menu, Minus, Pause, Play, Plus, RotateCcw, X } from "lucide-react"
-import { Tabs } from "radix-ui"
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode } from "react"
+import { CircleQuestionMark, Crosshair, Globe, Maximize2, Menu, Minus, Pause, Play, Plus, RotateCcw, X } from "lucide-react"
+import { Tabs, Tooltip } from "radix-ui"
 import { Button } from "@/components/ui/button"
-import { ChannelAvatar } from "@/components/channel-avatar"
-import { MeterList } from "@/components/overview/parts"
+import { Kbd, LegendRows, MapLegend, MapStatus, Tool, useLegend, useNarrow } from "@/components/map/chrome"
 import { Galaxy } from "@/components/map/galaxy"
 import { GameMenu } from "@/components/map/menu"
-import { fmt, pct } from "@/lib/format"
-import { cn } from "@/lib/utils"
+import { deC, MapSheet } from "@/components/map/sheet"
 import { useMapData, type MapApi, type MapData, type MapNotice, type MapViewState } from "@/legacy/bridge"
 
 const act = (...a: Parameters<NonNullable<Window["mapAction"]>>) => window.mapAction?.(...a)
 
-/** Sens des passages entre la chaîne choisie et une voisine : les deux nombres, puis un verdict court (même règle que les pointes des traits : au moins 10 passages, dont 60 % dans un sens). */
-function passWords(c: string, out: number, inn: number) {
-  const t = out + inn, m = Math.max(out, inn)
-  const verdict = t < 10 ? "trop peu de passages pour un sens" : m / t >= 0.6 ? `surtout ${out > inn ? "vers" : "depuis"} ${c}` : "dans les deux sens"
-  return `${fmt(out)} vers ${c} · ${fmt(inn)} depuis ${c} (${verdict})`
-}
-/** « de » devant un nom de chaîne, élidé devant une voyelle (« Fiche d’etoiles »). */
-const deC = (c: string) => (/^[aeiouyhàâéèêëîïôöûü]/i.test(c) ? "d’" : "de ") + c
+/** Quelles chaînes sont sur la carte : dit dans l’aide et dans la bulle ⓘ du statut. */
+const scopeText = (d: MapData) => (d.view === "all" ? "Les chaînes suivies" : d.view === "sel" ? "Les chaînes cochées, quelle que soit la langue" : "Les chaînes avec au moins 5 viewers actifs") + (d.live.on ? " en direct en ce moment" : ", hors ligne comprises (planètes éteintes)")
 
 /** Aide de la carte : une fenêtre à trois onglets (Lire, Signaux, Manipuler), ouverte par le bouton « ? » de la colonne de contrôles. */
 function MapHelp({ d, onClose }: { d: MapData; onClose: () => void }) {
   const tab = "rounded-md px-2.5 py-1 text-xs font-medium text-dusk transition-colors duration-200 hover:text-zinc-100 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none data-[state=active]:bg-white/[.07] data-[state=active]:text-zinc-100"
   const list = "mt-2.5 list-disc space-y-1.5 ps-4 leading-relaxed marker:text-zinc-600 [&_b]:font-semibold [&_b]:text-zinc-100"
   const links = d.view === "sel" ? 6 : 4
-  const scope = (d.view === "all" ? "Les chaînes suivies" : d.view === "sel" ? "Les chaînes cochées, quelle que soit la langue" : "Les chaînes avec au moins 5 viewers actifs") + (d.live.on ? " en direct en ce moment" : ", hors ligne comprises (planètes éteintes)")
   return (
-    <div role="dialog" aria-label="Aide de la carte" className="absolute top-2.5 right-14 z-30 flex max-h-[calc(100%-20px)] w-[min(400px,calc(100%-76px))] flex-col rounded-xl border border-white/10 bg-zinc-950/90 p-3 text-xs text-zinc-300 shadow-2xl shadow-black/50 backdrop-blur-xl">
+    <div role="dialog" aria-label="Aide de la carte" className="map-glass absolute top-2.5 right-[66px] z-30 flex max-h-[calc(100%-20px)] w-[min(400px,calc(100%-76px))] flex-col rounded-2xl bg-(--map-glass-solid) p-3 text-xs text-zinc-300 max-[600px]:top-2 max-[600px]:right-2 max-[600px]:max-h-[calc(100%-16px)] max-[600px]:w-[calc(100%-16px)]">
       <div className="mb-2 flex items-center justify-between gap-2">
         <b className="text-sm font-semibold text-zinc-100">Aide de la carte</b>
         <button type="button" className="grid size-6 place-items-center rounded-md text-zinc-400 transition-colors duration-200 hover:text-white focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none" aria-label="Fermer l’aide (Échap)" title="Fermer l’aide (Échap)" onClick={onClose}><X className="size-4" /></button>
@@ -43,13 +34,12 @@ function MapHelp({ d, onClose }: { d: MapData; onClose: () => void }) {
           <Tabs.Trigger value="manipuler" className={tab}>Manipuler</Tabs.Trigger>
         </Tabs.List>
         <Tabs.Content value="lire" className="outline-none">
-          {/* la légende, sortie de la carte (elle masquait une planète) */}
-          <div className="mt-2.5 flex flex-col items-start gap-1.5 border-b border-white/10 pb-2.5">
-            {legendItems(d.since)}
-            {d.groups && <span>couleur = groupe</span>}
+          {/* la légende, aussi posée sur la carte (repliable) ; sur petit écran, elle n’est qu’ici */}
+          <div className="mt-2.5 border-b border-white/10 pb-2.5">
+            <LegendRows d={d} />
           </div>
           <ul className={list}>
-            <li>{scope}.</li>
+            <li>{scopeText(d)}.</li>
             <li><b>Une planète</b> est une chaîne ; sa <b>taille</b> dit ses viewers en direct. Hors ligne, elle est petite et éteinte. Au centre, la planète Twitch.</li>
             <li><b>Traits, groupes et passages</b> ne disent pas l’instant : ils sont calculés sur tout le détail gardé{d.since && <>, <b>depuis le {d.since}</b></>}.</li>
             <li>Les chaînes qui partagent leurs viewers forment un <b>système</b> : l’<b>étoile</b> (couronne dorée) est celle qui a le plus de viewers actifs (pas forcément la plus grosse planète), les autres tournent autour d’elle, d’autant plus près qu’elles ont de viewers en commun avec elle. Les chaînes sans groupe restent seules.</li>
@@ -91,20 +81,6 @@ function MapHelp({ d, onClose }: { d: MapData; onClose: () => void }) {
   )
 }
 
-/** Légende de la carte, affichée dans l'aide (onglet « Lire »). */
-const legendItems = (since: string) => (
-  <>
-    <span className="inline-flex items-center gap-1.5"><i aria-hidden className="size-2 rounded-full bg-zinc-300" /><i aria-hidden className="size-3 rounded-full bg-zinc-300" />taille = viewers en direct</span>
-    <span className="inline-flex items-center gap-1.5"><i aria-hidden className="size-3 rounded-full bg-[radial-gradient(circle,var(--star-core)_0_35%,var(--star-gold)_36%_60%,transparent_62%)]" />étoile = le plus de viewers actifs du système · plus près d’elle = plus de viewers en commun</span>
-    <span className="inline-flex items-center gap-1.5"><i aria-hidden className="h-[2px] w-4 rounded-full bg-map-link" />10 %<i aria-hidden className="ms-1 h-[4.5px] w-4 rounded-full bg-map-link" />50 % et plus : part des viewers de la plus petite aussi vus chez l’autre{since && `, depuis le ${since}`}</span>
-  </>
-)
-const helpH = "text-xs font-medium text-dusk"
-/** Touche du clavier, dans l’aide. */
-const Kbd = ({ children }: { children: ReactNode }) => (
-  <kbd className="rounded border border-white/15 bg-zinc-900 px-1 py-px font-mono text-[11px] text-zinc-200">{children}</kbd>
-)
-const ctl = "grid size-8 place-items-center rounded-lg border border-white/10 bg-zinc-900/70 text-zinc-400 shadow-lg shadow-black/40 backdrop-blur-xl transition-[color,background-color,border-color,box-shadow,opacity,transform] motion-reduce:transition-colors duration-200 hover:border-white/20 hover:bg-zinc-800 hover:text-white active:scale-95 focus-visible:ring-2 focus-visible:ring-primary/60 focus-visible:outline-none [&>svg]:size-3.5"
 /** Curseur en mode Globe : crosshair au lieu de grab/grabbing pour signaler la rotation 3D. */
 const GLOBE_CURSOR = "crosshair"
 const MAP_CURSOR_DEFAULT = "grab"
@@ -121,6 +97,10 @@ export function MapView() {
   // fiche d'une chaîne : dépliée sur ordinateur, repliée sur téléphone où elle couvrait presque toute la carte (critique du 25/11/2026)
   const [sheetOpen, setSheetOpen] = useState(() => !matchMedia("(max-width: 639px)").matches)
   const [allLinks, setAllLinks] = useState(false)
+  // bulle ⓘ du statut ; légende repliable ; sur petit écran les commandes passent sous la carte
+  const [about, setAbout] = useState(false)
+  const [legend, setLegend] = useLegend()
+  const narrow = useNarrow()
   const [st, setSt] = useState<Required<MapNotice>>({ info: null, pins: 0, grp: null, paused: false, globe: false, log: [] })
   // sans animation demandée par le système, la carte ne bouge pas : le bouton lecture / pause n’a pas lieu d’être
   const infoName = st.info?.c
@@ -142,8 +122,8 @@ export function MapView() {
       else if (k === "+" || k === "=") api.zoomIn()
       else if (k === "-" || k === "_") api.zoomOut()
       else if (k === "0") api.fit()
-      else if (k === "?") { setMenu(false); setHelp((h) => !h) }
-      else if (k === "m" || k === "M") { setHelp(false); setMenu((m) => !m) }
+      else if (k === "?") { setAbout(false); setMenu(false); setHelp((h) => !h) }
+      else if (k === "m" || k === "M") { setAbout(false); setHelp(false); setMenu((m) => !m) }
       else return
       e.preventDefault()
     }
@@ -185,7 +165,8 @@ export function MapView() {
   useLayoutEffect(() => {
     if (!d || !stage.current || !radar.current || !box.current) return
     setSt((s) => ({ info: null, pins: d.pins, grp: null, paused: s.paused, globe: s.globe, log: s.log }))
-    if (!d.mount) { box.current.innerHTML = ""; radar.current.innerHTML = ""; setApi(null); return }
+    // carte vide : le voile du radar suit toute la scène (sa hauteur reste sinon celle de la dernière carte dessinée)
+    if (!d.mount) { box.current.innerHTML = ""; radar.current.innerHTML = ""; radar.current.style.height = "100%"; setApi(null); return }
     const a = d.mount({ stage: stage.current, radar: radar.current, box: box.current, notify: (n) => setSt((s) => ({ ...s, ...n })), view: (v) => { skyView.current = v } })
     setApi(a)
     // Le SVG de la carte est le premier enfant du conteneur .chart.mapbox
@@ -201,20 +182,52 @@ export function MapView() {
     }
   }, [d])
 
+  // même hauteur pour la préparation et la carte : sous 600 px l’en-tête tient sur deux lignes (121 px)
+  const frame = "relative flex h-[calc(100dvh-84px)] min-h-[420px] flex-col max-[600px]:h-[calc(100dvh-143px)] max-[600px]:min-h-[424px]"
   if (!d)
     return (
-      <div className="grid h-[calc(100dvh-84px)] min-h-[420px] place-items-center rounded-2xl border border-white/10 bg-card/40" role="status">
-        <p className="text-[13px] text-dusk">Préparation de la carte…</p>
+      <div className={frame}>
+        <div className="map-state grid flex-1 place-items-center rounded-2xl border border-white/10" role="status">
+          <div className="flex flex-col items-center gap-4">
+            <span aria-hidden className="size-[90px] animate-spin rounded-full border-2 border-(--dream-cyan)/50 border-t-transparent [animation-duration:1.6s] motion-reduce:animate-none motion-reduce:border-dashed motion-reduce:border-t-(--dream-cyan)/50" />
+            <p className="text-sm text-(--map-ink-muted)">Préparation de la carte…</p>
+          </div>
+        </div>
       </div>
     )
   const info = st.info
+  const openHelp = () => { setAbout(false); setMenu(false); setHelp((h) => !h) }
+  // ---------- les commandes : une seule description, posée en colonne à droite, ou sous la carte sur petit écran ----------
+  type Cmd = { id: string; icon: ReactNode; label: string; short: string; tip: string; k?: string; ks?: string; on?: boolean; props: ComponentProps<"button"> }
   // le bouton Menu reste là même quand les filtres vident la carte : c'est par lui qu'on les élargit
-  const menuBtn = (
-    <button type="button" className={cn(ctl, menu && "border-primary/40 text-primary-soft")} aria-expanded={menu} aria-controls="map-menu" title="Menu de la carte : filtres, vue, recherche (M)" aria-label="Menu de la carte" onClick={() => { setHelp(false); setMenu((m) => !m) }}><Menu /></button>
+  const cMenu: Cmd = { id: "menu", icon: <Menu />, label: "Menu de la carte", short: "Menu", tip: "Menu de la carte : filtres, vue, recherche", k: "M", ks: "m", on: menu, props: { "aria-expanded": menu, "aria-controls": "map-menu", onClick: () => { setAbout(false); setHelp(false); setMenu((m) => !m) } } }
+  const cPause: Cmd | null = still ? null : {
+    id: "pause", icon: st.paused ? <Play /> : <Pause />, label: st.paused ? "Relancer le mouvement" : "Mettre en pause le mouvement", short: st.paused ? "Relancer" : "Pause", k: "P", ks: "p", on: st.paused,
+    tip: st.paused
+      ? "Relancer le mouvement des orbites et des lueurs"
+      : info
+        ? "Mouvement arrêté tant qu’une chaîne est choisie. Mettre en pause pour qu’il reste arrêté après."
+        : "Mettre en pause le mouvement des orbites et des lueurs. Les signaux en direct (comètes, ondes) continuent.",
+    props: { "aria-pressed": st.paused, onClick: () => api?.togglePause() },
+  }
+  const cGlobe: Cmd = { id: "globe", icon: <Globe />, label: "Mode Globe : glisser pour tourner en 3D", short: "Globe", k: "G", ks: "g", on: st.globe, tip: st.globe ? "Mode Globe : glisser fait tourner l’univers en 3D. Cliquer pour revenir au déplacement de la carte" : "Mode Globe : glisser fera tourner l’univers en 3D au lieu de déplacer la carte (ou Alt en glissant)", props: { "aria-pressed": st.globe, onClick: () => api?.toggleGlobe() } }
+  const cIn: Cmd = { id: "in", icon: <Plus />, label: "Zoomer", short: "Zoomer", tip: "Zoomer", k: "+", ks: "+", props: { onClick: () => api?.zoomIn() } }
+  const cOut: Cmd = { id: "out", icon: <Minus />, label: "Dézoomer", short: "Dézoomer", tip: "Dézoomer", k: "−", ks: "-", props: { onClick: () => api?.zoomOut() } }
+  const cFit: Cmd = { id: "fit", icon: <Maximize2 />, label: narrow ? "Tout voir : tout afficher" : "Tout afficher", short: "Tout voir", tip: "Tout afficher, sans rotation", k: "0", ks: "0", props: { onClick: () => api?.fit() } }
+  const cCenter: Cmd = { id: "center", icon: <Crosshair />, label: "Recentrer la carte", short: "Recentrer", tip: "Recentrer : la chaîne choisie, le groupe mis en avant, ou sinon le centre de la carte", k: "C", ks: "c", props: { onClick: () => api?.recenter() } }
+  const cPins: Cmd | null = st.pins > 0 ? { id: "pins", icon: <RotateCcw />, label: "Remettre les chaînes à leur place", short: "Remettre", tip: "Remettre à leur place les chaînes déplacées", props: { onClick: () => act("pins") } } : null
+  const cHelp: Cmd = { id: "help", icon: <CircleQuestionMark />, label: "Aide de la carte", short: "Aide", tip: "Aide : lire, signaux, manipuler", k: "?", ks: "?", on: help, props: { "aria-haspopup": "dialog", "aria-expanded": help, onClick: openHelp } }
+  const cmd = (c: Cmd | null, side: "left" | "top" = "left", bar = false) => c && (
+    <Tool key={c.id} side={side} tip={c.tip} k={c.k} aria-label={c.label} aria-keyshortcuts={c.ks} data-on={c.on || undefined} className={bar ? "map-tool-bar" : "max-[600px]:size-12"} {...c.props}>
+      {c.icon}{bar && <span aria-hidden>{c.short}</span>}
+    </Tool>
   )
+  const group = (...c: (Cmd | null)[]) => <div className="map-glass pointer-events-auto flex flex-col gap-0.5 rounded-2xl p-0.5">{c.map((x) => cmd(x))}</div>
+  const column = "pointer-events-none absolute top-2.5 right-2.5 z-10 flex flex-col items-end gap-1.5"
   return (
-    <div className="relative flex h-[calc(100dvh-84px)] min-h-[420px]">
-      <div className="relative min-w-0 flex-1 overflow-hidden rounded-2xl border border-white/10 shadow-2xl shadow-black/50">
+    <Tooltip.Provider delayDuration={300}>
+    <div className={frame}>
+      <div className="map-frame relative min-h-0 flex-1 overflow-hidden rounded-2xl border border-white/10 shadow-2xl shadow-black/50">
         {/* zone du moteur : styles de l’ancienne interface (.legacy) pour le radar et le dessin SVG */}
         <div className="legacy h-full">
           <div className="panel mappanel h-full">
@@ -231,99 +244,36 @@ export function MapView() {
         {menu && <GameMenu d={d} api={api} grp={st.grp} log={st.log} onClose={() => setMenu(false)} openHelp={() => { setMenu(false); setHelp(true) }} />}
 
         {d.empty ? (
-          <div className="absolute inset-0 grid place-items-center p-6">
-            <div className="absolute top-2.5 right-2.5">{menuBtn}</div>
-            <div className="flex flex-col items-center gap-3">
-              <p className="max-w-md rounded-2xl border border-dashed border-white/15 bg-card px-5 py-6 text-center text-[13px] text-muted-foreground">{d.empty}</p>
-              {d.wake && <Button size="sm" className="h-8 text-xs" onClick={() => act("live", "all")}>Afficher aussi les hors ligne</Button>}
-              {d.view === "sel" && <Button size="sm" variant={d.wake ? "outline" : "default"} className="h-8 text-xs" onClick={() => act("view", "all")}>Afficher toutes les chaînes</Button>}
+          <div className="absolute inset-0 grid place-items-center p-4">
+            <div className={column}>{group(cMenu)}</div>
+            <div className="map-glass flex max-h-full w-full max-w-md flex-col items-center gap-3 overflow-y-auto rounded-[20px] border-dashed border-white/25 px-5 py-6 text-center">
+              <p className="text-sm leading-relaxed">{d.empty}</p>
+              {d.wake && <Button size="sm" className="h-10 rounded-xl text-[13px] max-[600px]:h-12 max-[600px]:w-full" onClick={() => act("live", "all")}>Afficher aussi les hors ligne</Button>}
+              {d.view === "sel" && <Button size="sm" variant={d.wake ? "outline" : "default"} className="h-10 rounded-xl text-[13px] max-[600px]:h-12 max-[600px]:w-full" onClick={() => act("view", "all")}>Afficher toutes les chaînes</Button>}
             </div>
           </div>
         ) : (
           <>
-            <div className="absolute top-2.5 right-2.5 flex flex-col gap-1.5">
-              {menuBtn}
-              {!still && (
-                <button
-                  type="button"
-                  className={cn(ctl, st.paused && "border-primary/40 text-primary-soft")}
-                  aria-pressed={st.paused}
-                  title={st.paused
-                    ? "Relancer le mouvement des orbites et des lueurs (P)"
-                    : info
-                      ? "Mouvement arrêté tant qu’une chaîne est choisie. Mettre en pause pour qu’il reste arrêté après (P)."
-                      : "Mettre en pause le mouvement des orbites et des lueurs (P). Les signaux en direct (comètes, ondes) continuent."}
-                  aria-label={st.paused ? "Relancer le mouvement" : "Mettre en pause le mouvement"}
-                  onClick={() => api?.togglePause()}
-                >
-                  {st.paused ? <Play /> : <Pause />}
-                </button>
-              )}
-              <button
-                type="button"
-                className={cn(ctl, st.globe && "border-primary/40 text-primary-soft")}
-                aria-pressed={st.globe}
-                title={st.globe ? "Mode Globe : glisser fait tourner l’univers en 3D. Cliquer pour revenir au déplacement de la carte (G)" : "Mode Globe : glisser fera tourner l’univers en 3D au lieu de déplacer la carte (G, ou Alt en glissant)"}
-                aria-label="Mode Globe : glisser pour tourner en 3D"
-                onClick={() => api?.toggleGlobe()}
-              >
-                <Globe />
-              </button>
-              <button type="button" className={ctl} title="Zoomer (+)" aria-label="Zoomer" onClick={() => api?.zoomIn()}><Plus /></button>
-              <button type="button" className={ctl} title="Dézoomer (−)" aria-label="Dézoomer" onClick={() => api?.zoomOut()}><Minus /></button>
-              <button type="button" className={ctl} title="Tout afficher, sans rotation (0)" aria-label="Tout afficher" onClick={() => api?.fit()}><Maximize2 /></button>
-              <button type="button" className={ctl} title="Recentrer : la chaîne choisie, le groupe mis en avant, ou sinon le centre de la carte (C)" aria-label="Recentrer la carte" onClick={() => api?.recenter()}><Crosshair /></button>
-              {st.pins > 0 && <button type="button" className={ctl} title="Remettre à leur place les chaînes déplacées" aria-label="Remettre les chaînes à leur place" onClick={() => act("pins")}><RotateCcw /></button>}
-              <button type="button" className={cn(ctl, help && "border-primary/40 text-primary-soft")} aria-haspopup="dialog" aria-expanded={help} title="Aide : lire, signaux, manipuler (?)" aria-label="Aide de la carte" onClick={() => { setMenu(false); setHelp((h) => !h) }}><CircleQuestionMark /></button>
-            </div>
-            {help && <MapHelp d={d} onClose={() => setHelp(false)} />}
-            <p className="sr-only" aria-live="polite">{info ? `Fiche ${deC(info.c)} : ${info.sub}` : ""}</p>
-            {info && (
-              <div role="region" aria-label={`Fiche ${deC(info.c)}`} className="absolute bottom-3 left-3 max-h-[min(46%,calc(100%-70px))] w-[min(380px,calc(100%-24px))] animate-in fade-in-0 slide-in-from-bottom-2 overflow-auto rounded-2xl border border-white/10 bg-zinc-900/80 p-3.5 shadow-2xl shadow-black/60 backdrop-blur-xl backdrop-saturate-150 duration-200">
-                <div className="flex items-center gap-2.5">
-                  <ChannelAvatar {...info} size={32} />
-                  <div className="min-w-0 flex-1">
-                    <b className="block truncate text-sm font-semibold text-zinc-100">{info.c}</b>
-                    <span className="line-clamp-2 text-xs text-zinc-400 tabular-nums">{info.sub}</span>
-                  </div>
-                  <button type="button" className={ctl} aria-expanded={sheetOpen} title={sheetOpen ? "Réduire la fiche" : "Déplier la fiche"} aria-label={sheetOpen ? "Réduire la fiche" : "Déplier la fiche"} onClick={() => setSheetOpen((o) => !o)}><ChevronDown className={cn("transition-transform duration-200 motion-reduce:transition-none", sheetOpen && "rotate-180")} /></button>
-                  <button type="button" className={ctl} title="Recentrer la carte sur cette chaîne (C)" aria-label="Recentrer sur cette chaîne" onClick={() => api?.recenter()}><Crosshair /></button>
-                  <button type="button" className={ctl} title="Fermer la fiche (Échap)" aria-label="Fermer la fiche" onClick={() => api?.select(null)}><X /></button>
-                </div>
-                {sheetOpen && (
-                <>
-                <Button size="sm" className="mt-2.5 h-8 text-xs shadow-action transition-[color,background-color,border-color,box-shadow,opacity,transform] motion-reduce:transition-colors duration-200" data-open={info.c}>Ouvrir dans Par chaîne</Button>
-                {info.links.length ? (
-                  <>
-                    <p className="mt-3 mb-1 text-xs text-zinc-400">Part de ses viewers actifs qui écrivent aussi chez chaque voisine, puis le nombre de personnes passées dans chaque sens</p>
-                    <MeterList
-                      max={0.5}
-                      thick
-                      rows={(allLinks ? info.links : info.links.slice(0, 4)).map((l) => ({
-                        key: l.c, v: l.share, color: l.color,
-                        right: <>{pct(l.share)} · {fmt(l.n)} pers.</>,
-                        sub: l.out + l.inn > 0 ? (
-                          <span title={`→ : ${fmt(l.out)} personnes ${deC(info.c)} vers ${l.c} · ← : ${fmt(l.inn)} ${deC(l.c)} vers ${info.c}`}>{passWords(l.c, l.out, l.inn)}</span>
-                        ) : undefined,
-                        label: <button type="button" onClick={() => api?.select(l.c)} className="inline-flex min-h-6 items-center gap-1.5 transition-colors duration-200 hover:text-primary-soft"><ChannelAvatar {...l} />{l.c}</button>,
-                      }))}
-                    />
-                    {info.links.length > 4 && (
-                      <button type="button" aria-expanded={allLinks} onClick={() => setAllLinks((v) => !v)} className="mt-1 inline-flex min-h-6 items-center rounded text-xs font-medium text-zinc-300 transition-colors hover:text-zinc-100 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
-                        {allLinks ? "Voir moins" : info.links.length === 5 ? "Voir 1 autre voisine" : `Voir les ${info.links.length - 4} autres voisines`}
-                      </button>
-                    )}
-                  </>
-                ) : (
-                  <p className="mt-2 text-xs text-zinc-400">Aucun viewer actif en commun avec les autres chaînes de la carte.</p>
-                )}
-                </>
-                )}
-              </div>
+            <MapStatus d={d} radar={radar} scope={scopeText(d)} open={about} onOpenChange={(v) => { if (v) { setMenu(false); setHelp(false) } setAbout(v) }} />
+            {narrow ? (
+              // sous la ligne de statut, là où le moteur réserve déjà la place des boutons (aucun nom dessous)
+              <div className="pointer-events-none absolute top-[50px] right-2 z-10 flex flex-col items-end">{group(cIn, cOut, cPins)}</div>
+            ) : (
+              <div className={column}>{group(cMenu)}{group(cPause, cGlobe)}{group(cIn, cOut, cFit, cCenter, cPins)}{group(cHelp)}</div>
             )}
+            {!narrow && <MapLegend d={d} open={legend} onOpen={setLegend} sheet={!!info} hidden={menu || help} />}
+            {help && <MapHelp d={d} onClose={() => setHelp(false)} />}
+            <p className="sr-only" aria-live="polite">{info ? `Fiche ${deC(info.c)} : ${info.sub}${d.status.gameOf(info.c) ? ` · jeu en cours : ${d.status.gameOf(info.c)}` : ""}` : ""}</p>
+            {info && <MapSheet info={info} game={d.status.gameOf(info.c)} api={api} open={sheetOpen} onToggle={() => setSheetOpen((o) => !o)} allLinks={allLinks} onAllLinks={() => setAllLinks((v) => !v)} />}
           </>
         )}
       </div>
+      {narrow && !d.empty && (
+        <div role="group" aria-label="Commandes de la carte" className="mt-1.5 flex h-12 shrink-0 gap-0.5 max-[360px]:-mx-2 max-[360px]:gap-0">
+          {[cMenu, cPause, cGlobe, cFit, cCenter, cHelp].map((c) => cmd(c, "top", true))}
+        </div>
+      )}
     </div>
+    </Tooltip.Provider>
   )
 }

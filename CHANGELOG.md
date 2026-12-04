@@ -562,3 +562,15 @@ Côté collecteur : version 1.6.14 (voir ci-dessous). `schema.sql` n’est pas �
 - `build_daily_participation` n'écrit les `live_*` que si le détail de la journée est encore entier, et ne remplace jamais une journée calculée par un total plus petit. Un rattrapage après une purge partielle ne dégrade donc plus rien. Les journées jamais calculées et déjà entamées restent null (conditions et cas limites dans `schema.sql`).
 - `run_daily_overlap_rollup` met à jour les lignes par chaîne au lieu de les supprimer puis réinsérer : les colonnes de participation survivent au recalcul.
 - Essayé sur une base en mémoire (PGlite) et en démo ; sur la base du projet, les deux fonctions sont installées mais n'ont pas encore tourné. Collecteur 1.6.14, inchangé.
+
+## Tableau de bord 2.0.32 (04/12/2026)
+
+Refonte, lot 5 : le tour de la Carte (statut, commandes, fiche, légende, états). `schema.sql` : pas à rejouer. Collecteur inchangé. Le moteur de la Carte (disposition, zoom, rotation, Globe, glisser, ciel, raccourcis) ne change pas.
+
+- **Statut sur une ligne** : « N chaînes en direct », l’activité des chats en petite étiquette, « liens depuis le … » et un bouton ⓘ qui explique ce que dit la planète (le présent) et ce que disent les liens (tout le détail gardé). Pause, mode Globe, rotation et noms masqués sont dits à côté ; le dernier passage a sa bulle, annoncée aux lecteurs d’écran. Sur petit écran, « liens depuis le … » est dans la bulle ⓘ et dans l’aide ; la langue, la vue, le jeu filtré et « hors ligne comprises » passent sur la ligne du dessous.
+- **Commandes en quatre groupes**, en 40 px, avec une infobulle qui donne la touche (au survol et au focus clavier).
+- **Fiche** plus compacte, avec le jeu en cours ; un fondu en bas dit qu’elle défile.
+- **Légende** de retour sur la carte, en bas à droite : dépliée à la première visite, puis repliée en « Légende », et laissée comme on l’a mise. Elle reste aussi dans l’aide.
+- **Sous 600 px** : les commandes passent sous la carte avec leur nom, + et − (et « Remettre les chaînes ») flottent sous le statut, la page ne défile plus et les rubriques du menu ne sont plus rognées.
+- Préparation de la carte et « filtres trop stricts » dans le même style.
+- Vérifié en démo avec Chrome (1440, 1024, 768, 390, 320) ; non vérifié sur de vraies données, sur un vrai téléphone ni dans un autre navigateur.
