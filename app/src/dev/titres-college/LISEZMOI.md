@@ -35,7 +35,7 @@ Sortie : `rendus/q1/q1-<slug>-2x.webp` (à recopier tels quels dans `src/assets/
 
 ## Polices examinées
 
-Téléchargées le 04/12 hors dépôt, une par dossier, avec leur `OFL.txt` (SIL Open Font License 1.1). Source : `https://raw.githubusercontent.com/google/fonts/main/ofl/<dossier>/<fichier>`, sauf les trois fichiers statiques de Tourney, pris au dépôt de l'auteur, `https://raw.githubusercontent.com/Etcetera-Type-Co/Tourney/643f1026ad6d41b4527f42cd93c776414fdd6503/fonts/ttf/<fichier>` (`OFL.txt` à la racine de ce dépôt).
+Téléchargées le 04/12 hors dépôt, une par dossier, avec leur fichier de licence OFL (SIL Open Font License 1.1). Source : `https://raw.githubusercontent.com/google/fonts/main/ofl/<dossier>/<fichier>`, sauf les trois fichiers statiques de Tourney, pris au dépôt de l'auteur, `https://raw.githubusercontent.com/Etcetera-Type-Co/Tourney/643f1026ad6d41b4527f42cd93c776414fdd6503/fonts/ttf/<fichier>` (licence à la racine de ce dépôt).
 
 | Fichier | Octets | SHA-256 |
 |---|---|---|
