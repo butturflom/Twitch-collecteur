@@ -2643,6 +2643,21 @@ async function networkHistory(days){
     return {days:h.days||[],top:(h.top||[]).map(x=>({...who(x.c),msgs:x.msgs,avg:x.avg}))}}
   catch(e){if(/PGRST202|Could not find the function|404/.test(e.message))return null;throw e}}
 window.networkHistory = networkHistory
+// Participation par chaîne sur des jours terminés (fonction SQL channel_participation, voir schema.sql). null : pas de base, ou fonction absente.
+async function channelParticipation(days){
+  if(!isCloud())return null;
+  try{return await sbReq('rpc/channel_participation',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({days})})}
+  catch(e){if(/PGRST202|Could not find the function|404/.test(e.message))return null;throw e}}
+window.channelParticipation = channelParticipation
+// Première et dernière journées, de d0 (compris) à avant (exclu), qui ont une participation (live_snaps de daily_streamer_rollup) : la
+// plage que channel_participation additionne vraiment. null : pas de base, colonnes absentes, aucune journée ou code du tableau refusé.
+async function participationRange(d0,avant){
+  if(!isCloud())return null;
+  const bout=sens=>sbReq('daily_streamer_rollup?select=d&live_snaps=not.is.null&d=gte.'+d0+'&d=lt.'+avant+'&order=d.'+sens+'&limit=1');
+  try{const [a,b]=await Promise.all([bout('asc'),bout('desc')]);
+    return a&&a.length&&b&&b.length?{from:a[0].d,to:b[0].d}:null}
+  catch(e){if(/PGRST205|42703|42P01|Supabase 404/.test(e.message))return null;throw e}}
+window.participationRange = participationRange
 // Chaînes non suivies qui ont raidé des chaînes suivies, sur 30 jours (table raid_events). Une même paire à moins d'une minute
 // d'écart compte pour un seul raid : la table contient des doublons (23 au 25/11). Retenues : au moins 2 raids ou 20 viewers envoyés.
 // null : pas de base Supabase ou base sans la table. La réponse de la base est gardée 10 minutes.

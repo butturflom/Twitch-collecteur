@@ -721,6 +721,18 @@ export function installDemo() {
     }
     window.channelSticky = async (c, days) => (histo() === "non" ? null : stickyDemo(c, histo() === "1" ? 1 : days, sticky()))
     window.networkHistory = async (days) => (histo() === "non" ? null : networkDemo(days))
+    // participation sur les jours terminés : sommes reconstruites pour que les formules retrouvent les chiffres de la démo (d.part) ;
+    // les « actifs de la période » viennent de reachDemo (period_reach), donc ne retombent pas sur ceux du détail brut.
+    // Comme en base, la participation commence après le début de la fenêtre : 3 journées terminées au plus (&histo=1 : une seule)
+    window.participationRange = async (d0, avant) => {
+      if (histo() === "non") return null
+      const first = dayStr(histo() === "1" ? 1 : 3), from = first > d0 ? first : d0
+      return from < avant ? { from, to: dayStr(1) } : null
+    }
+    window.channelParticipation = async () => (histo() === "non" ? null : [
+      ["xari", 6100, 0.072, 47.2, 0.41, 0.22], ["etoiles", 13900, 0.031, 29.6, 0.55, 0.12], ["gotaga", 9800, 0.024, 22.1, 0.48, 0.09],
+    ].map(([c, avgV, perMin, msgK, react, inter]) => ({ c: c as string, snaps: 100, vsum: (avgV as number) * 100, mins: 600,
+      writers: (perMin as number) * 600 * (avgV as number), msgs: ((msgK as number) * 600 * (avgV as number)) / 1000, react: (react as number) * 1000, inter: (inter as number) * 1000, total: 1000 })))
     // la ligne de période sous le titre vient de la base locale, vide en démo (« Pas encore de relevé ») : plage fictive
     const realPeriod = window.periodInfo!
     window.periodInfo = () => {
