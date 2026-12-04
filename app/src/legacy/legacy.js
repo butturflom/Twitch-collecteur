@@ -986,7 +986,7 @@ function renderMap(q){
   // ---------- menu de gauche (React) : langue, vue, chaînes cochées, recherche, groupes ----------
   // les effectifs par langue comptent les chaînes que la carte peut montrer, pas toutes les chaînes suivies
   const lg=cfg.lang||'*',nl=k=>cfg.chans.filter(c=>inLang(c,k)&&has(c)&&vis(c)).length,known=cfg.chans.some(c=>langOf(c));
-  const panel={open:mapSideOpen(),view,picked:picked.size,live:{on:!showOff,count:liveN,total:base.filter(passes).length},since,wake:false,
+  const panel={open:mapSideOpen(),view,status:{lang:cfg.lang||'*',game:gameSel==='*'?'':gameSel,gameOf},picked:picked.size,live:{on:!showOff,count:liveN,total:base.filter(passes).length},since,wake:false,
     mins:minsPanel.length?[{key:'0',label:'Toutes',count:activeAll0.length,on:minSel===0},...minsPanel.map(t=>({key:String(t),label:t+'+',count:minN(t),on:t===minSel}))]:null,
     langs:known?LANGS.filter(([k])=>k==='*'||k===lg||nl(k)).map(([k,label])=>({key:k,label,count:nl(k),on:k===lg})):null,
     games:gamesPanel,
