@@ -16,7 +16,8 @@ Ordre : audit → propositions et validation → tokens/thèmes → assets → c
 ### ▶ Reprise (état au 05/12, 00 h 30, correctif 2.0.41)
 
 **État**
-- Tableau de bord **2.0.40** sur `main` (PR #163 à #169 : lots A, B, C des rollups, couture du ciel, lot M, correctifs de l'ajout de chaînes). **2.0.41** (`period_reach` au-delà de 30 chaînes) en PR sur `fix-period-reach`. Collecteur **1.6.14**. Rien n'est déployé ailleurs.
+- Tableau de bord **2.0.41** sur `main` (PR #163 à #170 : lots A, B, C des rollups, couture du ciel, lot M, correctifs de l'ajout de chaînes, `period_reach` au-delà de 30 chaînes). Collecteur **1.6.14**. Rien n'est déployé ailleurs.
+- **05/12, campagne design puis audit complet** : plan D0 à D9 dans `IDEES.md`, butoir 20/12, rien de lancé ; références du logo et de l'intro reçues, piste de logo A choisie (§4). Ordre : D7 reste après D6 sauf demande de l'avancer après D0.
 - **Réglages** : le 05/12 à 00:23, la liste `deny` de `.claude/settings.json` a été vidée dans le dossier principal (non commité). Rétablie vers 00:30 par l'utilisateur (`git checkout`), contrôlée : 9 refus présents. **Modification faite par l'utilisateur lui-même** (confirmé le 05/12) : rien à chercher, ni l'agent ni la session en cause.
 - **Le 05/12, « lance les chantiers prêts à lancer un par un »** : `period_reach`, contrôle de nuit (programmé à 05 h 07 dans la session, lecture seule ; relevé « avant » dans `overlap-archives/2026-12-04-fonctions/releve-avant-nuit-05-12.txt`), puis lot B.
 - **Lot B, accord de l'utilisateur** : « applique le lot B avec remplissage », donné avant le calcul de nuit ; à exécuter après un contrôle de nuit bon, l'utilisateur présent (il écrit « vas-y lot B »). Périmètre : `scripts/rejeu-partiel-moderation.sql`, puis `build_daily_moderation` pour les 03 et 04/12, **dans la journée du 05/12** (événements gardés 3 jours). La programmation d'une écriture sans surveillance a été refusée par le contrôle de sécurité.
@@ -41,8 +42,7 @@ Ordre : audit → propositions et validation → tokens/thèmes → assets → c
 - **Fin décembre à janvier** : analyses récentes dans le rapport mensuel, essai sur une vraie base (jamais fait), puis prospection.
 
 **Attend l'utilisateur**
-- **Logo « Overlap »** centré en haut de page : références et pages visées, prototype d'abord.
-- **Intro d'accueil** (à refaire en Bubble 3D) : inspirations dans `IDEES.md`. **Planète Y2K** à prototyper (R5 reste en service).
+- **Logo « Overlap »** et **intro d'accueil** : références reçues et cadre tranché le 05/12 (§4) ; prototypes à D7 et D8. **Planète Y2K** à prototyper (D9, R5 reste en service).
 - **Rendez-vous** avec 3 à 5 agences (`VALIDATION-AGENCES.md`) ; projet Supabase d'un premier client (coût, RGPD).
 - **Regarder sur ses vraies données** : Flux et carte des migrations avec le bon code, Vue d'ensemble sur 7 et 30 jours.
 - Confirmer dans `config.json` (lecture refusée à l'agent) la rétention 7, 1, 3, 3 : minutes, présences, événements, relevés (§4).
@@ -176,10 +176,11 @@ Revue du 02/12/2026, sur mandat de l'utilisateur : toutes les décisions d'avant
 | Produit | Gratuit ou payant : à décider avec la demande | 25/11 | 02/12 | §12 bis |
 | Produit | Règle de tri : une fonctionnalité aide une agence ou un streamer à décider à partir de ce qu'on mesure, ou fiabilise la collecte | 29/11 | 02/12 | `PRODUCT.md` |
 | Produit | Nom « Overlap » seul ; noms techniques inchangés | 29/11 | 02/12 | `PRODUCT.md` |
-| Produit | Mascotte et carte à collectionner de côté ; la mascotte doit devenir à terme l'identité de l'application | 29/11 | 02/12 | `IDEES.md` |
+| Produit | Mascotte et carte à collectionner de côté, **hors de la campagne design** (confirmé le 05/12) ; la mascotte doit devenir à terme l'identité de l'application | 29/11, 05/12 | 05/12 | `IDEES.md` |
+| Produit | **Campagne design D0 à D9 sur liste fermée, puis audit complet (05/12).** Butoir au 20/12 : ce qui n'est pas fini passe après la prospection, **D9 puis D8 repoussés d'abord**. Remplace, dans la ligne « Calendrier » ci-dessous, la limite aux premiers lots de refonte ; les échéances de données et la prospection en janvier restent. Rien n'est lancé | 05/12 | 05/12 | `IDEES.md` (« Campagne design ») |
 | Produit | Prototyper avant tout changement visuel important ; l'utilisateur choisit sur prototypes | avant le 25/11 | 02/12 | `PRODUCT.md`, `DESIGN.md` |
 | Produit | Page d'accueil une fois par navigateur (`?accueil`) ; intro d'accueil à **refaire en Bubble 3D** (décision de l'utilisateur, 02/12 ; Q2 tranchée). Elle reste telle quelle jusqu'à ce lot de marque ; prototype isolé d'abord (poids, `file://`, pas de dépendance ni de police téléchargée, `prefers-reduced-motion`) | 25/11, 26/11, 02/12 | 02/12 | §13, `IDEES.md` |
-| Produit | Calendrier : analyses puis prospection fin décembre à janvier. **Q1 tranchée le 02/12 : recommandation suivie** : alterner un lot de refonte et les échéances de données (rythme le 8/12, trajectoire le 23/12), garder la prospection en janvier ; d'ici là, limiter la refonte aux premiers lots (socle, correctifs mobiles, puis Audiences et Vue d'ensemble selon l'avancement) | 25/11, 02/12 | 02/12 | §12 |
+| Produit | Calendrier : analyses puis prospection fin décembre à janvier. **Q1 tranchée le 02/12 : recommandation suivie** : alterner un lot de refonte et les échéances de données (rythme le 8/12, trajectoire le 23/12), garder la prospection en janvier ; d'ici là, limiter la refonte aux premiers lots (socle, correctifs mobiles, puis Audiences et Vue d'ensemble selon l'avancement) (**cette limite est levée le 05/12** : campagne design, ligne ci-dessus) | 25/11, 02/12 | 05/12 | §12 |
 | Design | Charte Y2K DREAMSCAPE (`DESIGN.md` v1.1) : elle remplace l'identité « L'Observatoire » ; jetons, Dark Cosmic, Light Editorial, Mixed | 30/11 | 02/12 | `DESIGN.md` |
 | Design | Encres pour le clair (#5B32E8, #0A6F90, #A62D82, #8A6100) ; jamais un pastel en texte ou en trait de donnée sur fond clair | 02/12 | 02/12 | `DESIGN.md` §4 |
 | Design | Ciel étoilé partout, Carte comprise (fond de son moteur) ; sur page claire, bande sombre en tête, aucune étoile sous les données | 25/11, refait le 02/12 | 02/12 | `DESIGN.md` §5 |
@@ -189,7 +190,7 @@ Revue du 02/12/2026, sur mandat de l'utilisateur : toutes les décisions d'avant
 | Design | Lueurs : convention de mise en œuvre de « glow maîtrisé » (deux niveaux seulement ; vive sur l'action principale « Démarrer l'écoute », ambiante sur l'orbe du hero, aucune sur les données) ; la règle de `SUIVI.md` reste retirée (Q4 tranchée le 02/12) | 02/12 | 02/12 | `DESIGN.md` §7 |
 | Design | Cibles : 48 px pour l'action principale et sur mobile, 36 à 40 px pour les contrôles desktop | 02/12 | 02/12 | `DESIGN.md` §7 |
 | Design | Refusés : palette bleutée, Orbitron, flou derrière les cartes, suppression des couleurs d'alerte, ciel 3D de la Carte sur les autres pages | 25/11 | 02/12 | §17 |
-| Design | Libellés en casse de phrase, pas de capitales espacées | avant le 25/11 | 02/12 | à reporter dans `DESIGN.md` |
+| Design | Libellés en casse de phrase, pas de capitales espacées (seule exception, 05/12 : le logo) | avant le 25/11, 05/12 | 05/12 | à reporter dans `DESIGN.md` |
 | Design | Une chaîne est toujours sa planète (avatars, légendes, info-bulles) ; couleur de la chaîne sur sa planète | 25/11, 26/11 | 02/12 | `IDEES.md` (A, E) |
 | Design | Planètes R5 « B2 » : photo qui remplit la planète, 5 formes (pas d'anneau), reflets réduits ; ne pas y toucher sans demande. **Q3 tranchée le 02/12** : les planètes low-poly R5 restent en production ; la planète Y2K (Soft 3D, Glossy) sera prototypée ensuite (chantier assets), comparée à R5 sur ses critères (55 i/s à 100 planètes, `file://`, lecture à 22 px) | 27/11, 02/12 | 02/12 | §0, `DESIGN.md` |
 | Design | Constellation centrée au-dessus du texte dans Recoupements ; anneaux de croissance et lunes seulement après un prototype | 25/11, 27/11 | 02/12 | §11, §17 |
@@ -214,7 +215,8 @@ Revue du 02/12/2026, sur mandat de l'utilisateur : toutes les décisions d'avant
 | Outils | Agents : tâches ciblées, fichiers réservés, jamais deux chantiers en parallèle | 26/11, 01/12 | 02/12 | `orchestrateur.md` |
 | Outils | Refus de lecture versionnés ; `git push` et `gh pr create` en local | 25/11 | 02/12 | `.claude/settings.json` |
 | Design | **Titres de pages** : Quantico Bold (OFL 1.1) en bloc laqué, grande initiale et petites capitales, **sans contour**, face cyan unie #75DFF5, bords indigo #3A22A8, reflets discrets, **alignés à gauche**, jamais sur la Carte. Refusés le 04/12 : versions avec contour, couleurs inversées ; Varsity écartée (droits non établis) | 04/12 | 04/12 | `DESIGN.md` §3, `IDEES.md` |
-| Design | **Logo « Overlap »** à créer à part, centré en haut de page ; attend des références avant tout prototype. La marque écrite dans la police des titres n'est pas placée | 03/12 | 03/12 | `IDEES.md` |
+| Design | **Logo « Overlap »** à créer à part ; la marque écrite dans la police des titres n'est pas placée. **Tranché le 05/12, sur références : piste A, deux orbes irisés qui se chevauchent** ; centré en haut de l'accueil et des pages, **sauf la Carte** ; symbole et mot « Overlap », symbole seul en petit ; **capitales espacées permises pour le logo seulement** ; couleurs de `DESIGN.md` (pas de bleu dominant). Références : dossier `Desktop\hugo\SCREEN\logo` (logo) et vidéo « Cosmos » sur Dribbble (intro). Prototype d'abord (D7), rien de lancé | 03/12, 05/12 | 05/12 | `IDEES.md` |
+| Design | **Intro d'accueil (D8), cadre du 05/12** : 4 secondes ; caméra lente le long d'un horizon de planète, moment fort : les deux orbes se rejoignent et le logo apparaît. Prototype isolé d'abord | 05/12 | 05/12 | `IDEES.md` |
 | Pilotage | Pour un style visuel : demander des références avant de prototyper (leçon du chantier B3D) | 03/12 | 03/12 | `IDEES.md`, mémoire |
 | Pilotage | Niveaux N0 à N3 ; Supabase en direct, même en lecture = N2 (accord explicite) ; écriture, déploiement, irréversible = N3 | 26/11, 01/12 | 02/12 | `orchestrateur.md` |
 | Pilotage | Fusion des PR autorisée en permanence ; pas de commit direct sur `main`, pas de `git push --force` | 26/11 | 02/12 | `orchestrateur.md` |

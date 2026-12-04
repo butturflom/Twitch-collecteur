@@ -4,6 +4,7 @@ Dépose ici tes idées en vrac, sans te censurer : une ligne chacune. L'orchestr
 
 ## En vrac
 
+- 2026-12-05 · « Je veux continuer la refonte et tous les idées visuels pour en finir sur l'aspect design de l'application et ensuite à la fin des chantiers, je proprose d'effectuer un audit complet de mon projet » → Une campagne design à liste fermée (refonte et idées visuelles ouvertes), puis un audit complet. Évaluée plus bas (« Campagne design »).
 - 2026-12-04 · « Je veux encore changer la typographie des titres […] je te transmets le zip qui correspond à varsity. » (`C:\Users\User\Downloads\varsity.zip`) → Remplacer Leckerli One par Varsity pour les huit titres de pages. **Remet en cause le choix du 03/12** (lettrage C1). Constats : un seul fichier `Varsity.ttf` (13 Ko), sans licence jointe, métadonnées « James L. DeVries 1989, 1990, All Rights Reserved » ; 102 glyphes, **aucune lettre accentuée** (é, î à dessiner pour « Réglages » et « Par chaîne ») ; minuscules en petites capitales ; contour intégré. Note (orchestrateur) : valeur 3, cohérence 3 (s'éloigne du « Bubble » de `DESIGN.md` §3), faisabilité 4 (`serie_b.py` réutilisable), risque 2 (droits non établis) : **15/25, coût S à M, Prototype d'abord**, après le lot 5 ; pas d'intégration tant que la licence n'est pas réglée. Aperçu à plat fait (pas le rendu Blender) ; en attente : finition, casse, police. **Source donnée le 04/12** : https://www.dafont.com/fr/varsity.font, lue le jour même : aucune licence ni auteur affichés, « mise en ligne avant 2005 » ; 10 commentaires (2014 à 2026) demandant l'usage commercial, aucune réponse de l'auteur sur la page. **Droits non établis.** **Décision de l'utilisateur du 04/12 : « une police sous licence libre au même style », « la finition laqué à face cyan et bord indigo à garder »** (accord de téléchargement compris ; Varsity n'entre pas dans l'application). Casse non précisée : hypothèse = recommandation (grande initiale et petites capitales). **Prototype en file, après le lot 5** (Sonnet 5.5 medium, isolé) : 2 à 3 polices universitaires OFL prises à une source officielle avec leur fichier de licence, gardées hors dépôt ; rendu laqué Blender (`serie_b.py`) de « Vue d'ensemble », « Par chaîne » et « Réglages », planche à côté de Varsity à plat. Go : OFL jointe, é et î natifs, lisible à 278 px, huit titres extrapolés ≤ 303 Ko, rejeu identique. Abandon (on garde Leckerli One) : aucune police ne tient ces critères ou aucune ne te convient. Ensuite seulement : série des huit titres et intégration (nouveau numéro de version, `DESIGN.md` §3). **Prototype rendu le 04/12** (commit `502736e`, 1 agent Sonnet 5.5 medium, environ 265 000 tokens, environ 80 min, estimé M tenu en une session mais bien plus long que prévu) : Quantico Bold, Tourney Black et Graduate, toutes OFL 1.1, contour construit en géométrie ; poids extrapolé des huit titres 158 à 188 Ko, rejeu identique sur « Réglages ». Recommandation : Quantico Bold avec contour, après une retouche des contre-formes de P, R et A (presque réduites à un point) ; repli : Quantico sans contour. En attente du choix de l'utilisateur. **Choix du 04/12 : « Je préfère le Quantico Bold sans contour, pourrais-tu inverser les couleurs ? »** Rendu fait (commit `e2c6f45`) : contraste mesuré de la face sur #090914 : cyan 14,8:1, inversion exacte (#3A22A8) 2,2:1, violet #7045FF 4,0:1. Inversion exacte déconseillée ; couleurs en attente du choix.
 - 2026-12-04 · « Recoupements et trajets : je veux des personnes distinctes sur la période. » (7 jours, 30 jours, Tout) → Compter chaque personne une fois sur toute la fenêtre, pas une fois par jour. **Conflit** avec `CONFORMITE.md` (présences purgées au bout de 1 jour) et avec `SUIVI.md` §4 (« sans exclusifs ni paires en estimation ») : évalué plus bas, non tranché.
 - 2026-12-04 · Modération et courbes par minute sur les fenêtres 7 jours, 30 jours et Tout, comme Activité et Participation → évalué plus bas ; pas de rollup aujourd'hui.
@@ -53,7 +54,45 @@ Dépose ici tes idées en vrac, sans te censurer : une ligne chacune. L'orchestr
 
 À remplir par l'utilisateur : liens, captures, films, jeux, avec une ligne sur ce qui plaît dans chacun.
 
+### Références reçues le 05/12 (logo et intro)
+
+« J'aime bien ces inspirations ». Images d'autrui : on s'en inspire, rien n'est copié ni versionné. Ce qui plaît dans chacune n'est pas encore précisé ; la répartition logo ou intro est mon hypothèse.
+
+- Dossier `C:\Users\User\Desktop\hugo\SCREEN\logo` : planche de 20 logos d'agences spatiales (symbole argent et bleu au-dessus d'un nom en capitales espacées) ; planète blanche à anneau sur bleu ; signe plat blanc sur violet, soucoupe et lettre en creux (marque déposée affichée) ; 12 orbes irisés « Lumière » ; Terre holographique bleue à orbites croisées ; six cubes irisés en couronne ; forme concave rouge aux arêtes irisées ; page enregistrée « Motion inspiration - Shapes » (non ouverte, titre lu seulement).
+- https://dribbble.com/shots/6676318-Cosmos-Ecosystem-of-Blockchains (Max Demin, vu dans le navigateur) : vidéo de maquette, grand horizon de Terre photographique sur fond d'espace sombre, la caméra se déplace d'une section à l'autre, texte centré, mot-marque petit et espacé.
+- **Trait commun** : fond sombre, un seul objet central, lumière sur les bords, beaucoup de vide.
+- **Pistes pour D7** (hypothèses) : A, deux orbes irisés qui se chevauchent (l'intersection dit « overlap ») ; B, signe plat, anneau qui coupe une sphère pour former un O ; C, symbole d'orbite au-dessus du mot espacé. Chacune en version plate (22 px) et rendue.
+- **Pour D8** : horizon de planète et caméra lente ; les deux orbes qui se rejoignent amènent le logo.
+- **Tensions** : bleu dominant (palette bleutée refusée : reprendre les formes, couleurs de `DESIGN.md`) ; capitales espacées (refusées pour les libellés, à trancher pour le mot-marque) ; Terre photographique et vidéo (poids du HTML unique, `file://`) ; anneau (confusion possible avec l'anneau du top 3).
+- **Tranché par l'utilisateur le 05/12** (« Piste de logo A, et ok pour les 5 réponses ») : logo piste A ; dossier surtout pour le logo, vidéo « Cosmos » pour l'intro ; logo centré en haut de l'accueil et des pages, sauf la Carte ; symbole et mot, symbole seul en petit ; capitales espacées pour le logo seulement ; intro de 4 secondes, moment fort à la rencontre des deux orbes. **Critère du prototype D7** : lisible à 22 px en version plate, chevauchement reconnaissable en une seconde, contraste sur #090914, `file://`, sans police non libre ni dépendance ajoutée.
+
 ## Évaluées
+
+### Campagne design (05/12)
+
+**[ton choix]** « En finir avec le design » revient sur Q1 (`SUIVI.md` §4, 02/12) : alterner refonte et échéances de données, limiter la refonte aux premiers lots avant la prospection de janvier. Aussi : mascotte et carte à collectionner mises de côté le 29/11. Notes sur 5, plus-value = Valeur × 2 + Cohérence + Faisabilité + Risque (5 = faible). Faisabilité et risque lus dans les documents, pas mesurés ; l'état visuel actuel de chaque page n'a pas été revu à l'écran.
+
+| Idée | Valeur | Cohérence | Faisabilité | Risque | /25 | Coût | Verdict |
+|---|---|---|---|---|---|---|---|
+| Défauts d'affichage connus (fil d'Ariane à 1024, barre « Période » à 320, barres de raid à 390, titre orphelin au PDF, boutons des rosters, commandes et légende de la Carte) | 4 : ce qu'un prospect voit casser | 5 : `DESIGN.md` §10 | 4 : listés dans `SUIVI.md` §6 bis, certains peut-être déjà réglés | 4 : retouches locales | 21 | M | **Faire**, en premier |
+| Composants communs (cartes, boutons, onglets, tables, badges, états vide, chargement, erreur) | 3 : cohérence, aucune analyse | 5 : `DESIGN.md` §7 | 4 : jetons posés au lot 1 | 3 : touche toutes les pages | 18 | M | **Faire**, maquette choisie d'abord |
+| « Par chaîne » en charte Y2K sombre | 4 : page lue par un streamer | 5 | 4 : données inchangées | 3 : page dense | 20 | M | **Faire** |
+| Audiences et Rosters, avec graphique de chevauchement au PDF | 4 : ce qu'une agence reçoit | 5 | 4 : calculs existants | 3 : écran, PDF et rapport à aligner | 20 | M | **Faire**, après le 8/12 (sort de la carte des migrations) |
+| Vue d'ensemble : analyses sous le hero | 3 | 5 | 5 : lot 4 fait au-dessus | 4 | 20 | M | **Faire** |
+| Par jeu, Chat, Clip, Réglages, avec planète endormie (P7) | 2 : pages secondaires | 5 | 5 | 4 | 18 | M | **Faire** |
+| Encadré « asymétrie » d'Audiences (« pas maintenant » le 02/12, à reprendre avec Audiences) | 3 : rend la matrice lisible | 4 : note de méthode à garder | 3 : choisir une paire réelle | 5 | 18 | S | **Faire** avec le lot Audiences, si tu le veux |
+| Logo « Overlap » | 3 | 4 | 3 : références manquantes | 4 | 17 | L | **Prototype d'abord**, sur tes références |
+| Page d'accueil et intro en Bubble 3D (Q2) | 3 : première impression | 4 | 3 : inspirations manquantes | 3 : poids, `file://` | 16 | L | **Prototype d'abord**, après le logo |
+| Planète Y2K contre R5 (Q3) | 2 : R5 fonctionne | 4 | 3 | 2 : fluidité à 100 planètes | 13 | L | **Prototype d'abord**, coupé en premier si le temps manque |
+| Couleur de chaîne au-delà des 8 premières | 2 | 4 | 5 | 3 : palette à distinguer | 16 | S | **Planifier** avec la planète Y2K |
+| Remplissage animé à la place des tableaux du Chat | 3 | 3 : valeurs exactes à garder | 5 | 4 | 18 | M | **Prototype d'abord**, optionnel |
+| Carte à collectionner (fiche au clic) | 4 | 4 | 4 | 4 | 20 | M | **Prototype d'abord**, de côté sauf avis contraire [ton choix] |
+| Mascotte, identité | 3 | 4 | 3 | 3 : nom et ressemblance à vérifier | 16 | L | **Prototype d'abord**, hors campagne sauf avis contraire [ton choix] |
+| Carte et planètes des jeux | 3 | 3 : chaînes suivies seulement | 3 : liens existants, planètes à créer | 2 : moteur de `legacy.js` | 14 | L | **Planifier** après la campagne |
+| Bibliothèque d'assets Blender comme chantier à part | 1 : décor sans usage | 3 : `PLAN-REFONTE-V2.md` interdit l'asset décoratif | 3 | 3 : poids | 11 | L | **Écarter** : un asset se crée dans le lot qui en a besoin |
+| Anneaux de croissance et lunes de collabs | 2 | 2 : les collabs ne sont pas mesurées | 2 | 3 | 11 | L | **Écarter** : on perd un effet |
+| Mascotte qui suit les parcours | 2 | 3 | 3 | 3 | 13 | L | **Écarter** de la campagne |
+| Audit complet à la fin | 5 : seule vue d'ensemble avant un client | 5 | 4 : trois skills d'audit en place ; accès à la base sur accord (N2) | 5 : lecture seule | 24 | L | **Faire**, après la campagne |
 
 ### Titres et logo (03/12)
 
@@ -136,6 +175,30 @@ Contexte : 2.0.29 (Activité) et 2.0.30 (Participation) lisent les rollups ; res
 - Les pastilles de moins de 20 px de `ChannelAvatar` (légende de `line-chart.tsx`, menu de la Carte) : sans relief ni halo par choix de lisibilité. Ce choix peut rester, avec un relief léger sans halo.
 
 ## Plan en cours
+
+### Campagne design puis audit complet (05/12 ; cadre validé, rien de lancé)
+
+**Validé par l'utilisateur le 05/12** : butoir au 20/12, D9 puis D8 repoussés si besoin ; mascotte et carte à collectionner hors campagne. Références du logo et de l'intro : reçues, cadre tranché (« Références reçues le 05/12 »).
+
+Liste fermée : ce qui n'est pas ici attend la fin de l'audit. Un lot = une PR réversible, un à la fois, validation à l'écran entre deux.
+
+**Avant de commencer** : lot B (05/12) ; défaut du Net Reach avec une chaîne plus suivie (S, Sonnet 5.5 high) ; taille de la base (347 Mo le 04/12, lecture seule sur accord) ; échéance du 8/12 (rythme ; carte des migrations à garder ou retirer, avant de redessiner Audiences).
+
+| Lot | Contenu et fichiers | Modèle, effort | Vérification | Critère de fin | Abandon |
+|---|---|---|---|---|---|
+| D0 · état des lieux | Captures de toutes les pages en démo (1440, 390, 320), matrice page × écart à la charte, liste des défauts encore vrais ; aucun code | Sonnet 5.5, medium | Captures lues | Liste fermée validée par toi | Sans objet |
+| D1 · défauts | Défauts confirmés par D0 ; `app/src/components`, `legacy.css` | Sonnet 5.5, medium (high si `legacy`) | `/verifier`, `scrollWidth` à 320 et 390 | Aucun défaut de la liste | Un chiffre ou une note disparaît |
+| D2 · composants communs | `app/src/components/ui`, `index.css` ; maquette puis application | Opus 5.5 high (maquette), Sonnet 5.5 medium | Contraste 4,5:1, captures avant et après | Variante choisie appliquée | Page moins lisible : retour arrière |
+| D3 · Par chaîne | `components/channel/` | Sonnet 5.5, medium | `/verifier` | Charte appliquée, mêmes chiffres | Idem D2 |
+| D4 · Audiences et Rosters (après le 8/12) | `components/audiences/`, `rosters/`, `roster-report.ts`, `scripts/rapport-mensuel.mjs` | Sonnet 5.5, high | `/verifier`, PDF relu, base factice | Écran, PDF et rapport alignés | Graphique illisible au PDF : tableaux seuls |
+| D5 · Vue d'ensemble, bas de page | `components/overview/` | Sonnet 5.5, medium | `/verifier` | Charte appliquée | Idem D2 |
+| D6 · pages secondaires et planète endormie | `components/game/`, `chat/`, `clip/`, `settings/`, `lib/planet.ts` | Sonnet 5.5, medium | `/verifier`, mouvements réduits | Charte appliquée | Animation gênante : image fixe |
+| D7 · logo (tes références d'abord) | Prototype isolé `app/src/dev/` | Opus 5.5, high | Lisible à 22 px, `file://`, sans police ajoutée non libre | Une piste choisie | Aucune ne te convient : nom en texte |
+| D8 · accueil et intro Bubble 3D (tes inspirations d'abord) | Prototype isolé puis `components/landing/`, `intro/` | Opus 5.5 high puis Sonnet 5.5 high | 60 i/s sur ton PC, poids écrit, `file://`, `prefers-reduced-motion` | Intro choisie et branchée | Critère non tenu : intro actuelle gardée |
+| D9 · planète Y2K (coupé en premier) | Prototype isolé, Blender local | Opus 5.5, high | 55 i/s à 100 planètes, lisible à 22 px, `file://` | Choix Y2K ou R5 | R5 reste |
+| A · audit complet | Code, calculs, pipeline, sécurité Supabase (statique ; base en direct sur accord), accessibilité, performance, documentation ; lecture seule | Sonnet 5.5 high par domaine, synthèse Opus 5.5 high | Chaque constat avec preuve ; non vérifié dit | Rapport classé par gravité et plan | Sans objet |
+
+Exécutant : un sous-agent par lot. **Coût estimé** : 13 à 19 sessions pour D0 à D9, dont 3 à 5 avec Opus, plus 3 à 5 pour l'audit. Estimation fragile pour D7 à D9 (chantier B3D : six sessions au lieu de trois). **Butoir proposé** : ce qui n'est pas fini au 20/12 passe après la prospection, D9 puis D8 en premier. **Ce qu'on ne fait pas** : thème clair, moteur de la Carte, carte des jeux, bibliothèque d'assets à part, anneaux et lunes, nouveaux calculs.
 
 ### Chantier « Vue d'ensemble sur les rollups » (ouvert le 04/12 ; 2.0.29 et 2.0.30 faits en local, la suite attend « lance »)
 
@@ -590,6 +653,7 @@ Critère de réussite : on reconnaît la chaîne sans lire son nom à 40 px, et 
 | Passer la Carte en Three.js maintenant | Le moteur impératif de `legacy.js` reste ; Three.js en complément | 25/11, `IDEES.md` |
 | Sixième forme de planète, à anneau | Confusion avec l'anneau du top 3 | 27/11, `SUIVI.md` §0 |
 | Deux modes Agence et Streamer ; indice de santé du chat | Écartés | 29/11, `SUIVI.md` §0 |
+| Bibliothèque d'assets Blender comme chantier à part ; anneaux de croissance et lunes de collabs ; mascotte qui suit les parcours (proposé le 05/12, à confirmer) | Décor sans usage, ou donnée non mesurée | 05/12, « Campagne design » |
 
 ## Bilans de chantier (estimé et réel)
 
