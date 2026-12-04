@@ -453,6 +453,11 @@ export interface NetworkHistory { days: NetworkDay[]; top: NetworkTop[] }
 /** Somme sur des jours terminés, par chaîne (channel_participation) : relevés live, viewers de ces relevés, minutes de live, auteurs par minute, messages, types. */
 export interface ChannelPartRow { c: string; snaps: number; vsum: number; mins: number; writers: number; msgs: number; react: number; inter: number; total: number }
 
+/** Couleur d'un message d'état : erreur, réussite constatée, ou neutre. */
+export type BulkTone = "bad" | "good" | "idle"
+/** « Ajouter plusieurs » après la réponse de la base : rest, ce qui reste dans le champ (pas ajouté) ; report, le message sous le formulaire. */
+export interface BulkResult { rest: string; report: string; tone: BulkTone }
+
 declare global {
   interface Window {
     /** null : pas de base Supabase (mode local) ou base pas à jour */
@@ -490,8 +495,9 @@ declare global {
     dropLocal?: () => void
     removeChan?: (c: string) => void
     saveChanList?: (text: string) => void
-    /** ajoute plusieurs chaînes (pseudos ou adresses séparés par des espaces, virgules ou retours à la ligne) ; over : au-delà de la limite */
-    addChanList?: (text: string) => { added: number; already: number; invalid: string[]; over: string[]; pending: boolean }
+    /** ajoute plusieurs chaînes (pseudos ou adresses séparés par des espaces, virgules ou retours à la ligne) ; over : au-delà de la limite ;
+     *  result : null sans envoi à la base, sinon le compte rendu à l'arrivée de la réponse */
+    addChanList?: (text: string) => { added: number; already: number; invalid: string[]; over: string[]; result: Promise<BulkResult> | null }
     saveApi?: (clientId: string, token: string) => void
     genToken?: (clientId: string, secret: string) => Promise<boolean>
     exportDb?: () => void

@@ -11,12 +11,12 @@ Plan de travail détaillé : `PLAN-REFONTE-V2.md`. **Statut : plan validé, pas 
 
 Ordre : audit → propositions et validation → tokens/thèmes → assets → composants communs → refonte page par page → responsive/motion → tests et documentation. Aucun changement fonctionnel ou de données ne doit être introduit pour des raisons esthétiques.
 
-## 0. Pour reprendre (mis à jour le 04/12)
+## 0. Pour reprendre (mis à jour le 05/12)
 
-### ▶ Reprise (état au 04/12, correctif 2.0.39)
+### ▶ Reprise (état au 05/12, correctif 2.0.40)
 
 **État**
-- Tableau de bord **2.0.38** sur `main` (PR #163 à #167 fusionnées par l'utilisateur : lots A, B, C des rollups, couture du ciel, lot M). **2.0.39** (correctif de l'ajout et du retrait de chaînes) en PR ouverte. Collecteur **1.6.14**. Rien n'est déployé ailleurs.
+- Tableau de bord **2.0.39** sur `main` (PR #163 à #168 fusionnées par l'utilisateur : lots A, B, C des rollups, couture du ciel, lot M, correctif de l'ajout et du retrait de chaînes). **2.0.40** (« Ajouter plusieurs » ne perd plus la liste) en PR ouverte. Collecteur **1.6.14**. Rien n'est déployé ailleurs.
 - **Le 04/12, « lance les chantiers restants un par un »** : ordre retenu A, B, C, couture du ciel, M. **Accord N2 donné** : lecture seule de la base `twitch-overlap` pour le lot M et le contrôle de nuit du 05/12 ; aucune écriture.
 - **Pas de rejeu complet de `schema.sql` en production sans « oui » explicite** : la sécurité du code du tableau est alignée dans le fichier (lot M, sur `main`, essais locaux seulement), mais un rejeu réel n'a jamais été essayé, il appliquerait aussi le lot B (2.0.36), et les objets hors de ce lot n'ont pas été comparés à la base (§6 bis). Les fonctions de 2.0.30 et 2.0.31 sont déjà en base.
 - « Vue d'ensemble sur les rollups » : en pause depuis le 04/12 (refonte reprise), livrée jusqu'à 2.0.31.
@@ -25,7 +25,7 @@ Ordre : audit → propositions et validation → tokens/thèmes → assets → c
 
 **À lancer sur « lance », un chantier à la fois**
 - **Contrôle du calcul de nuit du 05/12** (03:30 UTC), lecture seule de la base, accord requis (N2) : 04/12 agrégé avec `live_snaps` non nul, crons réussis ; premier passage en production des deux fonctions remplacées le 04/12.
-- **Lot M livré le 04/12** (sur `main`) : `schema.sql` aligné sur la sécurité en base, rien changé en base. Relecture statique `overlap-supabase-auditor` faite dans la session ; les 7 empreintes (fichier et base) recontrôlées identiques. **Correctif de l'ajout et du retrait de chaînes écrit (2.0.39)** : le tableau de bord ne les annonce plus réussis après un mauvais code ou une adresse bloquée ; vérifié contre une base simulée, pas sur la vraie base (§6 bis). Reste : « Ajouter plusieurs » vide le champ même après un refus. **À arbitrer** : les essais du code par la lecture ne sont pas comptés (la solidité repose sur la longueur du code).
+- **Lot M livré le 04/12** (sur `main`) : `schema.sql` aligné sur la sécurité en base, rien changé en base. Relecture statique `overlap-supabase-auditor` faite dans la session ; les 7 empreintes (fichier et base) recontrôlées identiques. **Correctif de l'ajout et du retrait de chaînes (2.0.39, sur `main`)** : le tableau de bord ne les annonce plus réussis après un mauvais code ou une adresse bloquée ; vérifié contre une base simulée, pas sur la vraie base (§6 bis). **« Ajouter plusieurs » (2.0.40, PR ouverte)** : le champ garde ce qui n'a pas été ajouté et le message sous le formulaire nomme les chaînes ; vérifié contre une base simulée (code et Chrome), pas sur la vraie base. **À arbitrer** : les essais du code par la lecture ne sont pas comptés (la solidité repose sur la longueur du code).
 - **Lots A (2.0.35) et C (2.0.37) livrés** (sur `main`), vérifiés en démo seulement. Lot C : paires en « personnes-jours » sur 7 jours, 30 jours et Tout ; trajets et dernier raid restent au brut. **À confirmer par l'utilisateur** : une paire n'est retenue qu'avec au moins une journée à 10 personnes en commun (de petites paires visibles au brut peuvent disparaître).
 - **Lot B livré (2.0.36, sur `main`), rien appliqué en base** : essais sur base locale en mémoire (48 vérifications) et démo. À appliquer sur « oui » explicite par `scripts/rejeu-partiel-moderation.sql` (retour arrière : `scripts/retour-arriere-moderation.sql`), jamais `schema.sql` en entier ; conseillé après le contrôle de nuit du 05/12, qui doit juger les fonctions de 2.0.31 seules.
 - **`kind_*` du 24 au 30/11** : à décider (écriture en base).

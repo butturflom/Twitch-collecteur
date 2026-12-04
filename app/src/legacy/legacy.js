@@ -400,14 +400,14 @@ async function cloudEditChans(remove,add){
   r.stale=source()!==from;
   return r;
 }
+const chanNames=l=>l.length>8?l.slice(0,8).join(', ')+` et ${l.length-8} autres`:l.join(', ');
 // Le compte rendu d'une modification : ce que la liste relue montre, jamais ce qui a seulement été demandé. fail : début du message
 // en cas d'échec ; over : chaînes pas envoyées faute de place.
 function chanReport(r,fail,remove,add,over=[]){
   if(!r.sent)return fail+r.error+'. Rien n\'a été modifié.';
   if(!r.after)return (r.error?fail+r.error:'Demande envoyée, mais la liste n\'a pas pu être relue ('+r.readError+')')+'. Ce qui a changé n\'est pas vérifié : regarde la liste après la prochaine synchro.';
   const B=new Set(r.before),A=new Set(r.after),out=r.error?[fail+r.error+'.']:[];
-  const names=l=>l.length>8?l.slice(0,8).join(', ')+` et ${l.length-8} autres`:l.join(', ');
-  const say=(l,one,many)=>{if(l.length)out.push(names(l)+(l.length>1?many:one))};
+  const say=(l,one,many)=>{if(l.length)out.push(chanNames(l)+(l.length>1?many:one))};
   const why=r.error?'.':', la base n\'a rien changé et n\'en donne pas la raison.';
   say(remove.filter(c=>B.has(c)&&!A.has(c)),' retirée. Le collecteur arrête de l\'écouter dans la minute ; ses données déjà collectées restent.',
     ' retirées. Le collecteur arrête de les écouter dans la minute ; leurs données déjà collectées restent.');
@@ -421,10 +421,32 @@ function chanReport(r,fail,remove,add,over=[]){
   say(over,' : pas envoyée'+room,' : pas envoyées'+room);
   return out.join(' ');
 }
+// Le compte rendu d'« Ajouter plusieurs », une fois la réponse arrivée : rest, ce qui reste dans le champ ; report, le message sous
+// le formulaire ; tone, sa couleur. asked : les pseudos valides demandés ; over : ceux pas envoyés faute de place. Sans liste relue
+// (rien envoyé, relecture impossible, source changée), tout le texte tapé est gardé.
+function bulkReport(r,text,asked,invalid,over){
+  const say=(label,l)=>l.length?`${label.replace(/\(s\)/g,l.length>1?'s':'')} : ${chanNames(l)}.`:'';
+  const bad=say('Pseudo(s) invalide(s)',invalid),join=l=>l.filter(Boolean).join(' ');
+  const keepAll=(tone,...m)=>({rest:text,tone,report:join([...m,bad,'La liste reste dans le champ.'])});
+  const failed=r.error?`Échec de l'ajout : ${r.error}.`:'';
+  if(r.stale)return keepAll('idle','La source des données a changé pendant l\'envoi.',say('Résultat non vérifié pour',asked));
+  if(!r.sent)return keepAll('bad',failed,'Rien n\'a été modifié.',say('Pas ajoutée(s)',asked));
+  if(!r.after)return keepAll(r.error?'bad':'idle',failed,say('Résultat non vérifié, la liste n\'a pas pu être relue, pour',asked),
+    'Regarde les chaînes suivies après la prochaine synchro avant de renvoyer.');
+  const B=new Set(r.before),A=new Set(r.after),added=asked.filter(c=>!B.has(c)&&A.has(c)),missing=asked.filter(c=>!A.has(c));
+  const full=A.size>=MAX_CLOUD_CHANS,unsent=full?[]:missing.filter(c=>over.includes(c)),left=missing.filter(c=>!unsent.includes(c));
+  const why=full?`, la liste est pleine (${MAX_CLOUD_CHANS} chaînes au maximum)`:r.error?'':', la base n\'en donne pas la raison';
+  const rest=[...invalid,...missing];
+  return {rest:rest.join('\n'),tone:r.error||missing.length?'bad':added.length&&!invalid.length?'good':'idle',
+    report:join([r.error&&(added.length?`Erreur pendant l'envoi : ${r.error}. La liste a été relue dans la base.`:failed),say('Ajoutée(s)',added),say('Déjà suivie(s)',asked.filter(c=>B.has(c)&&A.has(c))),
+      say('Pas ajoutée(s)'+why,left),say(`Pas envoyée(s), au-delà de la limite de ${MAX_CLOUD_CHANS}`,unsent),bad,
+      rest.length?'Ce qui n\'a pas été ajouté reste dans le champ.':''])};
+}
 // Envoie la modification, remet la liste de ce navigateur sur celle de la base (sans relecture : undo défait ce qui avait été
 // changé d'avance), affiche le compte rendu puis resynchronise.
-function cloudChansJob(remove,add,undo,message){
+function cloudChansJob(remove,add,undo,message,done){
   cloudEditChans(remove,add).then(r=>{
+    if(done)done(r);
     if(r.stale){setSmsg('chans','');return}
     if(r.after)cfg.chans=r.after;else undo();
     saveCfg();buildChanSel();
@@ -2302,13 +2324,13 @@ function renderGame(q){
     matrix:top.length>=2?matrixData(top.map(o=>o.g),sets):null}}));
 }
 const MAX_CLOUD_CHANS=100; // limite du collecteur
-function addChans(list){
+function addChans(list,done){ // done : avec la base, reçoit le résultat de cloudEditChans si quelque chose est envoyé
   if(isCloud()){const asked=[...new Set(list)].filter(c=>!cfg.chans.includes(c)),room=Math.max(0,MAX_CLOUD_CHANS-cfg.chans.length),nw=asked.slice(0,room),over=asked.slice(room);
     if(over.length)smsg.chans=`Le collecteur suit ${MAX_CLOUD_CHANS} chaînes au maximum : retire-en avant d'en ajouter d'autres.`;
     if(!nw.length){if(tab==='settings')renderSettings();return 0}
     cfg.chans.push(...nw);buildChanSel();
     smsg.chans=`Ajout de ${nw.join(', ')}…`;
-    cloudChansJob([],nw,()=>{cfg.chans=cfg.chans.filter(c=>!nw.includes(c))},r=>chanReport(r,'Échec de l\'ajout : ',[],nw,over));
+    cloudChansJob([],nw,()=>{cfg.chans=cfg.chans.filter(c=>!nw.includes(c))},r=>chanReport(r,'Échec de l\'ajout : ',[],nw,over),done);
     if(tab==='settings')renderSettings();return nw.length}
   let added=0;for(const c of list)if(!cfg.chans.includes(c)){cfg.chans.push(c);added++;if(running&&ws&&ws.readyState===1)setTimeout(()=>{if(running&&ws&&ws.readyState===1&&cfg.chans.includes(c))ws.send('JOIN #'+c)},added*600)}
   saveCfg();buildChanSel();if(running){pollStreams();loadEmotes(list)}
@@ -2326,9 +2348,11 @@ function removeChan(c){
 function addChanList(text){
   const tokens=String(text||'').split(/[\s,;]+/).filter(Boolean),invalid=[],ok=[];
   for(const t of tokens){const l=loginOf(t);if(/^[a-z0-9_]{2,25}$/.test(l))ok.push(l);else invalid.push(t)}
-  const uniq=[...new Set(ok)],list=uniq.filter(c=>!cfg.chans.includes(c)),added=list.length?addChans(list):0;
-  // pending : avec la base, « added » compte les chaînes envoyées ; le résultat arrive ensuite dans le message du bloc
-  return {added,already:uniq.length-list.length,invalid,over:list.slice(added),pending:isCloud()&&added>0};
+  let done;const answer=new Promise(f=>done=f);
+  const uniq=[...new Set(ok)],list=uniq.filter(c=>!cfg.chans.includes(c)),added=list.length?addChans(list,done):0,over=list.slice(added);
+  // result : avec la base, « added » compte les chaînes envoyées ; la promesse donne ensuite le compte rendu (bulkReport)
+  return {added,already:uniq.length-list.length,invalid,over,
+    result:isCloud()&&added>0?answer.then(r=>bulkReport(r,String(text),uniq,invalid,over)):null};
 }
 
 /* ---------- recherche de streamers à ajouter ---------- */

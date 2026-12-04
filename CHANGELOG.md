@@ -649,3 +649,15 @@ Liste des chaînes : plus d'ajout ni de retrait annoncé sans avoir eu lieu. `sc
 - **Code refusé ou manquant** : la pastille d'état affiche de nouveau « Code du tableau refusé » avec son explication, y compris pour une adresse bloquée.
 - Base sans `board_ok` : les erreurs restent celles d'avant.
 - Vérifié avec le vrai `legacy.js` contre une base simulée et une capture Chrome (code refusé, 1280) ; non vérifié sur la vraie base, sur un vrai téléphone ni dans un autre navigateur.
+
+## Tableau de bord 2.0.40 (05/12/2026)
+
+Réglages, « Ajouter plusieurs » : la liste collée n'est plus perdue après un refus. `schema.sql` : pas à rejouer. Collecteur inchangé.
+
+- **Le défaut** : avec la base, le champ se vidait des chaînes envoyées avant de connaître la réponse, même quand l'ajout était refusé ou échouait.
+- **Pendant l'envoi**, le champ garde tout et ne se modifie pas, le bouton affiche « Envoi… » et ne renvoie rien.
+- **Après la réponse**, le champ garde ce qui n'a pas été ajouté d'après la liste relue dans la base : tout si rien n'a été envoyé (code refusé ou manquant, adresse bloquée, réseau) ou si la liste n'a pas pu être relue ; seulement les manquantes après un ajout partiel (liste pleine, limite de 100). Les pseudos invalides y restent. Après une réussite complète, il se vide.
+- **Le message sous le formulaire** donne le résultat et nomme les chaînes. Il n'est vert que si tout ce qui était demandé a été traité et au moins une chaîne ajoutée, sans erreur ni pseudo invalide.
+- Fermer le panneau ou changer d'onglet, pendant l'envoi ou après un refus, ne perd plus la liste : rouvrir « Ajouter plusieurs » la retrouve avec son message. Recharger la page l'efface. Si la source des données change pendant l'envoi, la liste est gardée et le résultat est dit non vérifié.
+- Sans base (mode local), rien ne change. La recherche, l'ajout d'un seul streamer et l'import ne changent pas.
+- Vérifié avec le vrai `legacy.js` contre une base simulée et avec la page construite dans Chrome (base simulée, 1280 et 390 px) ; non vérifié sur la vraie base, sur un vrai téléphone ni dans un autre navigateur.
