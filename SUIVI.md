@@ -13,7 +13,7 @@ Ordre : audit → propositions et validation → tokens/thèmes → assets → c
 
 ## 0. Pour reprendre (mis à jour le 04/12)
 
-### ▶ Reprise (état au 05/12, correctif 2.0.39)
+### ▶ Reprise (état au 04/12, correctif 2.0.39)
 
 **État**
 - Tableau de bord **2.0.38** sur `main` (PR #163 à #167 fusionnées par l'utilisateur : lots A, B, C des rollups, couture du ciel, lot M). **2.0.39** (correctif de l'ajout et du retrait de chaînes) en PR ouverte. Collecteur **1.6.14**. Rien n'est déployé ailleurs.
