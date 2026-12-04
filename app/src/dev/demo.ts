@@ -71,17 +71,23 @@ function liveDemo(): OverviewData["now"] {
   return d
 }
 
-// Activité de la période choisie et journée en cours. &activite=partiel : relevés détaillés plus courts que la période (voir avec
-// « 7 jours ») ; =sansapi : pas de viewers ; =vide : aucun relevé
+// Comme en base, sur 7 jours, 30 jours et Tout, le détail ne garde que quelques jours : les blocs au résumé quotidien remontent plus
+// loin. &histo=non : pas de résumés, tout vient du détail.
+const DETAIL_DAYS = 3
+const demoRollups = (key: string) => key !== "today" && new URLSearchParams(location.search).get("histo") !== "non"
+
+// Activité de la période choisie et journée en cours. &activite=partiel : relevés détaillés plus courts encore, avec un trou d'écoute
+// (voir avec « 7 jours ») ; =sansapi : pas de viewers ; =vide : aucun relevé
 function activityDemo(): Pick<OverviewData, "activity" | "today"> {
   const m = new URLSearchParams(location.search).get("activite")
   const key = document.querySelector<HTMLButtonElement>("#period button.on")?.dataset.p ?? "today"
   const now = Date.now(), midnight = new Date().setHours(0, 0, 0, 0)
   const asked = key === "today" ? 1 : key === "7d" ? 7 : key === "30d" ? 30 : null
-  const from = m === "partiel" ? (key === "today" ? midnight + 14 * 3600e3 : midnight - 86400000) : midnight - ((asked ?? 5) - 1) * 86400000
+  const short = demoRollups(key)
+  const from = m === "partiel" ? (key === "today" ? midnight + 14 * 3600e3 : midnight - 86400000) : midnight - ((short ? DETAIL_DAYS : asked ?? 5) - 1) * 86400000
   const direct = new URLSearchParams(location.search).get("direct")
   const activity: OverviewData["activity"] = {
-    from, to: now, partial: m === "partiel" && key !== "all", asked, peak: key === "today" ? 48300 : 66400, peakAt: Math.max(midnight, now - 26 * MIN),
+    from, to: now, partial: (m === "partiel" || short) && key !== "all", asked, peak: key === "today" ? 48300 : 66400, peakAt: Math.max(midnight, now - 26 * MIN),
     lived: 13, followed: FOLLOWED, filtered: false, liveNow: direct === "arret" || direct === "vieux" ? null : direct === "vide" ? 0 : LIVE.length, gapMs: m === "partiel" ? 95 * MIN : 0,
   }
   const today: OverviewData["today"] = { d: dayStr(0), at: now, peak: 48300, peakAt: Math.max(midnight, now - 26 * MIN), actives: 18432, msgs: 246118, chans: 13 }
@@ -738,9 +744,10 @@ export function installDemo() {
     window.periodInfo = () => {
       const p = realPeriod()
       if (audParam() === "vide") return p
-      const days = p.key === "today" ? 1 : p.key === "7d" ? 7 : p.key === "30d" ? 30 : 5
+      const rollups = demoRollups(p.key)
+      const days = p.key === "today" ? 1 : rollups ? DETAIL_DAYS : p.key === "7d" ? 7 : p.key === "30d" ? 30 : 5
       const dm = (back: number) => new Date(Date.now() - back * 86400000).toLocaleDateString("fr-FR", { day: "numeric", month: "short" })
-      return { ...p, range: days === 1 ? `Aujourd'hui, ${dm(0)}` : `Du ${dm(days - 1)} au ${dm(0)} (${days} jours)` }
+      return { ...p, rollups, range: days === 1 ? `Aujourd'hui, ${dm(0)}` : `Du ${dm(days - 1)} au ${dm(0)} (${days} jours)` }
     }
     window.raidExchanges = raidExchangesDemo
     window.raidBilans = raidBilansDemo

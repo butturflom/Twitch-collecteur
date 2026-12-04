@@ -12,15 +12,36 @@ import type { ActivityData, Kpi, PeriodInfo } from "@/legacy/bridge"
 const MULTI = "Actifs dans 2 chats ou plus"
 const plural = (n: number, one: string, many = one + "s") => (n > 1 ? many : one)
 
-/** « Aujourd’hui · vendredi 27 novembre, jusqu’à 21 h 40 » ou « Tout · du 23 au 27 novembre ». */
-function title(a: ActivityData, p: PeriodInfo | undefined) {
+/** Les jours que couvre le détail : « vendredi 27 novembre » ou « du 23 au 27 novembre ». */
+const detailDays = (from: number, to: number) => (dayOnly(from) === dayOnly(to) ? longDay(to) : `du ${span(from, to)}`)
+
+/** « Aujourd’hui · vendredi 27 novembre, jusqu’à 21 h 40 » ou « Tout · du 23 au 27 novembre ». rolled : une partie des chiffres vient
+ *  des résumés quotidiens, le titre ne peut donc pas porter une seule plage. */
+function title(a: ActivityData, p: PeriodInfo | undefined, rolled: boolean) {
   if (!p) return "Activité sur la période"
+  if (rolled) return `${p.label} · la plage dépend du chiffre`
   if (a.from == null || a.to == null) return `${p.label} · pas encore de relevé`
   if (p.key === "today") {
     return `Aujourd’hui · ${longDay(a.to)}, ${a.partial ? `de ${atTime(a.from)} à` : "jusqu’à"} ${atTime(a.to)}`
   }
-  const days = dayOnly(a.from) === dayOnly(a.to) ? longDay(a.to) : `du ${span(a.from, a.to)}`
-  return `${p.label} · ${days}`
+  return `${p.label} · ${detailDays(a.from, a.to)}`
+}
+
+/** Sous le titre, quand les deux sources se mélangent : ce qui vient du détail (et jusqu’où) et ce qui vient des résumés quotidiens. */
+function Sources({ a }: { a: ActivityData }) {
+  const b = "font-semibold text-foreground"
+  return (
+    <p className="mb-3 max-w-[92ch] text-[12.5px] leading-relaxed text-muted-foreground">
+      {a.from == null || a.to == null ? (
+        <>Aucun relevé détaillé sur cette période pour le pic et les chaînes passées en live.</>
+      ) : a.partial ? (
+        <>Les relevés détaillés ne remontent qu’au <b className={b}>{dayTime(a.from)}</b> : le pic et les chaînes passées en live ne couvrent pas les {a.asked} jours demandés.</>
+      ) : (
+        <>Le pic et les chaînes passées en live viennent des relevés détaillés : <b className={b}>{detailDays(a.from, a.to)}</b>.</>
+      )}{" "}
+      Les viewers actifs uniques et les messages viennent des résumés quotidiens, aux dates écrites sous chacun.
+    </p>
+  )
 }
 
 const group = "rounded-none bg-transparent shadow-none [&>[data-slot=stat-card]]:flex-[1_1_9rem] [&>[data-slot=stat-card]>div:first-child]:min-h-10 [&>[data-slot=stat-card]>div:first-child>span]:whitespace-normal [&_[data-slot=stat-card-value]]:[font-size:clamp(22px,6.2vw,34px)]"
@@ -41,7 +62,7 @@ function Cluster({ head, tone, className, long, children }: { head: string; tone
   )
 }
 
-export function Activity({ a, kpis, period, hasApi }: { a: ActivityData; kpis: Kpi[]; period: PeriodInfo | undefined; hasApi: boolean }) {
+export function Activity({ a, kpis, period, hasApi, rolled }: { a: ActivityData; kpis: Kpi[]; period: PeriodInfo | undefined; hasApi: boolean; /** les chiffres « dans le chat » viennent des résumés quotidiens */ rolled: boolean }) {
   const today = period?.key === "today"
   const noApi = "il faut l’API Twitch"
   const peakHint = a.peak == null || a.peakAt == null
@@ -54,10 +75,11 @@ export function Activity({ a, kpis, period, hasApi }: { a: ActivityData; kpis: K
   return (
     <div role="region" aria-label="Activité">
       <h2 className="mb-3 flex flex-wrap items-center gap-2.5 text-[15px] font-semibold tracking-[-0.015em] text-balance">
-        {title(a, period)}
+        {title(a, period, rolled)}
         {(!hasApi || a.from == null || a.partial) && <Badge variant="secondary" className="h-4.5 px-2 text-[11px]">Données incomplètes</Badge>}
       </h2>
-      {a.partial && a.from != null && a.to != null && (
+      {rolled && <Sources a={a} />}
+      {!rolled && a.partial && a.from != null && a.to != null && (
         <p className="mb-3 max-w-[92ch] text-[12.5px] leading-relaxed text-muted-foreground">
           Les relevés détaillés ne remontent qu’au <b className="font-semibold text-foreground">{dayTime(a.from)}</b>
           {a.asked != null && a.asked > 1 ? <> : ces chiffres ne couvrent pas les {a.asked} jours demandés.</> : <> : ces chiffres ne couvrent pas toute la journée.</>}
@@ -80,7 +102,7 @@ export function Activity({ a, kpis, period, hasApi }: { a: ActivityData; kpis: K
       </div>
       {a.gapMs > 0 && (
         <p className="mt-2.5 max-w-[72ch] px-0.5 text-xs leading-relaxed text-dusk">
-          Le collecteur n’a rien écouté pendant {duration(a.gapMs)} sur cette période : le pic a pu être manqué, et les totaux sont plus bas que la réalité.
+          Le collecteur n’a rien écouté pendant {duration(a.gapMs)} {rolled ? "sur la plage des relevés détaillés" : "sur cette période"} : le pic a pu être manqué, et les totaux sont plus bas que la réalité.
         </p>
       )}
     </div>

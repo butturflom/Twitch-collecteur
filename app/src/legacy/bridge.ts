@@ -522,8 +522,9 @@ function legacyStore<T>(event: string) {
 export const useChannelData = legacyStore<ChannelData | null>("legacy:channel")
 
 export const useOverviewData = legacyStore<OverviewData>("legacy:overview")
-/** La période choisie : son nom, la plage réelle couverte par les relevés, et si les filtres sont affichés (ni Réglages ni Carte). */
-export interface PeriodInfo { key: string; label: string; range: string; show: boolean }
+/** La période choisie : son nom, la plage réelle couverte par les relevés détaillés, et si les filtres sont affichés (ni Réglages ni
+ *  Carte). rollups : avec une base, hors « Aujourd'hui », certains blocs de la Vue d'ensemble remontent plus loin que cette plage. */
+export interface PeriodInfo { key: string; label: string; range: string; rollups: boolean; show: boolean }
 export const usePeriodInfo = legacyStore<PeriodInfo>("legacy:period")
 /** Onglet actuellement affiché. */
 export const useCurrentTab = legacyStore<TabId>("legacy:tab")

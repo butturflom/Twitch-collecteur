@@ -593,3 +593,13 @@ Refonte, lot 4b : la Vue d'ensemble sur téléphone (sous 640 px). `schema.sql` 
 - **Recoupements, Courbes, Participation, Classements et Rythme** sont repliables, avec une phrase qui dit ce qu'ils contiennent. « Recoupements » est ouvert par défaut ; « Partager » et les notes de méthode apparaissent au dépliage. Le choix est gardé le temps de la visite.
 - Correction : le bouton « Afficher les analyses (3) » n'affichait qu'un chevron ; son texte est revenu.
 - Vérifié en démo avec Chrome (1440, 768, 390, 320) ; non vérifié sur de vraies données, sur un vrai téléphone ni dans un autre navigateur.
+
+## Tableau de bord 2.0.35 (04/12/2026)
+
+Vue d'ensemble : cohérence de l'affichage des périodes (lot A). `schema.sql` : pas à rejouer. Collecteur inchangé. Aucun chiffre ni calcul ne change.
+
+- **Ligne de période** : avec une base, sur 7 jours, 30 jours et Tout, elle dit que la plage dépend du bloc, et que les dates données sont celles du détail (recoupements, trajets, courbes, modération…). Les autres onglets et « Aujourd'hui » ne changent pas.
+- **Bloc d'activité** sur ces périodes : le titre ne porte plus la plage du détail ; une phrase sépare ce qui vient des relevés détaillés (pic de viewers, chaînes passées en live) de ce qui vient des résumés quotidiens (viewers actifs uniques, messages). Les dates des viewers uniques s'arrêtent à la dernière journée comptée, plus à aujourd'hui, qui en est exclu.
+- **Participation** sur ces périodes : la note précise « aujourd'hui exclu » et dit que le chat limité n'est pas pris en compte (pas de pastille).
+- Démo : sur 7 jours, 30 jours et Tout, le détail ne couvre plus que 3 jours, comme en base ; `&histo=non` montre le cas sans résumés.
+- Vérifié en démo avec Chrome (1440, 390, 320) ; non vérifié sur de vraies données, sur un vrai téléphone ni dans un autre navigateur.
