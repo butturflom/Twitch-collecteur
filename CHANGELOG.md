@@ -532,3 +532,12 @@ Côté collecteur : version 1.6.14 (voir ci-dessous). `schema.sql` n’est pas �
 - Huit images WebP embarquées dans la page (environ 254 ko en base64), sans nouvelle dépendance ni requête réseau.
 - Aucun calcul ni donnée ne change.
 - Côté collecteur : version 1.6.14, inchangée.
+
+## Tableau de bord 2.0.29 (04/12/2026)
+
+`schema.sql` n’est pas à rejouer.
+
+- Vue d’ensemble, bloc « Activité » : sur 7 jours, 30 jours et Tout, les viewers actifs uniques et les messages viennent des rollups quotidiens (`network_history`, `period_reach`), qui ne sont jamais purgés. Avant, ils ne couvraient que les deux derniers jours gardés en détail. Aujourd’hui compte dans les messages, pas dans les uniques (estimation ± 2,3 %). Chaque chiffre affiche sa plage.
+- Les « Actifs dans 2 chats ou plus » et les subs n’ont pas de rollup : affichés « — » sur ces fenêtres.
+- Pas de changement pour « Aujourd’hui ». Les autres blocs (participation, recoupements, modération, courbes) restent au détail brut, et l’en-tête de période indique toujours la plage brute.
+- Aucun calcul SQL ni donnée ne change. Côté collecteur : version 1.6.14, inchangée.

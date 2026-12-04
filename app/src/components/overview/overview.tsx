@@ -5,7 +5,8 @@ import { createPortal } from "react-dom"
 import { ChevronDown } from "lucide-react"
 import { Two } from "@/components/shared/blocks"
 import { cn } from "@/lib/utils"
-import { useOverviewData, usePeriodInfo, type BrandRow, type ChannelInfo, type FollowerRow, type ModRow, type PartRow } from "@/legacy/bridge"
+import { useOverviewData, usePeriodInfo, type BrandRow, type ChannelInfo, type FollowerRow, type Kpi, type ModRow, type PartRow, type TodayData } from "@/legacy/bridge"
+import { span as plage } from "./dates"
 import { Phase3Analysis } from "./phase3-analysis"
 import { ChannelCard, ChannelRow } from "./channel-card"
 import { Activity } from "./activity"
@@ -247,11 +248,68 @@ function Extra({ children, count, pulse }: { children: ReactNode; count: number;
   )
 }
 
+// Fenêtres 7 jours, 30 jours et Tout : les totaux du haut lisent les rollups quotidiens (jamais purgés), pas le détail brut, qui ne
+// garde que quelques jours. Pour les messages, aujourd'hui s'ajoute (détail du jour) ; pour les viewers uniques, aujourd'hui est exclu.
+const ROLLUP_SPAN: Record<string, number> = { "7d": 7, "30d": 30, all: 366 }
+interface Rollup { from: string; msgs: number; uniq: number | null }
+const memo = new Map<string, Promise<unknown>>()
+const once = <T,>(k: string, f: () => Promise<T>): Promise<T> => {
+  let p = memo.get(k) as Promise<T> | undefined
+  if (!p) { p = f(); memo.set(k, p); p.catch(() => memo.delete(k)) }
+  return p
+}
+const addDays = (d: string, n: number) => new Date(Date.parse(d + "T12:00:00Z") + n * 86400000).toISOString().slice(0, 10)
+
+/** Totaux de la fenêtre lus dans les rollups ; null : pas de base Supabase (mode local), base pas à jour, ou aucune journée agrégée. */
+async function rollupTotals(todayD: string, span: number): Promise<Rollup | null> {
+  const fh = window.networkHistory, fr = window.periodReach
+  if (!fh) return null
+  const h = await once(`hist|${todayD}`, () => fh(366))
+  if (!h || !h.days.length) return null
+  const first = h.days[0].d
+  const start = span === 366 ? first : addDays(todayD, 1 - span)
+  const from = start > first ? start : first
+  const msgs = h.days.filter((x) => x.d >= from && x.d < todayD).reduce((s, x) => s + x.msgs, 0)
+  const reach = fr ? await once(`reach|${todayD}|${span}`, () => fr(["*"], span === 366 ? 366 : span - 1)) : null
+  return { from, msgs, uniq: reach ? reach.net : null }
+}
+
+/** Totaux de la fenêtre choisie : undefined pendant le chargement, null hors des fenêtres rollup ou sans base (on garde le brut). */
+function useRollupTotals(key: string | undefined, todayD: string | undefined): Rollup | null | undefined {
+  const span = key ? ROLLUP_SPAN[key] : undefined
+  const want = span && todayD ? `${span}|${todayD}` : ""
+  const [st, setSt] = useState<{ k: string; v: Rollup | null } | null>(null)
+  useEffect(() => {
+    if (!span || !todayD) return
+    let live = true
+    const done = (v: Rollup | null) => { if (live) setSt({ k: want, v }) }
+    rollupTotals(todayD, span).then(done, () => done(null))
+    return () => { live = false }
+  }, [span, todayD, want])
+  if (!span || !todayD) return null
+  return st?.k === want ? st.v : undefined
+}
+
+/** Les quatre chiffres du bloc d'activité sur une fenêtre rollup. Les « 2 chats ou plus » et les subs restent au détail brut, gardé quelques jours : « — ». */
+function rollKpis(roll: Rollup | undefined, today: TodayData): Kpi[] {
+  const load = roll === undefined
+  const dates = roll ? plage(Date.parse(roll.from + "T12:00:00Z"), Date.parse(today.d + "T12:00:00Z")) : ""
+  const txt = (x: string) => (load ? "…" : x)
+  return [
+    { label: "Viewers actifs uniques", value: txt(roll?.uniq != null ? fmt(roll.uniq) : "—"), hint: load ? undefined : `${dates} · estimation ± 2,3 %, aujourd'hui exclu` },
+    { label: "Actifs dans 2 chats ou plus", value: "—", hint: "détail gardé quelques jours seulement" },
+    { label: "Messages", value: txt(fmt((roll?.msgs ?? 0) + (today.msgs ?? 0))), hint: load ? undefined : `${dates} · rollups quotidiens, aujourd'hui compris` },
+    { label: "Abonnements et subs offerts", value: "—", hint: "détail gardé quelques jours seulement" },
+  ]
+}
+
 export function Overview() {
   const d = useOverviewData()
   const period = usePeriodInfo()
   const [prevPeriod, setPrevPeriod] = useState<string | null>(null)
   const [pulseExtra, setPulseExtra] = useState(false)
+  const rollKey = period?.key && ROLLUP_SPAN[period.key] ? period.key : undefined
+  const roll = useRollupTotals(rollKey, d?.today.d)
 
   // Détecter le changement de période et déclencher l'animation
   useEffect(() => {
@@ -265,6 +323,7 @@ export function Overview() {
   }, [period?.key, prevPeriod])
 
   if (!d) return <Pending />
+  const kpis = rollKey && roll !== null ? rollKpis(roll, d.today) : d.kpis
   // les graphiques ne tracent que les chaînes les plus actives : on le dit dès qu'une certaines sont laissées de côté
   const hidden = d.chartOf.total - d.chartOf.shown
   const chartNote = hidden > 0
@@ -284,7 +343,7 @@ export function Overview() {
       <JumpNav />
 
       {/* le haut : l'activité de la période, puis le direct avec les raids reçus ; ensuite jour par jour, le direct détaillé et les chaînes */}
-      <Activity a={d.activity} kpis={d.kpis} period={period} hasApi={d.hasApi} />
+      <Activity a={d.activity} kpis={kpis} period={period} hasApi={d.hasApi} />
       <HeroLive now={d.now} raids={d.raids} />
       <DayByDay today={d.today} />
       <LiveNow d={d.now} />
