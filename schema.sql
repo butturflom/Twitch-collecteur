@@ -809,8 +809,9 @@ begin
     exception when others then raise warning 'bilan des raids impossible : %', sqlerrm;
     end;
   end if;
-  -- jour déjà purgé par cleanup() : on garde le rollup existant au lieu de l'écraser par du vide (backfill sur une longue période)
-  if not exists (select 1 from presence where presence.d = jour) then return; end if;
+  -- jour déjà purgé par cleanup() : on garde le rollup existant au lieu de l'écraser par du vide (backfill sur une longue période).
+  -- La participation ne dépend pas de la présence : elle se recalcule quand même, tant que minutes et relevés existent.
+  if not exists (select 1 from presence where presence.d = jour) then perform build_daily_participation(target_date); return; end if;
 
   -- 1. Passages a → b. raid_switch_count : au plus les viewers envoyés par les raids a → b du jour (même chaîne, même jour :
   --    on ne sait pas dire quel passage vient du raid, c'est une borne haute).
@@ -850,6 +851,53 @@ begin
   insert into daily_overlap_matrix (d, a, b, shared_viewers, a_only, b_only)
   select jour, pr.a, pr.b, pr.shared, ta.n - pr.shared, tb.n - pr.shared
   from pairs pr join tot ta on ta.c = pr.a join tot tb on tb.c = pr.b;
+
+  -- 4. Participation (colonnes live_* et kind_*) : lit minutes, relevés et mots, pas la présence, d'où l'appel même sans présences.
+  perform build_daily_participation(target_date);
+end $$;
+
+-- Participation par chaîne et par jour (04/12/2026) : de quoi refaire le bloc « Participation » de la Vue d'ensemble sur une période,
+-- sans le détail brut. Que des sommes, aucune identité. Même définition que participation() dans legacy.js : une minute compte comme
+-- « en live » si un relevé live existe entre 2 min 30 avant elle et 30 s après ; le temps de live se compte en tranches de 2 min.
+-- Les journées dont les relevés ou les minutes sont déjà purgés gardent null (ou 0 après le calcul, faute de données).
+alter table daily_streamer_rollup add column if not exists live_snaps int;      -- relevés live du jour
+alter table daily_streamer_rollup add column if not exists live_vsum bigint;    -- somme de leurs viewers
+alter table daily_streamer_rollup add column if not exists live_min int;        -- minutes de live (tranches de 2 min couvertes × 2)
+alter table daily_streamer_rollup add column if not exists live_writers bigint; -- somme des auteurs distincts par minute, minutes de live
+alter table daily_streamer_rollup add column if not exists live_msgs bigint;    -- messages des minutes de live
+alter table daily_streamer_rollup add column if not exists kind_react int;      -- messages de réaction (re, va)
+alter table daily_streamer_rollup add column if not exists kind_inter int;      -- messages d'interaction (ad, co)
+alter table daily_streamer_rollup add column if not exists kind_total int;      -- tous les types de messages (words.k)
+
+create or replace function build_daily_participation(target_date date) returns void
+language plpgsql set search_path = public, pg_catalog as $$
+declare
+  jour text := to_char(target_date, 'YYYY-MM-DD');
+  t0 bigint := (extract(epoch from (target_date::timestamp at time zone 'Europe/Paris'))*1000)::bigint;
+  t1 bigint := (extract(epoch from ((target_date + 1)::timestamp at time zone 'Europe/Paris'))*1000)::bigint;
+begin
+  with sn as (select c, count(*)::int as n, sum(v)::bigint as vs, (count(distinct (t / 120000)) * 2)::int as mins
+              from snaps where t >= t0 and t < t1 and live = 1 group by c),
+       mi as (select m.c, sum(m.u)::bigint as w, sum(m.m)::bigint as msgs
+              from minutes m
+              where m.t >= t0 and m.t < t1
+                and exists (select 1 from snaps s where s.c = m.c and s.live = 1 and s.t between m.t - 150000 and m.t + 30000)
+              group by m.c),
+       kd as (select w.c, sum(e.value::int)::int as total,
+                     sum(case when e.key in ('re', 'va') then e.value::int else 0 end)::int as react,
+                     sum(case when e.key in ('ad', 'co') then e.value::int else 0 end)::int as inter
+              from words w, jsonb_each_text(w.k) e
+              where w.d = jour group by w.c)
+  update daily_streamer_rollup r set
+    live_snaps   = coalesce((select sn.n from sn where sn.c = r.c), 0),
+    live_vsum    = coalesce((select sn.vs from sn where sn.c = r.c), 0),
+    live_min     = coalesce((select sn.mins from sn where sn.c = r.c), 0),
+    live_writers = coalesce((select mi.w from mi where mi.c = r.c), 0),
+    live_msgs    = coalesce((select mi.msgs from mi where mi.c = r.c), 0),
+    kind_react   = coalesce((select kd.react from kd where kd.c = r.c), 0),
+    kind_inter   = coalesce((select kd.inter from kd where kd.c = r.c), 0),
+    kind_total   = coalesce((select kd.total from kd where kd.c = r.c), 0)
+  where r.d = jour;
 end $$;
 
 -- Rattrapage : agrège les « days » derniers jours terminés (ceux dont il reste des présences en base).
@@ -1132,6 +1180,25 @@ language sql stable set search_path = public, pg_catalog as $$
       from s group by c order by 2 desc limit 8) x), '[]'))
 $$;
 
+-- Participation d'un ensemble de jours terminés (today - days .. hier), par chaîne, lue dans les rollups (04/12/2026). Lecture seule.
+-- Renvoie, par chaîne : snaps, vsum (viewers des relevés live), mins (minutes de live), writers (auteurs distincts par minute, cumulés),
+-- msgs (messages des minutes de live), react, inter, total (types de messages). Le tableau de bord en tire perMin, msgK, réactions et
+-- interactions ; « actifs de la période » vient de period_reach, par chaîne. Aujourd'hui n'y figure pas (rollup de la veille au plus tôt).
+create or replace function channel_participation(days int default 7) returns jsonb
+language sql stable set search_path = public, pg_catalog as $$
+  with p as (select to_char((now() at time zone 'Europe/Paris')::date - least(greatest(days, 1), 366), 'YYYY-MM-DD') as d0,
+                    to_char((now() at time zone 'Europe/Paris')::date, 'YYYY-MM-DD') as d1),
+       x as (select r.c, sum(r.live_snaps)::bigint as snaps, sum(r.live_vsum)::bigint as vsum, sum(r.live_min)::bigint as mins,
+                    sum(r.live_writers)::bigint as writers, sum(r.live_msgs)::bigint as msgs,
+                    sum(r.kind_react)::bigint as react, sum(r.kind_inter)::bigint as inter, sum(r.kind_total)::bigint as total
+             from daily_streamer_rollup r, p
+             where r.d >= p.d0 and r.d < p.d1 and r.live_snaps is not null
+             group by r.c)
+  select coalesce(jsonb_agg(jsonb_build_object('c', x.c, 'snaps', x.snaps, 'vsum', x.vsum, 'mins', x.mins, 'writers', x.writers,
+                                              'msgs', x.msgs, 'react', x.react, 'inter', x.inter, 'total', x.total)), '[]'::jsonb)
+  from x
+$$;
+
 -- Passages entre chaînes, jour par jour (chantier C1, « carte des migrations » de l'onglet Flux). Lecture seule, 26/11/2026.
 -- Lue dans daily_switches_rollup : le classement organique / raid est donc exactement celui de run_daily_overlap_rollup, pas un second calcul.
 -- CE QUE CHAQUE COLONNE COMPTE
@@ -1300,6 +1367,9 @@ grant execute on function backfill_daily_rollup(int) to service_role;
 grant execute on function channel_history(text, int) to anon, authenticated, service_role;
 grant execute on function period_reach(text[], int) to anon, authenticated, service_role;
 grant execute on function network_history(int) to anon, authenticated, service_role;
+grant execute on function channel_participation(int) to anon, authenticated, service_role;
+revoke all on function build_daily_participation(date) from public, anon, authenticated;
+grant execute on function build_daily_participation(date) to service_role;
 revoke all on function flows_by_day(text, date, date, int) from public;
 grant execute on function flows_by_day(text, date, date, int) to anon, authenticated, service_role;
 revoke all on function build_daily_hll(text) from public, anon, authenticated;

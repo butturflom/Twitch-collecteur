@@ -541,3 +541,15 @@ Côté collecteur : version 1.6.14 (voir ci-dessous). `schema.sql` n’est pas �
 - Les « Actifs dans 2 chats ou plus » et les subs n’ont pas de rollup : affichés « — » sur ces fenêtres.
 - Pas de changement pour « Aujourd’hui ». Les autres blocs (participation, recoupements, modération, courbes) restent au détail brut, et l’en-tête de période indique toujours la plage brute.
 - Aucun calcul SQL ni donnée ne change. Côté collecteur : version 1.6.14, inchangée.
+
+## Tableau de bord 2.0.30 (04/12/2026)
+
+**`schema.sql` est à rejouer** dans le SQL Editor de Supabase (il n'est pas encore appliqué à la base).
+
+- Participation de la Vue d'ensemble sur 7 jours, 30 jours et Tout : « écrivent chaque minute », messages par minute pour 1 000 viewers, réactions et interactions viennent des rollups quotidiens (`daily_streamer_rollup`, nouvelles colonnes `live_*` et `kind_*`). « Actifs de la période » vient de `period_reach` : viewers distincts sur toute la fenêtre, par chaîne.
+- Une minute compte comme « en live » avec la même règle que le détail brut : un relevé live entre 2 min 30 avant elle et 30 s après.
+- Sur ces fenêtres, la participation porte sur les jours terminés (aujourd'hui exclu) et la pastille « chat limité » n'apparaît plus.
+- Les journées pour lesquelles minutes et relevés ont déjà été purgés gardent null (ou 0), et n'apparaissent pas dans les sommes.
+- Nouvelles fonctions : `build_daily_participation(date)` (appelée chaque nuit et dans `run_daily_overlap_rollup`, même quand la présence est purgée) et `channel_participation(int)`.
+- Non vérifié sur la base réelle : le SQL est écrit mais pas encore exécuté. Pour remplir les journées récentes après le rejeu : `select build_daily_participation(date '2026-12-03');` puis la même chose pour chaque jour encore dans les relevés (3 jours) et les minutes (7 jours).
+- Recoupements, trajets, modération et courbes ne changent pas.

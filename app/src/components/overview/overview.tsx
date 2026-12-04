@@ -290,6 +290,50 @@ function useRollupTotals(key: string | undefined, todayD: string | undefined): R
   return st?.k === want ? st.v : undefined
 }
 
+/** Participation sur une fenêtre rollup : mêmes formules que participation() (legacy.js), sur les jours terminés de la fenêtre. */
+async function rollupPart(channels: ChannelInfo[], todayD: string, span: number): Promise<PartRow[] | null> {
+  const fp = window.channelParticipation, fr = window.periodReach
+  if (!fp || !fr) return null
+  const days = span === 366 ? 366 : span - 1
+  const rows = await once(`part|${todayD}|${days}`, () => fp(days))
+  if (!rows) return null
+  const byC = new Map(channels.map((ch) => [ch.c, ch]))
+  const shown = rows.filter((r) => byC.has(r.c))
+  // « actifs de la période » : viewers distincts sur la fenêtre, par chaîne (period_reach ne lit que 30 chaînes à la fois)
+  const uniq = new Map<string, number>()
+  for (let i = 0; i < shown.length; i += 30) {
+    const names = shown.slice(i, i + 30).map((r) => r.c)
+    const p = await once(`reach|${todayD}|${days}|${names.join(",")}`, () => fr(names, days))
+    p?.chans.forEach((x) => uniq.set(x.c, x.n))
+  }
+  const out: PartRow[] = []
+  for (const r of shown) {
+    const u = uniq.get(r.c)
+    // mêmes gardes que participation() : des relevés live, des viewers, et au moins 10 minutes de live
+    if (!r.snaps || !(r.vsum > 0) || r.mins < 10 || u === undefined) continue
+    const avgV = r.vsum / r.snaps
+    out.push({ ...byC.get(r.c)!, limited: "", avgV, perMin: r.writers / r.mins / avgV, msgK: (r.msgs / r.mins / avgV) * 1000,
+      uniq: u / avgV, react: r.total ? r.react / r.total : null, inter: r.total ? r.inter / r.total : null })
+  }
+  return out.sort((a, b) => b.perMin - a.perMin)
+}
+
+/** Participation de la fenêtre choisie : undefined pendant le chargement, null hors des fenêtres rollup, sans base ou sans API. */
+function useRollupPart(key: string | undefined, channels: ChannelInfo[] | undefined, todayD: string | undefined): PartRow[] | null | undefined {
+  const span = key ? ROLLUP_SPAN[key] : undefined
+  const want = span && todayD && channels ? `${span}|${todayD}|${channels.map((c) => c.c).join(",")}` : ""
+  const [st, setSt] = useState<{ k: string; v: PartRow[] | null } | null>(null)
+  useEffect(() => {
+    if (!span || !todayD || !channels) return
+    let live = true
+    const done = (v: PartRow[] | null) => { if (live) setSt({ k: want, v }) }
+    rollupPart(channels, todayD, span).then(done, () => done(null))
+    return () => { live = false }
+  }, [span, todayD, want]) // la liste des chaînes entre dans « want » : elle relance le calcul quand elle change
+  if (!span || !todayD || !channels) return null
+  return st?.k === want ? st.v : undefined
+}
+
 /** Les quatre chiffres du bloc d'activité sur une fenêtre rollup. Les « 2 chats ou plus » et les subs restent au détail brut, gardé quelques jours : « — ». */
 function rollKpis(roll: Rollup | undefined, today: TodayData): Kpi[] {
   const load = roll === undefined
@@ -310,6 +354,9 @@ export function Overview() {
   const [pulseExtra, setPulseExtra] = useState(false)
   const rollKey = period?.key && ROLLUP_SPAN[period.key] ? period.key : undefined
   const roll = useRollupTotals(rollKey, d?.today.d)
+  const rollPart = useRollupPart(rollKey, d?.hasApi ? d.channels : undefined, d?.today.d)
+  // hors des fenêtres rollup, ou tant que la base n'a pas répondu : on garde le détail brut (undefined = pas encore)
+  const partRows = rollKey && rollPart !== null ? rollPart : d?.part
 
   // Détecter le changement de période et déclencher l'animation
   useEffect(() => {
@@ -376,11 +423,11 @@ export function Overview() {
       )}
       {chartNote && <p className="mt-2.5 max-w-[72ch] px-0.5 text-xs leading-relaxed text-dusk">{chartNote}</p>}
 
-      {d.part && (
+      {partRows && (
         <Section
               title="Participation du chat pendant les lives"
-              note={d.part.length ? "Rapporte l'activité du chat à la taille de l'audience, pour comparer des chaînes de tailles différentes. Calculé uniquement pendant les lives. Les très grosses chaînes ont presque toujours un taux plus bas (mode lent, chat qui défile trop vite pour suivre). « Actifs de la période ÷ viewers moyens » peut dépasser 100 %, surtout sur plusieurs jours." : undefined} action={<ShareButton title="Participation du chat pendant les lives" kpis={[ { label: "Chaînes analysées", value: String(d.part.length) }, { label: "Viewers moyens", value: fmt(d.part.reduce((a, r) => a + r.avgV, 0) / d.part.length) } ]} />}>
-              {d.part.length ? <Participation rows={d.part} /> : <Empty>Il faut au moins 10 minutes de live d'une chaîne suivie sur la période.</Empty>}
+              note={partRows.length ? (rollKey ? "Sur les jours terminés de la période. " : "") + "Rapporte l'activité du chat à la taille de l'audience, pour comparer des chaînes de tailles différentes. Calculé uniquement pendant les lives. Les très grosses chaînes ont presque toujours un taux plus bas (mode lent, chat qui défile trop vite pour suivre). « Actifs de la période ÷ viewers moyens » peut dépasser 100 %, surtout sur plusieurs jours." : undefined} action={<ShareButton title="Participation du chat pendant les lives" kpis={[ { label: "Chaînes analysées", value: String(partRows.length) }, { label: "Viewers moyens", value: fmt(partRows.reduce((a, r) => a + r.avgV, 0) / partRows.length) } ]} />}>
+              {partRows.length ? <Participation rows={partRows} /> : <Empty>Il faut au moins 10 minutes de live d'une chaîne suivie sur la période.</Empty>}
             </Section>
       )}
 
