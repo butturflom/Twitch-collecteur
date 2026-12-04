@@ -138,7 +138,7 @@ Contexte : 2.0.29 (Activité) et 2.0.30 (Participation) lisent les rollups ; res
 
 ### Chantier « Vue d'ensemble sur les rollups » (ouvert le 04/12 ; 2.0.29 et 2.0.30 faits en local, la suite attend « lance »)
 
-Un chantier à la fois : il passe avant le lot 4b tant qu'il est ouvert. Ordre proposé :
+**Mis en pause le 04/12** après fusion de la PR #153 (tableau de bord 2.0.31), l'utilisateur reprenant la refonte du design ; restent le contrôle de nuit du 05/12 et les lots M, A, B, C. Ordre proposé à l'origine :
 
 | Lot | Contenu | Fichiers | Modèle, effort | Contrôle | Critère de fin |
 |---|---|---|---|---|---|
