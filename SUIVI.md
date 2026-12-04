@@ -26,7 +26,8 @@ Ordre : audit → propositions et validation → tokens/thèmes → assets → c
 **À lancer sur « lance », un chantier à la fois**
 - **Contrôle du calcul de nuit du 05/12** (03:30 UTC), lecture seule de la base, accord requis (N2) : 04/12 agrégé avec `live_snaps` non nul, crons réussis ; premier passage en production des deux fonctions remplacées le 04/12.
 - **Lot M** : aligner la sécurité du code du tableau entre base et `schema.sql`, relecture `overlap-supabase-auditor`, sans rien changer en base ; avant tout rejeu complet (§6 bis).
-- **Lots B et C** des rollups (`IDEES.md`, « Plan en cours ») : B, modération en rollup (`schema.sql`) ; C, recoupements en « personnes-jours ». Les numéros de version prévus au plan sont pris : prendre le suivant libre. Lot A livré (2.0.35), vérifié en démo seulement.
+- **Lot C** des rollups (`IDEES.md`, « Plan en cours ») : recoupements en « personnes-jours ». Les numéros de version prévus au plan sont pris : prendre le suivant libre. Lot A livré (2.0.35), vérifié en démo seulement.
+- **Lot B livré (2.0.36), PR empilée sur #163, rien appliqué en base** : essais sur base locale en mémoire (48 vérifications) et démo. À appliquer sur « oui » explicite par `scripts/rejeu-partiel-moderation.sql` (retour arrière : `scripts/retour-arriere-moderation.sql`), jamais `schema.sql` en entier ; conseillé après le contrôle de nuit du 05/12, qui doit juger les fonctions de 2.0.31 seules.
 - **`kind_*` du 24 au 30/11** : à décider (écriture en base).
 - **Couture du ciel de la Carte** (S, à part ; §6 bis).
 

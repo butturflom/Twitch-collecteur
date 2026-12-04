@@ -38,7 +38,7 @@ function periodLine(p: PeriodInfo, tab: TabId) {
   if (p.key === "today") return p.range
   const range = p.range[0].toLowerCase() + p.range.slice(1)
   return tab === "overview" && p.rollups
-    ? `${p.label} : la plage dépend du bloc. Détail (recoupements, trajets, courbes, modération…) : ${range}`
+    ? `${p.label} : la plage dépend du bloc. Détail (recoupements, trajets, courbes…) : ${range}`
     : `${p.label} : ${range}`
 }
 

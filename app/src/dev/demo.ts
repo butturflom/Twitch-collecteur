@@ -739,6 +739,22 @@ export function installDemo() {
       ["xari", 6100, 0.072, 47.2, 0.41, 0.22], ["etoiles", 13900, 0.031, 29.6, 0.55, 0.12], ["gotaga", 9800, 0.024, 22.1, 0.48, 0.09],
     ].map(([c, avgV, perMin, msgK, react, inter]) => ({ c: c as string, snaps: 100, vsum: (avgV as number) * 100, mins: 600,
       writers: (perMin as number) * 600 * (avgV as number), msgs: ((msgK as number) * 600 * (avgV as number)) / 1000, react: (react as number) * 1000, inter: (inter as number) * 1000, total: 1000 })))
+    // modération résumée par jour : l'historique commence avec le résumé, donc 3 journées terminées au plus (&histo=1 : une seule).
+    // &modroll=non : base sans cette fonction (le reste est à jour) ; =vide : fonction là, aucune journée encore résumée (les deux gardent
+    // le détail brut) ; =plein : toute la fenêtre ; =trou : une journée manque ; =sansdel : messages supprimés pas encore résumés
+    window.channelModeration = async (days) => {
+      const m = new URLSearchParams(location.search).get("modroll")
+      if (histo() === "non" || m === "non") return null
+      if (m === "vide") return { from: null, to: null, days: 0, delFrom: null, delTo: null, delDays: 0, chans: [] }
+      const back = m === "plein" ? Math.min(days, 40) : m === "trou" ? 5 : Math.min(days, histo() === "1" ? 1 : 3)
+      const n = m === "trou" ? 3 : back, noDel = m === "sansdel"
+      const from = dayStr(back), to = dayStr(1)
+      return { from, to, days: n, delFrom: noDel ? null : from, delTo: noDel ? null : to, delDays: noDel ? 0 : n,
+        // par jour : bans, timeouts, chats vidés, supprimés, messages
+        chans: ([["xari", 6, 71, 0.4, 190, 29800], ["etoiles", 2, 33, 0, 68, 46100], ["gotaga", 0.4, 4, 0, 9, 21400], ["kamet0", 0, 0, 0, 0, 40]] as [string, number, number, number, number, number][])
+          .map(([c, ban, to2, clr, del, msgs]) => ({ c, ban: Math.round(ban * n), timeout: Math.round(to2 * n), clear: Math.round(clr * n), msgs: msgs * n,
+            del: noDel ? null : Math.round(del * n), delMsgs: noDel ? null : msgs * n })) }
+    }
     // la ligne de période sous le titre vient de la base locale, vide en démo (« Pas encore de relevé ») : plage fictive
     const realPeriod = window.periodInfo!
     window.periodInfo = () => {

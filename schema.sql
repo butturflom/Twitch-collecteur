@@ -810,8 +810,16 @@ begin
     end;
   end if;
   -- jour déjà purgé par cleanup() : on garde le rollup existant au lieu de l'écraser par du vide (backfill sur une longue période).
-  -- La participation ne dépend pas de la présence : elle se recalcule quand même, tant que minutes et relevés existent.
-  if not exists (select 1 from presence where presence.d = jour) then perform build_daily_participation(target_date); return; end if;
+  -- Participation et modération ne dépendent pas de la présence : elles se recalculent quand même, tant que leur détail existe.
+  -- La modération est isolée : son échec ne doit pas annuler le reste de la nuit (les présences ne sont gardées qu'un jour).
+  if not exists (select 1 from presence where presence.d = jour) then
+    perform build_daily_participation(target_date);
+    begin
+      perform build_daily_moderation(target_date);
+    exception when others then raise warning 'modération du % impossible : %', jour, sqlerrm;
+    end;
+    return;
+  end if;
 
   -- 1. Passages a → b. raid_switch_count : au plus les viewers envoyés par les raids a → b du jour (même chaîne, même jour :
   --    on ne sait pas dire quel passage vient du raid, c'est une borne haute).
@@ -859,6 +867,12 @@ begin
 
   -- 4. Participation (colonnes live_* et kind_*) : lit minutes, relevés et mots, pas la présence, d'où l'appel même sans présences.
   perform build_daily_participation(target_date);
+
+  -- 5. Modération (colonnes mod_*) : lit événements et minutes ; isolée, comme le bilan des raids.
+  begin
+    perform build_daily_moderation(target_date);
+  exception when others then raise warning 'modération du % impossible : %', jour, sqlerrm;
+  end;
 end $$;
 
 -- Participation par chaîne et par jour (04/12/2026) : de quoi refaire le bloc « Participation » de la Vue d'ensemble sur une période,
@@ -931,6 +945,91 @@ begin
       kind_inter = coalesce((select kd.inter from kd where kd.c = r.c), 0),
       kind_total = coalesce((select kd.total from kd where kd.c = r.c), 0)
     where r.d = jour;
+  end if;
+end $$;
+
+-- Modération par chaîne et par jour (04/12/2026) : de quoi refaire le bloc « Modération du chat » de la Vue d'ensemble sur une période,
+-- alors que les événements ne sont gardés que quelques jours. Que des compteurs, aucune identité. Mêmes règles que modData() dans
+-- legacy.js : types ban, timeout, clear et del, comptés par la somme de n ; les messages du rapport « pour 1 000 messages » sont ceux de
+-- « minutes » depuis le début du relevé (sanctions : premier ban, timeout ou clear ; messages supprimés : premier del), un début commun à
+-- toutes les chaînes.
+-- L'historique commence donc avec cette fonction : les journées dont les événements étaient déjà purgés restent null (inconnu). 0 = mesuré à zéro.
+-- QUAND UNE JOURNÉE EST ÉCRITE. cleanup() purge événements et minutes par horodatage glissant et par lots. Il faut tout ce qui suit :
+--   1. la journée a des minutes (le collecteur écoutait) ;
+--   2. son début est plus récent que la plus courte des durées annoncées par le collecteur pour les événements et les minutes
+--      (collector_status.retention ; condition ignorée tant qu'il n'a rien annoncé) ;
+--   3. il reste un événement et une minute d'avant ce jour (la purge ne l'a donc pas entamé, même si la durée a été rallongée depuis) ;
+--   4. le relevé avait commencé : un événement du groupe avant ce jour ou une journée antérieure déjà calculée (messages comptés depuis
+--      minuit), sinon un premier événement dans la journée (messages comptés à partir de lui) ; sinon le groupe reste null ;
+--   5. chaîne par chaîne et groupe par groupe (sanctions ; messages supprimés), une journée déjà calculée n'est jamais remplacée si un
+--      seul de ses compteurs, messages compris, baisse. Des événements arrivés en retard la font monter.
+-- Pour imposer un total plus bas : remettre d'abord à null les mod_* de la journée, ce qui n'a de sens que si son détail est encore entier.
+-- CAS LIMITES, qui restent null : la première journée d'une installation neuve ; la première après un arrêt assez long pour que le ménage
+-- ait tout supprimé avant elle ; toutes les journées avec joursEvenements ou joursDetailMinute = 1. NON DÉTECTÉ, sur une journée jamais
+-- calculée et entamée : un vieil événement et une vieille minute traînent encore ET la durée annoncée ne la protège plus.
+-- NON COMPTÉ : une chaîne sans aucune présence ce jour-là n'a pas de ligne dans daily_streamer_rollup (un /clear d'un chat muet, par exemple).
+alter table daily_streamer_rollup add column if not exists mod_ban int;           -- bans du jour
+alter table daily_streamer_rollup add column if not exists mod_timeout int;       -- timeouts du jour
+alter table daily_streamer_rollup add column if not exists mod_clear int;         -- chats entièrement vidés (/clear)
+alter table daily_streamer_rollup add column if not exists mod_msgs bigint;       -- messages comptés dans « sanctions pour 1 000 messages »
+alter table daily_streamer_rollup add column if not exists mod_del int;           -- messages supprimés un par un
+alter table daily_streamer_rollup add column if not exists mod_del_msgs bigint;   -- messages comptés dans « supprimés pour 1 000 messages »
+
+create or replace function build_daily_moderation(target_date date) returns void
+language plpgsql set search_path = public, pg_catalog as $$
+declare
+  jour text := to_char(target_date, 'YYYY-MM-DD');
+  t0 bigint := (extract(epoch from (target_date::timestamp at time zone 'Europe/Paris'))*1000)::bigint;
+  t1 bigint := (extract(epoch from ((target_date + 1)::timestamp at time zone 'Europe/Paris'))*1000)::bigint;
+  -- plus courte des deux durées (en jours) ; least() ignore un null, et rend null si le collecteur n'a rien annoncé
+  keep numeric := (select least((retention->>'events')::numeric, (retention->>'minutes')::numeric) from collector_status where id = 1);
+  s0 bigint; -- sanctions : début des messages comptés ; null : relevé pas encore commencé
+  d0 bigint; -- messages supprimés : de même
+begin
+  -- journée encore entière dans le détail (conditions 1 à 3 ci-dessus)
+  if not ((keep is null or t0 >= extract(epoch from now())*1000 - keep*86400000)
+          and exists (select 1 from minutes where t >= t0 and t < t1)
+          and exists (select 1 from events where t < t0)
+          and exists (select 1 from minutes where t < t0)) then
+    return;
+  end if;
+
+  -- début de chaque relevé (condition 4)
+  if exists (select 1 from daily_streamer_rollup where d < jour and mod_ban is not null)
+     or exists (select 1 from events where t < t0 and type in ('ban', 'timeout', 'clear')) then s0 := t0;
+  else select min(t) into s0 from events where t >= t0 and t < t1 and type in ('ban', 'timeout', 'clear');
+  end if;
+  if exists (select 1 from daily_streamer_rollup where d < jour and mod_del is not null)
+     or exists (select 1 from events where t < t0 and type = 'del') then d0 := t0;
+  else select min(t) into d0 from events where t >= t0 and t < t1 and type = 'del';
+  end if;
+
+  if s0 is not null then
+    with ev as (select c, coalesce(sum(n) filter (where type = 'ban'), 0)::int as ban,
+                       coalesce(sum(n) filter (where type = 'timeout'), 0)::int as tmo,
+                       coalesce(sum(n) filter (where type = 'clear'), 0)::int as clr
+                from events where t >= t0 and t < t1 and type in ('ban', 'timeout', 'clear') group by c),
+         mi as (select c, sum(m)::bigint as msgs from minutes where t >= s0 and t < t1 group by c),
+         nv as (select q.c, coalesce(ev.ban, 0) as ban, coalesce(ev.tmo, 0) as tmo, coalesce(ev.clr, 0) as clr, coalesce(mi.msgs, 0) as msgs
+                from daily_streamer_rollup q left join ev on ev.c = q.c left join mi on mi.c = q.c
+                where q.d = jour)
+    update daily_streamer_rollup r set mod_ban = nv.ban, mod_timeout = nv.tmo, mod_clear = nv.clr, mod_msgs = nv.msgs
+    from nv
+    where r.d = jour and r.c = nv.c
+      and (r.mod_ban is null
+           or (nv.ban >= r.mod_ban and nv.tmo >= r.mod_timeout and nv.clr >= r.mod_clear and nv.msgs >= r.mod_msgs)); -- condition 5
+  end if;
+
+  if d0 is not null then
+    with ev as (select c, sum(n)::int as del from events where t >= t0 and t < t1 and type = 'del' group by c),
+         mi as (select c, sum(m)::bigint as msgs from minutes where t >= d0 and t < t1 group by c),
+         nv as (select q.c, coalesce(ev.del, 0) as del, coalesce(mi.msgs, 0) as msgs
+                from daily_streamer_rollup q left join ev on ev.c = q.c left join mi on mi.c = q.c
+                where q.d = jour)
+    update daily_streamer_rollup r set mod_del = nv.del, mod_del_msgs = nv.msgs
+    from nv
+    where r.d = jour and r.c = nv.c
+      and (r.mod_del is null or (nv.del >= r.mod_del and nv.msgs >= r.mod_del_msgs)); -- condition 5
   end if;
 end $$;
 
@@ -1233,6 +1332,31 @@ language sql stable set search_path = public, pg_catalog as $$
   from x
 $$;
 
+-- Modération d'un ensemble de jours terminés (today - days .. hier), lue dans les rollups (04/12/2026). Lecture seule, avec les droits de
+-- l'appelant : la politique read_all de daily_streamer_rollup (board_ok) protège la lecture, sans le bon code tout est vide.
+--   from, to, days             : première et dernière journées de la fenêtre où les sanctions sont connues, et leur nombre (null, 0 : aucune)
+--   delFrom, delTo, delDays    : de même pour les messages supprimés
+--   chans                      : par chaîne, ban, timeout, clear, msgs (messages de ces journées), del, delMsgs ; null : inconnu
+-- Aujourd'hui n'y figure pas (rollup de la veille au plus tôt).
+create or replace function channel_moderation(days int default 7) returns jsonb
+language sql stable set search_path = public, pg_catalog as $$
+  with p as (select to_char((now() at time zone 'Europe/Paris')::date - least(greatest(days, 1), 366), 'YYYY-MM-DD') as d0,
+                    to_char((now() at time zone 'Europe/Paris')::date, 'YYYY-MM-DD') as d1),
+       s as (select r.d, r.c, r.mod_ban, r.mod_timeout, r.mod_clear, r.mod_msgs, r.mod_del, r.mod_del_msgs
+             from daily_streamer_rollup r, p
+             where r.d >= p.d0 and r.d < p.d1 and (r.mod_ban is not null or r.mod_del is not null)),
+       x as (select s.c, sum(s.mod_ban)::bigint as ban, sum(s.mod_timeout)::bigint as tmo, sum(s.mod_clear)::bigint as clr,
+                    sum(s.mod_msgs)::bigint as msgs, sum(s.mod_del)::bigint as del, sum(s.mod_del_msgs)::bigint as dmsgs
+             from s group by s.c)
+  select jsonb_build_object(
+    'from', (select min(d) from s where mod_ban is not null), 'to', (select max(d) from s where mod_ban is not null),
+    'days', (select count(distinct d) from s where mod_ban is not null),
+    'delFrom', (select min(d) from s where mod_del is not null), 'delTo', (select max(d) from s where mod_del is not null),
+    'delDays', (select count(distinct d) from s where mod_del is not null),
+    'chans', coalesce((select jsonb_agg(jsonb_build_object('c', x.c, 'ban', x.ban, 'timeout', x.tmo, 'clear', x.clr, 'msgs', x.msgs,
+                                                          'del', x.del, 'delMsgs', x.dmsgs) order by x.c) from x), '[]'::jsonb))
+$$;
+
 -- Passages entre chaînes, jour par jour (chantier C1, « carte des migrations » de l'onglet Flux). Lecture seule, 26/11/2026.
 -- Lue dans daily_switches_rollup : le classement organique / raid est donc exactement celui de run_daily_overlap_rollup, pas un second calcul.
 -- CE QUE CHAQUE COLONNE COMPTE
@@ -1404,6 +1528,10 @@ grant execute on function network_history(int) to anon, authenticated, service_r
 grant execute on function channel_participation(int) to anon, authenticated, service_role;
 revoke all on function build_daily_participation(date) from public, anon, authenticated;
 grant execute on function build_daily_participation(date) to service_role;
+revoke all on function channel_moderation(int) from public;
+grant execute on function channel_moderation(int) to anon, authenticated, service_role;
+revoke all on function build_daily_moderation(date) from public, anon, authenticated;
+grant execute on function build_daily_moderation(date) to service_role;
 revoke all on function flows_by_day(text, date, date, int) from public;
 grant execute on function flows_by_day(text, date, date, int) to anon, authenticated, service_role;
 revoke all on function build_daily_hll(text) from public, anon, authenticated;

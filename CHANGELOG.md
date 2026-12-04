@@ -603,3 +603,15 @@ Vue d'ensemble : cohérence de l'affichage des périodes (lot A). `schema.sql` :
 - **Participation** sur ces périodes : la note précise « aujourd'hui exclu » et dit que le chat limité n'est pas pris en compte (pas de pastille).
 - Démo : sur 7 jours, 30 jours et Tout, le détail ne couvre plus que 3 jours, comme en base ; `&histo=non` montre le cas sans résumés.
 - Vérifié en démo avec Chrome (1440, 390, 320) ; non vérifié sur de vraies données, sur un vrai téléphone ni dans un autre navigateur.
+
+## Tableau de bord 2.0.36 (04/12/2026)
+
+Vue d'ensemble : modération en résumé quotidien (lot B). **SQL à rejouer, par `scripts/rejeu-partiel-moderation.sql` seulement, pas `schema.sql` en entier** (la base diffère du fichier sur la sécurité du code du tableau). Collecteur inchangé.
+
+- **Objets SQL** : six colonnes `mod_ban`, `mod_timeout`, `mod_clear`, `mod_msgs`, `mod_del`, `mod_del_msgs` dans `daily_streamer_rollup` ; fonctions `build_daily_moderation` (calcul, réservée à la clé secrète) et `channel_moderation` (lecture, protégée par le code du tableau) ; `run_daily_overlap_rollup` remplacée pour appeler la modération chaque nuit, sans que son échec annule le reste. Retour arrière : `scripts/retour-arriere-moderation.sql`.
+- **Bloc Modération sur 7 jours, 30 jours et Tout** : sanctions, chats vidés, messages supprimés et rapports pour 1 000 messages viennent des journées terminées résumées, avec les mêmes règles de comptage que sur le détail brut. La note écrit la plage réellement couverte ; la pastille « chat limité » n'y figure pas. « Aujourd'hui » ne change pas.
+- **L'historique commence avec le résumé** : les événements ne sont gardés que quelques jours. Après le rejeu, seules les journées encore entières (la veille et l'avant-veille avec 3 jours de conservation) peuvent être remplies, à la main (requêtes en fin de script) ; les autres restent inconnues.
+- Un recalcul après une purge, même partielle, ne remplace jamais une journée par des zéros ou par moins.
+- **Base pas à jour ou aucune journée résumée** : le bloc garde le détail brut et dit qu'il peut ne pas couvrir toute la période. La ligne de période ne cite plus la modération parmi les blocs au détail.
+- Démo : `&modroll=non|vide|plein|trou|sansdel`.
+- Vérifié sur une base en mémoire (PGlite) avec des données fictives, et en démo avec Chrome (1440, 390, 320) ; rien n'est appliqué à la base du projet ; non vérifié sur de vraies données, sur un vrai téléphone ni dans un autre navigateur.
