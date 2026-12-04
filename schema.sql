@@ -491,15 +491,37 @@ language sql set search_path = public, pg_catalog as $$
   on conflict (k) do update set v = excluded.v
 $$;
 
-create or replace function check_board_code(code text) returns void
-language plpgsql security definer set search_path = public, pg_catalog as $$
-begin
-  if code is null or length(code) < 8 or not exists (
-    select 1 from private_settings where k = 'board_code' and v = encode(sha256(convert_to(code, 'UTF8')), 'hex')
-  ) then
-    raise exception 'code du tableau de bord invalide' using errcode = '42501';
+-- ---------- Limite des essais du code (anti force brute) ----------
+-- Posée directement en base le 30/11/2026 (docs/SECURITE-SUPABASE-2026-11-30.md), écrite ici le 04/12 d'après un relevé en lecture seule.
+-- Les corps de record_board_code_attempt, check_board_code, board_ok, add_channels, remove_channels et flows_by_day sont ceux de la base à
+-- l'octet près, d'où leur écriture sur une seule ligne : les reformater change leur empreinte (md5 de pg_proc.prosrc).
+-- Les écritures (record_board_code_attempt) sont séparées de la vérification (check_board_code) : cette dernière sert aussi aux lectures,
+-- qui tournent en transaction en lecture seule (erreur 25006 sinon). Conséquence : seuls les échecs d'add_channels et de remove_channels
+-- sont comptés ; une adresse bloquée est ensuite refusée partout.
+-- Dix échecs en 15 minutes bloquent l'adresse 30 minutes. L'adresse n'est gardée que sous forme d'empreinte SHA-256.
+create table if not exists board_code_attempts (
+  ip_hash text primary key,                          -- empreinte de l'adresse d'origine
+  window_started timestamptz not null default now(), -- début de la fenêtre de 15 minutes
+  attempts integer not null default 0,               -- échecs dans la fenêtre
+  blocked_until timestamptz                          -- fin du blocage ; null : pas de blocage
+);
+alter table board_code_attempts enable row level security; -- aucune règle : invisible pour les clés de l'API
+revoke all on board_code_attempts from public, anon, authenticated, service_role; -- reposé en fin de script (« grant all on all tables »)
+
+create or replace function record_board_code_attempt(code text) returns boolean
+language plpgsql security definer set search_path = public, pg_catalog as $$ DECLARE headers json; ip_raw text; ip_key text; n integer; blocked timestamptz; BEGIN headers:=nullif(current_setting('request.headers',true),'')::json; ip_raw:=coalesce(nullif(headers->>'cf-connecting-ip',''),nullif(headers->>'x-real-ip',''),nullif(split_part(coalesce(headers->>'x-forwarded-for',''),',',1),''),'unknown'); ip_key:=encode(sha256(convert_to(ip_raw,'UTF8')),'hex'); SELECT blocked_until INTO blocked FROM public.board_code_attempts WHERE ip_hash=ip_key; IF blocked>now() THEN RETURN false; END IF; IF code IS NOT NULL AND length(code)>=8 AND EXISTS(SELECT 1 FROM public.private_settings s WHERE s.k='board_code' AND s.v=encode(sha256(convert_to(code,'UTF8')),'hex')) THEN DELETE FROM public.board_code_attempts WHERE ip_hash=ip_key; RETURN true; END IF; INSERT INTO public.board_code_attempts(ip_hash,window_started,attempts,blocked_until) VALUES(ip_key,now(),1,NULL) ON CONFLICT(ip_hash) DO UPDATE SET window_started=CASE WHEN public.board_code_attempts.window_started<=now()-interval '15 minutes' OR public.board_code_attempts.blocked_until<=now() THEN now() ELSE public.board_code_attempts.window_started END, attempts=CASE WHEN public.board_code_attempts.window_started<=now()-interval '15 minutes' OR public.board_code_attempts.blocked_until<=now() THEN 1 ELSE public.board_code_attempts.attempts+1 END,blocked_until=CASE WHEN public.board_code_attempts.window_started<=now()-interval '15 minutes' OR public.board_code_attempts.blocked_until<=now() THEN NULL ELSE public.board_code_attempts.blocked_until END; SELECT attempts INTO n FROM public.board_code_attempts WHERE ip_hash=ip_key; IF n>=10 THEN UPDATE public.board_code_attempts SET blocked_until=now()+interval '30 minutes' WHERE ip_hash=ip_key; END IF; RETURN false; END; $$;
+revoke all on function record_board_code_attempt(text) from public, anon, authenticated, service_role; -- appel interne seulement
+
+-- Avant le 30/11, check_board_code ne renvoyait rien (void) et levait une erreur. « create or replace » ne change pas un type de retour :
+-- on supprime l'ancienne fonction seulement dans ce cas (aucune donnée en jeu), ses droits sont reposés juste après.
+do $$ begin
+  if exists (select 1 from pg_proc where oid = to_regprocedure('public.check_board_code(text)') and prorettype <> 'boolean'::regtype) then
+    drop function if exists public.check_board_code(text);
   end if;
 end $$;
+create or replace function check_board_code(code text) returns boolean
+language sql stable security definer set search_path = public, pg_catalog as $$ SELECT code IS NOT NULL AND length(code)>=8 AND EXISTS(SELECT 1 FROM public.private_settings s WHERE s.k='board_code' AND s.v=encode(sha256(convert_to(code,'UTF8')),'hex')) AND NOT EXISTS(SELECT 1 FROM public.board_code_attempts a WHERE a.ip_hash=encode(sha256(convert_to(coalesce(nullif((nullif(current_setting('request.headers',true),'')::json)->>'cf-connecting-ip',''),nullif((nullif(current_setting('request.headers',true),'')::json)->>'x-real-ip',''),split_part(coalesce((nullif(current_setting('request.headers',true),'')::json)->>'x-forwarded-for',''),',',1),'unknown'),'UTF8')),'hex') AND a.blocked_until>now()) $$;
+revoke all on function check_board_code(text) from public, anon, authenticated, service_role; -- appel interne seulement
 
 -- ---------- Lecture protégée par le code du tableau de bord (25/11/2026) ----------
 -- Avant : la clé publique (qui se trouve dans le navigateur) lisait toutes les tables. Maintenant : une ligne n'est lisible que si la
@@ -508,40 +530,17 @@ end $$;
 -- Sans code ou avec un mauvais code : zéro ligne, sans erreur. Le collecteur (clé secrète) et les tâches cron ne passent pas par ces règles.
 -- Définie ici, avant les fonctions et les politiques qui l'appellent : flows_by_day ne se créait pas sur une base neuve (29/11/2026).
 create or replace function board_ok() returns boolean
-language sql stable security definer set search_path = public, pg_catalog as $$
-  select coalesce((
-    select exists (select 1 from private_settings s where s.k = 'board_code' and s.v = encode(sha256(convert_to(h.code, 'UTF8')), 'hex'))
-    from (select nullif(current_setting('request.headers', true), '')::json ->> 'x-board-code' as code) h
-    where length(h.code) >= 8
-  ), false)
-$$;
-revoke all on function board_ok() from public;
-grant execute on function board_ok() to anon, authenticated, service_role;
+language sql stable security definer set search_path = public, pg_catalog as $$ SELECT coalesce(public.check_board_code(nullif((nullif(current_setting('request.headers',true),'')::json)->>'x-board-code','')),false) $$;
+revoke all on function board_ok() from public, authenticated;
+grant execute on function board_ok() to anon, service_role;
 
--- Ajout / retrait de chaînes depuis le tableau de bord : seulement avec le code (100 chaînes au maximum)
+-- Ajout / retrait de chaînes depuis le tableau de bord : seulement avec le code (100 chaînes au maximum).
+-- Mauvais code ou adresse bloquée : renvoie 0 SANS erreur (une erreur annulerait le comptage de l'échec). Liste de plus de 100 : erreur 22023.
 create or replace function add_channels(code text, list text[]) returns int
-language plpgsql security definer set search_path = public, pg_catalog as $$
-declare n int;
-begin
-  perform check_board_code(code);
-  insert into channels (c)
-    select s.x from (select distinct lower(trim(x)) as x from unnest(list) as x) s
-    where s.x ~ '^[a-z0-9_]{2,25}$' and not exists (select 1 from channels where channels.c = s.x)
-    limit greatest(0, 100 - (select count(*) from channels))
-  on conflict do nothing;
-  get diagnostics n = row_count;
-  return n;
-end $$;
+language plpgsql security definer set search_path = public, pg_catalog as $$ DECLARE n int; BEGIN IF NOT public.record_board_code_attempt(code) THEN RETURN 0; END IF; IF list IS NULL THEN RETURN 0; END IF; IF cardinality(list)>100 THEN RAISE EXCEPTION 'liste trop longue (100 maximum)' USING errcode='22023'; END IF; INSERT INTO public.channels(c) SELECT s.x FROM (SELECT DISTINCT lower(trim(x)) AS x FROM unnest(list) AS x) s WHERE s.x~'^[a-z0-9_]{2,25}$' AND NOT EXISTS(SELECT 1 FROM public.channels WHERE channels.c=s.x) LIMIT greatest(0,100-(SELECT count(*) FROM public.channels)) ON CONFLICT DO NOTHING; GET DIAGNOSTICS n=row_count; RETURN n; END; $$;
 
 create or replace function remove_channels(code text, list text[]) returns int
-language plpgsql security definer set search_path = public, pg_catalog as $$
-declare n int;
-begin
-  perform check_board_code(code);
-  delete from channels where c = any (select lower(trim(x)) from unnest(list) as x);
-  get diagnostics n = row_count;
-  return n;
-end $$;
+language plpgsql security definer set search_path = public, pg_catalog as $$ DECLARE n int; BEGIN IF NOT public.record_board_code_attempt(code) THEN RETURN 0; END IF; IF list IS NULL THEN RETURN 0; END IF; IF cardinality(list)>100 THEN RAISE EXCEPTION 'liste trop longue (100 maximum)' USING errcode='22023'; END IF; DELETE FROM public.channels WHERE c=ANY(SELECT lower(trim(x)) FROM unnest(list) AS x WHERE x~'^[a-z0-9_]{2,25}$'); GET DIAGNOSTICS n=row_count; RETURN n; END; $$;
 
 -- ============================================================
 -- PROCÉDURE DE ROLLUP QUOTIDIENNE
@@ -1373,26 +1372,12 @@ $$;
 --   - uniquement les paires ordonnées source → cible (a → b et b → a sont deux lignes) et seulement les chaînes suivies par le collecteur ;
 --   - les passages sont ceux de « switches » (même personne, message suivant chez une autre chaîne, moins de 3 h après), pas la présence simultanée.
 -- Les top_n paires les plus fortes de chaque jour (classées par viewers, puis passages), top_n entre 1 et 50 (12 par défaut) ; fenêtre limitée
--- à 90 jours après d0. Protégée comme les autres lectures : il faut le bon code (en-tête x-board-code, donc board_ok(), ou le paramètre code,
--- comme add_channels). Sans bon code : zéro ligne, sans erreur. security definer : la vérification du code est faite explicitement ici.
+-- à 90 jours après d0 ; d0 ou d1 null, ou d1 avant d0 : zéro ligne. Protégée comme les autres lectures : il faut le bon code (en-tête
+-- x-board-code, donc board_ok(), ou le paramètre code, vérifié par check_board_code). Sans bon code, ou adresse bloquée : zéro ligne, sans
+-- erreur. security definer : la vérification du code est faite explicitement ici. Corps repris de la base (voir « Limite des essais du code »).
 create or replace function flows_by_day(code text, d0 date, d1 date, top_n int default 12)
 returns table (jour text, source text, cible text, viewers int, passages int, organique int, raid int)
-language sql stable security definer set search_path = public, pg_catalog as $$
-  with ok as (
-    select (board_ok() or (code is not null and length(code) >= 8 and exists (
-      select 1 from private_settings p where p.k = 'board_code' and p.v = encode(sha256(convert_to(code, 'UTF8')), 'hex')))) as v
-  ),
-  r as (
-    select s.d, s.a, s.b, s.viewers, s.switches, s.organic_switch_count, s.raid_switch_count,
-           row_number() over (partition by s.d order by s.viewers desc, s.switches desc, s.a, s.b) as k
-    from daily_switches_rollup s, ok
-    where ok.v and s.d >= to_char(d0, 'YYYY-MM-DD') and s.d <= to_char(least(d1, d0 + 90), 'YYYY-MM-DD')
-  )
-  select r.d, r.a, r.b, r.viewers, r.switches, r.organic_switch_count, r.raid_switch_count
-  from r
-  where r.k <= least(greatest(coalesce(top_n, 12), 1), 50)
-  order by r.d, r.k
-$$;
+language sql stable security definer set search_path = public, pg_catalog as $$ WITH ok AS (SELECT (public.board_ok() OR public.check_board_code(code)) AS v), r AS (SELECT s.d,s.a,s.b,s.viewers,s.switches,s.organic_switch_count,s.raid_switch_count,row_number() OVER(partition BY s.d ORDER BY s.viewers DESC,s.switches DESC,s.a,s.b) AS k FROM public.daily_switches_rollup s,ok WHERE ok.v AND d0 IS NOT NULL AND d1 IS NOT NULL AND d1>=d0 AND s.d>=to_char(d0,'YYYY-MM-DD') AND s.d<=to_char(least(d1,d0+90),'YYYY-MM-DD')) SELECT r.d,r.a,r.b,r.viewers,r.switches,r.organic_switch_count,r.raid_switch_count FROM r WHERE r.k<=least(greatest(coalesce(top_n,12),1),50) ORDER BY r.d,r.k $$;
 
 -- Insertion d'événements de raid (Étape 2 : table raid_events séparée)
 -- 29/11/2026 : un raid déjà connu (même chaîne d'origine, même chaîne raidée, mêmes viewers) à moins de 5 s est ignoré. Chaque
@@ -1509,9 +1494,8 @@ revoke all on function cleanup(int, int, int, int, int) from public, anon, authe
 revoke all on function db_size_mb() from public, anon, authenticated;
 revoke all on function rebuild_bloated_rev_indexes() from public, anon, authenticated;
 revoke all on function set_board_code(text) from public, anon, authenticated;
-revoke all on function check_board_code(text) from public, anon, authenticated;
-revoke all on function add_channels(text, text[]) from public;
-revoke all on function remove_channels(text, text[]) from public;
+revoke all on function add_channels(text, text[]) from public, authenticated;
+revoke all on function remove_channels(text, text[]) from public, authenticated;
 revoke all on function run_daily_overlap_rollup(date) from public, anon, authenticated;
 revoke all on function backfill_daily_rollup(int) from public, anon, authenticated;
 grant execute on function ingest(jsonb) to service_role;
@@ -1532,8 +1516,8 @@ revoke all on function channel_moderation(int) from public;
 grant execute on function channel_moderation(int) to anon, authenticated, service_role;
 revoke all on function build_daily_moderation(date) from public, anon, authenticated;
 grant execute on function build_daily_moderation(date) to service_role;
-revoke all on function flows_by_day(text, date, date, int) from public;
-grant execute on function flows_by_day(text, date, date, int) to anon, authenticated, service_role;
+revoke all on function flows_by_day(text, date, date, int) from public, authenticated;
+grant execute on function flows_by_day(text, date, date, int) to anon, service_role;
 revoke all on function build_daily_hll(text) from public, anon, authenticated;
 grant execute on function build_daily_hll(text) to service_role;
 grant select on daily_hll to anon, authenticated;
@@ -1550,8 +1534,8 @@ revoke all on function build_raid_bilan() from public, anon, authenticated;
 grant execute on function build_raid_bilan() to service_role;
 revoke all on raid_bilan from anon, authenticated;
 grant select on raid_bilan to anon, authenticated;
-grant execute on function add_channels(text, text[]) to anon, authenticated, service_role;
-grant execute on function remove_channels(text, text[]) to anon, authenticated, service_role;
+grant execute on function add_channels(text, text[]) to anon, service_role;
+grant execute on function remove_channels(text, text[]) to anon, service_role;
 
 -- Droits explicites (Supabase en donne déjà par défaut ; on les resserre)
 revoke insert, update, delete on presence, minutes, snaps, events, words, vods, chan_meta, clips, ecoute, switches, collector_status, channels from anon, authenticated;
@@ -1560,6 +1544,7 @@ revoke insert, update, delete on daily_hll, daily_switches_rollup, daily_streame
 grant select on presence, minutes, snaps, events, words, vods, chan_meta, clips, ecoute, switches, collector_status, channels to anon, authenticated;
 grant select on daily_switches_rollup, daily_streamer_rollup, daily_overlap_matrix, rosters, roster_streamers, raid_events to anon, authenticated;
 grant all on all tables in schema public to service_role;
+revoke all on board_code_attempts from anon, authenticated, service_role; -- suivi des essais du code : propriétaire seul
 grant usage, select on all sequences in schema public to service_role;
 
 -- 30/11/2026 : la clé publique ne garde que la lecture. Supabase donne aussi TRUNCATE, TRIGGER et REFERENCES par défaut ; TRUNCATE
