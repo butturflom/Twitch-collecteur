@@ -37,8 +37,16 @@ export interface PartRow extends Who {
 }
 export interface FollowerRow extends Who { fol: number; avgV: number | null; grow: number | null }
 export interface BrandRow extends Who { with: { msgK: number; perMin: number }; without: { msgK: number; perMin: number } }
+/** Une ligne du bloc « Modération du chat ». Compteurs null : inconnus sur la période (résumés quotidiens seulement), 0 : mesuré à zéro. */
 export interface ModRow extends Who {
-  limited: string; ban: number; to: number; clr: number; del: number; rate: number | null; drate: number | null
+  limited: string; ban: number | null; to: number | null; clr: number | null; del: number | null; rate: number | null; drate: number | null
+}
+/** Modération sur des jours terminés, lue dans les rollups quotidiens (schema.sql, channel_moderation). from, to, days : journées où les
+ *  sanctions sont connues (null, 0 : aucune) ; delFrom, delTo, delDays : de même pour les messages supprimés. */
+export interface ChannelModeration {
+  from: string | null; to: string | null; days: number
+  delFrom: string | null; delTo: string | null; delDays: number
+  chans: { c: string; ban: number | null; timeout: number | null; clear: number | null; msgs: number | null; del: number | null; delMsgs: number | null }[]
 }
 /** Bloc « Recoupements » de la Vue d'ensemble (recoupData dans legacy.js). */
 export interface RecoupData {
@@ -452,6 +460,8 @@ declare global {
     channelParticipation?: (days: number) => Promise<ChannelPartRow[] | null>
     /** Première et dernière journées qui ont une participation, de « d0 » (compris) à « avant » (exclu), AAAA-MM-JJ ; null : pas de base, base pas à jour ou aucune journée */
     participationRange?: (d0: string, avant: string) => Promise<{ from: string; to: string } | null>
+    /** Modération par chaîne sur des jours terminés (schema.sql, channel_moderation) ; null : pas de base ou base pas à jour */
+    channelModeration?: (days: number) => Promise<ChannelModeration | null>
     periodReach?: (chans: string[], days: number) => Promise<PeriodReach | null>
     /** lignes des rollups quotidiens pour le chevauchement sur la durée (lib/overlap-days.ts) ; null : pas de base ou base pas à jour */
     overlapRows?: (chans: string[], days: number) => Promise<{ actives: ActiveRow[]; shared: SharedRow[] } | null>

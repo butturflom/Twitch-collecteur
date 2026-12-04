@@ -2660,6 +2660,13 @@ async function participationRange(d0,avant){
     return a&&a.length&&b&&b.length?{from:a[0].d,to:b[0].d}:null}
   catch(e){if(/PGRST205|42703|42P01|Supabase 404/.test(e.message))return null;throw e}}
 window.participationRange = participationRange
+// Modération par chaîne sur des jours terminés, avec la plage réellement couverte (fonction SQL channel_moderation, voir schema.sql).
+// null : pas de base, ou fonction absente d'une base pas à jour ; React garde alors le détail brut (modData).
+async function channelModeration(days){
+  if(!isCloud())return null;
+  try{return await sbReq('rpc/channel_moderation',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({days})})}
+  catch(e){if(/PGRST202|Could not find the function|404/.test(e.message))return null;throw e}}
+window.channelModeration = channelModeration
 // Chaînes non suivies qui ont raidé des chaînes suivies, sur 30 jours (table raid_events). Une même paire à moins d'une minute
 // d'écart compte pour un seul raid : la table contient des doublons (23 au 25/11). Retenues : au moins 2 raids ou 20 viewers envoyés.
 // null : pas de base Supabase ou base sans la table. La réponse de la base est gardée 10 minutes.

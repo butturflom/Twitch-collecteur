@@ -6,7 +6,8 @@ import { ChevronDown } from "lucide-react"
 import { Two } from "@/components/shared/blocks"
 import { cn } from "@/lib/utils"
 import { usePhone } from "@/lib/use-phone"
-import { useOverviewData, usePeriodInfo, type BrandRow, type ChannelInfo, type FollowerRow, type Kpi, type ModRow, type OverviewData, type PartRow, type TodayData } from "@/legacy/bridge"
+import { useOverviewData, usePeriodInfo, type BrandRow, type ChannelInfo, type ChannelModeration, type FollowerRow, type Kpi, type ModRow, type OverviewData, type PartRow, type TodayData } from "@/legacy/bridge"
+import { moderationRange, moderationRows } from "@/lib/moderation"
 import { longDay, span as plage } from "./dates"
 import { Phase3Analysis } from "./phase3-analysis"
 import { ChannelCard, ChannelRow } from "./channel-card"
@@ -24,7 +25,7 @@ import { ShareButton } from "@/components/share"
 const PAIR = "flex flex-col [&>:last-child]:flex-1"
 const maxOf = <T,>(a: T[], f: (x: T) => number | null) => Math.max(0, ...a.map((x) => f(x) ?? 0)) || 1
 const nf = (x: number | null, f: (n: number) => string) => (x != null && isFinite(x) ? f(x) : "—")
-const extraCount = (followers: FollowerRow[], brand: BrandRow[] | null, mod: { rows: ModRow[]; noDel: boolean } | null) =>
+const extraCount = (followers: FollowerRow[], brand: BrandRow[] | null, mod: boolean) =>
   (followers.length > 0 ? 1 : 0) + (brand && brand.length > 0 ? 1 : 0) + (mod ? 1 : 0)
 
 /**
@@ -195,10 +196,10 @@ function Moderation({ rows, noDel }: { rows: ModRow[]; noDel: boolean }) {
   const mR = maxOf(rows, (r) => r.rate), mD = maxOf(rows, (r) => r.drate)
   const cols: Col<ModRow>[] = [
     { head: "Chaîne", left: true, cell: (r) => <ChannelCell who={r} limited={r.limited} /> },
-    { head: "Bans", cell: (r) => fmt(r.ban) },
-    { head: "Timeouts", cell: (r) => fmt(r.to) },
-    { head: "Messages supprimés", title: "Messages supprimés un par un par un modérateur ou un bot", cell: (r) => (noDel ? "—" : fmt(r.del)) },
-    { head: "Chat vidé", title: "Chat entièrement vidé par un modérateur (/clear)", cell: (r) => fmt(r.clr) },
+    { head: "Bans", cell: (r) => nf(r.ban, fmt) },
+    { head: "Timeouts", cell: (r) => nf(r.to, fmt) },
+    { head: "Messages supprimés", title: "Messages supprimés un par un par un modérateur ou un bot", cell: (r) => (noDel ? "—" : nf(r.del, fmt)) },
+    { head: "Chat vidé", title: "Chat entièrement vidé par un modérateur (/clear)", cell: (r) => nf(r.clr, fmt) },
     { head: "Sanctions / 1 000 msg", title: "(Bans + timeouts) ÷ messages, depuis le début du relevé", cell: (r) => nf(r.rate, fmt1), style: (r) => (r.rate != null ? heat((r.rate / mR) * 0.4) : undefined) },
     { head: "Supprimés / 1 000 msg", title: "Messages supprimés ÷ messages, depuis le début du relevé", cell: (r) => nf(r.drate, fmt1), style: (r) => (r.drate != null ? heat((r.drate / mD) * 0.4) : undefined) },
   ]
@@ -441,6 +442,67 @@ function useRollupPart(key: string | undefined, channels: ChannelInfo[] | undefi
   return st?.k === want ? st.v : undefined
 }
 
+interface RollMod { read: ChannelModeration; range: string }
+
+/** Modération sur une fenêtre rollup (journées terminées). null : pas de base, base pas à jour ou aucune journée résumée. */
+async function rollupMod(todayD: string, span: number): Promise<RollMod | null> {
+  const fm = window.channelModeration
+  if (!fm) return null
+  const days = span === 366 ? 366 : span - 1
+  const key = `mod|${todayD}|${days}`
+  const read = await once(key, () => fm(days))
+  const range = read ? moderationRange(read, addDays(todayD, -days)) : null
+  // une lecture vide n'est pas gardée : elle sera retentée
+  if (!read || range === null) { memo.delete(key); return null }
+  return { read, range }
+}
+
+/** Modération de la fenêtre choisie : undefined pendant le chargement, null hors des fenêtres rollup ou sans résumé (on garde le brut). */
+function useRollupMod(key: string | undefined, todayD: string | undefined): RollMod | null | undefined {
+  const span = key ? ROLLUP_SPAN[key] : undefined
+  const want = span && todayD ? `${span}|${todayD}` : ""
+  const [st, setSt] = useState<{ k: string; v: RollMod | null } | null>(null)
+  useEffect(() => {
+    if (!span || !todayD) return
+    let live = true
+    const done = (v: RollMod | null) => { if (live) setSt({ k: want, v }) }
+    rollupMod(todayD, span).then(done, () => done(null))
+    return () => { live = false }
+  }, [span, todayD, want])
+  if (!span || !todayD) return null
+  return st?.k === want ? st.v : undefined
+}
+
+const MOD_METHOD = "Compté à partir des annonces de Twitch dans le chat, quel que soit l'auteur (modérateur, bot ou AutoMod). Un message bloqué par AutoMod avant d'être affiché n'est pas annoncé, donc pas compté. Ni les pseudos, ni le modérateur, ni le texte des messages supprimés ne sont gardés. Les rapports aux messages ne sont calculés qu'à partir de 200 messages, et seulement depuis le début du relevé (collecteur 1.6 pour les sanctions, 1.6.1 pour les messages supprimés), pour ne pas les diluer avec les jours d'avant."
+
+/**
+ * « Modération du chat ». « roll » : undefined pendant la lecture des résumés quotidiens, null sur le détail brut (« Aujourd'hui »,
+ * pas de base ou base pas à jour). « detailOnly » : une période longue est demandée à une base qui n'a pas ce résumé, on le dit.
+ */
+function ModerationBlock({ raw, roll, channels, detailOnly }: { raw: OverviewData["mod"]; roll: RollMod | null | undefined; channels: ChannelInfo[]; detailOnly: boolean }) {
+  const mod = roll ? moderationRows(roll.read, channels) : roll === null ? raw : undefined
+  const scope = roll ? roll.range : detailOnly ? "Faute de résumé quotidien de la modération, ces chiffres viennent des relevés détaillés, gardés quelques jours : ils peuvent ne pas couvrir toute la période. " : ""
+  const sum = (f: (r: ModRow) => number | null) => mod?.rows.reduce((a, r) => a + (f(r) ?? 0), 0) ?? 0
+  const note = mod?.rows.length ? scope + MOD_METHOD : scope || undefined
+  return (
+    <Section
+      title="Modération du chat"
+      note={note}
+      action={roll === undefined ? undefined : <ShareButton title="Modération du chat" kpis={[ { label: "Chaînes analysées", value: String(mod?.rows.length ?? 0) }, { label: "Total Bans", value: fmt(sum((r) => r.ban)) }, { label: "Total Timeouts", value: fmt(sum((r) => r.to)) }, ...(roll ? [{ label: "Journées", value: `du ${roll.read.from} au ${roll.read.to}, aujourd'hui exclu` }] : []) ]} />}
+    >
+      {roll === undefined ? (
+        <Empty>Lecture des résumés quotidiens…</Empty>
+      ) : !mod ? (
+        <Empty>Bans, timeouts et messages supprimés relevés à partir du collecteur 1.6 : ils apparaîtront ici dès la première sanction.</Empty>
+      ) : mod.rows.length ? (
+        <Moderation rows={mod.rows} noDel={mod.noDel} />
+      ) : (
+        <Empty>{roll ? "Aucune journée résumée pour les chaînes affichées sur cette plage." : "Aucune sanction ni message supprimé sur cette période."}</Empty>
+      )}
+    </Section>
+  )
+}
+
 /** Les quatre chiffres du bloc d'activité sur une fenêtre rollup. Les « 2 chats ou plus » et les subs restent au détail brut, gardé quelques jours : « — ». */
 function rollKpis(roll: Rollup | undefined, today: TodayData): Kpi[] {
   const load = roll === undefined
@@ -465,6 +527,7 @@ export function Overview() {
   const rollKey = period?.key && ROLLUP_SPAN[period.key] ? period.key : undefined
   const roll = useRollupTotals(rollKey, d?.today.d)
   const rollPart = useRollupPart(rollKey, d?.hasApi ? d.channels : undefined, d?.today.d)
+  const rollMod = useRollupMod(rollKey, d?.today.d)
   const phone = usePhone()
   // hors des fenêtres rollup, ou tant que la base n'a pas répondu : on garde le détail brut (undefined = pas encore)
   const partRows = rollKey && rollPart !== null ? rollPart?.rows : d?.part
@@ -542,7 +605,8 @@ export function Overview() {
       <RhythmBlock />
 
       {(() => {
-        const extraCnt = extraCount(d.followers, d.brand, d.mod)
+        // le bloc Modération compte s'il a un détail brut ou un résumé quotidien (qui existe même sans sanction dans le détail)
+        const extraCnt = extraCount(d.followers, d.brand, !!d.mod || !!rollMod)
         return (
           <Extra count={extraCnt} pulse={pulseExtra}>
             {d.followers.length > 0 && (
@@ -557,18 +621,7 @@ export function Overview() {
                   </Section>
             )}
 
-            <Section
-                  title="Modération du chat"
-                  note={d.mod?.rows.length ? "Compté à partir des annonces de Twitch dans le chat, quel que soit l'auteur (modérateur, bot ou AutoMod). Un message bloqué par AutoMod avant d'être affiché n'est pas annoncé, donc pas compté. Ni les pseudos, ni le modérateur, ni le texte des messages supprimés ne sont gardés. Les rapports aux messages ne sont calculés qu'à partir de 200 messages, et seulement depuis le début du relevé (collecteur 1.6 pour les sanctions, 1.6.1 pour les messages supprimés), pour ne pas les diluer avec les jours d'avant." : undefined} action={<ShareButton title="Modération du chat" kpis={[ { label: "Chaînes analysées", value: String(d.mod?.rows.length ?? 0) }, { label: "Total Bans", value: fmt(d.mod?.rows.reduce((a, r) => a + r.ban, 0) ?? 0) }, { label: "Total Timeouts", value: fmt(d.mod?.rows.reduce((a, r) => a + r.to, 0) ?? 0) } ]} />}
-                >
-                  {!d.mod ? (
-                    <Empty>Bans, timeouts et messages supprimés relevés à partir du collecteur 1.6 : ils apparaîtront ici dès la première sanction.</Empty>
-                  ) : d.mod.rows.length ? (
-                    <Moderation rows={d.mod.rows} noDel={d.mod.noDel} />
-                  ) : (
-                    <Empty>Aucune sanction ni message supprimé sur cette période.</Empty>
-                  )}
-                </Section>
+            <ModerationBlock raw={d.mod} roll={rollMod} channels={d.channels} detailOnly={!!rollKey && rollMod === null && !!period?.rollups} />
           </Extra>
         )}
       )()}

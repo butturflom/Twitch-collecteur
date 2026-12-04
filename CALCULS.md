@@ -66,6 +66,9 @@ Verdict : ✅ juste ; ⚠️ juste mais à libeller mieux ; ❌ faux.
 | Participation sur 7 jours, 30 jours, Tout : écriture et réactions (2.0.30) | sommes des journées de la plage. Viewers moyens = Σ `live_vsum` ÷ Σ `live_snaps` ; « écrivent chaque minute » = Σ `live_writers` ÷ Σ `live_min` ÷ viewers moyens ; messages par minute pour 1 000 viewers = Σ `live_msgs` ÷ Σ `live_min` ÷ viewers moyens × 1 000 ; réactions = Σ `kind_react` ÷ Σ `kind_total`, interactions = Σ `kind_inter` ÷ Σ `kind_total` ; au moins 10 min de live | `daily_streamer_rollup` (`channel_participation`) | ✅ jours terminés ; voir les limites ci-dessous |
 | Participation sur 7 jours, 30 jours, Tout : « Actifs de la période ÷ viewers moyens » (2.0.31) | viewers actifs distincts de la chaîne, de la première journée de la fenêtre qui a une participation jusqu'à hier (`period_reach`) ÷ viewers moyens ci-dessus | `daily_hll`, `daily_streamer_rollup` | ⚠️ estimation ± 2,3 % ; voir les limites ci-dessous |
 | Participation : bouton « Partager » | « Chaînes analysées » = lignes du tableau ; « Viewers moyens » = moyenne, sur ces chaînes, de leurs viewers moyens en live | `snaps` | ✅ chaque chaîne pèse autant ; « Perms/min » (somme des msg/min pour 1 000 viewers ÷ somme des viewers) retiré (2.0.21) |
+| Modération : bans, timeouts, chats vidés, messages supprimés (« Aujourd'hui », ou détail brut faute de rollup) | somme des événements `ban`, `timeout`, `clear`, `del` de la période (colonne `n`) | `events` | ✅ sanctions annoncées par Twitch dans le chat ; bornées par la conservation des événements |
+| Modération : « Sanctions / 1 000 msg » et « Supprimés / 1 000 msg » (idem) | (bans + timeouts) ÷ messages × 1 000, et messages supprimés ÷ messages × 1 000 ; messages comptés depuis le début de la période ou, s'il est plus tard, depuis le premier événement gardé du groupe ; à partir de 200 messages | `events`, `minutes` | ✅ |
+| Modération sur 7 jours, 30 jours, Tout (2.0.36) | sommes des journées résumées. Compteurs = Σ `mod_ban`, `mod_timeout`, `mod_clear`, `mod_del` ; sanctions pour 1 000 messages = Σ (`mod_ban` + `mod_timeout`) ÷ Σ `mod_msgs` × 1 000 ; supprimés = Σ `mod_del` ÷ Σ `mod_del_msgs` × 1 000 ; à partir de 200 messages sur la plage. Mêmes règles que sur le détail brut | `daily_streamer_rollup` (`channel_moderation`) | ✅ jours terminés ; voir les limites ci-dessous |
 | Heures, heures cumulées | tranches de 2 min en live | `snaps` | ✅ |
 | Croissance des followers | dernier contre premier, 20 h d'écart au moins | `chan_meta` | ✅ |
 | Communautés investies | part qui écrit chaque minute, puis messages pour 1 000 viewers ; au moins 10 min de live et 50 viewers en moyenne | `minutes`, `snaps` | ✅ |
@@ -88,6 +91,13 @@ Verdict : ✅ juste ; ⚠️ juste mais à libeller mieux ; ❌ faux.
 - les actifs viennent des présences agrégées : ils incluent ceux qui n'ont écrit que hors live (environ + 1 % en médiane contre le détail brut le 03/12) ;
 - esquisses HyperLogLog : ± 2,3 % (1 écart type) ;
 - une journée n'est calculée que tant que ses relevés et minutes sont entiers, et ne redescend jamais ensuite (conditions et cas limites : `schema.sql`, `build_daily_participation`) ; la pastille « chat limité » n'existe pas sur ces fenêtres.
+
+**Limites de la modération sur les rollups** (7 jours, 30 jours, Tout) :
+- fenêtre demandée : les jours terminés, comme la participation, aujourd'hui exclu. La plage réellement couverte, de la première à la dernière journée résumée, est écrite dans la note du bloc, avec le nombre de journées s'il en manque au milieu ;
+- l'historique commence avec le résumé : les événements n'étant gardés que quelques jours (3 en production), les journées d'avant ne peuvent pas être reconstruites. Aucune journée résumée, base sans la fonction ou lecture en échec : le bloc revient au détail brut et le dit ;
+- null = inconnu, 0 = mesuré à zéro. Une journée n'est écrite que si ses événements et ses minutes sont encore entiers, et n'est jamais remplacée par moins (conditions et cas limites : `schema.sql`, `build_daily_moderation`) ;
+- une chaîne sans aucun message un jour donné n'a pas de ligne ce jour-là : un événement isolé dans un chat muet (un `/clear`, par exemple) n'est pas compté, alors que le détail brut le montre ;
+- un collecteur arrêté une partie de la journée : les sanctions et les messages sont ceux des heures écoutées ; le chat limité n'est pas signalé sur ces fenêtres.
 
 **Limites du pic réseau** (calcul ajouté le 27/11, `build_daily_network_peak`) :
 - un relevé toutes les 2 min environ : un pic plus bref passe entre deux ;
