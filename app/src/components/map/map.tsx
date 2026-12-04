@@ -165,8 +165,7 @@ export function MapView() {
   useLayoutEffect(() => {
     if (!d || !stage.current || !radar.current || !box.current) return
     setSt((s) => ({ info: null, pins: d.pins, grp: null, paused: s.paused, globe: s.globe, log: s.log }))
-    // carte vide : le voile du radar suit toute la scène (sa hauteur reste sinon celle de la dernière carte dessinée)
-    if (!d.mount) { box.current.innerHTML = ""; radar.current.innerHTML = ""; radar.current.style.height = "100%"; setApi(null); return }
+    if (!d.mount) { box.current.innerHTML = ""; radar.current.innerHTML = ""; setApi(null); return }
     const a = d.mount({ stage: stage.current, radar: radar.current, box: box.current, notify: (n) => setSt((s) => ({ ...s, ...n })), view: (v) => { skyView.current = v } })
     setApi(a)
     // Le SVG de la carte est le premier enfant du conteneur .chart.mapbox

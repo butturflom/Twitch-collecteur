@@ -627,3 +627,12 @@ Vue d'ensemble : recoupements en personnes-jours (lot C). `schema.sql` : pas à 
 - **Ligne de période** : elle ne cite plus les recoupements ; elle dit « trajets, courbes et tout bloc sans résumé ».
 - Démo : `&recouproll=non|vide|erreur|trou|rien`.
 - Vérifié en démo avec Chrome (1440, 390, 320) ; non vérifié sur de vraies données, sur un vrai téléphone ni dans un autre navigateur.
+
+## Tableau de bord 2.0.38 (04/12/2026)
+
+Carte : couture du ciel. `schema.sql` : pas à rejouer. Collecteur inchangé. Le moteur de la Carte et le ciel ne changent pas.
+
+- **Démarcation horizontale dans le fond** : quand la fenêtre grandissait, le bas de la Carte restait plus clair, avec un bord net, jusqu'au redessin (200 ms après le dernier mouvement ; tout le temps qu'on tire le bord de la fenêtre). Le voile sombre du radar gardait la hauteur mesurée au dessin de la carte ; il suit maintenant la scène.
+- La couture des captures du 02/12 à 1440 × 900 venait de la méthode de capture en ligne de commande (page dessinée sur une hauteur plus petite, puis agrandie pour la photo) ; elle y disparaît aussi.
+- Pendant qu'on tire la fenêtre, les planètes et les traits gardent leur place jusqu'au redessin, comme avant.
+- Vérifié en démo avec Chrome (1440, 1024, 390) ; non vérifié sur de vraies données, sur un vrai téléphone ni dans un autre navigateur.

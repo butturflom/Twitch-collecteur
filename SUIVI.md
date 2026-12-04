@@ -29,7 +29,7 @@ Ordre : audit → propositions et validation → tokens/thèmes → assets → c
 - **Lots A (2.0.35) et C (2.0.37) livrés**, en PR empilées, vérifiés en démo seulement. Lot C : paires en « personnes-jours » sur 7 jours, 30 jours et Tout ; trajets et dernier raid restent au brut. **À confirmer par l'utilisateur** : une paire n'est retenue qu'avec au moins une journée à 10 personnes en commun (de petites paires visibles au brut peuvent disparaître).
 - **Lot B livré (2.0.36), PR empilée sur #163, rien appliqué en base** : essais sur base locale en mémoire (48 vérifications) et démo. À appliquer sur « oui » explicite par `scripts/rejeu-partiel-moderation.sql` (retour arrière : `scripts/retour-arriere-moderation.sql`), jamais `schema.sql` en entier ; conseillé après le contrôle de nuit du 05/12, qui doit juger les fonctions de 2.0.31 seules.
 - **`kind_*` du 24 au 30/11** : à décider (écriture en base).
-- **Couture du ciel de la Carte** (S, à part ; §6 bis).
+- **Couture du ciel de la Carte : corrigée (2.0.38)**, en PR empilée : le voile du radar suit la scène quand la fenêtre grandit. Non vérifié à la souris sur un vrai navigateur.
 
 **Échéances**
 - **8/12** : alertes de rythme sur 14 journées (`app/src/lib/rhythm.ts`) ; carte des migrations à juger (§6).
@@ -282,7 +282,7 @@ Voir aussi `docs/SECURITE-SUPABASE-2026-11-30.md`.
 
 ### Autres détails ouverts
 
-- Limites : la colonne de commandes (372 à 412 px) dépasse la zone réservée par le moteur (286 à 324 px) ; légende dépliée à la première visite sur des planètes à 1024. Reste à part : couture du ciel (cause probable : hauteur de `.radar` fixée au montage).
+- Limites : la colonne de commandes (372 à 412 px) dépasse la zone réservée par le moteur (286 à 324 px) ; légende dépliée à la première visite sur des planètes à 1024. Couture du ciel corrigée en 2.0.38 (hauteur de `.radar` fixée au montage).
 - **Écart à arbitrer** : l'écran envoie toute la liste suivie à `period_reach`, dont le SQL ne lit que `chans[1:30]` (`schema.sql` ligne 1001) : sur 86 chaînes, seules 30 sont classées par taille, les autres retombent sur le réseau sans le dire. Le script contourne en interrogeant par lots de 30 : un rapport peut donc différer de l'écran tant que l'écran n'est pas corrigé. (Relu dans le code le 04/12 : Participation interroge désormais par lots de 30 ; `sticky.tsx` et `universe.tsx` envoient toujours toute la liste ; la limite est vers la ligne 1178 de `schema.sql`.)
 - **À contrôler après le prochain passage de 04:00 UTC (02/12, soit 05:00 à Paris ; la table s'arrêtait alors au 30/11)** : `daily_processing_status` doit gagner la ligne du 01/12, avec un statut cohérent et sans `source_missing` à tort.
 - **Vérifié** : tâche créée (état Ready, répétition PT5M, code 0), déclenchée à la main pendant que le collecteur tournait : toujours un seul processus, même PID. **Non vérifié** : la relance réelle après la mort du processus (il aurait fallu l'arrêter, donc créer un nouveau trou ; elle doit se produire sous 5 minutes) et le démarrage après un redémarrage de Windows. **Retour arrière** : `schtasks /Delete /TN "TwitchOverlapCollecteur" /F` et suppression du `.vbs` du dossier Démarrage.
@@ -340,6 +340,7 @@ L'effort suit la difficulté et le risque de chaque tâche, pas seulement le mod
 
 - **Mise en page** (testée le 25/11, après `npm run build` dans `app/`) : capture du fichier construit, sans données.
   `chrome.exe --headless=new --disable-gpu --hide-scrollbars --window-size=1440,1000 --virtual-time-budget=6000 --screenshot=<png> "file:///C:/Users/User/Documents/twitch-collecteur/twitch-overlap.html"`
+  Attention (04/12) : avec `--screenshot`, la page peut être mise en page sur une hauteur plus petite que la photo ; une bande en bas de la Carte peut venir de la méthode, à confirmer par le protocole DevTools.
   Puis lire le PNG avec l'outil Read. Sans base, la page affiche « Les données n'arrivent pas » après environ 10 s : c'est normal.
 - **Données fictives** : `?demo` n'existe que dans le serveur de développement (`import.meta.env.DEV`, voir `app/src/main.tsx`). Lancer `npm run dev` dans `app/`, puis capturer `http://localhost:5173/?demo` (ou `?demo=<onglet>`). Vérifié le 26/11 : le skill `/verifier` enchaîne build, diff et captures sur le serveur de développement.
 - Limites : pas de données réelles (la configuration vit dans le navigateur de l'utilisateur). Le navigateur intégré ne déroule pas les animations (`requestAnimationFrame`) : préférer la capture Chrome.

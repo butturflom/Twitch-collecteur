@@ -213,7 +213,7 @@ body.mapmode .legacy .wrap{max-width:none;padding-bottom:0}
 .legacy .panel.mappanel{padding:0;overflow:hidden;height:100%;display:flex;flex-direction:column}
 .legacy .mapstage{position:relative;flex:1;min-height:0;overflow:hidden;background:radial-gradient(ellipse 72% 85% at 50% 50%,var(--c-251c56) 0%,var(--c-17133a) 38%,var(--c-0f0e22) 72%,var(--c-0a0a14) 100%)}
 .legacy .mapbox{position:relative}
-.legacy .radar{position:absolute;left:0;right:0;top:0;overflow:hidden;pointer-events:none;z-index:2} /* au-dessus du dessin de la carte, pour que le bandeau ne passe pas sous lui */
+.legacy .radar{position:absolute;left:0;right:0;top:0;bottom:0;overflow:hidden;pointer-events:none;z-index:2} /* au-dessus du dessin de la carte, pour que le bandeau ne passe pas sous lui */
 .legacy .radar svg{position:absolute;inset:0;width:100%;height:100%}
 .legacy .radar::after{content:'';position:absolute;inset:0;pointer-events:none; 
   background:repeating-linear-gradient(0deg,var(--rgb-179-169-255-3_5) 0 1px,transparent 1px 3px),radial-gradient(ellipse at center,transparent 62%,var(--rgb-4-4-8-35) 100%)}
