@@ -17,6 +17,7 @@ import { LiveNow } from "./live-now"
 import { RhythmBlock } from "./rhythm"
 import { Recoup, type RollPairs } from "./recoup"
 import { personDayPairs } from "@/lib/overlap-days"
+import { readByLots } from "@/lib/reach"
 import { HeroLive } from "./hero"
 import { LineChart } from "@/components/charts/line-chart"
 import { ChannelCell, DataTable, Delta, Empty, Section, ShowMore, heat, muted, panel, type Col, Pending } from "./parts"
@@ -395,18 +396,19 @@ async function rollupPart(channels: ChannelInfo[], todayD: string, span: number)
   const { rows, range } = read
   const byC = new Map(channels.map((ch) => [ch.c, ch]))
   const shown = rows.filter((r) => byC.has(r.c))
-  // « actifs de la période » : viewers distincts par chaîne (period_reach ne lit que 30 chaînes à la fois). Les relevés étant purgés
+  // « actifs de la période » : viewers distincts par chaîne (period_reach ne lit que 30 chaînes à la fois : lib/reach.ts). Les relevés étant purgés
   // bien avant les esquisses, on ne remonte que jusqu'à la première journée qui a une participation : period_reach(…, n) lit de
   // aujourd'hui − n à hier. S'il compte des actifs après la dernière, le rapport serait faux : on revient au détail brut.
   const n = daysBetween(range.from, todayD)
   const uniq = new Map<string, number>()
-  for (let i = 0; i < shown.length; i += 30) {
-    const names = shown.slice(i, i + 30).map((r) => r.c)
+  const parts = await readByLots(shown.map((r) => r.c), async (names) => {
     const k = `partReach|${todayD}|${n}|${names.join(",")}`
     const p = await once(k, () => fr(names, n))
-    if (!p || (p.to !== null && p.to > range.to)) { memo.delete(k); memo.delete(key); return null }
-    p.chans.forEach((x) => uniq.set(x.c, x.n))
-  }
+    if (!p || (p.to !== null && p.to > range.to)) { memo.delete(k); return null }
+    return p
+  })
+  if (!parts) { memo.delete(key); return null }
+  parts.forEach((p) => p.chans.forEach((x) => uniq.set(x.c, x.n)))
   const out: PartRow[] = []
   for (const r of shown) {
     const u = uniq.get(r.c)

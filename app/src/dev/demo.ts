@@ -709,7 +709,7 @@ export function installDemo() {
     window.channelLives = async (c) => livesDemo(c)
     window.periodReach = async (chans, days) => {
       if (histo() === "non") return null
-      if (chans[0] !== "*") return reachDemo(chans, days)
+      if (chans[0] !== "*") return reachDemo(chans.slice(0, 30), days) // comme la fonction SQL : 30 chaînes lues, pas plus
       const n = historyDays(days) // réseau entier : cohérent avec les journées de « Jour par jour »
       return { from: dayStr(n), to: dayStr(1), days: n, net: Math.round(24_100 * (1 + Math.sqrt(n))), chans: [] }
     }

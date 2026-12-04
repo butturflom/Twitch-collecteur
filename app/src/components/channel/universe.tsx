@@ -1,13 +1,15 @@
 // « Par chaîne » → Son univers : la chaîne au centre, ses voisines autour (plus près = plus de viewers actifs en commun) et, à côté,
 // les chaînes juste au-dessus d'elle en taille : le chemin de croissance. Les tailles sont les viewers actifs uniques sur 30 jours
-// (rollups, fonction SQL period_reach). Sans elles, le dessin garde les voisines et le classement est remplacé par une phrase.
+// (rollups, fonction SQL period_reach, lue par lots de 30 : lib/reach.ts). Sans elles, le dessin garde les voisines et le classement est
+// remplacé par une phrase.
 import { useEffect, useMemo, useState } from "react"
 import { ChannelAvatar } from "@/components/channel-avatar"
 import { Empty, Section, panel } from "@/components/overview/parts"
 import { fmt, pct } from "@/lib/format"
+import { chanSizes, type ChanSizes } from "@/lib/reach"
 import { bySize, rankOf } from "@/lib/universe"
 import { cn } from "@/lib/utils"
-import type { ChannelData, PeriodReach } from "@/legacy/bridge"
+import type { ChannelData } from "@/legacy/bridge"
 
 const MAX_NEAR = 6
 const C0 = 180
@@ -48,20 +50,23 @@ function System({ ch, near, sizes }: { ch: ChannelData["ch"]; near: ChannelData[
 }
 
 export function Universe({ ch, also, base, list }: { ch: ChannelData["ch"]; also: ChannelData["also"]; base: number; list: ChannelData["list"] }) {
-  const [reach, setReach] = useState<PeriodReach | null>(null)
-  const key = list.map((x) => x.c).join(",")
+  const [st, setSt] = useState<{ s: "loading" } | { s: "error" } | { s: "ok"; r: ChanSizes | null }>({ s: "loading" })
+  const key = list.map((x) => x.c).sort().join(",") // l'ordre suit le direct : seul un changement de liste relance la lecture
   useEffect(() => {
     let live = true
-    setReach(null)
-    window.periodReach?.(list.map((x) => x.c), 30).then((p) => live && setReach(p), () => live && setReach(null))
+    const f = window.periodReach
+    if (!f) return setSt({ s: "ok", r: null })
+    setSt({ s: "loading" })
+    chanSizes(f, list.map((x) => x.c), 30).then((r) => live && setSt({ s: "ok", r }), () => live && setSt({ s: "error" }))
     return () => { live = false }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `key` résume `list`
   }, [key])
 
+  const reach = st.s === "ok" ? st.r : null
   const sized = useMemo(() => bySize(reach, list.map((x) => x.c)), [reach, list])
   const sizes = useMemo(() => (sized.length ? new Map(sized.map((x) => [x.c, x.n])) : null), [sized])
   const near = also.slice(0, MAX_NEAR)
-  if (near.length === 0 && !sizes) return null // le bloc « écrivent aussi chez » dit déjà qu'il n'y a rien à montrer
+  if (near.length === 0 && !sizes && st.s !== "error") return null // le bloc « écrivent aussi chez » dit déjà qu'il n'y a rien à montrer
 
   const rank = rankOf(sized, ch.c)
   const mine = sizes?.get(ch.c) ?? 0
@@ -82,7 +87,11 @@ export function Universe({ ch, also, base, list }: { ch: ChannelData["ch"]; also
         <div className={cn(panel, "px-4 py-3")}>
           <p className="py-1 text-[11px] font-medium text-dusk">Chemin de croissance</p>
           {!sizes || rank < 0 ? (
-            <p className="py-3 text-[13px] text-muted-foreground">Le classement par taille apparaît quand des journées sont agrégées dans la base (les agrégats se calculent chaque nuit).</p>
+            <p role="status" className="py-3 text-[13px] text-muted-foreground">
+              {st.s === "loading" ? "Lecture des tailles des chaînes…"
+                : st.s === "error" ? "Les tailles des chaînes n'ont pas pu être lues en entier : aucun classement n'est affiché."
+                : "Le classement par taille apparaît quand des journées sont agrégées dans la base (les agrégats se calculent chaque nuit)."}
+            </p>
           ) : (
             <>
               <p className="py-2 text-[13.5px]">

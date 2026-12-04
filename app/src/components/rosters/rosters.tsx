@@ -8,6 +8,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { DUP_MARGIN, estimatedDup, fmt } from "@/lib/format"
+import { REACH_MAX, cutShort, cutText } from "@/lib/reach"
 import { cn } from "@/lib/utils"
 import { useRostersData, usePeriodInfo, type PeriodReach, type RosterChannel } from "@/legacy/bridge"
 import { Compare } from "@/components/compare/compare"
@@ -106,8 +107,9 @@ export interface Reach {
   /** paires du roster qui partagent des viewers, les plus fortes d'abord ; share = communs ÷ audience de la plus petite */
   pairs: { a: RosterChannel; b: RosterChannel; shared: number; share: number }[]
   missing: string[]
-  /** présent sur 7, 30 ou 90 jours : estimation HyperLogLog (± 2,3 %), sans exclusifs, messages ni paires */
-  estimated?: { days: number; from: string; to: string }
+  /** présent sur 7, 30 ou 90 jours : estimation HyperLogLog (± 2,3 %), sans exclusifs, messages ni paires.
+   *  cut : roster de plus de 30 chaînes, les chiffres ne portent que sur les 30 premières (lib/reach.ts) ; left : les autres */
+  estimated?: { days: number; from: string; to: string; cut?: { total: number; left: string[] } }
 }
 
 function pairsOf(present: RosterChannel[]): Reach["pairs"] {
@@ -147,9 +149,11 @@ export function reachFromEstimate(channels: string[], byChan: Map<string, Roster
     return who ? [{ who, viewers: x.n, exclusive: null, msgs: null }] : []
   })
   const gross = rows.reduce((s, x) => s + x.viewers, 0)
+  // period_reach n'a lu que les 30 premières chaînes envoyées ; la réunion ne se recompose pas par lots
+  const cut = channels.length > REACH_MAX ? { total: channels.length, left: channels.slice(REACH_MAX) } : undefined
   return {
     net: p.net, gross, cannibal: gross ? Math.max(0, 1 - p.net / gross) : 0, multi: null, rows, pairs: [],
-    missing: channels.filter((c) => !byChan.has(c)), estimated: { days: p.days, from: p.from ?? "", to: p.to ?? "" },
+    missing: channels.filter((c) => !byChan.has(c)), estimated: { days: p.days, from: p.from ?? "", to: p.to ?? "", cut },
   }
 }
 
@@ -292,10 +296,16 @@ function NetReachCard({ roster, r, status }: { roster: Roster; r: Reach | null; 
           </button>
         )}
       </div>
-      <div className="flex items-baseline gap-3">
-        <span className="text-2xl font-bold text-foreground font-mono tabular-nums">{r.estimated ? "≈ " : ""}{fmt(r.net)}</span>
-        <span className="text-sm text-muted-foreground">viewers actifs uniques</span>
+      <div className="flex flex-wrap items-baseline gap-x-3">
+        <span className="whitespace-nowrap text-2xl font-bold text-foreground font-mono tabular-nums">{r.estimated ? "≈ " : ""}{fmt(r.net)}</span>
+        <span className="text-sm text-muted-foreground">viewers actifs uniques{r.estimated?.cut ? ` · ${cutShort(r.estimated.cut.total)}` : ""}</span>
       </div>
+      {r.estimated?.cut && (
+        <p className="mt-1 flex items-start gap-1 text-xs text-signal-amber">
+          <TriangleAlert aria-hidden="true" className="mt-0.5 h-3 w-3 shrink-0" />
+          <span className="min-w-0">{cutText(r.estimated.cut.total)}</span>
+        </p>
+      )}
       {r.estimated && (
         <p className="mt-1 text-xs text-dusk">
           Estimation à ± 2,3 % sur {r.estimated.days} jour{r.estimated.days > 1 ? "s" : ""} complet{r.estimated.days > 1 ? "s" : ""}
@@ -614,7 +624,7 @@ function RosterCard({ roster, byChan, ready, period, win, onEdit, onDelete, onPi
     ? "Chargement des viewers de la période…"
     : est.s === "loading" ? "Calcul de l'estimation…"
     : est.s === "error" ? `Estimation impossible : ${est.msg}`
-    : empty ? "Aucun jour complet agrégé pour l'instant : les esquisses se calculent chaque nuit pour la veille."
+    : empty ? "Aucun jour complet agrégé pour l'instant : les esquisses se calculent chaque nuit pour la veille." + (roster.channels.length > REACH_MAX ? ` Seules les ${REACH_MAX} premières chaînes du roster ont été lues.` : "")
     : "Les estimations sur plusieurs jours demandent la base Supabase à jour (Réglages → Source des données, puis schema.sql à rejouer)."
   const when = r?.estimated ? `${r.estimated.days} jour${r.estimated.days > 1 ? "s" : ""} complet${r.estimated.days > 1 ? "s" : ""} (${r.estimated.from} → ${r.estimated.to}), estimation à ± 2,3 %` : period
   // seules les chaînes suivies comptent, comme pour le Net Reach au-dessus (les autres sont signalées « plus suivies »)

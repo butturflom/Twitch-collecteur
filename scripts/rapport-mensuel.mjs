@@ -1,6 +1,7 @@
 // Rapport mensuel d'un client, livré en PDF (+ HTML et CSV). Lit la base du client avec sa clé secrète, sans passer par le navigateur.
 //   node scripts/rapport-mensuel.mjs clients/<nom> [jours=30] [--sans-pdf]
-// Lit <dossier>/config.json (base) et <dossier>/roster.json (nom, chaînes ; 30 au plus). Écrit <dossier>/rapports/<AAAA-MM-JJ>/ :
+// Lit <dossier>/config.json (base) et <dossier>/roster.json (nom, chaînes ; au-delà de 30, seules les 30 premières entrent dans le
+// rapport, qui le dit : la réunion de period_reach ne se recompose pas par lots). Écrit <dossier>/rapports/<AAAA-MM-JJ>/ :
 // rapport.html, rapport.csv et rapport.pdf (Chrome ou Edge en mode sans fenêtre, s'il est installé).
 // Mêmes chiffres que le rapport de roster du tableau de bord : period_reach (viewers uniques, estimation HyperLogLog à ± 2,3 %), plus
 // l'activité par chaîne (channel_history), la fidélité du chat (channel_stickiness), les alertes de rythme (channels_rhythm, mêmes
@@ -21,8 +22,12 @@ const lire = f => { try { return JSON.parse(fs.readFileSync(path.join(dossier, f
 const cfg = lire('config.json');
 const roster = lire('roster.json');
 if (!cfg.supabaseUrl || /COLLE/i.test(cfg.supabaseUrl) || !cfg.supabaseSecretKey || /COLLE/i.test(cfg.supabaseSecretKey)) { console.error('config.json : renseigner supabaseUrl et supabaseSecretKey.'); process.exit(1); }
-const chaines = [...new Set((roster.chaines || []).map(c => String(c).toLowerCase()))].slice(0, 30);
+const toutes = [...new Set((roster.chaines || []).map(c => String(c).toLowerCase()))];
+const chaines = toutes.slice(0, 30), laissees = toutes.slice(30);
 if (!chaines.length) { console.error('roster.json : aucune chaîne.'); process.exit(1); }
+const portee = laissees.length ? `${chaines.length} chaînes sur ${toutes.length}` : '';
+const avertissement = portee ? `Ce rapport ne couvre pas tout le roster : il ne porte que sur ses ${chaines.length} premières chaînes (ordre de roster.json), sur ${toutes.length}, Net Reach compris, car le calcul sur plusieurs jours (period_reach) n'en lit pas davantage.` : '';
+if (avertissement) console.warn(`Attention : ${avertissement} Non comptées : ${laissees.join(', ')}.`);
 
 /* ---------- accès à la base ---------- */
 const headers = { apikey: cfg.supabaseSecretKey, 'Content-Type': 'application/json' };
@@ -187,16 +192,22 @@ const det = await enLots(chaines, 5, async c => {
 });
 
 // Voisines de taille proche, comme à l'écran : parmi toutes les chaînes suivies de la base (table channels) plus le roster.
-// period_reach ne lit que 30 chaînes par appel (schema.sql) : on interroge par lots de 30 pour que toutes soient classées par taille.
+// period_reach ne lit que 30 chaînes par appel (schema.sql) : on interroge par lots de 30, 2 à la fois, pour que toutes soient classées
+// par taille (même découpage que app/src/lib/reach.ts : les garder alignés). Un lot en échec : aucun classement, pas un classement partiel.
 // Les tailles sont celles des 30 derniers jours (comme l'écran), quelle que soit la durée du rapport.
 let univers = chaines;
 try { univers = [...new Set([...chaines, ...(await lireTout('channels?select=c&order=added.asc')).map(r => String(r.c).toLowerCase())])]; }
 catch (e) { console.warn(`Liste des chaînes suivies illisible (${e.message}) : voisines cherchées dans le roster seul.`); }
-let tailles = [];
+let tailles = [], taillesIllisibles = '';
 if (univers.length >= NET_MIN + 1) {
   const lots = []; for (let i = 0; i < univers.length; i += 30) lots.push(univers.slice(i, i + 30));
-  const rs = (await enLots(lots, 2, l => rpc('period_reach', { chans: l, days: 30 }).catch(() => null))).filter(Boolean);
-  tailles = bySize({ days: Math.max(0, ...rs.map(r => r.days || 0)), chans: rs.flatMap(r => r.chans || []) }, univers);
+  try {
+    const rs = await enLots(lots, 2, l => rpc('period_reach', { chans: l, days: 30 }));
+    tailles = bySize({ days: Math.max(0, ...rs.map(r => r.days || 0)), chans: rs.flatMap(r => r.chans || []) }, univers);
+  } catch (e) {
+    taillesIllisibles = 'Les tailles des chaînes n’ont pas pu être lues en entier : aucune fidélité n’est comparée aux chaînes de taille voisine.';
+    console.warn(`${taillesIllisibles} (${e.message})`);
+  }
 }
 const statsDe = new Map(det.map(({ c, s }) => [c, s]));
 const voisinesVues = new Set(chaines.flatMap(c => peersOf(tailles, c, VOISINES).map(p => p.c)).filter(c => !statsDe.has(c)));
@@ -314,10 +325,11 @@ footer b { color: #3ccf86; font-weight: 500; }
 </style></head><body>
 <h1>Rapport mensuel d'audience</h1>
 <p class="sub">${esc(titre)}${roster.description ? ` · ${esc(roster.description)}` : ''}</p>
-<p class="meta">Du ${esc(fmtJour(d0))} au ${esc(fmtJour(moins(aujourdhui, 1)))} · ${chaines.length} chaîne${chaines.length > 1 ? 's' : ''} · généré le ${esc(fmtJour(aujourdhui))}</p>
+<p class="meta">Du ${esc(fmtJour(d0))} au ${esc(fmtJour(moins(aujourdhui, 1)))} · ${portee || `${chaines.length} chaîne${chaines.length > 1 ? 's' : ''}`} · généré le ${esc(fmtJour(aujourdhui))}</p>
+${avertissement ? `<p class="alerte">${esc(avertissement)} Non comptées : ${esc(laissees.join(', '))}.</p>` : ''}
 ${court ? `<p class="alerte">Données encore courtes : ${joursCouverts} journée${joursCouverts > 1 ? 's' : ''} agrégée${joursCouverts > 1 ? 's' : ''} sur ${JOURS}. Les chiffres de viewers uniques ne couvrent que ce qui a été collecté ; ne pas les lire comme un mois complet.</p>` : ''}
 <div class="kpis">
-  ${kpi('Net Reach', est + num(net), 'viewers actifs uniques')}
+  ${kpi('Net Reach', est + num(net), 'viewers actifs uniques' + (portee ? ` · ${portee}` : ''))}
   ${kpi('Audience brute', est + num(brut), 'somme des chaînes')}
   ${kpi('Cannibalisation', brut ? estimatedDup(cannibal) : '—', `audience en doublon · ${DUP_MARGIN}`)}
   ${kpi('Jours couverts', num(joursCouverts), `sur ${JOURS} demandés`)}
@@ -331,7 +343,7 @@ ${lignes.map(l => {
   return `<tr><td class="name">${esc(l.c)}</td><td><span class="bar" style="width:${Math.round(l.uniques / maxU * 14)}mm"></span>${est}${num(l.uniques)}</td><td>${num(l.avg)}</td><td>${evol(l.avg, l.avgPrev, okPrev)}</td><td>${num(l.pic)}</td><td>${num(l.msgs)}</td><td>${evol(l.msgs, l.msgsPrev, okPrev)}</td><td>${num(l.heures)}</td><td>${cellFidelite(l)}</td></tr>`;
 }).join('')}
 </tbody></table>
-<p class="note"><b>Viewers moy. (moyenne des jours)</b> : moyenne des viewers moyens des jours où la chaîne était en live ; un jour court pèse autant qu’un long. <b>Évol.</b> : comparaison avec les ${JOURS} jours d'avant, affichée seulement si cette période précédente est assez couverte. <b>Heures avec messages</b> : ${esc(DEF_HEURES)}. <b>Fidélité</b> : score sur 100 = part des viewers actifs qui ne partent pas écrire chez une autre chaîne suivie dans les 3 h ; « quart haut » ou « quart bas » la situe parmi des chaînes suivies de taille voisine (les ${VOISINES} les plus proches en viewers uniques sur 30 jours, si au moins ${NET_MIN} ont 200 viewers actifs sur la période), sinon parmi l'ensemble du réseau suivi ; le groupe utilisé est écrit sous chaque score. Comparer des chaînes de tailles différentes reste approximatif, et la fidélité décrit le comportement du chat, pas la cause d'un départ. Journées avant le 27/11 : score approximatif. « — » : moins de 200 viewers actifs.</p>
+<p class="note"><b>Viewers moy. (moyenne des jours)</b> : moyenne des viewers moyens des jours où la chaîne était en live ; un jour court pèse autant qu’un long. <b>Évol.</b> : comparaison avec les ${JOURS} jours d'avant, affichée seulement si cette période précédente est assez couverte. <b>Heures avec messages</b> : ${esc(DEF_HEURES)}. <b>Fidélité</b> : score sur 100 = part des viewers actifs qui ne partent pas écrire chez une autre chaîne suivie dans les 3 h ; « quart haut » ou « quart bas » la situe parmi des chaînes suivies de taille voisine (les ${VOISINES} les plus proches en viewers uniques sur 30 jours, si au moins ${NET_MIN} ont 200 viewers actifs sur la période), sinon parmi l'ensemble du réseau suivi ; le groupe utilisé est écrit sous chaque score. Comparer des chaînes de tailles différentes reste approximatif, et la fidélité décrit le comportement du chat, pas la cause d'un départ. Journées avant le 27/11 : score approximatif. « — » : moins de 200 viewers actifs.${taillesIllisibles ? ` <b>${esc(taillesIllisibles)}</b>` : ''}</p>
 
 ${htmlChevauchement()}
 
@@ -341,7 +353,7 @@ ${rythmeRoster.length ? `<table><thead><tr><th>Chaîne</th><th>7 derniers jours<
 
 <h2>Où vont les viewers</h2>
 ${topPaires.length ? `<table><thead><tr><th>Passage d'une chaîne à l'autre</th><th>Passages</th></tr></thead><tbody>${topPaires.map(([k, n]) => `<tr><td class="name">${esc(k)}</td><td>${num(n)}</td></tr>`).join('')}</tbody></table>` : `<p class="note">Aucun passage mesuré entre chaînes du roster sur la période.</p>`}
-${topAilleurs.length ? `<p class="note"><b>Vers des chaînes hors du roster</b> (les mieux suivies) : ${topAilleurs.map(([c, n]) => `${esc(c)} (${num(n)})`).join(', ')}.</p>` : ''}
+${topAilleurs.length ? `<p class="note"><b>Vers des chaînes hors ${portee ? `des ${chaines.length} chaînes de ce rapport` : 'du roster'}</b> (les mieux suivies) : ${topAilleurs.map(([c, n]) => `${esc(c)} (${num(n)})`).join(', ')}.</p>` : ''}
 <p class="note"><b>Passage</b> : un viewer actif qui écrit chez une autre chaîne suivie moins de 3 h après avoir écrit sur la première. C'est un mouvement observé, pas une cause. ${esc(NOTE_PASSAGES)}</p>
 
 <h2>Ce que ce rapport ne mesure pas</h2>
@@ -353,7 +365,9 @@ ${topAilleurs.length ? `<p class="note"><b>Vers des chaînes hors du roster</b> 
 const cell = v => { const s = typeof v === 'number' ? String(Math.round(v * 10) / 10).replace('.', ',') : String(v); return /[;"\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
 const lignesCsv = [
   ['Client', titre], ['Période', `${d0} au ${moins(aujourdhui, 1)}`], ['Jours agrégés', joursCouverts], ['Méthode', 'Viewers uniques : estimation HyperLogLog, erreur type 2,3 %'],
-  ['Net Reach estimé', net], ['Audience brute estimée', brut], [`Cannibalisation (%), ${DUP_MARGIN}`, !brut ? '' : cannibal < 0.03 ? estimatedDup(cannibal) : Math.round(cannibal * 1000) / 10], ['Heures avec messages', DEF_HEURES], [],
+  ...(avertissement ? [['Attention', avertissement], ['Chaînes non comptées', laissees.join(', ')]] : []),
+  ...(taillesIllisibles ? [['Attention', taillesIllisibles]] : []),
+  [portee ? `Net Reach estimé, ${portee}` : 'Net Reach estimé', net], ['Audience brute estimée', brut], [`Cannibalisation (%), ${DUP_MARGIN}`, !brut ? '' : cannibal < 0.03 ? estimatedDup(cannibal) : Math.round(cannibal * 1000) / 10], ['Heures avec messages', DEF_HEURES], [],
   ['Chaîne', 'Viewers uniques estimés', 'Viewers moyens (moyenne des jours)', 'Évolution viewers (%)', 'Pic', 'Messages', 'Évolution messages (%)', 'Heures avec messages', 'Fidélité (/100)', 'Fidélité : situation', 'Fidélité : groupe de référence'],
   ...lignes.map(l => {
     const ok = l.nPrev >= Math.max(3, Math.floor(JOURS / 2));

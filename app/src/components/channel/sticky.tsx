@@ -6,6 +6,7 @@
 import { useEffect, useState } from "react"
 import { StatCard, StatCardGroup } from "@/components/ui/stat-card"
 import { fmt } from "@/lib/format"
+import { chanSizes } from "@/lib/reach"
 import { bySize, peersOf, quartiles } from "@/lib/universe"
 import { cn } from "@/lib/utils"
 import type { ChannelSticky, StickyNet } from "@/legacy/bridge"
@@ -44,11 +45,12 @@ const TIER_TONE: Record<Tier, string> = {
 
 const note = "mt-3 mb-4 text-xs leading-relaxed text-dusk"
 
-/** Fidélité des chaînes suivies de taille voisine, lue chaîne par chaîne (même fonction SQL). null : pas assez de voisines mesurées. */
+/** Fidélité des chaînes suivies de taille voisine, lue chaîne par chaîne (même fonction SQL). null : pas assez de voisines mesurées.
+ *  Rejette si les tailles ne sont pas lues en entier : des voisines tirées d'un classement partiel ne seraient pas les bonnes. */
 async function peersNet(ch: string, chans: string[], days: number): Promise<Peers | null> {
   const fr = window.periodReach, fs = window.channelSticky
   if (!fr || !fs || chans.length < NET_MIN + 1) return null
-  const sized = bySize(await fr(chans, 30), chans)
+  const sized = bySize(await chanSizes(fr, chans, 30), chans)
   const peers = peersOf(sized, ch, PEERS)
   const rows = await Promise.all(peers.map((p) => fs(p.c, days).catch(() => null)))
   const scores = rows.flatMap((r) => (r && r.actives >= STICKY_MIN ? [stickyScore(r.leavers, r.actives)!] : []))
@@ -59,12 +61,14 @@ async function peersNet(ch: string, chans: string[], days: number): Promise<Peer
 export function Sticky({ ch, days, chans }: { ch: string; days: 30 | 90; chans?: string[] }) {
   const [st, setSt] = useState<State>({ s: "loading" })
   const [peers, setPeers] = useState<Peers | null>(null)
-  const key = (chans ?? []).join(",")
+  const [peersFailed, setPeersFailed] = useState(false)
+  const key = [...(chans ?? [])].sort().join(",") // l'ordre suit le direct : seul un changement de liste relance la lecture
 
   useEffect(() => {
     let live = true
     setSt({ s: "loading" })
     setPeers(null)
+    setPeersFailed(false)
     const f = window.channelSticky
     if (!f) return setSt({ s: "none" })
     f(ch, days).then(
@@ -72,7 +76,7 @@ export function Sticky({ ch, days, chans }: { ch: string; days: 30 | 90; chans?:
       (e) => live && setSt({ s: "error", msg: String(e?.message ?? e) })
     )
     // la comparaison aux voisines arrive après : elle n'empêche pas d'afficher le score
-    if (chans?.length) peersNet(ch, chans, days).then((p) => live && setPeers(p), () => live && setPeers(null))
+    if (chans?.length) peersNet(ch, chans, days).then((p) => live && setPeers(p), () => live && setPeersFailed(true))
     return () => { live = false }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `key` résume `chans`
   }, [ch, days, key])
@@ -109,6 +113,7 @@ export function Sticky({ ch, days, chans }: { ch: string; days: 30 | 90; chans?:
       <p className="mt-2 max-w-[72ch] px-0.5 text-xs leading-relaxed text-dusk">
         {tier ? tierText(tier, ref.scope) : "Pas assez de chaînes suivies pour se comparer."}
         {tier && ref.net.med != null ? ` Médiane : ${fmt(Math.round(ref.net.med))}${peers ? `, sur ${peers.n} chaînes comparées` : ""}.` : ""}
+        {peersFailed ? " La comparaison aux chaînes de taille voisine n'a pas pu être lue." : ""}
         {" Un départ qui suit un raid compte aussi."}
         {r.old === 0 ? "" : r.old == null ? " Un viewer parti vers deux chaînes compte deux fois (base pas à jour)." : ` Sur ${r.old} journée${r.old > 1 ? "s" : ""} plus ancienne${r.old > 1 ? "s" : ""}, un viewer parti vers deux chaînes compte deux fois.`}
       </p>

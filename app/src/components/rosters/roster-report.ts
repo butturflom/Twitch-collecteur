@@ -4,6 +4,7 @@
 // Le chevauchement sur la durée (lib/overlap-days.ts) a sa propre fenêtre et figure dans les deux cas.
 import { downloadCsv, esc, num, pct, printReport, privacyFooter, slug, today } from "@/lib/report"
 import { DUP_MARGIN, estimatedDup } from "@/lib/format"
+import { cutShort, cutText } from "@/lib/reach"
 import { OVERLAP_MIN_DAYS, OVERLAP_PDF_PAIRS, overlapText } from "@/lib/overlap-days"
 import { overlapStatus, overlapWindow, type Overlap, type Reach, type Roster } from "./rosters"
 
@@ -56,6 +57,7 @@ function overlapCsv(o: Overlap | null): (string | number)[][] {
 
 export function printRosterReport(roster: Roster, r: Reach, period: string, ov: Overlap | null) {
   const est = !!r.estimated
+  const cut = r.estimated?.cut // roster trop grand pour period_reach : le PDF et le CSV le disent, comme l'écran
   const ap = est ? "≈ " : ""
   const maxV = Math.max(1, ...r.rows.map((x) => x.viewers))
   const head = est
@@ -64,10 +66,10 @@ export function printRosterReport(roster: Roster, r: Reach, period: string, ov: 
   const body = `
 <h1>Rapport d'audience croisée</h1>
 <p class="sub">Roster « ${esc(roster.name)} »${roster.description ? ` · ${esc(roster.description)}` : ""}</p>
-<p class="meta">${esc(period)} · ${r.rows.length} chaîne${r.rows.length > 1 ? "s" : ""} · généré le ${esc(today())}</p>
-
+<p class="meta">${esc(period)} · ${cut ? esc(cutShort(cut.total)) : `${r.rows.length} chaîne${r.rows.length > 1 ? "s" : ""}`} · généré le ${esc(today())}</p>
+${cut ? `<p class="fragile" style="margin:0 0 4mm">⚠︎ ${esc(cutText(cut.total))} Non comptées : ${esc(cut.left.join(", "))}.</p>` : ""}
 <div class="kpis" style="--n:4">
-  ${kpi("Net Reach", ap + num(r.net), "viewers actifs uniques")}
+  ${kpi("Net Reach", ap + num(r.net), "viewers actifs uniques" + (cut ? ` · ${cutShort(cut.total)}` : ""))}
   ${kpi("Audience brute", ap + num(r.gross), "somme des chaînes")}
   ${kpi("Cannibalisation", r.gross ? (est ? estimatedDup(r.cannibal) : pct(r.cannibal)) : "—", est ? `audience en doublon · ${DUP_MARGIN}` : "audience en doublon")}
   ${r.multi !== null ? kpi("Sur 2 chaînes ou plus", num(r.multi), "viewers partagés") : kpi("Jours couverts", num(r.estimated!.days), "jours complets agrégés")}
@@ -118,11 +120,13 @@ ${privacyFooter}`
 
 export function rosterCsv(roster: Roster, r: Reach, period: string, ov: Overlap | null) {
   const est = !!r.estimated
+  const cut = r.estimated?.cut
   downloadCsv(`roster-${slug(roster.name)}${est ? "-estimation" : ""}`, [
     ["Roster", roster.name],
     ["Période", period],
     ...(est ? [["Méthode", "Estimation HyperLogLog, erreur type 2,3 %"]] : []),
-    [est ? "Net Reach estimé (viewers actifs uniques)" : "Net Reach (viewers actifs uniques)", r.net],
+    ...(cut ? [["Attention", cutText(cut.total)], ["Chaînes non comptées", cut.left.join(", ")]] : []),
+    [(est ? "Net Reach estimé (viewers actifs uniques)" : "Net Reach (viewers actifs uniques)") + (cut ? `, ${cutShort(cut.total)}` : ""), r.net],
     [est ? "Audience brute estimée" : "Audience brute", r.gross],
     [est ? `Cannibalisation (%), ${DUP_MARGIN}` : "Cannibalisation (%)", !r.gross ? "" : est && r.cannibal < 0.03 ? estimatedDup(r.cannibal) : p1(r.cannibal)],
     ...(r.multi !== null ? [["Viewers sur 2 chaînes ou plus", r.multi]] : [["Jours complets agrégés", r.estimated!.days]]),

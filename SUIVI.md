@@ -13,10 +13,14 @@ Ordre : audit → propositions et validation → tokens/thèmes → assets → c
 
 ## 0. Pour reprendre (mis à jour le 05/12)
 
-### ▶ Reprise (état au 05/12, correctif 2.0.40)
+### ▶ Reprise (état au 05/12, 00 h 30, correctif 2.0.41)
 
 **État**
-- Tableau de bord **2.0.39** sur `main` (PR #163 à #168 fusionnées par l'utilisateur : lots A, B, C des rollups, couture du ciel, lot M, correctif de l'ajout et du retrait de chaînes). **2.0.40** (« Ajouter plusieurs » ne perd plus la liste) en PR ouverte. Collecteur **1.6.14**. Rien n'est déployé ailleurs.
+- Tableau de bord **2.0.40** sur `main` (PR #163 à #169 : lots A, B, C des rollups, couture du ciel, lot M, correctifs de l'ajout de chaînes). **2.0.41** (`period_reach` au-delà de 30 chaînes) en PR sur `fix-period-reach`. Collecteur **1.6.14**. Rien n'est déployé ailleurs.
+- **Réglages** : le 05/12 à 00:23, la liste `deny` de `.claude/settings.json` a été vidée dans le dossier principal (non commité). Rétablie vers 00:30 par l'utilisateur (`git checkout`), contrôlée : 9 refus présents. **Modification faite par l'utilisateur lui-même** (confirmé le 05/12) : rien à chercher, ni l'agent ni la session en cause.
+- **Le 05/12, « lance les chantiers prêts à lancer un par un »** : `period_reach`, contrôle de nuit (programmé à 05 h 07 dans la session, lecture seule ; relevé « avant » dans `overlap-archives/2026-12-04-fonctions/releve-avant-nuit-05-12.txt`), puis lot B.
+- **Lot B, accord de l'utilisateur** : « applique le lot B avec remplissage », donné avant le calcul de nuit ; à exécuter après un contrôle de nuit bon, l'utilisateur présent (il écrit « vas-y lot B »). Périmètre : `scripts/rejeu-partiel-moderation.sql`, puis `build_daily_moderation` pour les 03 et 04/12, **dans la journée du 05/12** (événements gardés 3 jours). La programmation d'une écriture sans surveillance a été refusée par le contrôle de sécurité.
+- Base : **347 Mo** le 04/12 à 23:14 UTC (260 le 30/11, alerte à 400) : cause non regardée.
 - **Le 04/12, « lance les chantiers restants un par un »** : ordre retenu A, B, C, couture du ciel, M. **Accord N2 donné** : lecture seule de la base `twitch-overlap` pour le lot M et le contrôle de nuit du 05/12 ; aucune écriture.
 - **Pas de rejeu complet de `schema.sql` en production sans « oui » explicite** : la sécurité du code du tableau est alignée dans le fichier (lot M, sur `main`, essais locaux seulement), mais un rejeu réel n'a jamais été essayé, il appliquerait aussi le lot B (2.0.36), et les objets hors de ce lot n'ont pas été comparés à la base (§6 bis). Les fonctions de 2.0.30 et 2.0.31 sont déjà en base.
 - « Vue d'ensemble sur les rollups » : en pause depuis le 04/12 (refonte reprise), livrée jusqu'à 2.0.31.
@@ -25,7 +29,7 @@ Ordre : audit → propositions et validation → tokens/thèmes → assets → c
 
 **À lancer sur « lance », un chantier à la fois**
 - **Contrôle du calcul de nuit du 05/12** (03:30 UTC), lecture seule de la base, accord requis (N2) : 04/12 agrégé avec `live_snaps` non nul, crons réussis ; premier passage en production des deux fonctions remplacées le 04/12.
-- **Lot M livré le 04/12** (sur `main`) : `schema.sql` aligné sur la sécurité en base, rien changé en base. Relecture statique `overlap-supabase-auditor` faite dans la session ; les 7 empreintes (fichier et base) recontrôlées identiques. **Correctif de l'ajout et du retrait de chaînes (2.0.39, sur `main`)** : le tableau de bord ne les annonce plus réussis après un mauvais code ou une adresse bloquée ; vérifié contre une base simulée, pas sur la vraie base (§6 bis). **« Ajouter plusieurs » (2.0.40, PR ouverte)** : le champ garde ce qui n'a pas été ajouté et le message sous le formulaire nomme les chaînes ; vérifié contre une base simulée (code et Chrome), pas sur la vraie base. **À arbitrer** : les essais du code par la lecture ne sont pas comptés (la solidité repose sur la longueur du code).
+- **Lot M livré le 04/12** (sur `main`) : `schema.sql` aligné sur la sécurité en base, rien changé en base. Relecture statique `overlap-supabase-auditor` faite dans la session ; les 7 empreintes (fichier et base) recontrôlées identiques. **Correctif de l'ajout et du retrait de chaînes (2.0.39, sur `main`)** : le tableau de bord ne les annonce plus réussis après un mauvais code ou une adresse bloquée ; vérifié contre une base simulée, pas sur la vraie base (§6 bis). **« Ajouter plusieurs » (2.0.40, PR #169 fusionnée)** : le champ garde ce qui n'a pas été ajouté et le message sous le formulaire nomme les chaînes ; vérifié contre une base simulée (code et Chrome), pas sur la vraie base. **À arbitrer** : les essais du code par la lecture ne sont pas comptés (la solidité repose sur la longueur du code).
 - **Lots A (2.0.35) et C (2.0.37) livrés** (sur `main`), vérifiés en démo seulement. Lot C : paires en « personnes-jours » sur 7 jours, 30 jours et Tout ; trajets et dernier raid restent au brut. **À confirmer par l'utilisateur** : une paire n'est retenue qu'avec au moins une journée à 10 personnes en commun (de petites paires visibles au brut peuvent disparaître).
 - **Lot B livré (2.0.36, sur `main`), rien appliqué en base** : essais sur base locale en mémoire (48 vérifications) et démo. À appliquer sur « oui » explicite par `scripts/rejeu-partiel-moderation.sql` (retour arrière : `scripts/retour-arriere-moderation.sql`), jamais `schema.sql` en entier ; conseillé après le contrôle de nuit du 05/12, qui doit juger les fonctions de 2.0.31 seules.
 - **`kind_*` du 24 au 30/11** : à décider (écriture en base).
@@ -44,7 +48,8 @@ Ordre : audit → propositions et validation → tokens/thèmes → assets → c
 - Confirmer dans `config.json` (lecture refusée à l'agent) la rétention 7, 1, 3, 3 : minutes, présences, événements, relevés (§4).
 
 **Ouvert, à arbitrer ou à confirmer** (détail au §6 bis)
-- `period_reach` ne lit que 30 chaînes : « Son univers » et la fidélité par voisines envoient toute la liste, le rapport mensuel interroge par lots.
+- `period_reach` (limite de 30) : corrigé à l'écran et dans le rapport mensuel en 2.0.41, sans toucher au SQL ; au-delà de 30 chaînes, un Net Reach de roster ne porte que sur les 30 premières, et c'est dit. Vérifié contre une base simulée seulement.
+- **Défaut trouvé, non corrigé** (lecture du code et démo) : sur 7, 30 ou 90 jours, une chaîne de roster plus suivie est envoyée à `period_reach` : comptée dans le Net Reach si elle a des esquisses, absente de la brute et du détail.
 - P6 (petites chaînes) et P7 (planète endormie), validés le 29/11 : livraison non tracée (à confirmer).
 - Erreur 401 en console non identifiée ; petits défauts d'affichage anciens non revérifiés.
 - `daily_processing_status` après `recover_daily_processing(1)` : contrôle non tracé.
@@ -290,7 +295,7 @@ Voir aussi `docs/SECURITE-SUPABASE-2026-11-30.md`.
 ### Autres détails ouverts
 
 - Limites : la colonne de commandes (372 à 412 px) dépasse la zone réservée par le moteur (286 à 324 px) ; légende dépliée à la première visite sur des planètes à 1024. Couture du ciel corrigée en 2.0.38 (hauteur de `.radar` fixée au montage).
-- **Écart à arbitrer** : l'écran envoie toute la liste suivie à `period_reach`, dont le SQL ne lit que `chans[1:30]` (`schema.sql` ligne 1001) : sur 86 chaînes, seules 30 sont classées par taille, les autres retombent sur le réseau sans le dire. Le script contourne en interrogeant par lots de 30 : un rapport peut donc différer de l'écran tant que l'écran n'est pas corrigé. (Relu dans le code le 04/12 : Participation interroge désormais par lots de 30 ; `sticky.tsx` et `universe.tsx` envoient toujours toute la liste ; la limite est vers la ligne 1178 de `schema.sql`.)
+- **`period_reach` et la limite de 30 (corrigé en 2.0.41)** : le SQL ne lit que `chans[1:30]` (inchangé). L'écran et le rapport mensuel lisent les tailles par lots de 30 (`app/src/lib/reach.ts`) ; la réunion ne se recompose pas par lots, donc un Net Reach de plus de 30 chaînes reste partiel et annoncé.
 - **À contrôler après le prochain passage de 04:00 UTC (02/12, soit 05:00 à Paris ; la table s'arrêtait alors au 30/11)** : `daily_processing_status` doit gagner la ligne du 01/12, avec un statut cohérent et sans `source_missing` à tort.
 - **Vérifié** : tâche créée (état Ready, répétition PT5M, code 0), déclenchée à la main pendant que le collecteur tournait : toujours un seul processus, même PID. **Non vérifié** : la relance réelle après la mort du processus (il aurait fallu l'arrêter, donc créer un nouveau trou ; elle doit se produire sous 5 minutes) et le démarrage après un redémarrage de Windows. **Retour arrière** : `schtasks /Delete /TN "TwitchOverlapCollecteur" /F` et suppression du `.vbs` du dossier Démarrage.
 - **Données des 23 et 24/11 probablement gonflées** (deux écoutes en même temps ; messages, mots, emotes, passages ; `CALCULS.md`).
