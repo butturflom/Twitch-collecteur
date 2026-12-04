@@ -1546,8 +1546,7 @@ function renderMap(q){
     document.fonts.ready.then(()=>{renderMap.fontWait=false;if(tab==='map'&&svg.isConnected)render()})}
 
   // ---------- fond radar : écran fixe, la carte bouge par-dessus ----------
-  const rad=els.radar,cx=W/2,cy=H/2;
-  rad.style.height=H+'px';
+  const rad=els.radar,cx=W/2,cy=H/2; // pas de hauteur fixée ici : le voile du radar suit la scène (CSS), sinon une couture apparaît quand elle grandit
   // bandeau « radar » en haut à gauche, et juste dessous le journal : le dernier abonnement, don de bits ou raid, quelques secondes
   rad.innerHTML=`<div class="radar-hud"><i></i>${esc(HUD)}<span class="act"></span><span class="hid"></span><span class="cap"></span></div><div class="radar-log" role="status"></div>`;
   {const hud=rad.querySelector('.radar-hud'),lg=rad.querySelector('.radar-log');if(hud&&lg)lg.style.top=(hud.offsetTop+hud.offsetHeight+6)+'px'}
