@@ -179,7 +179,7 @@ Contexte : 2.0.29 (Activité) et 2.0.30 (Participation) lisent les rollups ; res
 
 **Ce qu'on ne fait pas** : génération Higgsfield (payante, sur accord et devis), moteur de la Carte, dépendance Blender à l'exécution web. **Coût estimé** (à l'origine) : 3 petites sessions, une seule en Sonnet high, aucune en Opus.
 
-### Lot 4 de la refonte : Vue d'ensemble en Dark Cosmic (décidé le 02/12, « tout en sombre » ; **4a fait et fusionné le 03/12, PR #131 ; 4b en attente de « lance »**)
+### Lot 4 de la refonte : Vue d'ensemble en Dark Cosmic (décidé le 02/12, « tout en sombre » ; **4a fait et fusionné le 03/12, PR #131 ; 4b livré le 04/12, PR #160, à valider**)
 
 Reprend l'écran 01 de `captures-c0/propositions/PROPOSITIONS.md` §3 **sans la feuille claire** : le hero change, les analyses du dessous gardent leurs panneaux sombres actuels. Deux étapes, une seule à la fois, validation de l'utilisateur entre les deux (un lot = une PR réversible, `npm run build`, captures avant/après).
 
@@ -610,3 +610,4 @@ Critère de réussite : on reconnaît la chaîne sans lire son nom à 40 px, et 
 | R5 · Intégration des planètes | 1 (M) | 1 | 1 agent Sonnet 5.5 high, environ 360 000 tokens d'agent, aucun crédit | Estimation tenue. 100 planètes : 18 à 21 i/s avant, 83 après (médiane, photos fictives) ; 5e centile à 33 à 41 i/s |
 | Lot 5 · chrome de la Carte (2.0.32) | 1 (M) | 1 | 1 agent Sonnet 5.5 high, environ 406 000 tokens d'agent, environ 20 min, aucun crédit | Statut sur une ligne, commandes groupées, fiche compacte, légende repliable sur la carte, commandes sous la carte sur téléphone ; page mobile qui ne défile plus. Couture du ciel non traitée (à part) ; validé et fusionné le 04/12 (PR #155) |
 | Police de titres (Varsity puis Quantico Bold, 2.0.33) | 1 (M) | 3 passages d'agent le 04/12 | Sonnet 5.5 medium : prototype (environ 265 000 tokens), couleurs inversées (environ 25 000 de plus), intégration (environ 185 000) ; aucun crédit | Titres sous licence libre, crénage corrigé, 133 Ko contre 190. Estimation trop basse : les rendus Blender allongent chaque passage. Validé et fusionné le 04/12 (PR #157) |
+| Lot 4b · Vue d'ensemble sur téléphone (2.0.34) | 1 (M) | 1 | 1 agent Sonnet 5.5 medium, environ 230 000 tokens d'agent, environ 12 min, aucun crédit | Page à 390 px raccourcie de 10 894 à 6 534 px, sauts et replis ; bouton des analyses de nouveau lisible. Estimation tenue. PR #160, à valider |
