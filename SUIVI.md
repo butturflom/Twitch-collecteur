@@ -19,6 +19,7 @@ Ordre : audit → propositions et validation → tokens/thèmes → assets → c
 - Tableau de bord **2.0.34** sur `main` (PR #160 fusionnée ; refonte : lots 4 et 5 terminés, titres en Quantico Bold). Collecteur **1.6.14**. Rien n'est déployé ailleurs.
 - **Ne pas rejouer `schema.sql` en entier** : écart de sécurité entre la base et le fichier (§6 bis). Les fonctions de 2.0.30 et 2.0.31 sont déjà en base.
 - « Vue d'ensemble sur les rollups » : en pause depuis le 04/12 (refonte reprise), livrée jusqu'à 2.0.31.
+- `lancer-orchestrateur.bat` réparé le 04/12 (PR #162) : redirection `>nul` à la place de `/dev/null` ; double-clic à confirmer par l'utilisateur.
 - Outils : dossier C2 clos le 04/12 (`react-three-fiber` et Spline retirés, Playwright MCP fixé à 0.0.86, Supabase inventorié).
 
 **À lancer sur « lance », un chantier à la fois**
