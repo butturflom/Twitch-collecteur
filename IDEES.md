@@ -164,7 +164,9 @@ Contexte : 2.0.29 (Activité) et 2.0.30 (Participation) lisent les rollups ; res
 
 ## Plan en cours
 
-### Campagne design puis audit complet (05/12 ; proposé, rien de lancé)
+### Campagne design puis audit complet (05/12 ; cadre validé, rien de lancé)
+
+**Validé par l'utilisateur le 05/12** : butoir au 20/12, D9 puis D8 repoussés si besoin ; mascotte et carte à collectionner hors campagne. Références du logo et de l'intro : annoncées, pas encore reçues.
 
 Liste fermée : ce qui n'est pas ici attend la fin de l'audit. Un lot = une PR réversible, un à la fois, validation à l'écran entre deux.
 
