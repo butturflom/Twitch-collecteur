@@ -1,6 +1,6 @@
 // Page « Réglages », en React. L'état vient de l'ancien code (événement legacy:settings) ;
 // chaque bouton appelle une action de l'ancien code (window.saveSupabase, window.genToken…), qui renvoie le nouvel état.
-import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react"
+import { useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode } from "react"
 import { Check, ChevronDown, Cloud, Database, Download, FileDown, HardDrive, KeyRound, Laptop, ListPlus, Plus, Search, Trash2, Upload, Users, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -8,7 +8,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { ChannelAvatar } from "@/components/channel-avatar"
 import { panel, Pending } from "@/components/overview/parts"
 import { cn } from "@/lib/utils"
-import { onFocusAdd, useSettingsData, type SettingsData } from "@/legacy/bridge"
+import { onFocusAdd, useSettingsData, type BulkTone, type SettingsData } from "@/legacy/bridge"
 import { ExportReportButton } from "@/components/export/export-report"
 import { RaidSuggestions } from "@/components/settings/raid-suggestions"
 
@@ -38,11 +38,11 @@ function Field({ label, hint, children }: { label: string; hint?: string; childr
   )
 }
 
-/** Message d'état : rouge pour une erreur, vert pour un succès, gris sinon. */
-function Status({ text }: { text: string }) {
+/** Message d'état : rouge pour une erreur, vert pour un succès, gris sinon. Sans « tone », la couleur est déduite du texte. */
+function Status({ text, tone }: { text: string; tone?: BulkTone }) {
   if (!text) return null
-  const bad = /^(Erreur|Échec|C'est la clé secrète|Pseudo invalide|Recherche impossible)/.test(text)
-  const good = /^(Connecté|API connectée|Sauvegarde restaurée|\d+ ajoutée)/.test(text) || /(ajoutée?s?|retirée|enregistrées)\b/.test(text)
+  const bad = tone ? tone === "bad" : /^(Erreur|Échec|C'est la clé secrète|Pseudo invalide|Recherche impossible)/.test(text)
+  const good = tone ? tone === "good" : /^(Connecté|API connectée|Sauvegarde restaurée|\d+ ajoutée)/.test(text) || /(ajoutée?s?|retirée|enregistrées)\b/.test(text)
   return (
     <p role="status" className={cn("flex items-start gap-2 text-[12.5px]", bad ? "text-destructive" : good ? "text-signal-green" : "text-muted-foreground")}>
       <span className={cn("mt-1.5 size-1.5 shrink-0 rounded-full", bad ? "bg-destructive" : good ? "bg-signal-green" : "bg-idle")} />
@@ -298,29 +298,57 @@ function Quota({ n, limit }: { n: number; limit: number | null }) {
   )
 }
 
+/**
+ * Champ et compte rendu de l'ajout en bloc, gardés hors du composant : avec la base, la réponse arrive plus tard, et fermer le panneau
+ * ou changer d'onglet ne doit pas perdre la liste. keep : un envoi à la base est en cours ou a laissé quelque chose dans le champ.
+ */
+interface BulkState { text: string; report: string; tone?: BulkTone; pending: boolean; keep: boolean }
+const emptyBulk: BulkState = { text: "", report: "", pending: false, keep: false }
+let bulk = emptyBulk
+const bulkSubs = new Set<() => void>()
+const subscribeBulk = (f: () => void) => (bulkSubs.add(f), () => void bulkSubs.delete(f))
+function setBulk(change: Partial<BulkState>) {
+  bulk = { ...bulk, ...change }
+  bulkSubs.forEach((f) => f())
+}
+
 /** Ajout en bloc : une liste collée, ajoutée sans rien retirer. */
 function BulkAdd({ limit }: { limit: number | null }) {
-  const [text, setText] = useState("")
-  const [report, setReport] = useState("")
+  const { text, report, tone, pending } = useSyncExternalStore(subscribeBulk, () => bulk)
+  // rien à garder (mode local, liste jamais envoyée, ajout réussi) : fermer le panneau efface tout
+  useEffect(() => () => { if (!bulk.keep) bulk = emptyBulk }, [])
   const go = () => {
+    if (bulk.pending) return
     const r = window.addChanList?.(text)
     if (!r) return
-    setReport([
-      !r.added ? "Aucune chaîne ajoutée" : r.pending ? `${r.added} envoyée(s) à la base : le résultat s'affiche en haut de ce bloc` : `${r.added} ajoutée(s)`,
-      r.already ? `${r.already} déjà suivie(s)` : "",
-      r.invalid.length ? `pseudo(s) invalide(s) : ${r.invalid.join(", ")}` : "",
-      r.over.length ? `au-delà de la limite de ${limit} : ${r.over.join(", ")}` : "",
-    ].filter(Boolean).join(" · "))
-    // il ne reste dans le champ que ce qui n'a pas pu être ajouté, pour le corriger
-    setText([...r.invalid, ...r.over].join("\n"))
+    if (r.result) {
+      // le champ garde tout et ne se modifie plus jusqu'à la réponse : pas de double envoi, rien de tapé entre-temps à écraser
+      setBulk({ pending: true, keep: true, tone: "idle", report: `${r.added} chaîne${r.added > 1 ? "s" : ""} en cours d'envoi à la base. La liste reste dans le champ jusqu'à la réponse.` })
+      void r.result.then((x) => setBulk({ pending: false, keep: !!x.rest, text: x.rest, report: x.report, tone: x.tone }))
+      return
+    }
+    // sans envoi à la base : il ne reste dans le champ que ce qui n'a pas pu être ajouté, pour le corriger
+    const rest = [...r.invalid, ...r.over].join("\n")
+    setBulk({
+      text: rest,
+      keep: limit != null && !!rest,
+      // avec la base, rien n'a été envoyé : jamais en vert
+      tone: limit == null ? undefined : rest ? "bad" : "idle",
+      report: [
+        !r.added ? "Aucune chaîne ajoutée" : `${r.added} ajoutée(s)`,
+        r.already ? `${r.already} déjà suivie(s)` : "",
+        r.invalid.length ? `pseudo(s) invalide(s) : ${r.invalid.join(", ")}` : "",
+        r.over.length ? `au-delà de la limite de ${limit} : ${r.over.join(", ")}` : "",
+      ].filter(Boolean).join(" · "),
+    })
   }
   return (
-    <form className="space-y-2" onSubmit={(e) => { e.preventDefault(); go() }}>
+    <form className="space-y-2" aria-busy={pending} onSubmit={(e) => { e.preventDefault(); go() }}>
       <Field label="Liste de chaînes" hint="Pseudos ou adresses twitch.tv, séparés par des espaces, des virgules ou des retours à la ligne. Aucune chaîne déjà suivie n'est retirée.">
-        <Textarea value={text} onChange={(e) => setText(e.target.value)} rows={4} spellCheck={false} className="font-mono text-xs" />
+        <Textarea value={text} readOnly={pending} onChange={(e) => setBulk({ text: e.target.value, keep: bulk.keep && !!e.target.value.trim() })} rows={4} spellCheck={false} className="font-mono text-xs read-only:opacity-60" />
       </Field>
-      <Button type="submit" size="sm" disabled={!text.trim()}><Plus />Ajouter la liste</Button>
-      <Status text={report} />
+      <Button type="submit" size="sm" disabled={pending || !text.trim()}><Plus />{pending ? "Envoi…" : "Ajouter la liste"}</Button>
+      <Status text={report} tone={tone} />
     </form>
   )
 }
