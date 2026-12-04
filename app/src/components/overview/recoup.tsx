@@ -164,6 +164,7 @@ export function Recoup({ d }: { d: RecoupData }) {
   return (
     <Section
       title="Recoupements"
+      fold={{ summary: "Viewers actifs en commun, trajets entre chats et dernier raid", defaultOpen: true }}
       note={!empty && (
         <>
           Pourcentage : part des viewers actifs de la première chaîne (la plus petite des deux) qui écrivent aussi chez la seconde. Paires classées par ressemblance (communs ÷ viewers des deux réunies), à partir de {d.pairMin} en commun

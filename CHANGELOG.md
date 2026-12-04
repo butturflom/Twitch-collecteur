@@ -583,3 +583,13 @@ Titres de pages en Quantico Bold. `schema.sql` : pas à rejouer. Collecteur inch
 - Blancs entre les lettres repris à l'œil là où un trou se voyait (« Pa », « aî », « at », « Vu », l'apostrophe, entre « Par » et « jeu »).
 - Même hauteur de capitale sur grand écran ; sur téléphone elle gagne environ 1 px. « Vue d'ensemble » tient à 320 px. Le contenu sous le titre descend de moins de 2 px sur téléphone et ne bouge pas sur grand écran.
 - Images : 133 Ko pour les huit (190 Ko avant). Les anciennes `c1-*.webp` restent dans le dépôt et ne sont plus dans le build. La Carte n'a toujours pas de titre image.
+
+## Tableau de bord 2.0.34 (04/12/2026)
+
+Refonte, lot 4b : la Vue d'ensemble sur téléphone (sous 640 px). `schema.sql` : pas à rejouer. Collecteur inchangé. Aucun calcul ni donnée ne change ; à partir de 640 px, la page est la même.
+
+- **« Aller à »** tient dans un bouton « Aller à une section (N) » qui ouvre la liste (cibles de 48 px, Échap ou appui ailleurs pour refermer). Viser une section repliée l'ouvre puis y défile.
+- **Les chaînes** : cartes en live compactes, 3 visibles puis « Afficher les N autres ». Les lignes « Hors ligne » gardent leurs trois chiffres, sur une deuxième ligne.
+- **Recoupements, Courbes, Participation, Classements et Rythme** sont repliables, avec une phrase qui dit ce qu'ils contiennent. « Recoupements » est ouvert par défaut ; « Partager » et les notes de méthode apparaissent au dépliage. Le choix est gardé le temps de la visite.
+- Correction : le bouton « Afficher les analyses (3) » n'affichait qu'un chevron ; son texte est revenu.
+- Vérifié en démo avec Chrome (1440, 768, 390, 320) ; non vérifié sur de vraies données, sur un vrai téléphone ni dans un autre navigateur.

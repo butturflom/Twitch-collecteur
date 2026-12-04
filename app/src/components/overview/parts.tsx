@@ -1,5 +1,5 @@
 // Briques communes des onglets convertis : titre de section, panneau, note, tableau, cellules.
-import { useEffect, useState, type ReactNode } from "react"
+import { useEffect, useId, useState, type ReactNode } from "react"
 import { ChevronDown } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Hint } from "@/components/ui/hint"
@@ -7,9 +7,17 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { ChannelAvatar } from "@/components/channel-avatar"
 import { cn } from "@/lib/utils"
 import { pct } from "@/lib/format"
+import { usePhone } from "@/lib/use-phone"
 import type { Who } from "@/legacy/bridge"
 
-export function Section({ title, note, badge, action, children, className }: { title: string; note?: ReactNode; badge?: string; /** contrôle à droite du titre (bascule de durée, par exemple) */ action?: ReactNode; children: ReactNode; className?: string }) {
+/** Section repliable sur téléphone : « summary » décrit le contenu sous le titre ; « jump » : titre visé par « Aller à » s'il diffère. */
+export interface Fold { summary: string; defaultOpen?: boolean; jump?: string }
+
+export function Section({ title, note, badge, action, children, className, fold }: { title: string; note?: ReactNode; badge?: string; /** contrôle à droite du titre (bascule de durée, par exemple) */ action?: ReactNode; children: ReactNode; className?: string; /** sans effet à partir de 640 px */ fold?: Fold }) {
+  const phone = usePhone()
+  const noteP = note && <p className="mt-2.5 max-w-[72ch] px-0.5 text-xs leading-relaxed text-dusk [&_b]:font-semibold [&_b]:text-muted-foreground">{note}</p>
+  if (fold && phone)
+    return <FoldSection title={title} fold={fold} action={action}>{children}{noteP}</FoldSection>
   const head = (
     <h2 className={cn("flex items-center gap-2.5 text-[15px] font-semibold tracking-[-0.015em] text-balance", !action && "mb-3")}>
       {title}
@@ -21,7 +29,46 @@ export function Section({ title, note, badge, action, children, className }: { t
     <div role="region" aria-label={title} className={cn("mt-9 first:mt-0", className)}>
       {action ? <div className="mb-3 flex items-center justify-between gap-4">{head}{action}</div> : head}
       {children}
-      {note && <p className="mt-2.5 max-w-[72ch] px-0.5 text-xs leading-relaxed text-dusk [&_b]:font-semibold [&_b]:text-muted-foreground">{note}</p>}
+      {noteP}
+    </div>
+  )
+}
+
+/** Choix ouvert / replié gardé le temps de la visite : revenir sur l'onglet ne referme pas ce qu'on lisait. */
+const foldMemo = new Map<string, boolean>()
+
+/** Le titre entier est le bouton. Le contenu n'est monté qu'au premier dépliage : un graphique ne se mesure jamais masqué. */
+function FoldSection({ title, fold, action, children }: { title: string; fold: Fold; action?: ReactNode; children: ReactNode }) {
+  const [open, setOpen] = useState(() => foldMemo.get(title) ?? !!fold.defaultOpen)
+  const [seen, setSeen] = useState(open)
+  const id = useId()
+  const toggle = () => {
+    foldMemo.set(title, !open)
+    setOpen(!open)
+    setSeen(true)
+  }
+  return (
+    <div role="region" aria-label={title} data-fold data-jump={fold.jump} className="mt-9 [[data-fold]+&]:mt-3">
+      <h2>
+        <button type="button" aria-expanded={open} aria-controls={id} onClick={toggle}
+          className={cn(panel, "flex min-h-16 w-full items-center gap-3 py-2.5 pr-2.5 pl-4 text-left focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none")}>
+          <span className="min-w-0 flex-1">
+            <span className="block text-[15px] leading-snug font-semibold tracking-[-0.015em] text-balance">{title}</span>
+            <span className="mt-0.5 block text-xs leading-snug font-normal text-muted-foreground">{fold.summary}</span>
+          </span>
+          <span aria-hidden className="grid size-11 shrink-0 place-items-center rounded-xl border border-border bg-white/[.03]">
+            <ChevronDown className={cn("size-4 transition-transform duration-200 motion-reduce:transition-none", open && "rotate-180")} />
+          </span>
+        </button>
+      </h2>
+      <div id={id} hidden={!open} className="pt-3 pb-3 [&>:first-child]:mt-0">
+        {seen && (
+          <>
+            {action && <div className="mb-3 flex justify-end [&_button]:min-h-11 [&_button]:px-4">{action}</div>}
+            {children}
+          </>
+        )}
+      </div>
     </div>
   )
 }

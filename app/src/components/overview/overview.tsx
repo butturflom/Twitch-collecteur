@@ -1,11 +1,12 @@
 // Onglet « Vue d'ensemble », en React. Les chiffres viennent de l'ancien code (événement legacy:overview).
 import { fmt, fmt1, pct } from "@/lib/format"
-import { useEffect, useState, type ReactNode } from "react"
+import { useEffect, useRef, useState, type ReactNode } from "react"
 import { createPortal } from "react-dom"
 import { ChevronDown } from "lucide-react"
 import { Two } from "@/components/shared/blocks"
 import { cn } from "@/lib/utils"
-import { useOverviewData, usePeriodInfo, type BrandRow, type ChannelInfo, type FollowerRow, type Kpi, type ModRow, type PartRow, type TodayData } from "@/legacy/bridge"
+import { usePhone } from "@/lib/use-phone"
+import { useOverviewData, usePeriodInfo, type BrandRow, type ChannelInfo, type FollowerRow, type Kpi, type ModRow, type OverviewData, type PartRow, type TodayData } from "@/legacy/bridge"
 import { span as plage } from "./dates"
 import { Phase3Analysis } from "./phase3-analysis"
 import { ChannelCard, ChannelRow } from "./channel-card"
@@ -40,8 +41,62 @@ const JUMPS: [string, string][] = [
   ["Classements · audience et communautés", "Classements"],
   ["Rythme des chaînes", "Rythme"],
 ]
-const regionOf = (title: string) => Array.from(document.querySelectorAll<HTMLElement>("[role=region]")).find((e) => e.getAttribute("aria-label") === title) ?? null
+// « data-jump » : sur téléphone, le bloc replié « Courbes » répond pour « Messages par minute », pas encore monté dessous
+const regionOf = (title: string) => {
+  const all = Array.from(document.querySelectorAll<HTMLElement>("[role=region]"))
+  return all.find((e) => e.dataset.jump === title) ?? all.find((e) => e.getAttribute("aria-label") === title) ?? null
+}
+const behavior = (): ScrollBehavior => (matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth")
+
+/** Saut sur téléphone : ouvre la section si elle est repliée, puis la place sous l'en-tête collant et lui donne le focus. */
+function jumpOnPhone(title: string) {
+  const region = regionOf(title)
+  if (!region) return
+  const head = region.querySelector<HTMLButtonElement>(":scope > h2 > button[aria-expanded]")
+  if (head?.getAttribute("aria-expanded") === "false") head.click()
+  // deux images : la liste s'est refermée et la section s'est dépliée, les positions sont les bonnes
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    const bar = document.querySelector<HTMLElement>("header.sticky")?.offsetHeight ?? 0
+    if (!head) region.tabIndex = -1
+    ;(head ?? region).focus({ preventScroll: true })
+    window.scrollTo({ top: region.getBoundingClientRect().top + window.scrollY - bar - 8, behavior: behavior() })
+  }))
+}
+
+/** Sur téléphone, les sauts tiennent derrière un seul bouton qui ouvre leur liste ; Échap ou un appui ailleurs la referme. */
+function JumpMenu({ jumps, className }: { jumps: [string, string][]; className: string }) {
+  const [open, setOpen] = useState(false)
+  const box = useRef<HTMLElement>(null)
+  const toggle = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    if (!open) return
+    const out = (e: PointerEvent) => { if (!box.current?.contains(e.target as Node)) setOpen(false) }
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") { setOpen(false); toggle.current?.focus() } }
+    document.addEventListener("pointerdown", out)
+    document.addEventListener("keydown", esc)
+    return () => { document.removeEventListener("pointerdown", out); document.removeEventListener("keydown", esc) }
+  }, [open])
+  const item = "flex min-h-12 w-full items-center rounded-lg px-3 text-left text-sm font-medium text-zinc-200 hover:bg-white/[.06] focus-visible:ring-2 focus-visible:ring-primary/60 focus-visible:outline-none"
+  return (
+    <nav ref={box} aria-label="Aller à une section" className={cn("w-full", className)}>
+      <button ref={toggle} type="button" aria-expanded={open} aria-controls="ov-jumps" onClick={() => setOpen((o) => !o)}
+        className="flex min-h-12 w-full items-center justify-between gap-3 rounded-xl border border-white/15 bg-zinc-950/60 px-4 text-left text-sm font-medium text-zinc-100 focus-visible:ring-2 focus-visible:ring-primary/60 focus-visible:outline-none">
+        Aller à une section ({jumps.length})
+        <ChevronDown aria-hidden className={cn("size-4 shrink-0 transition-transform duration-200 motion-reduce:transition-none", open && "rotate-180")} />
+      </button>
+      <ul id="ov-jumps" hidden={!open} className="mt-1.5 rounded-xl border border-white/15 bg-zinc-950/90 p-1.5">
+        {jumps.map(([t, label]) => (
+          <li key={t}>
+            <button type="button" className={item} onClick={() => { setOpen(false); jumpOnPhone(t) }}>{label}</button>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  )
+}
+
 function JumpNav() {
+  const phone = usePhone()
   const [titles, setTitles] = useState<string[]>([])
   // le bloc du rythme se monte un peu après la page : on relit la liste quand le DOM change
   useEffect(() => {
@@ -57,12 +112,13 @@ function JumpNav() {
   const [slot, setSlot] = useState<HTMLElement | null>(null)
   useEffect(() => setSlot(document.getElementById("ov-hero-slot")), [])
   if (titles.length < 3) return null
-  const nav = (
+  const jumps = JUMPS.filter(([t]) => titles.includes(t))
+  const nav = phone ? <JumpMenu jumps={jumps} className={slot ? "mt-5" : "-mt-2 mb-6"} /> : (
     <nav aria-label="Aller à une section" className={cn("flex flex-wrap items-center gap-1.5", slot ? "mt-5" : "-mt-2 mb-6")}>
       <span className="mr-1 text-[13px] text-muted-foreground">Aller à</span>
-      {JUMPS.filter(([t]) => titles.includes(t)).map(([t, label]) => (
+      {jumps.map(([t, label]) => (
         <button key={t} type="button"
-          onClick={() => regionOf(t)?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" })}
+          onClick={() => regionOf(t)?.scrollIntoView({ behavior: behavior(), block: "start" })}
           className="inline-flex h-9 items-center rounded-full border border-white/10 bg-zinc-950/50 px-3 text-[13px] font-medium text-zinc-300 transition-colors hover:border-white/25 hover:text-white focus-visible:ring-2 focus-visible:ring-primary/60 focus-visible:outline-none">
           {label}
         </button>
@@ -70,6 +126,30 @@ function JumpNav() {
     </nav>
   )
   return slot ? createPortal(nav, slot) : nav
+}
+
+/** Le pouls : chat et audience au fil du temps, côte à côte (comme l'onglet Par chaîne). */
+function Pulse({ d, note }: { d: OverviewData; note?: string }) {
+  return (
+    <>
+      {d.viewerChart ? (
+        <Two>
+          <Section title="Messages par minute" className={PAIR}>
+            <LineChart spec={d.msgChart} label="Messages par minute" />
+          </Section>
+          <Section title="Viewers" className={PAIR}>
+            <LineChart spec={d.viewerChart} label="Viewers" />
+          </Section>
+        </Two>
+      ) : (
+        // sans API, pas de courbe des viewers : celle des messages prend toute la largeur
+        <Section title="Messages par minute">
+          <LineChart spec={d.msgChart} label="Messages par minute" />
+        </Section>
+      )}
+      {note && <p className="mt-2.5 max-w-[72ch] px-0.5 text-xs leading-relaxed text-dusk">{note}</p>}
+    </>
+  )
 }
 
 function Participation({ rows }: { rows: PartRow[] }) {
@@ -129,13 +209,17 @@ function Moderation({ rows, noDel }: { rows: ModRow[]; noDel: boolean }) {
  * Les chaînes : une carte entière pour chaque chaîne en live (ou dont l'état est inconnu, sans API Twitch), une ligne compacte
  * pour les chaînes hors ligne, qui n'ont rien « maintenant » à montrer. 8 cartes et 5 lignes visibles, le reste derrière un bouton.
  * Option « 2 premières hors ligne en cartes » : les 2 premières chaînes hors ligne s'affichent aussi en carte.
+ * Sur téléphone, 3 cartes en live visibles au lieu de 8.
  */
 const CARDS = 8
+const CARDS_PHONE = 3
 const ROWS = 5
 const ROWS_AS_CARDS_KEY = "to2-ov-rows-as-cards"
 function ChannelGrid({ channels }: { channels: ChannelInfo[] }) {
   const [openCards, setOpenCards] = useState(false)
   const [openRows, setOpenRows] = useState(false)
+  const limit = usePhone() ? CARDS_PHONE : CARDS
+  const more = "mt-3 max-sm:min-h-12 max-sm:w-full max-sm:justify-center max-sm:border max-sm:border-border"
   const [rowsAsCards, setRowsAsCards] = useState(() => {
     try { return localStorage.getItem(ROWS_AS_CARDS_KEY) === "1" }
     catch { return false }
@@ -146,7 +230,7 @@ function ChannelGrid({ channels }: { channels: ChannelInfo[] }) {
   const rowsAsCardsCount = rowsAsCards ? 2 : 0
   const rowCards = rows.slice(0, rowsAsCardsCount)
   const rowLines = rows.slice(rowsAsCardsCount)
-  const cutCards = cards.length > CARDS + 1 && !openCards
+  const cutCards = cards.length > limit + 1 && !openCards
   const rowLinesCut = rowLines.length > ROWS + 1 && !openRows
   // réglage de présentation, rare : une petite commande à droite du titre, pas un bouton posé dans le contenu
   const rowsToggle = (
@@ -173,10 +257,10 @@ function ChannelGrid({ channels }: { channels: ChannelInfo[] }) {
             {rows.length > 0 && rowsToggle}
           </div>
           <div className="grid grid-cols-[repeat(auto-fill,minmax(272px,1fr))] gap-3">
-            {(cutCards ? cards.slice(0, CARDS) : cards).map((ch) => <ChannelCard key={ch.c} ch={ch} />)}
+            {(cutCards ? cards.slice(0, limit) : cards).map((ch) => <ChannelCard key={ch.c} ch={ch} />)}
           </div>
-          {cards.length > CARDS + 1 && (
-            <ShowMore className="mt-3" hidden={cards.length - CARDS} open={openCards} onToggle={() => setOpenCards((o) => !o)} noun={["chaîne en live", "chaînes en live"]} />
+          {cards.length > limit + 1 && (
+            <ShowMore className={more} hidden={cards.length - limit} open={openCards} onToggle={() => setOpenCards((o) => !o)} noun={["chaîne en live", "chaînes en live"]} />
           )}
         </>
       )}
@@ -193,7 +277,7 @@ function ChannelGrid({ channels }: { channels: ChannelInfo[] }) {
             {(rowLinesCut ? rowLines.slice(0, ROWS) : rowLines).map((ch) => <ChannelRow key={ch.c} ch={ch} />)}
           </div>
           {rowLines.length > ROWS + 1 && (
-            <ShowMore className="mt-3" hidden={rowLines.length - ROWS} open={openRows} onToggle={() => setOpenRows((o) => !o)} noun={["chaîne hors ligne", "chaînes hors ligne"]} />
+            <ShowMore className={more} hidden={rowLines.length - ROWS} open={openRows} onToggle={() => setOpenRows((o) => !o)} noun={["chaîne hors ligne", "chaînes hors ligne"]} />
           )}
         </>
       )}
@@ -207,7 +291,7 @@ function ChannelGrid({ channels }: { channels: ChannelInfo[] }) {
             {(rowLinesCut ? rows.slice(0, ROWS) : rows).map((ch) => <ChannelRow key={ch.c} ch={ch} />)}
           </div>
           {rows.length > ROWS + 1 && (
-            <ShowMore className="mt-3" hidden={rows.length - ROWS} open={openRows} onToggle={() => setOpenRows((o) => !o)} noun={["chaîne hors ligne", "chaînes hors ligne"]} />
+            <ShowMore className={more} hidden={rows.length - ROWS} open={openRows} onToggle={() => setOpenRows((o) => !o)} noun={["chaîne hors ligne", "chaînes hors ligne"]} />
           )}
         </div>
       )}
@@ -233,14 +317,14 @@ function Extra({ children, count, pulse }: { children: ReactNode; count: number;
         aria-expanded={open}
         aria-controls="ov-extra"
         onClick={toggle}
-        className={cn("group inline-flex min-h-6 items-center gap-2 rounded-md text-[13.5px] font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+        className={cn("group inline-flex min-h-6 items-center gap-2 rounded-md text-[13.5px] max-sm:min-h-12 max-sm:w-full max-sm:justify-center max-sm:border max-sm:border-border font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
           pulse && "animate-pulse motion-reduce:animate-none")}>
         <ChevronDown aria-hidden className={cn("size-4 transition-transform duration-200", open && "rotate-180")} />
-        <span className="hidden sm:inline">
+        <span>
           {open ? "Masquer les analyses supplémentaires" : `Afficher les analyses (${count})`}
         </span>
         {!count && !open && (
-          <span className="hidden sm:inline">Aucune analyse supplémentaire</span>
+          <span>Aucune analyse supplémentaire</span>
         )}
       </button>
       <div id="ov-extra" hidden={!open || count === 0} className={cn("mt-6", count === 0 && "hidden")}>{children}</div>
@@ -376,6 +460,7 @@ export function Overview() {
   const rollKey = period?.key && ROLLUP_SPAN[period.key] ? period.key : undefined
   const roll = useRollupTotals(rollKey, d?.today.d)
   const rollPart = useRollupPart(rollKey, d?.hasApi ? d.channels : undefined, d?.today.d)
+  const phone = usePhone()
   // hors des fenêtres rollup, ou tant que la base n'a pas répondu : on garde le détail brut (undefined = pas encore)
   const partRows = rollKey && rollPart !== null ? rollPart?.rows : d?.part
   const partRange = rollKey && rollPart ? covered(rollPart) : ""
@@ -427,27 +512,19 @@ export function Overview() {
 
       <Recoup d={d.recoup} />
 
-      {/* le pouls : chat et audience au fil du temps, côte à côte (comme l'onglet Par chaîne) */}
-      {d.viewerChart ? (
-        <Two>
-          <Section title="Messages par minute" className={PAIR}>
-            <LineChart spec={d.msgChart} label="Messages par minute" />
-          </Section>
-          <Section title="Viewers" className={PAIR}>
-            <LineChart spec={d.viewerChart} label="Viewers" />
-          </Section>
-        </Two>
-      ) : (
-        // sans API, pas de courbe des viewers : celle des messages prend toute la largeur
-        <Section title="Messages par minute">
-          <LineChart spec={d.msgChart} label="Messages par minute" />
+      {/* sur téléphone, les deux courbes tiennent dans un seul bloc repliable */}
+      {phone ? (
+        <Section title="Courbes" fold={{ summary: d.viewerChart ? "Messages par minute et viewers au fil du temps" : "Messages par minute au fil du temps", jump: "Messages par minute" }}>
+          <Pulse d={d} note={chartNote} />
         </Section>
+      ) : (
+        <Pulse d={d} note={chartNote} />
       )}
-      {chartNote && <p className="mt-2.5 max-w-[72ch] px-0.5 text-xs leading-relaxed text-dusk">{chartNote}</p>}
 
       {partRows && (
         <Section
               title="Participation du chat pendant les lives"
+              fold={{ summary: "Activité du chat rapportée à l'audience, pendant les lives" }}
               note={partRows.length ? partRange + "Rapporte l'activité du chat à la taille de l'audience, pour comparer des chaînes de tailles différentes. Calculé uniquement pendant les lives. Les très grosses chaînes ont presque toujours un taux plus bas (mode lent, chat qui défile trop vite pour suivre). « Actifs de la période ÷ viewers moyens » peut dépasser 100 %, surtout sur plusieurs jours." : undefined} action={<ShareButton title="Participation du chat pendant les lives" kpis={[ { label: "Chaînes analysées", value: String(partRows.length) }, { label: "Viewers moyens", value: fmt(partRows.reduce((a, r) => a + r.avgV, 0) / partRows.length) } ]} />}>
               {partRows.length ? <Participation rows={partRows} /> : <Empty>Il faut au moins 10 minutes de live d'une chaîne suivie sur la période.</Empty>}
             </Section>
