@@ -615,3 +615,15 @@ Vue d'ensemble : modération en résumé quotidien (lot B). **SQL à rejouer, pa
 - **Base pas à jour ou aucune journée résumée** : le bloc garde le détail brut et dit qu'il peut ne pas couvrir toute la période. La ligne de période ne cite plus la modération parmi les blocs au détail.
 - Démo : `&modroll=non|vide|plein|trou|sansdel`.
 - Vérifié sur une base en mémoire (PGlite) avec des données fictives, et en démo avec Chrome (1440, 390, 320) ; rien n'est appliqué à la base du projet ; non vérifié sur de vraies données, sur un vrai téléphone ni dans un autre navigateur.
+
+## Tableau de bord 2.0.37 (04/12/2026)
+
+Vue d'ensemble : recoupements en personnes-jours (lot C). `schema.sql` : pas à rejouer (tables existantes, lecture seule). Collecteur inchangé.
+
+- **Paires les plus proches sur 7 jours, 30 jours et Tout** (phrase en tête et dessin compris) : lues dans les résumés quotidiens (`daily_overlap_matrix`, `daily_streamer_rollup`), journées terminées, et comptées en **personnes-jours** : une personne commune à deux chaînes 3 jours différents compte 3. Ce n'est pas un nombre de personnes. La note l'explique et écrit la plage couverte et les journées manquantes.
+- Une paire n'est retenue que si au moins une journée compte 10 personnes en commun.
+- **Restent au relevé détaillé**, avec leur plage écrite : trajets les plus fréquents, dernier raid. « Aujourd'hui » ne change pas.
+- **Pas de base, base pas à jour, aucune journée résumée ou lecture en échec** : le bloc garde le détail brut ; avec une base, il le dit.
+- **Ligne de période** : elle ne cite plus les recoupements ; elle dit « trajets, courbes et tout bloc sans résumé ».
+- Démo : `&recouproll=non|vide|erreur|trou|rien`.
+- Vérifié en démo avec Chrome (1440, 390, 320) ; non vérifié sur de vraies données, sur un vrai téléphone ni dans un autre navigateur.

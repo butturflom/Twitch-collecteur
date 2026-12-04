@@ -15,7 +15,8 @@ import { Activity } from "./activity"
 import { DayByDay } from "./day-by-day"
 import { LiveNow } from "./live-now"
 import { RhythmBlock } from "./rhythm"
-import { Recoup } from "./recoup"
+import { Recoup, type RollPairs } from "./recoup"
+import { personDayPairs } from "@/lib/overlap-days"
 import { HeroLive } from "./hero"
 import { LineChart } from "@/components/charts/line-chart"
 import { ChannelCell, DataTable, Delta, Empty, Section, ShowMore, heat, muted, panel, type Col, Pending } from "./parts"
@@ -473,6 +474,48 @@ function useRollupMod(key: string | undefined, todayD: string | undefined): Roll
   return st?.k === want ? st.v : undefined
 }
 
+/** Recoupements sur une fenêtre rollup (journées terminées), en personnes-jours. null : pas de base, base pas à jour ou aucune journée
+ *  résumée. Les paires portent sur les « max » chaînes qui ont le plus de personnes-jours de viewers actifs sur la fenêtre. */
+async function rollupPairs(channels: ChannelInfo[], todayD: string, span: number, max: number, minDay: number): Promise<RollPairs | null> {
+  const fo = window.overlapRows
+  if (!fo) return null
+  const days = span === 366 ? 366 : span - 1
+  const names = channels.map((c) => c.c).sort()
+  const key = `pairs|${todayD}|${days}|${max}|${names.join(",")}`
+  const read = await once(key, () => fo(names, days, max))
+  // une lecture vide n'est pas gardée : elle sera retentée
+  if (!read || !read.actives.length) { memo.delete(key); return null }
+  const dates = [...new Set(read.actives.map((r) => r.d))].sort()
+  const byC = new Map(channels.map((ch) => [ch.c, ch]))
+  const who = (c: string) => { const w = byC.get(c)!; return { c, color: w.color, img: w.img } }
+  return {
+    pairs: personDayPairs(read.kept, read.actives, read.shared, minDay).slice(0, 3).map((p) => ({ ...p, a: who(p.a), b: who(p.b) })),
+    channels: new Set(read.actives.map((r) => r.c)).size,
+    from: dates[0], to: dates[dates.length - 1], days: dates.length,
+    // 7 et 30 jours : les journées demandées ; Tout : de la première journée résumée à hier
+    asked: span === 366 ? daysBetween(dates[0], todayD) : days,
+    all: span === 366,
+  }
+}
+
+/** Recoupements de la fenêtre choisie : undefined pendant le chargement, null hors des fenêtres rollup ou sans résumé (on garde le brut). */
+function useRollupPairs(key: string | undefined, channels: ChannelInfo[] | undefined, todayD: string | undefined, max = 0, minDay = 0): RollPairs | null | undefined {
+  const span = key ? ROLLUP_SPAN[key] : undefined
+  // noms triés : l'ordre des chaînes change avec le direct, il ne doit pas relancer la lecture
+  const ready = !!span && !!todayD && !!channels && channels.length > 1
+  const want = ready ? `${span}|${todayD}|${channels.map((c) => c.c).sort().join(",")}` : ""
+  const [st, setSt] = useState<{ k: string; v: RollPairs | null } | null>(null)
+  useEffect(() => {
+    if (!ready) return
+    let live = true
+    const done = (v: RollPairs | null) => { if (live) setSt({ k: want, v }) }
+    rollupPairs(channels!, todayD!, span!, max, minDay).then(done, () => done(null))
+    return () => { live = false }
+  }, [want, max, minDay])
+  if (!ready) return null
+  return st?.k === want ? st.v : undefined
+}
+
 const MOD_METHOD = "Compté à partir des annonces de Twitch dans le chat, quel que soit l'auteur (modérateur, bot ou AutoMod). Un message bloqué par AutoMod avant d'être affiché n'est pas annoncé, donc pas compté. Ni les pseudos, ni le modérateur, ni le texte des messages supprimés ne sont gardés. Les rapports aux messages ne sont calculés qu'à partir de 200 messages, et seulement depuis le début du relevé (collecteur 1.6 pour les sanctions, 1.6.1 pour les messages supprimés), pour ne pas les diluer avec les jours d'avant."
 
 /**
@@ -528,6 +571,7 @@ export function Overview() {
   const roll = useRollupTotals(rollKey, d?.today.d)
   const rollPart = useRollupPart(rollKey, d?.hasApi ? d.channels : undefined, d?.today.d)
   const rollMod = useRollupMod(rollKey, d?.today.d)
+  const rollPairs = useRollupPairs(rollKey, d?.channels, d?.today.d, d?.recoup.pairMax, d?.recoup.pairMin)
   const phone = usePhone()
   // hors des fenêtres rollup, ou tant que la base n'a pas répondu : on garde le détail brut (undefined = pas encore)
   const partRows = rollKey && rollPart !== null ? rollPart?.rows : d?.part
@@ -579,7 +623,7 @@ export function Overview() {
         )}
       </Section>
 
-      <Recoup d={d.recoup} />
+      <Recoup d={d.recoup} roll={rollPairs} detail={period?.range ?? ""} detailOnly={!!rollKey && rollPairs === null && !!period?.rollups && d.channels.length > 1} />
 
       {/* sur téléphone, les deux courbes tiennent dans un seul bloc repliable */}
       {phone ? (

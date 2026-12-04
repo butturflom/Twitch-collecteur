@@ -87,6 +87,51 @@ export function overlapDays(chans: readonly string[], actives: readonly ActiveRo
   return out
 }
 
+/** Une paire en « personnes-jours » : une personne commune aux deux chaînes 3 jours différents compte 3. Jamais un nombre de personnes. */
+export interface PersonDayPair {
+  /** a : la chaîne qui a le moins de personnes-jours sur les journées de la paire */
+  a: string
+  b: string
+  /** Σ des communs de chaque journée */
+  n: number
+  /** n ÷ Σ des actifs de a, sur les mêmes journées */
+  share: number
+  /** ressemblance, pour le classement : n ÷ (Σ actifs de a + Σ actifs de b − n) */
+  j: number
+  /** journées où les deux chaînes ont une ligne */
+  days: number
+}
+
+/**
+ * Recoupements de la Vue d'ensemble sur une période (CALCULS.md). Numérateur et dénominateurs portent sur les mêmes journées : celles où
+ * les deux chaînes ont une ligne (paire absente de la matrice ce jour-là : 0). Une paire n'est retenue que si une de ses journées a au
+ * moins minDay communs : c'est la seule garantie, dans ces résumés, d'au moins minDay personnes différentes (la somme sur les jours n'en
+ * donne aucune). Les lignes reçues doivent déjà être bornées à la fenêtre.
+ */
+export function personDayPairs(chans: readonly string[], actives: readonly ActiveRow[], shared: readonly SharedRow[], minDay: number): PersonDayPair[] {
+  const list = [...new Set(chans)].sort()
+  const byChan = new Map<string, Map<string, number>>(list.map((c) => [c, new Map()]))
+  for (const r of actives) byChan.get(r.c)?.set(r.d, r.unique_chatters)
+  const common = new Map(shared.map((r) => [`${r.d} ${pairKey(r.a, r.b)}`, r.shared_viewers]))
+  const out: PersonDayPair[] = []
+  for (let i = 0; i < list.length; i++)
+    for (let j = i + 1; j < list.length; j++) {
+      const a = list[i], b = list[j]
+      let n = 0, sa = 0, sb = 0, peak = 0, days = 0
+      for (const [d, na] of byChan.get(a)!) {
+        const nb = byChan.get(b)!.get(d)
+        if (nb === undefined || !(na > 0) || !(nb > 0)) continue
+        const k = common.get(`${d} ${pairKey(a, b)}`) ?? 0
+        n += k; sa += na; sb += nb; days++
+        peak = Math.max(peak, k)
+      }
+      if (!days || peak < minDay) continue
+      const [x, y] = sa <= sb ? [a, b] : [b, a]
+      out.push({ a: x, b: y, n, share: n / Math.min(sa, sb), j: n / (sa + sb - n), days })
+    }
+  return out.sort((x, y) => y.j - x.j || y.n - x.n || x.a.localeCompare(y.a) || x.b.localeCompare(y.b))
+}
+
 const s = (n: number) => (n > 1 ? "s" : "")
 
 /** Les phrases communes à l'écran, au PDF et au CSV. */

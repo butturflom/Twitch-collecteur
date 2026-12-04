@@ -618,6 +618,9 @@ function reachDemo(chans: string[], days: number): PeriodReach {
 // 6 journées à 20 viewers actifs ou plus : ses paires sont écartées. etoiles·gotaga a 19 viewers en commun par jour (fragile),
 // etoiles·xari 20 (non fragile). Une chaîne hors démo reçoit des chiffres tirés de son nom.
 // &chevauchement=court : 5 journées seulement ; =erreur : lecture impossible (&histo=non : pas de base)
+// Sert aussi aux recoupements de la Vue d'ensemble en personnes-jours (appel avec « max ») : &recouproll=non (base sans la table), =vide
+// (aucune journée résumée), =erreur (lecture en échec) : les trois gardent le détail brut ; =trou : une journée manque ; =rien : aucun
+// commun ; &histo=1 : une seule journée
 function overlapRowsDemo(chans: string[], days: number, mode: string | null) {
   const n = Math.min(days, mode === "court" ? 5 : 12)
   const hash = (s: string) => [...s].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) % 9973, 7)
@@ -710,10 +713,20 @@ export function installDemo() {
       const n = historyDays(days) // réseau entier : cohérent avec les journées de « Jour par jour »
       return { from: dayStr(n), to: dayStr(1), days: n, net: Math.round(24_100 * (1 + Math.sqrt(n))), chans: [] }
     }
-    window.overlapRows = async (chans, days) => {
-      const mode = new URLSearchParams(location.search).get("chevauchement")
+    window.overlapRows = async (chans, days, max) => {
+      const mode = new URLSearchParams(location.search).get(max ? "recouproll" : "chevauchement")
       if (mode === "erreur") throw new Error("Supabase 500 (démo)")
-      return histo() === "non" ? null : overlapRowsDemo(chans, days, mode)
+      if (histo() === "non" || (max && mode === "non")) return null
+      if (!max) return { ...overlapRowsDemo(chans, days, mode), kept: chans }
+      // Vue d'ensemble : comme overlapRows (legacy.js), la matrice ne porte que sur les « max » chaînes les plus actives
+      const all = overlapRowsDemo(chans, mode === "vide" ? 0 : histo() === "1" ? 1 : days, null)
+      const gap = mode === "trou" ? dayStr(3) : ""
+      const actives = all.actives.filter((r) => r.d !== gap)
+      const sum = new Map<string, number>()
+      for (const r of actives) sum.set(r.c, (sum.get(r.c) ?? 0) + r.unique_chatters)
+      const kept = [...sum.keys()].sort((a, b) => sum.get(b)! - sum.get(a)! || a.localeCompare(b)).slice(0, max)
+      const shared = mode === "rien" ? [] : all.shared.filter((r) => r.d !== gap && kept.includes(r.a) && kept.includes(r.b))
+      return { actives, shared, kept }
     }
     // &sticky=bas|haut : chaîne en bas ou en haut du classement de fidélité ; &sticky=peu : trop peu de viewers actifs (&histo=non couvre aussi la fidélité)
     const sticky = () => new URLSearchParams(location.search).get("sticky")

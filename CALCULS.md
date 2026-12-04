@@ -56,8 +56,9 @@ Verdict : ✅ juste ; ⚠️ juste mais à libeller mieux ; ❌ faux.
 | Messages | somme des messages par minute | `minutes` | ✅ même fenêtre que les actifs |
 | Actifs dans 2 chats ou plus | empreintes vues sur au moins 2 chaînes | `presence` | ✅ « chaînes suivies » à dire |
 | Abonnements et subs offerts | somme | `events` | ✅ |
-| Paires les plus proches | communs ÷ la plus petite ; classées par communs ÷ réunion ; 25 chaînes les plus actives, 10 communs au moins | `presence` | ✅ pas toutes les chaînes, c'est dit |
-| Trajets les plus fréquents | personnes distinctes par trajet ; délai médian estimé | `switches`, `presence` | ✅ |
+| Paires les plus proches (« Aujourd'hui », ou détail brut faute de résumé) | communs ÷ la plus petite ; classées par communs ÷ réunion ; 25 chaînes les plus actives, 10 communs au moins | `presence` | ✅ pas toutes les chaînes, c'est dit |
+| Paires les plus proches sur 7 jours, 30 jours, Tout (2.0.37), en **personnes-jours** | sur les journées terminées où les deux chaînes ont une ligne : communs = Σ `shared_viewers` (paire absente un jour : 0) ; part = communs ÷ le plus petit des deux Σ `unique_chatters` ; classement par communs ÷ (Σ actifs de A + Σ actifs de B − communs) ; 25 chaînes affichées qui ont le plus de personnes-jours ; au moins une journée à 10 personnes en commun | `daily_overlap_matrix`, `daily_streamer_rollup` | ✅ jours terminés ; ce ne sont pas des personnes ; voir les limites ci-dessous |
+| Trajets les plus fréquents (toutes les périodes), dernier raid | personnes distinctes par trajet ; délai médian estimé ; toujours sur le détail brut, plage écrite sur 7 jours, 30 jours et Tout | `switches`, `presence`, `raid_events` | ✅ |
 | Les chaînes : viewers max | plus haut relevé en live sur la période (2.0.8) | `snaps` | ✅ un relevé toutes les 2 min environ ; borné par la conservation des relevés |
 | Bandeau des raids | 15 derniers raids reçus par les chaînes suivies sur la période ; aucun aujourd'hui : les derniers gardés (2.0.8) | `raid_events` | ✅ chaînes suivies seulement |
 | Les chaînes : part qui écrit | actifs depuis le début du live ÷ viewers moyens du live | `presence`, `snaps` | ✅ |
@@ -83,6 +84,14 @@ Verdict : ✅ juste ; ⚠️ juste mais à libeller mieux ; ❌ faux.
 | Jeux du moment | somme des viewers en direct des chaînes suivies par jeu ; « Écrivent » : empreintes distinctes dont le dernier message sur ces chaînes a moins de 10 min | direct, `presence` | ✅ chaînes suivies, pas l'audience du jeu sur Twitch |
 | Streamers montants | gain = v − v30 ; classement par part = gain ÷ v30 ; v : dernier relevé, à l'heure T ; v30 : relevé du même live le plus proche de T − 30 min (± 4 min) ; live d'au moins 30 min, v30 ≥ 100, gain > 0 ; msg/min = messages des 5 dernières minutes ÷ 5 ; raid signalé s'il est reçu entre T − 30 min et maintenant | `snaps`, `minutes`, `events` | ✅ un raid fait monter d'un coup |
 | « En ce moment » : direct refusé | pas d'API ; collecteur hors ligne ou écoute arrêtée ; API en erreur ; dernier relevé de plus de 6 min alors que des chaînes sont en live | état du collecteur, `snaps` | ✅ un vieux relevé n'est pas montré comme le direct |
+
+**Limites des recoupements en personnes-jours** (7 jours, 30 jours, Tout ; `personDayPairs`, `app/src/lib/overlap-days.ts`) :
+- une personne commune à deux chaînes 3 jours différents compte 3 ; écrire chez A un jour et chez B un autre jour ne compte pas. Le chiffre grandit avec la durée et n'est pas comparable à celui d'« Aujourd'hui » ou de l'onglet Audiences ;
+- fenêtre demandée : les jours terminés (7 jours : 6 ; 30 jours : 29 ; Tout : 366 au plus), aujourd'hui exclu. La note écrit la première et la dernière journée résumée, leur nombre, et les journées manquantes (7 et 30 jours : sur celles demandées ; Tout : entre la première résumée et hier). Une journée est « résumée » dès qu'une chaîne affichée a une ligne ;
+- une paire ne porte que sur les journées où ses deux chaînes ont des viewers actifs ; quand il y en a moins que de journées résumées, leur nombre est écrit sous la paire ;
+- le seuil d'une journée à 10 personnes en commun garantit au moins 10 personnes différentes, ce que la somme sur les jours ne garantirait pas ; il est plus strict que celui du détail brut (10 sur la période) ;
+- lecture : 25 chaînes sur 366 jours font au plus 109 800 lignes de matrice, sous la borne de lecture (200 000, par pages de 1 000) ; au-delà, la lecture échoue et le bloc revient au détail brut ;
+- aucune base, base sans ces tables, aucune journée résumée ou lecture en échec : le bloc garde le détail brut et, avec une base, le dit.
 
 **Limites de la participation sur les rollups** (7 jours, 30 jours, Tout) :
 - fenêtre demandée : les jours terminés (7 jours : 6 ; 30 jours : 29 ; Tout : 366 au plus), aujourd'hui exclu. La plage réellement couverte va de la première à la dernière journée de la fenêtre qui a une participation, toutes chaînes confondues ; elle est écrite dans la note du bloc ;

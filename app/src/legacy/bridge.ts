@@ -48,7 +48,8 @@ export interface ChannelModeration {
   delFrom: string | null; delTo: string | null; delDays: number
   chans: { c: string; ban: number | null; timeout: number | null; clear: number | null; msgs: number | null; del: number | null; delMsgs: number | null }[]
 }
-/** Bloc « Recoupements » de la Vue d'ensemble (recoupData dans legacy.js). */
+/** Bloc « Recoupements » de la Vue d'ensemble (recoupData dans legacy.js), sur le détail brut. Avec une base, sur 7 jours, 30 jours et
+ *  Tout, ses paires sont remplacées par celles des résumés quotidiens, en personnes-jours (overview.tsx, rollupPairs). */
 export interface RecoupData {
   /** chaînes suivies avec des viewers actifs sur la période */
   channels: number
@@ -463,8 +464,9 @@ declare global {
     /** Modération par chaîne sur des jours terminés (schema.sql, channel_moderation) ; null : pas de base ou base pas à jour */
     channelModeration?: (days: number) => Promise<ChannelModeration | null>
     periodReach?: (chans: string[], days: number) => Promise<PeriodReach | null>
-    /** lignes des rollups quotidiens pour le chevauchement sur la durée (lib/overlap-days.ts) ; null : pas de base ou base pas à jour */
-    overlapRows?: (chans: string[], days: number) => Promise<{ actives: ActiveRow[]; shared: SharedRow[] } | null>
+    /** lignes des rollups quotidiens (lib/overlap-days.ts) : chevauchement sur la durée et recoupements en personnes-jours ; null : pas de
+     *  base ou base pas à jour. max : matrice limitée aux max chaînes les plus actives de la fenêtre, rendues dans « kept ». */
+    overlapRows?: (chans: string[], days: number, max?: number) => Promise<{ actives: ActiveRow[]; shared: SharedRow[]; kept: string[] } | null>
     channelHistory?: (c: string, days: number) => Promise<ChannelHistory | null>
     /** null : fonction SQL absente (base pas à jour) ; liste vide en mode local */
     channelLives?: (c: string, days: number) => Promise<LiveRun[] | null>
