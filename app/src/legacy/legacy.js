@@ -300,9 +300,9 @@ async function cloudSync(){
     DB.revs=DB.revs||{};
     // la base protège la lecture par le code du tableau : sans lui (ou avec un mauvais), elle rend zéro ligne sans erreur, et le tableau
     // paraîtrait vide. On le dit clairement. Une base pas encore à jour n'a pas cette fonction : on passe.
-    try{if(await sbReq('rpc/board_ok',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'})===false)
-      throw new Error('Code du tableau manquant ou incorrect : colle le « codeTableau » de config.json dans Réglages → Source des données')}
-    catch(e){if(/^Code du tableau/.test(e.message))throw e}
+    let ok=null;try{ok=await boardOk()}catch(e){} // lecture en échec : on continue, la suite de la synchro dira l'erreur
+    if(ok===false)throw new Error(cfg.sbCode?'C'+CODE_REFUSED.slice(1)+'. Vérifie-le dans Réglages → Source des données'
+      :'Code du tableau de bord manquant : colle le « codeTableau » de config.json dans Réglages → Source des données');
     let total=0;
     for(const t of CLOUD_TABLES)for(;;){
       let rows;
@@ -359,15 +359,78 @@ async function forceFullResync(){
 const hasApi=()=>cfg.mode==='cloud'?!!((cloud.status&&cloud.status.api==='ok')||DB.snaps.length):apiReady();
 const liveData=()=>running||(isCloud()&&collectorOnline());
 // La liste des chaînes ne se modifie qu'avec le code du tableau de bord (collecteur 1.3) : la clé publique seule ne suffit plus.
+// add_channels et remove_channels renvoient 0 SANS erreur sur mauvais code ou adresse bloquée (une erreur annulerait le comptage de
+// l'échec), mais aussi quand il n'y a rien à faire. On demande donc d'abord à board_ok (lecture seule, ne compte aucun échec), on
+// n'écrit pas s'il refuse, et on n'annonce que ce que la liste relue dans la base montre.
+const CODE_REFUSED='code du tableau de bord refusé : « codeTableau » (config.json) est incorrect, ou ton adresse est bloquée 30 minutes après trop d\'essais ratés';
+// true : code accepté ; false : refusé ou adresse bloquée ; null : base d'avant board_ok. Les autres erreurs remontent.
+async function boardOk(){
+  try{return await sbReq('rpc/board_ok',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'})!==false}
+  catch(e){if(/PGRST202|Could not find the function|Supabase 404/.test(e.message))return null;throw e}
+}
 async function cloudChansRpc(fn,list){
-  if(!list.length)return 0;
-  if(!cfg.sbCode)throw new Error('colle le code du tableau de bord (« codeTableau » dans config.json) dans Réglages → Source des données');
   try{return await sbReq('rpc/'+fn,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:cfg.sbCode,list})})}
   catch(e){if(/invalide|42501/.test(e.message))throw new Error('code du tableau de bord refusé : vérifie « codeTableau » dans config.json');
+    if(/22023|liste trop longue/.test(e.message))throw new Error('liste trop longue (100 chaînes au maximum par envoi)');
     if(/PGRST202|Could not find the function|404/.test(e.message))throw new Error('base pas à jour : exécute la dernière version de schema.sql dans Supabase');throw e}
 }
-const cloudAddChans=list=>cloudChansRpc('add_channels',list);
-const cloudRemoveChans=list=>cloudChansRpc('remove_channels',list);
+// La liste telle que la base la donne. Zéro ligne peut aussi vouloir dire « lecture refusée » : on le vérifie avant de la croire.
+async function cloudChanList(){
+  const l=(await sbReq('channels?select=c&order=added.asc')).map(r=>r.c);
+  if(!l.length&&await boardOk()===false)throw new Error(CODE_REFUSED);
+  return l;
+}
+// Retraits puis ajouts. before / after : la liste de la base avant et après (after null : pas relue) ; sent : une écriture est
+// partie ; error : le premier échec ; stale : la source des données (mode, URL, clé) a changé entre-temps, le résultat ne concerne
+// plus la page.
+async function cloudEditChans(remove,add){
+  const source=()=>[cfg.mode,cfg.sbUrl,cfg.sbKey].join('|'),from=source(),r={before:null,after:null,sent:false,error:'',stale:false};
+  try{
+    if(!cfg.sbCode)throw new Error('colle le code du tableau de bord (« codeTableau » dans config.json) dans Réglages → Source des données');
+    if(await boardOk()===false)throw new Error(CODE_REFUSED);
+    r.before=await cloudChanList();
+    for(const [fn,list] of [['remove_channels',remove],['add_channels',add]]){
+      if(!list.length||source()!==from)continue;
+      r.sent=true;
+      // 0 peut être légitime : on redemande à board_ok pour ne pas enchaîner une seconde écriture avec un code devenu refusé
+      if(await cloudChansRpc(fn,list)===0&&await boardOk()===false)throw new Error(CODE_REFUSED);
+    }
+  }catch(e){r.error=e.message}
+  if(r.sent)try{r.after=await cloudChanList()}catch(e){r.readError=e.message}
+  r.stale=source()!==from;
+  return r;
+}
+// Le compte rendu d'une modification : ce que la liste relue montre, jamais ce qui a seulement été demandé. fail : début du message
+// en cas d'échec ; over : chaînes pas envoyées faute de place.
+function chanReport(r,fail,remove,add,over=[]){
+  if(!r.sent)return fail+r.error+'. Rien n\'a été modifié.';
+  if(!r.after)return (r.error?fail+r.error:'Demande envoyée, mais la liste n\'a pas pu être relue ('+r.readError+')')+'. Ce qui a changé n\'est pas vérifié : regarde la liste après la prochaine synchro.';
+  const B=new Set(r.before),A=new Set(r.after),out=r.error?[fail+r.error+'.']:[];
+  const names=l=>l.length>8?l.slice(0,8).join(', ')+` et ${l.length-8} autres`:l.join(', ');
+  const say=(l,one,many)=>{if(l.length)out.push(names(l)+(l.length>1?many:one))};
+  const why=r.error?'.':', la base n\'a rien changé et n\'en donne pas la raison.';
+  say(remove.filter(c=>B.has(c)&&!A.has(c)),' retirée. Le collecteur arrête de l\'écouter dans la minute ; ses données déjà collectées restent.',
+    ' retirées. Le collecteur arrête de les écouter dans la minute ; leurs données déjà collectées restent.');
+  say(add.filter(c=>!B.has(c)&&A.has(c)),' ajouté. Le collecteur commence à écouter dans la minute.',' ajoutés. Le collecteur commence à écouter dans la minute.');
+  say(remove.filter(c=>!B.has(c)&&!A.has(c)),' : n\'était déjà plus suivie.',' : n\'étaient déjà plus suivies.');
+  say(add.filter(c=>B.has(c)&&A.has(c)),' : déjà suivie, rien à ajouter.',' : déjà suivies, rien à ajouter.');
+  say(remove.filter(c=>A.has(c)),' : toujours suivie'+why,' : toujours suivies'+why);
+  const missing=add.filter(c=>!A.has(c)),full=A.size>=MAX_CLOUD_CHANS?`, la liste est pleine (${MAX_CLOUD_CHANS} chaînes au maximum).`:why;
+  say(missing,' : pas ajoutée'+full,' : pas ajoutées'+full);
+  const room=`, le collecteur suit ${MAX_CLOUD_CHANS} chaînes au maximum : retire-en avant d'en ajouter d'autres.`;
+  say(over,' : pas envoyée'+room,' : pas envoyées'+room);
+  return out.join(' ');
+}
+// Envoie la modification, remet la liste de ce navigateur sur celle de la base (sans relecture : undo défait ce qui avait été
+// changé d'avance), affiche le compte rendu puis resynchronise.
+function cloudChansJob(remove,add,undo,message){
+  cloudEditChans(remove,add).then(r=>{
+    if(r.stale){setSmsg('chans','');return}
+    if(r.after)cfg.chans=r.after;else undo();
+    saveCfg();buildChanSel();
+    smsg.chans=message(r);if(r.error)cloud.err=r.error;
+    render();return cloudSync().then(render)});
+}
 async function setMode(m){
   if(m===cfg.mode)return;
   if(running)await stop();await persist();cloudReset();
@@ -2240,23 +2303,22 @@ function renderGame(q){
 }
 const MAX_CLOUD_CHANS=100; // limite du collecteur
 function addChans(list){
-  if(isCloud()){let nw=[...new Set(list)].filter(c=>!cfg.chans.includes(c));const room=MAX_CLOUD_CHANS-cfg.chans.length;
-    if(nw.length>room){nw=nw.slice(0,Math.max(0,room));smsg.chans=`Le collecteur suit ${MAX_CLOUD_CHANS} chaînes au maximum : retire-en avant d'en ajouter d'autres.`}
+  if(isCloud()){const asked=[...new Set(list)].filter(c=>!cfg.chans.includes(c)),room=Math.max(0,MAX_CLOUD_CHANS-cfg.chans.length),nw=asked.slice(0,room),over=asked.slice(room);
+    if(over.length)smsg.chans=`Le collecteur suit ${MAX_CLOUD_CHANS} chaînes au maximum : retire-en avant d'en ajouter d'autres.`;
     if(!nw.length){if(tab==='settings')renderSettings();return 0}
     cfg.chans.push(...nw);buildChanSel();
     smsg.chans=`Ajout de ${nw.join(', ')}…`;
-    cloudAddChans(nw).then(()=>cloudSync()).then(()=>{smsg.chans=`${nw.join(', ')} ajouté${nw.length>1?'s':''}. Le collecteur commence à écouter dans la minute.`;render()})
-      .catch(e=>{cloud.err=e.message;smsg.chans='Échec de l\'ajout : '+e.message;cloudSync().then(render)});
+    cloudChansJob([],nw,()=>{cfg.chans=cfg.chans.filter(c=>!nw.includes(c))},r=>chanReport(r,'Échec de l\'ajout : ',[],nw,over));
     if(tab==='settings')renderSettings();return nw.length}
   let added=0;for(const c of list)if(!cfg.chans.includes(c)){cfg.chans.push(c);added++;if(running&&ws&&ws.readyState===1)setTimeout(()=>{if(running&&ws&&ws.readyState===1&&cfg.chans.includes(c))ws.send('JOIN #'+c)},added*600)}
   saveCfg();buildChanSel();if(running){pollStreams();loadEmotes(list)}
   if(added)smsg.chans=`${added} chaîne${added>1?'s':''} ajoutée${added>1?'s':''}.`+(running?'':(added>1?' Elles seront écoutées':' Elle sera écoutée')+' au prochain « Démarrer l\'écoute ».');
   if(tab==='settings')renderSettings();return added}
 function removeChan(c){
+  const at=cfg.chans.indexOf(c);
   cfg.chans=cfg.chans.filter(x=>x!==c);buildChanSel();
   if(isCloud()){smsg.chans=`Retrait de ${c}…`;
-    cloudRemoveChans([c]).then(()=>cloudSync()).then(()=>{smsg.chans=`${c} retirée. Le collecteur arrête de l'écouter dans la minute ; ses données déjà collectées restent.`;renderSettings()})
-      .catch(e=>{smsg.chans='Échec du retrait : '+e.message;cloudSync().then(renderSettings)});
+    cloudChansJob([c],[],()=>{if(at>=0&&!cfg.chans.includes(c))cfg.chans.splice(at,0,c)},r=>chanReport(r,'Échec du retrait : ',[c],[]));
     renderSettings();return}
   saveCfg();if(running&&ws&&ws.readyState===1)ws.send('PART #'+c);smsg.chans=`${c} retirée.`;renderSettings()}
 
@@ -2265,7 +2327,8 @@ function addChanList(text){
   const tokens=String(text||'').split(/[\s,;]+/).filter(Boolean),invalid=[],ok=[];
   for(const t of tokens){const l=loginOf(t);if(/^[a-z0-9_]{2,25}$/.test(l))ok.push(l);else invalid.push(t)}
   const uniq=[...new Set(ok)],list=uniq.filter(c=>!cfg.chans.includes(c)),added=list.length?addChans(list):0;
-  return {added,already:uniq.length-list.length,invalid,over:list.slice(added)};
+  // pending : avec la base, « added » compte les chaînes envoyées ; le résultat arrive ensuite dans le message du bloc
+  return {added,already:uniq.length-list.length,invalid,over:list.slice(added),pending:isCloud()&&added>0};
 }
 
 /* ---------- recherche de streamers à ajouter ---------- */
@@ -2464,7 +2527,7 @@ function explainErr(src,raw,fallbackTitle){const m=String(raw==null?'':raw);let 
     else if(net){t='Twitch injoignable';x='Ce navigateur n\'arrive pas à joindre Twitch. Vérifie ta connexion : le relevé reprend tout seul.'}
     else{t='API Twitch en erreur';x='Le relevé des viewers et des lives est interrompu. Vérifie la clé et le jeton dans Réglages, section API Twitch.';g='settings'}
   }else{
-    if(/code du tableau de bord/i.test(m)){t='Code du tableau refusé';x='Le code ne correspond pas à celui de la base. Copie « codeTableau » depuis config.json et colle-le dans Réglages, section Source des données.';g='settings'}
+    if(/code du tableau de bord/i.test(m)){t='Code du tableau refusé';x='La base ne l\'accepte pas. S\'il manque ou diffère de « codeTableau » dans config.json, colle-le dans Réglages, section Source des données. S\'il est juste, ton adresse est peut-être bloquée 30 minutes après trop d\'essais ratés : attends.';g='settings'}
     else if(/base pas à jour/i.test(m)){t='Base à mettre à jour';x='La base n\'a pas la dernière version du schéma. Exécute schema.sql dans Supabase (éditeur SQL), puis recharge.'}
     else if(/supabase (401|403)/i.test(m)){t='Accès à la base refusé';x='Supabase refuse la clé. Vérifie l\'URL et la clé dans Réglages, section Source des données.';g='settings'}
     else if(/supabase 5\d\d/i.test(m)){t='Base indisponible';x='Supabase ne répond pas pour le moment. Réessaie dans quelques minutes, les données déjà reçues restent affichées.'}
@@ -2758,8 +2821,11 @@ window.renderFlows = renderFlows
 window.getCurrentQuery = Q
 function saveChanList(text){const list=[...new Set(String(text||'').toLowerCase().split(/[\s,;]+/).map(s=>s.replace(/^#|^https?:\/\/(www\.)?twitch\.tv\//,'')).filter(s=>/^[a-z0-9_]{2,25}$/.test(s)))];
   const removed=cfg.chans.filter(c=>!list.includes(c));
-  if(isCloud()){const added=list.filter(c=>!cfg.chans.includes(c));smsg.chans='Enregistrement…';
-    cloudRemoveChans(removed).then(()=>cloudAddChans(added)).then(()=>cloudSync()).then(()=>{smsg.chans=`${list.length} chaînes enregistrées. Le collecteur s'adapte dans la minute.`;renderSettings()}).catch(e=>setSmsg('chans','Échec : '+e.message));return}
+  if(isCloud()){const added=list.filter(c=>!cfg.chans.includes(c));
+    if(!added.length&&!removed.length){setSmsg('chans','Aucun changement : rien n\'a été envoyé.');return}
+    smsg.chans='Enregistrement…';
+    cloudChansJob(removed,added,()=>{},r=>!r.error&&r.after&&r.after.length===list.length&&list.every(c=>r.after.includes(c))
+      ?`${list.length} chaînes enregistrées. Le collecteur s'adapte dans la minute.`:chanReport(r,'Échec : ',removed,added));return}
   cfg.chans=[];addChans(list);
   if(running&&ws&&ws.readyState===1)removed.forEach(c=>ws.send('PART #'+c));
   smsg.chans=`${list.length} chaînes enregistrées.`;renderSettings()}
