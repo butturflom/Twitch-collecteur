@@ -85,3 +85,22 @@ Lecture (jugement visuel sur captures Chrome à un pixel par pixel CSS) : les tr
 Limites : à l'intégration, le coefficient `0.0813vw` de `bubble-title.tsx` serait à baisser (environ 0,070 pour Quantico avec contour), ainsi que `TITLE_ASCENT` et `TITLE_DESCENT` à remesurer. Pas de crénage. Les petits contre-poinçons (R, A) se réduisent à un point. Non vérifié : vrai téléphone, écran à fort ratio de pixels, cinq des huit titres, intégration dans une page, fond clair.
 
 Planches (non versionnées, `rendus/planches/`) : `comparaison-application.png`, `comparaison-278px.png`, `comparaison-grand.png`, `comparaison-complete.png`, `planche-a-plat.png`.
+
+## Couleurs inversées (04/12)
+
+Choix de l'utilisateur après la première planche : « Je préfère le Quantico Bold sans contour, pourrais-tu inverser les couleurs ? » Variantes `quantico-inverse` (face `#3A22A8`, chanfrein et tranche `#75DFF5`) et `quantico-violet` (face `#7045FF`, mêmes bords). Seul réglage ajouté : vernis de face à 0,05 au lieu de 0,35 (à 0,35 la face sombre virait au gris violacé).
+
+```
+export TC_SORTIE=$D/rendus/inversion     # puis rendre.py avec TC_VARIANTES=quantico,quantico-inverse,quantico-violet, puis encore avec TC_MESURE=1
+node $D/inversion.mjs                     # rendus/inversion/planche-inversion.html et mesures.json
+```
+
+Contrastes contre `#090914`, mesurés sur les PNG rendus (pixels intérieurs des lettres, trois titres ; médiane, et 5e centile entre parenthèses) :
+
+| | face | bord (chanfrein et tranche) | face sur bord (médianes) | huit titres, WebP 80 extrapolés |
+|---|---|---|---|---|
+| face cyan | 14,8 (12,6) | 1,9 (1,5) | 7,8 | 133 444 octets (177 936 en base64) |
+| inversion exacte | 2,16 (1,85) | 11,45 (8,3) | 5,3 | 134 234 (178 984) |
+| face violet | 4,04 (3,74) | 11,45 (8,3) | 2,8 | 134 430 (179 248) |
+
+La face cyan re-rendue est identique octet pour octet (SHA-256, trois titres) à celle de la première planche. Les deux variantes inversées n'ont pas été rejouées. L'ombre est plus faible avec des bords cyan (la tranche l'éclaire), d'où des images moins hautes ; la ligne de base reste dans les mesures. Planche : `rendus/planches/comparaison-inversion.png`.

@@ -51,7 +51,12 @@ VARIANTES = {
     "tourney": dict(SIMPLE, police="tourney", fut=0.202),
     # Tourney Bold : la fente d'origine de la police (0,02 de capitale), sans épaississement des grandes ni contour ajouté
     "tourney-natif": dict(SIMPLE, police="tourney-bold", fut=0.20, gras=0.0, b=0.014, natif=True),
+    # choix de l'utilisateur après la première planche : Quantico sans contour, couleurs inversées (face sombre, bords cyan) ; violet = secours lisibilité
+    "quantico-inverse": dict(SIMPLE, police="quantico", fut=0.200, face="#3A22A8", bord="#75DFF5", vernis=0.05),
+    "quantico-violet": dict(SIMPLE, police="quantico", fut=0.200, face="#7045FF", bord="#75DFF5", vernis=0.05),
 }
+# teintes et vernis de face de la série B, rétablis pour les variantes qui ne les changent pas
+B_FACE, B_BORD, B_VERNIS = K["CYAN"], K["COURANT"]["bleu"], K["FACE"]["vernis"]
 
 # ---------------------------------------------------------------- contours des lettres
 _cache = {}
@@ -225,7 +230,9 @@ K["_construire"] = _construire
 
 def rendre(nom, slug, texte):
     bpy.ops.wm.read_factory_settings(use_empty=True); _cache.clear()
-    COURANT["v"] = VARIANTES[nom]
+    v = COURANT["v"] = VARIANTES[nom]
+    K["CYAN"], K["COURANT"]["bleu"] = v.get("face", B_FACE), v.get("bord", B_BORD)
+    K["FACE"]["vernis"] = float(os.environ.get("TC_VERNIS") or v.get("vernis", B_VERNIS))
     objs, centre, larg, haut = C1["construire"](CFG, texte, None)
     sc = C1["scene_neuve"](CFG, centre, larg, haut, PPE)
     rx, ry = sc.render.resolution_x, sc.render.resolution_y
@@ -245,6 +252,7 @@ def rendre(nom, slug, texte):
     ligne = ry / (2 * SS) + centre[1] * PPE - y0
     octets = C1["webp"](base + ".webp", arr, QUALITE)
     C1["png"](base + ".png", arr)
+    C1["png"](base + "-masque.png", C1["u8"](np.dstack([m[..., 0] * m[..., 3]] * 3 + [m[..., 3]])))     # face en blanc, bords en noir : mesures
     os.remove(tmp)
     return {"slug": slug, "texte": texte, "w": W, "h": H, "base": round(float(ligne), 2), "g": encre[0], "d": W - encre[2], "encre": encre,
             "silhouette_hors_recadrage": int((masque[..., 3] > 0.004).sum() - (m[..., 3] > 0.004).sum()), "octets": octets}
