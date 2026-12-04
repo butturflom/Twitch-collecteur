@@ -1,11 +1,12 @@
 // Taille des chaînes suivies, pour situer une chaîne parmi les autres : viewers actifs uniques sur 30 jours (esquisses HyperLogLog,
-// fonction SQL period_reach). Sert à « Son univers » (chaînes juste au-dessus) et à la fidélité comparée aux chaînes de taille voisine.
-import type { PeriodReach } from "@/legacy/bridge"
+// fonction SQL period_reach, lue par lots : lib/reach.ts). Sert à « Son univers » (chaînes juste au-dessus) et à la fidélité comparée
+// aux chaînes de taille voisine.
+import type { ChanSizes } from "@/lib/reach"
 
 export type Sized = { c: string; n: number }
 
 /** Les chaînes suivies de la plus grande à la plus petite. Vide si aucune journée n'est encore agrégée. */
-export function bySize(reach: PeriodReach | null, wanted: string[]): Sized[] {
+export function bySize(reach: ChanSizes | null, wanted: string[]): Sized[] {
   if (!reach || reach.days <= 0) return []
   const set = new Set(wanted)
   return reach.chans.filter((x) => set.has(x.c) && x.n > 0).sort((a, b) => b.n - a.n)

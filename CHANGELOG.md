@@ -661,3 +661,16 @@ Réglages, « Ajouter plusieurs » : la liste collée n'est plus perdue après u
 - Fermer le panneau ou changer d'onglet, pendant l'envoi ou après un refus, ne perd plus la liste : rouvrir « Ajouter plusieurs » la retrouve avec son message. Recharger la page l'efface. Si la source des données change pendant l'envoi, la liste est gardée et le résultat est dit non vérifié.
 - Sans base (mode local), rien ne change. La recherche, l'ajout d'un seul streamer et l'import ne changent pas.
 - Vérifié avec le vrai `legacy.js` contre une base simulée et avec la page construite dans Chrome (base simulée, 1280 et 390 px) ; non vérifié sur la vraie base, sur un vrai téléphone ni dans un autre navigateur.
+
+## Tableau de bord 2.0.41 (05/12/2026)
+
+Plus de 30 chaînes : classement par taille complet, et un Net Reach partiel est annoncé comme tel. `schema.sql` : pas à rejouer. Collecteur inchangé.
+
+- **Le défaut** : la base (`period_reach`) ne lit que 30 chaînes par appel, sans le signaler. Avec une liste plus longue, « Son univers » et la fidélité comparée aux chaînes de taille voisine laissaient les autres de côté.
+- **Par chaîne** : les tailles sont lues par lots de 30, 2 à la fois, puis reclassées. Une même liste est réutilisée 10 minutes, et un changement d'ordre (direct) ne relance plus la lecture.
+- **Un lot en échec** : « Son univers » n'affiche aucun classement et le dit ; la fidélité reste comparée à l'ensemble des chaînes suivies et le dit.
+- **Rosters de plus de 30 chaînes, sur 7, 30 ou 90 jours** : Net Reach, audience brute, cannibalisation et détail ne portent que sur les 30 premières chaînes ajoutées. L'écran, le PDF et le CSV le disent. Les formules ne changent pas : une réunion d'audiences ne se recompose pas à partir de plusieurs lots. « Période affichée » et « Chevauchement sur la durée » ne sont pas concernés.
+- **Rapport mensuel** (`scripts/rapport-mensuel.mjs`) : un roster de plus de 30 chaînes était coupé sans le dire ; le PDF, le CSV et la console l'annoncent et nomment les chaînes non comptées. Un lot de tailles en échec n'est plus ignoré : aucune comparaison aux voisines, et le rapport le dit.
+- La Participation de la Vue d'ensemble utilise le même découpage (2 lots à la fois).
+- Démo : `period_reach` simulée ne lit que 30 chaînes, comme la base.
+- Vérifié avec une `period_reach` simulée qui tronque à 30 (77 chaînes, lot en échec), le rapport mensuel contre une base factice et la démo dans Chrome (1280 et 390 px) ; non vérifié sur la vraie base, sur un vrai téléphone ni dans un autre navigateur.
