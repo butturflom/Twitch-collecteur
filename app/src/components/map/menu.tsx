@@ -1,4 +1,4 @@
-// Menu de la Carte, façon menu de jeu vidéo : un bouton « Menu » dans la colonne de boutons de droite de la carte, qui ouvre un
+// Menu de la Carte, façon menu de jeu vidéo : un bouton « Menu » (colonne de droite, ou barre sous la carte sur petit écran), qui ouvre un
 // panneau à deux colonnes par-dessus la carte : à gauche les rubriques, à droite leur contenu. La carte garde toute la largeur et
 // reste visible à droite du panneau : chaque réglage se voit tout de suite.
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react"
@@ -230,7 +230,7 @@ export function GameMenu({ d, api, grp, log, onClose, openHelp }: { d: MapData; 
       id="map-menu"
       role="dialog"
       aria-label="Menu de la carte"
-      className="absolute top-2.5 right-14 z-30 flex h-[min(540px,calc(100%-20px))] w-[min(540px,calc(100%-76px))] animate-in fade-in-0 slide-in-from-right-2 flex-col overflow-hidden rounded-2xl border border-white/10 bg-zinc-950/85 shadow-2xl shadow-black/60 backdrop-blur-xl backdrop-saturate-150 duration-200 motion-reduce:animate-none"
+      className="absolute top-2.5 right-[66px] z-30 flex h-[min(540px,calc(100%-20px))] w-[min(540px,calc(100%-76px))] max-[600px]:top-2 max-[600px]:right-2 max-[600px]:h-[calc(100%-16px)] max-[600px]:w-[calc(100%-16px)] animate-in fade-in-0 slide-in-from-right-2 flex-col overflow-hidden rounded-2xl border border-white/10 bg-zinc-950/85 shadow-2xl shadow-black/60 backdrop-blur-xl backdrop-saturate-150 duration-200 motion-reduce:animate-none"
     >
       <div className="flex items-center justify-between gap-2 border-b border-white/10 px-4 py-2.5">
         <div>
@@ -240,7 +240,7 @@ export function GameMenu({ d, api, grp, log, onClose, openHelp }: { d: MapData; 
         <button type="button" onClick={onClose} aria-label="Fermer le menu (Échap)" title="Fermer le menu (Échap)" className="grid size-7 place-items-center rounded-md text-zinc-400 transition-colors hover:text-white focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"><X className="size-4" /></button>
       </div>
       <div className="flex min-h-0 flex-1 max-sm:flex-col">
-        <nav aria-label="Rubriques du menu" className="flex shrink-0 gap-1 border-white/10 p-2 sm:w-36 sm:flex-col sm:border-r max-sm:overflow-x-auto max-sm:border-b">
+        <nav aria-label="Rubriques du menu" className="flex shrink-0 gap-1 border-white/10 p-2 sm:w-36 sm:flex-col sm:border-r max-sm:flex-wrap max-sm:border-b">
           {PAGES.map((p) => (
             <button
               key={p.id}

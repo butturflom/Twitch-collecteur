@@ -391,6 +391,8 @@ export interface MapNotice {
 export interface MapData {
   open: boolean // menu de gauche déplié
   view: "all" | "groups" | "sel"
+  /** pour la ligne de statut et la fiche : langue et jeu filtrés (jeu vide : tous), jeu du live en cours d’une chaîne */
+  status: { lang: string; game: string; gameOf: (c: string) => string | null | undefined }
   picked: number
   live: { on: boolean; count: number; total: number } // on : en direct seulement (défaut) ; count : en direct ; total : hors ligne comprises
   since: string // début des données qui portent les liens et les groupes (« 25 novembre ») ; vide sans données
