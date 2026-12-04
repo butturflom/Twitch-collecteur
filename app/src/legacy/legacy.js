@@ -2498,8 +2498,10 @@ function statusOf(){
   }else o.head=o.short='À l\'arrêt';
   return o;
 }
-// Période affichée : son nom et la plage réelle couverte par les relevés (« Tout » commence au premier jour relevé, pas à une
-// date inventée ; 7 ou 30 jours commencent plus tard si les relevés sont plus récents). Envoyée à React à chaque rendu.
+// Période affichée : son nom et la plage réelle couverte par les relevés détaillés (« Tout » commence au premier jour relevé, pas à une
+// date inventée ; 7 ou 30 jours commencent plus tard si les relevés sont plus récents). rollups : avec une base, hors « Aujourd'hui »,
+// certains blocs de la Vue d'ensemble lisent les résumés quotidiens et remontent plus loin que cette plage ; React le dit sous le titre.
+// Envoyée à React à chaque rendu.
 const PERIOD_LBL={all:'Tout',today:'Aujourd\'hui','7d':'7 jours','30d':'30 jours'};
 function periodInfo(){
   const today=dayKey(Date.now()),t0=dataStart();let first='';
@@ -2509,7 +2511,7 @@ function periodInfo(){
   if(!first)range='Pas encore de relevé';
   else{const from=from0&&from0>first?from0:first,days=Math.round((Date.parse(today)-Date.parse(from))/DAY)+1;
     range=period==='today'||days<=1?`Aujourd\'hui, ${dm(today)}`:`Du ${dm(from)} au ${dm(today)} (${days} jours)`}
-  return {key:period,label:PERIOD_LBL[period]||'',range,show:tab!=='settings'&&tab!=='map'}}
+  return {key:period,label:PERIOD_LBL[period]||'',range,rollups:period!=='today'&&isCloud(),show:tab!=='settings'&&tab!=='map'}}
 function render(){
   loadAvatars();buildLangSeg();
   pushStatus();

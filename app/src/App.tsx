@@ -15,7 +15,7 @@ import { Landing, markLandingSeen, shouldShowLanding } from "@/components/landin
 import { cn } from "@/lib/utils"
 import { BubbleTitle } from "@/components/ui/bubble-title"
 import { HeroDecor, OVERVIEW_HERO } from "@/components/overview/hero"
-import { filtersHtml, loadLegacy, sectionsHtml, usePeriodInfo, type TabId } from "@/legacy/bridge"
+import { filtersHtml, loadLegacy, sectionsHtml, usePeriodInfo, type PeriodInfo, type TabId } from "@/legacy/bridge"
 
 const PAGES: Record<TabId, [string, string]> = {
   overview: ["Vue d'ensemble", "L'activité de tes chaînes suivies, le direct, puis le détail."],
@@ -31,6 +31,16 @@ const PAGES: Record<TabId, [string, string]> = {
 
 /** Onglets qui montrent le ciel étoilé (la Carte a le sien). Pour étendre le décor à d'autres pages, ajouter leur identifiant ici. */
 const SKY_TABS: TabId[] = ["overview", "channel", "game", "chat", "clip", "audiences", "settings", "rosters"]
+
+/** La ligne de période sous le titre. La plage est celle des relevés détaillés ; sur la Vue d'ensemble, quand certains blocs lisent
+ *  les résumés quotidiens (7 jours, 30 jours, Tout), elle ne vaut pas pour toute la page : on le dit. */
+function periodLine(p: PeriodInfo, tab: TabId) {
+  if (p.key === "today") return p.range
+  const range = p.range[0].toLowerCase() + p.range.slice(1)
+  return tab === "overview" && p.rollups
+    ? `${p.label} : la plage dépend du bloc. Détail (recoupements, trajets, courbes, modération…) : ${range}`
+    : `${p.label} : ${range}`
+}
 
 // Zones gérées par l'ancien code : rendues une seule fois, React n'y touche plus jamais.
 const LegacyFilters = memo(() => <div className="legacy" dangerouslySetInnerHTML={{ __html: filtersHtml }} />)
@@ -111,7 +121,7 @@ export default function App() {
               <BubbleTitle text={title} />
               {/* relative : le texte passe devant l'ombre qui déborde de l'image du titre */}
               {sub && <p className="relative mt-1.5 max-w-[640px] text-[13px] text-muted-foreground">{sub}</p>}
-              {period?.show && <p className="relative mt-1 text-[13px] text-dusk tabular-nums">{period.key === "today" ? period.range : `${period.label} : ${period.range[0].toLowerCase() + period.range.slice(1)}`}</p>}
+              {period?.show && <p className="relative mt-1 max-w-[640px] text-[13px] text-dusk tabular-nums">{periodLine(period, tab)}</p>}
             </div>
             <LegacyFilters />
             {tab === "overview" && <div id="ov-hero-slot" className="basis-full max-sm:w-full" />}

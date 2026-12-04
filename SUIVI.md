@@ -13,10 +13,11 @@ Ordre : audit → propositions et validation → tokens/thèmes → assets → c
 
 ## 0. Pour reprendre (mis à jour le 04/12)
 
-### ▶ Reprise (état au 04/12, après la PR #160)
+### ▶ Reprise (état au 04/12, lot A des rollups)
 
 **État**
-- Tableau de bord **2.0.34** sur `main` (PR #160 fusionnée ; refonte : lots 4 et 5 terminés, titres en Quantico Bold). Collecteur **1.6.14**. Rien n'est déployé ailleurs.
+- Tableau de bord **2.0.34** sur `main` (PR #160 : refonte, lots 4 et 5 terminés, titres en Quantico Bold). **2.0.35** (lot A des rollups : ligne de période et « chat limité », affichage seul) en **PR #163, ouverte** : fusion refusée à l'agent par le contrôle de sécurité du mode automatique, à faire par l'utilisateur. Collecteur **1.6.14**. Rien n'est déployé ailleurs.
+- **Le 04/12, « lance les chantiers restants un par un »** : ordre retenu A, B, C, couture du ciel, M. **Accord N2 donné** : lecture seule de la base `twitch-overlap` pour le lot M et le contrôle de nuit du 05/12 ; aucune écriture.
 - **Ne pas rejouer `schema.sql` en entier** : écart de sécurité entre la base et le fichier (§6 bis). Les fonctions de 2.0.30 et 2.0.31 sont déjà en base.
 - « Vue d'ensemble sur les rollups » : en pause depuis le 04/12 (refonte reprise), livrée jusqu'à 2.0.31.
 - `lancer-orchestrateur.bat` réparé le 04/12 (PR #162) : redirection `>nul` à la place de `/dev/null` ; double-clic à confirmer par l'utilisateur.
@@ -25,7 +26,7 @@ Ordre : audit → propositions et validation → tokens/thèmes → assets → c
 **À lancer sur « lance », un chantier à la fois**
 - **Contrôle du calcul de nuit du 05/12** (03:30 UTC), lecture seule de la base, accord requis (N2) : 04/12 agrégé avec `live_snaps` non nul, crons réussis ; premier passage en production des deux fonctions remplacées le 04/12.
 - **Lot M** : aligner la sécurité du code du tableau entre base et `schema.sql`, relecture `overlap-supabase-auditor`, sans rien changer en base ; avant tout rejeu complet (§6 bis).
-- **Lots A, B, C** des rollups (`IDEES.md`, « Plan en cours ») : A, en-tête de période et « chat limité » ; B, modération en rollup (`schema.sql`) ; C, recoupements en « personnes-jours ». Les numéros de version prévus au plan sont pris : prendre le suivant libre.
+- **Lots B et C** des rollups (`IDEES.md`, « Plan en cours ») : B, modération en rollup (`schema.sql`) ; C, recoupements en « personnes-jours ». Les numéros de version prévus au plan sont pris : prendre le suivant libre. Lot A livré (2.0.35), vérifié en démo seulement.
 - **`kind_*` du 24 au 30/11** : à décider (écriture en base).
 - **Couture du ciel de la Carte** (S, à part ; §6 bis).
 
