@@ -553,3 +553,12 @@ Côté collecteur : version 1.6.14 (voir ci-dessous). `schema.sql` n’est pas �
 - Nouvelles fonctions : `build_daily_participation(date)` (appelée chaque nuit et dans `run_daily_overlap_rollup`, même quand la présence est purgée) et `channel_participation(int)`.
 - Non vérifié sur des chiffres réels : le SQL a été rejoué en base le 04/12 (objets présents, droits en place), mais aucune journée n'est encore calculée (remplissage fait ensuite le 04/12 pour le 01/12 et le 02/12, voir `SUIVI.md`). Pour remplir les journées récentes après le rejeu : `select build_daily_participation(date '2026-12-03');` puis la même chose pour chaque jour encore dans les relevés (3 jours) et les minutes (7 jours).
 - Recoupements, trajets, modération et courbes ne changent pas.
+
+## Tableau de bord 2.0.31 (04/12/2026)
+
+**`schema.sql` change** : les fonctions `build_daily_participation` et `run_daily_overlap_rollup` sont à remplacer en base, ce n'est pas encore fait. **Ne pas rejouer `schema.sql` en entier pour l'instant** : écart de sécurité entre la base et le fichier, voir `SUIVI.md`.
+
+- Participation sur 7 jours, 30 jours et Tout : les « actifs de la période » partent désormais de la première journée qui a une participation, et non du début de la fenêtre (mesure du 04/12 sur 7 jours : 55 chaînes sur 56 touchées, actifs gonflés de 47 % en médiane). La note du bloc donne la plage couverte. Si elle ne peut pas être lue, ou si les actifs vont au-delà de sa dernière journée, le bloc revient au détail brut. Un trou au milieu de la plage n'est pas retranché.
+- `build_daily_participation` n'écrit les `live_*` que si le détail de la journée est encore entier, et ne remplace jamais une journée calculée par un total plus petit. Un rattrapage après une purge partielle ne dégrade donc plus rien. Les journées jamais calculées et déjà entamées restent null (conditions et cas limites dans `schema.sql`).
+- `run_daily_overlap_rollup` met à jour les lignes par chaîne au lieu de les supprimer puis réinsérer : les colonnes de participation survivent au recalcul.
+- Essayé sur une base en mémoire (PGlite) et en démo ; rien n'a été exécuté sur la base du projet. Collecteur 1.6.14, inchangé.

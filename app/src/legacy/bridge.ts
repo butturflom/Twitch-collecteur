@@ -448,6 +448,8 @@ declare global {
     networkHistory?: (days: number) => Promise<NetworkHistory | null>
     /** Participation par chaîne sur des jours terminés (schema.sql, channel_participation) ; null : pas de base ou base pas à jour */
     channelParticipation?: (days: number) => Promise<ChannelPartRow[] | null>
+    /** Première et dernière journées qui ont une participation, de « d0 » (compris) à « avant » (exclu), AAAA-MM-JJ ; null : pas de base, base pas à jour ou aucune journée */
+    participationRange?: (d0: string, avant: string) => Promise<{ from: string; to: string } | null>
     periodReach?: (chans: string[], days: number) => Promise<PeriodReach | null>
     /** lignes des rollups quotidiens pour le chevauchement sur la durée (lib/overlap-days.ts) ; null : pas de base ou base pas à jour */
     overlapRows?: (chans: string[], days: number) => Promise<{ actives: ActiveRow[]; shared: SharedRow[] } | null>

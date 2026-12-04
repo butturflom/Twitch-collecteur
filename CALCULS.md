@@ -61,8 +61,10 @@ Verdict : ✅ juste ; ⚠️ juste mais à libeller mieux ; ❌ faux.
 | Les chaînes : viewers max | plus haut relevé en live sur la période (2.0.8) | `snaps` | ✅ un relevé toutes les 2 min environ ; borné par la conservation des relevés |
 | Bandeau des raids | 15 derniers raids reçus par les chaînes suivies sur la période ; aucun aujourd'hui : les derniers gardés (2.0.8) | `raid_events` | ✅ chaînes suivies seulement |
 | Les chaînes : part qui écrit | actifs depuis le début du live ÷ viewers moyens du live | `presence`, `snaps` | ✅ |
-| Participation : « écrivent chaque minute » | auteurs par minute ÷ viewers moyens | `minutes`, `snaps` | ✅ pendant les lives seulement |
-| Participation : « Actifs de la période ÷ viewers moyens » | actifs de la période ÷ viewers moyens | `presence`, `snaps` | ✅ peut dépasser 100 %, c'est écrit (2.0.21) |
+| Participation : « écrivent chaque minute » (« Aujourd'hui », ou détail brut faute de rollup) | auteurs par minute ÷ viewers moyens | `minutes`, `snaps` | ✅ pendant les lives seulement |
+| Participation : « Actifs de la période ÷ viewers moyens » (idem) | actifs de la période ÷ viewers moyens | `presence`, `snaps` | ✅ peut dépasser 100 %, c'est écrit (2.0.21) |
+| Participation sur 7 jours, 30 jours, Tout : écriture et réactions (2.0.30) | sommes des journées de la plage. Viewers moyens = Σ `live_vsum` ÷ Σ `live_snaps` ; « écrivent chaque minute » = Σ `live_writers` ÷ Σ `live_min` ÷ viewers moyens ; messages par minute pour 1 000 viewers = Σ `live_msgs` ÷ Σ `live_min` ÷ viewers moyens × 1 000 ; réactions = Σ `kind_react` ÷ Σ `kind_total`, interactions = Σ `kind_inter` ÷ Σ `kind_total` ; au moins 10 min de live | `daily_streamer_rollup` (`channel_participation`) | ✅ jours terminés ; voir les limites ci-dessous |
+| Participation sur 7 jours, 30 jours, Tout : « Actifs de la période ÷ viewers moyens » (2.0.31) | viewers actifs distincts de la chaîne, de la première journée de la fenêtre qui a une participation jusqu'à hier (`period_reach`) ÷ viewers moyens ci-dessus | `daily_hll`, `daily_streamer_rollup` | ⚠️ estimation ± 2,3 % ; voir les limites ci-dessous |
 | Participation : bouton « Partager » | « Chaînes analysées » = lignes du tableau ; « Viewers moyens » = moyenne, sur ces chaînes, de leurs viewers moyens en live | `snaps` | ✅ chaque chaîne pèse autant ; « Perms/min » (somme des msg/min pour 1 000 viewers ÷ somme des viewers) retiré (2.0.21) |
 | Heures, heures cumulées | tranches de 2 min en live | `snaps` | ✅ |
 | Croissance des followers | dernier contre premier, 20 h d'écart au moins | `chan_meta` | ✅ |
@@ -78,6 +80,14 @@ Verdict : ✅ juste ; ⚠️ juste mais à libeller mieux ; ❌ faux.
 | Jeux du moment | somme des viewers en direct des chaînes suivies par jeu ; « Écrivent » : empreintes distinctes dont le dernier message sur ces chaînes a moins de 10 min | direct, `presence` | ✅ chaînes suivies, pas l'audience du jeu sur Twitch |
 | Streamers montants | gain = v − v30 ; classement par part = gain ÷ v30 ; v : dernier relevé, à l'heure T ; v30 : relevé du même live le plus proche de T − 30 min (± 4 min) ; live d'au moins 30 min, v30 ≥ 100, gain > 0 ; msg/min = messages des 5 dernières minutes ÷ 5 ; raid signalé s'il est reçu entre T − 30 min et maintenant | `snaps`, `minutes`, `events` | ✅ un raid fait monter d'un coup |
 | « En ce moment » : direct refusé | pas d'API ; collecteur hors ligne ou écoute arrêtée ; API en erreur ; dernier relevé de plus de 6 min alors que des chaînes sont en live | état du collecteur, `snaps` | ✅ un vieux relevé n'est pas montré comme le direct |
+
+**Limites de la participation sur les rollups** (7 jours, 30 jours, Tout) :
+- fenêtre demandée : les jours terminés (7 jours : 6 ; 30 jours : 29 ; Tout : 366 au plus), aujourd'hui exclu. La plage réellement couverte va de la première à la dernière journée de la fenêtre qui a une participation, toutes chaînes confondues ; elle est écrite dans la note du bloc ;
+- plage illisible, ou actifs comptés après sa dernière journée : le bloc revient au détail brut, sans cette mention ;
+- un trou au milieu de la plage n'est pas retranché : les actifs de ces journées comptent, pas leurs relevés ni leurs minutes, ce qui gonfle le rapport ;
+- les actifs viennent des présences agrégées : ils incluent ceux qui n'ont écrit que hors live (environ + 1 % en médiane contre le détail brut le 03/12) ;
+- esquisses HyperLogLog : ± 2,3 % (1 écart type) ;
+- une journée n'est calculée que tant que ses relevés et minutes sont entiers, et ne redescend jamais ensuite (conditions et cas limites : `schema.sql`, `build_daily_participation`) ; la pastille « chat limité » n'existe pas sur ces fenêtres.
 
 **Limites du pic réseau** (calcul ajouté le 27/11, `build_daily_network_peak`) :
 - un relevé toutes les 2 min environ : un pic plus bref passe entre deux ;

@@ -829,7 +829,9 @@ begin
   -- 2. Par chaîne. Chaque source est agrégée à part puis jointe : pas de multiplication des lignes.
   --    minutes_live = minutes où le chat de la chaîne a été lu (une ligne par minute dans « minutes ») ;
   --    pic et moyenne de viewers sur les relevés « en live » seulement.
-  delete from daily_streamer_rollup where daily_streamer_rollup.d = jour;
+  --    Une ligne déjà là est mise à jour, pas supprimée puis réinsérée : ses colonnes de participation (live_*, kind_*, étape 4) doivent
+  --    survivre à un recalcul fait quand relevés ou mots sont déjà purgés. Les chaînes sans présence ce jour-là sont retirées.
+  delete from daily_streamer_rollup r where r.d = jour and not exists (select 1 from presence q where q.c = r.c and q.d = jour);
   insert into daily_streamer_rollup (d, c, unique_chatters, total_messages, minutes_live, peak_viewers, avg_viewers, leavers)
   select jour, p.c, p.chatters, p.msgs, coalesce(m.mins, 0), coalesce(s.peak, 0), coalesce(s.avg, 0),
          case when exists (select 1 from switches where switches.d = jour) then coalesce(l.n, 0) end
@@ -838,7 +840,10 @@ begin
   left join (select c, max(v) as peak, round(avg(v))::int as avg from snaps where t >= t0 and t < t1 and live = 1 group by c) s on s.c = p.c
   -- partants : seulement des viewers actifs de la chaîne ce jour-là (un changement juste après minuit est daté du lendemain)
   left join (select w.a as c, count(distinct w.u) as n from switches w where w.d = jour
-             and exists (select 1 from presence q where q.u = w.u and q.c = w.a and q.d = jour) group by w.a) l on l.c = p.c;
+             and exists (select 1 from presence q where q.u = w.u and q.c = w.a and q.d = jour) group by w.a) l on l.c = p.c
+  on conflict (d, c) do update set
+    unique_chatters = excluded.unique_chatters, total_messages = excluded.total_messages, minutes_live = excluded.minutes_live,
+    peak_viewers = excluded.peak_viewers, avg_viewers = excluded.avg_viewers, leavers = excluded.leavers;
 
   -- 3. Viewers communs par paire (a < b), uniquement les paires qui en ont au moins un.
   --    On part des couples (viewer, chaîne) du jour ; un viewer présent sur k chaînes donne k(k-1)/2 paires.
@@ -859,8 +864,20 @@ end $$;
 -- Participation par chaîne et par jour (04/12/2026) : de quoi refaire le bloc « Participation » de la Vue d'ensemble sur une période,
 -- sans le détail brut. Que des sommes, aucune identité. Même définition que participation() dans legacy.js : une minute compte comme
 -- « en live » si un relevé live existe entre 2 min 30 avant elle et 30 s après ; le temps de live se compte en tranches de 2 min.
--- Une journée sans source n'est jamais remise à zéro : sans aucun relevé du jour, les live_* gardent leur valeur (null, ou calculée plus
--- tôt) ; sans aucun mot du jour, les kind_* de même. Un rattrapage sur des jours déjà purgés ne détruit donc rien (04/12/2026, relecture).
+-- QUAND LES live_* SONT ÉCRITS (04/12/2026, relecture). cleanup() purge relevés et minutes par horodatage glissant et par lots : une journée
+-- peut n'en garder qu'une partie, et un vieux relevé peut traîner d'un lot à l'autre. Il faut tout ce qui suit :
+--   1. la journée a des relevés ;
+--   2. son début est plus récent que la plus courte des durées annoncées par le collecteur pour les relevés et les minutes
+--      (collector_status.retention ; condition ignorée tant qu'il n'a rien annoncé) ;
+--   3. il reste un relevé et une minute d'avant ce jour (la purge ne l'a donc pas entamé, même si la durée a été rallongée depuis) ;
+--   4. chaîne par chaîne, une journée déjà calculée n'est jamais remplacée par moins de relevés live ou moins de messages en live.
+-- Sinon les live_* gardent leur valeur (null s'ils n'ont jamais été calculés). Pour imposer un total plus bas : remettre d'abord les live_*
+-- de la journée à null, ce qui n'a de sens que si son détail est encore entier.
+-- CAS LIMITES, qui restent null : la première journée d'une installation neuve ; la première journée après un arrêt du collecteur assez
+-- long pour que le ménage ait tout supprimé avant elle ; toutes les journées avec joursReleves ou joursDetailMinute = 1 (le calcul de nuit
+-- arrive après le début de la purge). NON DÉTECTÉ, sur une journée jamais calculée et entamée : un vieux relevé et une vieille minute
+-- traînent encore ET la durée annoncée ne la protège plus (durée rallongée depuis, ou purge lancée à la main avec des durées plus courtes).
+-- kind_* : words se purge par jour (d plus vieux que 30 jours) ; sans aucun mot du jour, les kind_* gardent leur valeur.
 -- Une chaîne absente d'une source qui existe ce jour-là compte bien 0 : elle n'a eu aucun relevé live, ou aucun mot.
 alter table daily_streamer_rollup add column if not exists live_snaps int;      -- relevés live du jour
 alter table daily_streamer_rollup add column if not exists live_vsum bigint;    -- somme de leurs viewers
@@ -877,23 +894,30 @@ declare
   jour text := to_char(target_date, 'YYYY-MM-DD');
   t0 bigint := (extract(epoch from (target_date::timestamp at time zone 'Europe/Paris'))*1000)::bigint;
   t1 bigint := (extract(epoch from ((target_date + 1)::timestamp at time zone 'Europe/Paris'))*1000)::bigint;
+  -- plus courte des deux durées (en jours) ; least() ignore un null, et rend null si le collecteur n'a rien annoncé
+  keep numeric := (select least((retention->>'snaps')::numeric, (retention->>'minutes')::numeric) from collector_status where id = 1);
 begin
-  -- live_* : seulement si des relevés existent pour ce jour (les minutes ne comptent « en live » que près d'un relevé live)
-  if exists (select 1 from snaps where t >= t0 and t < t1) then
+  -- live_* : journée encore entière dans le détail (conditions 1 à 3 ci-dessus)
+  if exists (select 1 from snaps where t >= t0 and t < t1)
+     and (keep is null or t0 >= extract(epoch from now())*1000 - keep*86400000)
+     and exists (select 1 from snaps where t < t0)
+     and exists (select 1 from minutes where t < t0) then
     with sn as (select c, count(*)::int as n, sum(v)::bigint as vs, (count(distinct (t / 120000)) * 2)::int as mins
                 from snaps where t >= t0 and t < t1 and live = 1 group by c),
          mi as (select m.c, sum(m.u)::bigint as w, sum(m.m)::bigint as msgs
                 from minutes m
                 where m.t >= t0 and m.t < t1
                   and exists (select 1 from snaps s where s.c = m.c and s.live = 1 and s.t between m.t - 150000 and m.t + 30000)
-                group by m.c)
+                group by m.c),
+         nv as (select q.c, coalesce(sn.n, 0) as n, coalesce(sn.vs, 0) as vs, coalesce(sn.mins, 0) as mins,
+                       coalesce(mi.w, 0) as w, coalesce(mi.msgs, 0) as msgs
+                from daily_streamer_rollup q left join sn on sn.c = q.c left join mi on mi.c = q.c
+                where q.d = jour)
     update daily_streamer_rollup r set
-      live_snaps   = coalesce((select sn.n from sn where sn.c = r.c), 0),
-      live_vsum    = coalesce((select sn.vs from sn where sn.c = r.c), 0),
-      live_min     = coalesce((select sn.mins from sn where sn.c = r.c), 0),
-      live_writers = coalesce((select mi.w from mi where mi.c = r.c), 0),
-      live_msgs    = coalesce((select mi.msgs from mi where mi.c = r.c), 0)
-    where r.d = jour;
+      live_snaps = nv.n, live_vsum = nv.vs, live_min = nv.mins, live_writers = nv.w, live_msgs = nv.msgs
+    from nv
+    where r.d = jour and r.c = nv.c
+      and (r.live_snaps is null or (nv.n >= r.live_snaps and nv.msgs >= r.live_msgs)); -- condition 4
   end if;
   -- kind_* : seulement si des mots existent pour ce jour
   if exists (select 1 from words w0 where w0.d = jour) then
