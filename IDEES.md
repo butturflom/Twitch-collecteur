@@ -64,6 +64,7 @@ Dépose ici tes idées en vrac, sans te censurer : une ligne chacune. L'orchestr
 - **Pistes pour D7** (hypothèses) : A, deux orbes irisés qui se chevauchent (l'intersection dit « overlap ») ; B, signe plat, anneau qui coupe une sphère pour former un O ; C, symbole d'orbite au-dessus du mot espacé. Chacune en version plate (22 px) et rendue.
 - **Pour D8** : horizon de planète et caméra lente ; les deux orbes qui se rejoignent amènent le logo.
 - **Tensions** : bleu dominant (palette bleutée refusée : reprendre les formes, couleurs de `DESIGN.md`) ; capitales espacées (refusées pour les libellés, à trancher pour le mot-marque) ; Terre photographique et vidéo (poids du HTML unique, `file://`) ; anneau (confusion possible avec l'anneau du top 3).
+- **Tranché par l'utilisateur le 05/12** (« Piste de logo A, et ok pour les 5 réponses ») : logo piste A ; dossier surtout pour le logo, vidéo « Cosmos » pour l'intro ; logo centré en haut de l'accueil et des pages, sauf la Carte ; symbole et mot, symbole seul en petit ; capitales espacées pour le logo seulement ; intro de 4 secondes, moment fort à la rencontre des deux orbes. **Critère du prototype D7** : lisible à 22 px en version plate, chevauchement reconnaissable en une seconde, contraste sur #090914, `file://`, sans police non libre ni dépendance ajoutée.
 
 ## Évaluées
 
@@ -177,7 +178,7 @@ Contexte : 2.0.29 (Activité) et 2.0.30 (Participation) lisent les rollups ; res
 
 ### Campagne design puis audit complet (05/12 ; cadre validé, rien de lancé)
 
-**Validé par l'utilisateur le 05/12** : butoir au 20/12, D9 puis D8 repoussés si besoin ; mascotte et carte à collectionner hors campagne. Références du logo et de l'intro : annoncées, pas encore reçues.
+**Validé par l'utilisateur le 05/12** : butoir au 20/12, D9 puis D8 repoussés si besoin ; mascotte et carte à collectionner hors campagne. Références du logo et de l'intro : reçues, cadre tranché (« Références reçues le 05/12 »).
 
 Liste fermée : ce qui n'est pas ici attend la fin de l'audit. Un lot = une PR réversible, un à la fois, validation à l'écran entre deux.
 
