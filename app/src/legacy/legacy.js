@@ -2628,14 +2628,20 @@ async function allRows(path){ // PostgREST rend au plus 1 000 lignes par répons
     const r=await sbReq(path+'&limit=1000&offset='+rows.length);
     if(!r||!r.length)return rows;rows.push(...r)}
   throw new Error('trop de lignes à lire')}
-async function overlapRows(chans,days){
+// max (Vue d'ensemble) : la matrice n'est lue que pour les max chaînes qui ont le plus de personnes-jours de viewers actifs sur la
+// fenêtre, rendues dans « kept » ; 25 chaînes sur 366 jours font au plus 109 800 lignes, sous la borne d'allRows (200 000).
+async function overlapRows(chans,days,max){
   if(!isCloud())return null;
   const today=dayKey(Date.now()),d0=new Date(Date.parse(today+'T00:00:00Z')-days*DAY).toISOString().slice(0,10);
-  const list='in.('+chans.map(encodeURIComponent).join(',')+')',win='d=gte.'+d0+'&d=lt.'+today;
-  try{const [actives,shared]=await Promise.all([
-      allRows('daily_streamer_rollup?select=d,c,unique_chatters&c='+list+'&'+win+'&order=d.asc,c.asc'),
-      allRows('daily_overlap_matrix?select=d,a,b,shared_viewers&a='+list+'&b='+list+'&'+win+'&order=d.asc,a.asc,b.asc')]);
-    return {actives,shared}}
+  const inList=l=>'in.('+l.map(encodeURIComponent).join(',')+')',win='d=gte.'+d0+'&d=lt.'+today;
+  const readActives=()=>allRows('daily_streamer_rollup?select=d,c,unique_chatters&c='+inList(chans)+'&'+win+'&order=d.asc,c.asc');
+  const readShared=l=>l.length<2?Promise.resolve([]):allRows('daily_overlap_matrix?select=d,a,b,shared_viewers&a='+inList(l)+'&b='+inList(l)+'&'+win+'&order=d.asc,a.asc,b.asc');
+  try{
+    if(!max){const [actives,shared]=await Promise.all([readActives(),readShared(chans)]);return {actives,shared,kept:chans}}
+    const actives=await readActives(),sum=new Map();
+    for(const r of actives)sum.set(r.c,(sum.get(r.c)||0)+r.unique_chatters);
+    const kept=[...sum.keys()].sort((a,b)=>sum.get(b)-sum.get(a)||a.localeCompare(b)).slice(0,max);
+    return {actives,shared:await readShared(kept),kept}}
   catch(e){if(/PGRST205|42P01|Supabase 404/.test(e.message))return null;throw e}}
 window.overlapRows = overlapRows
 // Historique du réseau entier (fonction SQL network_history, voir schema.sql) ; les viewers uniques du réseau passent par periodReach(['*'], jours).
