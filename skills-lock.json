@@ -8,13 +8,6 @@
       "skillPath": "skills/deploy-to-vercel/SKILL.md",
       "computedHash": "66b99dfa063b1c405155e9bffd99c04ca3e312e81b168d540b757bb194b7400a"
     },
-    "react-three-fiber": {
-      "source": "freshtechbro/claudedesignskills",
-      "commit": "1da73febff0c3e1dfefc07f8a5ef8f7d1dfdb6cd",
-      "sourceType": "github",
-      "skillPath": ".claude/skills/react-three-fiber/SKILL.md",
-      "computedHash": "b459a2f891d1d93032e6c69a11f9bced82a27044ee89122f540fdb9de39d900e"
-    },
     "three-js": {
       "source": "Mindrally/skills",
       "commit": "7682ca77710e0971eab4e0ae5dddfa281aea0ba5",

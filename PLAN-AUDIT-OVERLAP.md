@@ -29,7 +29,7 @@ Ce document est le fil conducteur pour Claude Code et les agents qui travaillent
 | **B0** | **Vérification des calculs métier, des fonctions SQL en production et de la parité des exports** | **Terminé en audit statique : Net Reach, HLL, chevauchement, rythme, fidélité, raids et exports examinés ; écart de classement de fidélité dans le rapport mensuel et dérives SQL documentés ; tests et exports réels non exécutés** |
 | **C0** | **Baseline visuelle et préparation des prototypes en mode démo** | **Captures de référence faites le 02/12 (105 PNG en démo, 5 tailles, pleines pages et états ; 99 relus) ; anomalies listées ; grille de validation, tests clavier/contraste/performance et prototypes pas encore faits** |
 | **C1** | **Outillage UI/UX Pro Max et pipeline Blender → assets 3D web** | **Préparé et documenté ; inventaire des sources Blender, expérimentation du skill et prototypes pilotes à réaliser avant toute intégration** |
-| **C2** | **Gouvernance des agents, skills, MCP, hooks et outils IA** | **Terminé au niveau inventaire et propositions ; arbitrages utilisateur et audit des réglages locaux/effets des commandes en attente** |
+| **C2** | **Gouvernance des agents, skills, MCP, hooks et outils IA** | **Clos le 04/12 : arbitrages rendus, Spline et React Three Fiber retirés, Playwright fixé, Supabase inventorié ; audit des réglages locaux et des effets des commandes écarté pour l'instant** |
 | **C3** | **Sélection des expertises métier Overlap, Data Engineer et sécurité Supabase** | **Évaluation terminée ; trois skills dans le dépôt et routés par l'orchestrateur depuis le 1/12 (C3.3 appliquée) ; tests runtime R1 à R10 exécutés le 02/12 : 9 OK dont 1 avec réserve (R6), 1 écart (R9), voir C3.2 §9** |
 | **C3.2** | **Évaluation de l'orchestrateur, simulations des skills et compatibilité** | **Audit statique et simulations analytiques documentés ; couverture des 15 scénarios skills ; tests runtime R1 à R10 exécutés le 02/12 (§9 du dossier) ; routage ajouté par C3.3 le 01/12** |
 
@@ -139,6 +139,8 @@ L'inventaire du dépôt versionné identifie un agent actif (orchestrateur), cin
 Le dossier définit une matrice de routage, des règles de délégation, quatre niveaux d'autorisation, des garde-fous de confidentialité/coûts et des décisions proposées (conserver, conditionnel, veille, archivés). Points à examiner : mapping de modèles 5.5 potentiellement obsolète, Playwright configuré sur `@latest`, permissions locales non visibles et effets persistants/générateurs des commandes de skills.
 
 **C2 est terminé pour l'inventaire et la proposition de gouvernance.** La validation de la matrice précède tout changement des agents, skills, MCP, hooks, permissions ou configurations. Aucun changement de code, configuration, permission, dépendance, donnée ou déploiement n'a été effectué.
+
+**Mise à jour du 04/12 : C2 est clos** (arbitrages, retraits et ajouts : §12 du dossier). Les trois paragraphes ci-dessus décrivent l'état au 30/11.
 
 
 ## Dossier C3 — Sélection des expertises spécialisées Overlap
