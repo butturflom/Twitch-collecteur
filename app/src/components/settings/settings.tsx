@@ -16,7 +16,7 @@ import { RaidSuggestions } from "@/components/settings/raid-suggestions"
 function Card({ icon, title, desc, children }: { icon: ReactNode; title: string; desc?: ReactNode; children: ReactNode }) {
   return (
     <div role="region" aria-label={title} className={cn(panel, "overflow-hidden")}>
-      <div className="flex items-start gap-3 border-b border-border px-5 py-4">
+      <div className="flex items-start gap-3 border-b border-nebula-border px-5 py-4">
         <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-lg border border-border bg-secondary text-primary-soft [&>svg]:size-4">{icon}</span>
         <div className="min-w-0">
           <h2 className="text-[15px] font-semibold tracking-[-0.015em]">{title}</h2>
@@ -252,7 +252,7 @@ function Channels({ d }: { d: SettingsData }) {
               <div className="space-y-1">
                 {found.msg && <Status text={found.msg} />}
                 {found.items.map((item) => (
-                  <div key={item.login} className="flex items-center gap-3 rounded-lg border border-border p-2">
+                  <div key={item.login} className="flex items-center gap-3 rounded-lg border border-nebula-border p-2">
                     <ChannelAvatar c={item.login} color="#8b7cff" img={item.img} />
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm">{item.name}</p>
@@ -281,7 +281,7 @@ function Quota({ n, limit }: { n: number; limit: number | null }) {
   return (
     <div>
       <p className="flex flex-wrap items-baseline gap-x-2">
-        <span className="font-mono text-[28px] leading-none font-semibold tabular-nums">{n}{limit != null && <span className="text-dusk"> / {limit}</span>}</span>
+        <span className="text-[28px] leading-none font-semibold tabular-nums">{n}{limit != null && <span className="text-dusk"> / {limit}</span>}</span>
         <span className="text-[13px] text-muted-foreground">chaîne{n > 1 ? "s" : ""} suivie{n > 1 ? "s" : ""}</span>
       </p>
       {limit != null && left != null && (
@@ -372,9 +372,9 @@ function Followed({ chans }: { chans: SettingsData["chans"] }) {
 
   if (!chans.length) return <p className="text-xs text-muted-foreground">Aucune chaîne suivie. Ajoute la première avec le bouton ci-dessus.</p>
   return (
-    <div className="space-y-2 border-t border-border pt-3">
+    <div className="space-y-2 border-t border-nebula-border pt-3">
       <Input value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Filtrer les chaînes suivies…" aria-label="Filtrer les chaînes suivies" autoComplete="off" spellCheck={false} />
-      <ul ref={list} className="max-h-80 divide-y divide-border overflow-y-auto rounded-lg border border-border">
+      <ul ref={list} className="max-h-80 divide-y divide-nebula-border overflow-y-auto rounded-lg border border-nebula-border">
         {rows.map((x) => (
           <li key={x.c} className="flex min-h-11 flex-wrap items-center gap-3 px-3 py-1.5" onKeyDown={(e) => { if (e.key === "Escape" && armed === x.c) keep() }}>
             <ChannelAvatar c={x.c} color={x.color} img={x.img} />

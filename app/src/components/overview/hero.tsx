@@ -1,6 +1,8 @@
 // Haut de la Vue d'ensemble, en sombre : composition Soft 3D décorative et bloc « En direct » (direct + raids reçus en liste fixe).
 // Le titre et le sélecteur de période sont dans l'en-tête de page (App.tsx) ; ce fichier fournit son décor et son habillage.
 import { ArrowRight } from "lucide-react"
+import { LiveDot } from "@/components/ui/live-badge"
+import { panel } from "./parts"
 import { RaidTicker } from "./raid-ticker"
 import { fmt } from "@/lib/format"
 import { cn } from "@/lib/utils"
@@ -56,15 +58,15 @@ export function HeroLive({ now, raids }: { now: LiveNowData; raids: RaidTickerDa
   const ok = now.state === "ok" && now.followed > 0
   const hasRaids = raids.rows.length > 0
   return (
-    <div className={cn("mt-4 grid overflow-hidden rounded-[20px] border border-white/10 bg-linear-to-b from-dome-crest/90 to-dome/85", hasRaids && "lg:grid-cols-[250px_minmax(0,1fr)]")}>
-      <div className={cn("px-5 py-4", hasRaids && "border-white/10 max-lg:border-b lg:border-r")}>
+    <div className={cn(panel, "mt-4 grid overflow-hidden", hasRaids && "lg:grid-cols-[250px_minmax(0,1fr)]")}>
+      <div className={cn("px-5 py-4", hasRaids && "border-nebula-border max-lg:border-b lg:border-r")}>
         <h2 className="flex items-center gap-2 text-[15px] font-semibold">
-          {ok && now.live > 0 && <span aria-hidden className="size-1.5 rounded-full bg-live-red" />}
+          {ok && now.live > 0 && <LiveDot className="to2-beat" />}
           En direct
         </h2>
         {ok ? (
           <p className="mt-2 text-[15px] text-muted-foreground">
-            <b className="mr-1.5 font-mono text-[30px] font-semibold text-foreground tabular-nums">{fmt(now.live)}</b>
+            <b className="mr-1.5 text-[32px] font-bold tracking-[-0.02em] text-foreground tabular-nums">{fmt(now.live)}</b>
             {plural(now.live, "chaîne")} en live sur {fmt(now.followed)}
             {now.at != null && <span className="mt-0.5 block text-[13px] text-dusk">relevé de {when(now.at)}</span>}
           </p>

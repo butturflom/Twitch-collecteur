@@ -3,6 +3,8 @@ import { ArrowRight, Gamepad2 } from "lucide-react"
 import { LangBadge } from "@/components/lang-badge"
 import { ChannelAvatar } from "@/components/channel-avatar"
 import { Hint } from "@/components/ui/hint"
+import { LiveBadge, OfflineBadge } from "@/components/ui/live-badge"
+import { panel } from "./parts"
 import { fmt, fmt1, pct } from "@/lib/format"
 import { useAvatarColor } from "@/lib/avatar-color"
 import { cn } from "@/lib/utils"
@@ -10,7 +12,7 @@ import type { ChannelInfo } from "@/legacy/bridge"
 
 function Metric({ label, value, title, className }: { label: string; value: string; title?: string; className?: string }) {
   return (
-    <div className={cn("min-w-0 rounded-[10px] border border-white/[.05] bg-white/[.02] px-2.5 py-2 max-sm:px-2 max-sm:py-1.5", className)}>
+    <div className={cn("min-w-0 rounded-[10px] border border-nebula-border bg-white/[.02] px-2.5 py-2 max-sm:px-2 max-sm:py-1.5", className)}>
       {/* le libellé lui-même ouvre la définition (souligné en pointillés) : pas d'icône qui mange la largeur */}
       <div className="flex min-w-0 text-[11px] text-muted-foreground">
         {title ? (
@@ -31,11 +33,10 @@ export function ChannelCard({ ch }: { ch: ChannelInfo }) {
   const color = useAvatarColor(ch.img, ch.color)
   return (
     <article
-      className="relative flex min-w-0 flex-col overflow-hidden rounded-[14px] border border-border bg-linear-to-b from-dome-crest/90 to-dome/85 p-4 shadow-console max-sm:p-3"
+      className={cn(panel, "relative flex min-w-0 flex-col overflow-hidden p-4 max-sm:p-3")}
       style={{ "--c": color } as React.CSSProperties}
     >
       <span aria-hidden className="absolute inset-x-0 top-0 h-0.5 bg-linear-to-r from-(--c) to-transparent to-80%" />
-      <span aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-24 bg-[radial-gradient(260px_90px_at_0_0,color-mix(in_srgb,var(--c)_14%,transparent),transparent)]" />
 
       <header className="relative flex min-w-0 items-center gap-3">
         <ChannelAvatar {...ch} color={color} size={40} />
@@ -44,20 +45,20 @@ export function ChannelCard({ ch }: { ch: ChannelInfo }) {
             <h3 className="truncate text-[14.5px] font-semibold tracking-[-0.015em]">{ch.c}</h3>
             <LangBadge langs={ch.langs} className="h-[18px]" />
           </div>
-          <div className="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
+          {/* le jeu a sa ligne sous le badge, pour ne pas être coupé et garder les cartes d'une rangée alignées ; sur téléphone
+              (une carte par rangée), il reste à côté quand la place suffit */}
+          <div className="mt-1 flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-muted-foreground sm:flex-col sm:items-start">
             {ch.live === true ? (
               <>
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-live-edge bg-live-wash px-1.5 py-px text-[11px] font-medium text-live-ink">
-                  <span className="size-1.5 animate-pulse rounded-full bg-live-red shadow-live-glow" />Live
-                </span>
+                <LiveBadge />
                 {ch.game && (
-                  <span className="flex min-w-0 items-center gap-1" title={ch.title}>
+                  <span className="flex max-w-full min-w-0 items-center gap-1" title={ch.title}>
                     <Gamepad2 className="size-3.5 shrink-0" /><span className="truncate">{ch.game}</span>
                   </span>
                 )}
               </>
             ) : ch.live === false ? (
-              <span className="inline-flex items-center gap-1.5"><span className="size-1.5 rounded-full bg-idle" />Hors ligne</span>
+              <OfflineBadge />
             ) : (
               <span>État inconnu</span>
             )}

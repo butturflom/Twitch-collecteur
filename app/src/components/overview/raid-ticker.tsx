@@ -25,7 +25,7 @@ export function RaidTicker({ d, embedded }: { d: RaidTickerData; embedded?: bool
           <li
             key={r.t + r.to.c + (r.from?.c ?? "")}
             className={cn(
-              "flex min-h-9 flex-wrap items-center gap-x-1.5 gap-y-0.5 border-t border-white/10 py-1.5 text-[13px]",
+              "flex min-h-9 flex-wrap items-center gap-x-1.5 gap-y-0.5 border-t border-nebula-border py-1.5 text-[13px]",
               i >= FOLDED && !open && "max-sm:hidden"
             )}
           >

@@ -11,6 +11,7 @@ import { OverlapCard, useOverlap } from "@/components/rosters/rosters"
 import { Kpis } from "@/components/shared/blocks"
 import { Segmented } from "@/components/shared/segmented"
 import { Input } from "@/components/ui/input"
+import { ErrorState, LoadingState } from "@/components/ui/state"
 import { DUP_MARGIN, estimatedDup, fmt } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import type { ChannelHistory, Kpi, PeriodReach, RosterChannel } from "@/legacy/bridge"
@@ -155,9 +156,9 @@ export function Compare({ chans }: { chans: RosterChannel[] }) {
       )}
 
       {sel.length < 2 && <Empty>Choisis 2 à {MAX} chaînes pour les voir côte à côte.</Empty>}
-      {st.s === "loading" && <Empty>Chargement de la comparaison…</Empty>}
+      {st.s === "loading" && <LoadingState title="Chargement de la comparaison…" />}
       {st.s === "none" && <Empty>La comparaison demande la base Supabase à jour (Réglages → Source des données, puis schema.sql à rejouer dans le SQL Editor).</Empty>}
-      {st.s === "error" && <Empty>La comparaison n'a pas pu être lue : {st.msg}</Empty>}
+      {st.s === "error" && <ErrorState title="La comparaison n'a pas pu être lue">{st.msg}</ErrorState>}
       {st.s === "ok" && (
         <>
           {kpis.length > 0 && <Kpis items={kpis} className="mb-4" />}

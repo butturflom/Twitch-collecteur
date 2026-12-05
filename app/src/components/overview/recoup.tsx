@@ -8,6 +8,7 @@ import { ArrowRight, ExternalLink } from "lucide-react"
 import { ChannelAvatar } from "@/components/channel-avatar"
 import { ChannelCell, Empty, Section, panel } from "./parts"
 import { Button } from "@/components/ui/button"
+import { LoadingState } from "@/components/ui/state"
 import { fmt, pct } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import { useOverviewData, usePeriodInfo, type RecoupData, type Who } from "@/legacy/bridge"
@@ -227,7 +228,13 @@ export function Recoup({ d, roll, detail, detailOnly }: { d: RecoupData; roll: R
       note={roll ? rollNote : roll === undefined ? undefined : empty ? noRoll || undefined : rawNote}
     >
       {empty ? (
-        <Empty>
+        <Empty
+          action={channels >= 2 && WIDER[d.period] ? (
+            <Button variant="secondary" size="sm" className="border border-input" onClick={() => setPeriod(WIDER[d.period].p)}>
+              {WIDER[d.period].label}
+            </Button>
+          ) : undefined}
+        >
           {channels < 2
             ? rolled
               ? "Les recoupements apparaissent dès que deux chaînes suivies ont des viewers actifs dans les résumés quotidiens."
@@ -235,23 +242,18 @@ export function Recoup({ d, roll, detail, detailOnly }: { d: RecoupData; roll: R
             : rolled
               ? `Pas encore de recoupement : aucune paire de chaînes suivies n'a de journée résumée avec ${d.pairMin} personnes en commun, et les relevés détaillés ne montrent aucun passage d'un chat à l'autre.`
               : `Pas encore de recoupement sur cette période : aucune paire de chaînes suivies n'atteint ${d.pairMin} viewers actifs en commun, et personne n'est passé d'un chat à l'autre.`}
-          {channels >= 2 && WIDER[d.period] && (
-            <Button variant="secondary" size="sm" className="mx-auto mt-3 flex border border-input" onClick={() => setPeriod(WIDER[d.period].p)}>
-              {WIDER[d.period].label}
-            </Button>
-          )}
         </Empty>
       ) : (
         <div className={cn(panel, "overflow-hidden")}>
           <RecoupActions d={d} />
-          <div className="flex flex-col items-center gap-3 border-b border-border px-5 pt-3 pb-5 text-center">
+          <div className="flex flex-col items-center gap-3 border-b border-nebula-border px-5 pt-3 pb-5 text-center">
             <Constellation pairs={pairs} />
             <Headline pairs={pairs} d={d} rolled={rolled} />
           </div>
-          <div className="grid lg:grid-cols-3 [&>*+*]:border-border max-lg:[&>*+*]:border-t lg:[&>*+*]:border-l">
+          <div className="grid lg:grid-cols-3 [&>*+*]:border-nebula-border max-lg:[&>*+*]:border-t lg:[&>*+*]:border-l">
             <Column title="Paires les plus proches" sub={rolled ? "En personnes-jours : part de la première vue chez la seconde le même jour" : "Part de la première aussi vue chez la seconde"}>
               {roll === undefined ? (
-                <None>Lecture des résumés quotidiens…</None>
+                <LoadingState compact title="Lecture des résumés quotidiens…" />
               ) : pairs.length ? (
                 <ol>
                   {pairs.map((p) => (

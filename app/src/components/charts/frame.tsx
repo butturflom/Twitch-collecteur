@@ -30,7 +30,7 @@ export function ChartFrame({ legend, table, children, bare, label }: { legend?: 
           {btn("table", <Table2 />, "Tableau")}
         </div>
       </div>
-      <div className="mt-auto">{view === "chart" ? children : <div className="max-h-80 overflow-auto rounded-lg border border-border">{table}</div>}</div>
+      <div className="mt-auto">{view === "chart" ? children : <div className="max-h-80 overflow-auto rounded-lg border border-nebula-border">{table}</div>}</div>
     </div>
   )
 }
@@ -57,4 +57,4 @@ export function niceMax(v: number) {
   return (r <= 1 ? 1 : r <= 2 ? 2 : r <= 2.5 ? 2.5 : r <= 5 ? 5 : 10) * p
 }
 
-export const tableCls = "w-full border-collapse font-mono text-xs tabular-nums [&_th]:sticky [&_th]:top-0 [&_th]:bg-card [&_th]:px-3 [&_th]:py-2 [&_th]:text-right [&_th]:font-sans [&_th]:text-[11px] [&_th]:font-medium [&_th]:text-dusk [&_th:first-child]:text-left [&_td]:border-t [&_td]:border-white/5 [&_td]:px-3 [&_td]:py-1.5 [&_td]:text-right [&_td:first-child]:text-left [&_td:first-child]:font-sans [&_td:first-child]:text-muted-foreground"
+export const tableCls = "w-full border-collapse font-mono text-xs tabular-nums [&_th]:sticky [&_th]:top-0 [&_th]:bg-deep-space [&_th]:px-3 [&_th]:py-2 [&_th]:text-right [&_th]:font-sans [&_th]:text-[11px] [&_th]:font-medium [&_th]:text-dusk [&_th:first-child]:text-left [&_td]:border-t [&_td]:border-nebula-border [&_td]:px-3 [&_td]:py-1.5 [&_td]:text-right [&_td:first-child]:text-left [&_td:first-child]:font-sans [&_td:first-child]:text-muted-foreground"
