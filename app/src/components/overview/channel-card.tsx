@@ -28,7 +28,10 @@ function Metric({ label, value, title, className }: { label: string; value: stri
 
 const PEAK_HINT = "Le pic de viewers relevé sur la période (un relevé toutes les 2 minutes environ)"
 
-export function ChannelCard({ ch }: { ch: ChannelInfo }) {
+/** Compte de la période : sans aucun relevé, « 0 » n'est pas une mesure (« — »). */
+const count = (n: number, noData: boolean) => (noData && n === 0 ? "—" : fmt(n))
+
+export function ChannelCard({ ch, noData }: { ch: ChannelInfo; noData: boolean }) {
   // l'ambiance de la carte reprend la couleur dominante du logo du streamer
   const color = useAvatarColor(ch.img, ch.color)
   return (
@@ -74,8 +77,8 @@ export function ChannelCard({ ch }: { ch: ChannelInfo }) {
           <div className="col-span-2">
             <Metric label="Viewers max" title={PEAK_HINT} value={ch.peak != null ? fmt(ch.peak) : "—"} />
           </div>
-          <Metric label="Actifs" title="Viewers différents de cette chaîne qui ont écrit au moins un message sur la période" value={fmt(ch.uniq)} />
-          <Metric label="Messages" value={fmt(ch.msgs)} />
+          <Metric label="Actifs" title="Viewers différents de cette chaîne qui ont écrit au moins un message sur la période" value={count(ch.uniq, noData)} />
+          <Metric label="Messages" value={count(ch.msgs, noData)} />
         </div>
         <p className="mt-2.5 mb-1 text-[11px] text-dusk max-sm:mt-2">Maintenant</p>
         <Metric className="max-sm:flex max-sm:items-baseline max-sm:justify-between max-sm:gap-3" label="Msg/min (5 min)" title="Messages par minute sur les 5 dernières minutes" value={ch.recent != null ? fmt1(ch.recent) : "—"} />
@@ -111,7 +114,7 @@ export function ChannelCard({ ch }: { ch: ChannelInfo }) {
  * Ligne compacte d'une chaîne hors ligne : ses chiffres de la période et le lien vers son détail.
  * Une chaîne hors ligne n'a ni viewers ni messages « maintenant » à montrer : une carte entière serait presque vide.
  */
-export function ChannelRow({ ch }: { ch: ChannelInfo }) {
+export function ChannelRow({ ch, noData }: { ch: ChannelInfo; noData: boolean }) {
   const color = useAvatarColor(ch.img, ch.color)
   return (
     <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 px-3.5 py-2.5 max-sm:gap-x-3">
@@ -128,11 +131,11 @@ export function ChannelRow({ ch }: { ch: ChannelInfo }) {
         </div>
         <div className="flex items-baseline gap-1.5 max-sm:flex-col max-sm:gap-0">
           <dt className="text-muted-foreground">Actifs</dt>
-          <dd className="font-mono text-[13px] font-medium text-foreground tabular-nums">{fmt(ch.uniq)}</dd>
+          <dd className="font-mono text-[13px] font-medium text-foreground tabular-nums">{count(ch.uniq, noData)}</dd>
         </div>
         <div className="flex items-baseline gap-1.5 max-sm:flex-col max-sm:gap-0">
           <dt className="text-muted-foreground">Messages</dt>
-          <dd className="font-mono text-[13px] font-medium text-foreground tabular-nums">{fmt(ch.msgs)}</dd>
+          <dd className="font-mono text-[13px] font-medium text-foreground tabular-nums">{count(ch.msgs, noData)}</dd>
         </div>
       </dl>
       <button

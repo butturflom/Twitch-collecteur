@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button"
 import { LiveBadge } from "@/components/ui/live-badge"
 import { DataTable, Delta, Empty, MeterList, Section, panel, type Col } from "@/components/overview/parts"
 import { API_NOTE, ChannelPicker, ClipLink, Hero, KindBar, Kpis, Two } from "@/components/shared/blocks"
-import { JumpPills, behavior, regionOf } from "@/components/shared/jump-nav"
+import { JumpPills, regionOf, scrollUnderHeader } from "@/components/shared/jump-nav"
 import { fmt, fmt1, pct } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import { usePhone } from "@/lib/use-phone"
@@ -37,12 +37,9 @@ const JUMPS: [string, string][] = [
   ["Historique", "Historique"],
 ]
 const ALSO_TITLE = "Ses viewers actifs écrivent aussi chez"
-/** Le titre visé se place sous l'en-tête collant, qui le cacherait sinon. */
 function jumpTo(title: string) {
   const region = regionOf(title) ?? (title === "Son univers" ? regionOf(ALSO_TITLE) : null)
-  if (!region) return
-  const bar = document.querySelector<HTMLElement>("header.sticky")?.offsetHeight ?? 0
-  window.scrollTo({ top: region.getBoundingClientRect().top + window.scrollY - bar - 8, behavior: behavior() })
+  if (region) scrollUnderHeader(region)
 }
 
 function Switches({ rows }: { rows: SwitchRow[] }) {

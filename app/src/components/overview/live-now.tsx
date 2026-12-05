@@ -38,7 +38,7 @@ function Games({ rows }: { rows: LiveGame[] }) {
     { head: "Viewers en direct", cell: (g) => fmt(g.viewers), style: (g) => heat((g.viewers / max) * 0.4) },
     { head: "Écrivent (10 min)", cell: (g) => fmt(g.wrote) },
   ]
-  return <DataTable limit={5} noun={["jeu", "jeux"]} cols={cols} rows={rows} rowKey={(g) => g.g} />
+  return <DataTable phoneList limit={5} noun={["jeu", "jeux"]} cols={cols} rows={rows} rowKey={(g) => g.g} />
 }
 
 function Rising({ rows }: { rows: RisingRow[] }) {
@@ -70,7 +70,7 @@ function Rising({ rows }: { rows: RisingRow[] }) {
     },
     { head: "Msg/min (5 min)", cell: (r) => fmt(r.mpm) },
   ]
-  return <DataTable limit={5} cols={cols} rows={rows} rowKey={(r) => r.c} />
+  return <DataTable phoneList limit={5} cols={cols} rows={rows} rowKey={(r) => r.c} />
 }
 
 /** Pourquoi il n'y a pas de direct à montrer. */
@@ -120,7 +120,8 @@ export function LiveNow({ d }: { d: LiveNowData }) {
           {d.followed === 0 ? "Aucune chaîne suivie à montrer." : "Aucune chaîne suivie n’est en live en ce moment. Les jeux et les streamers montants reviennent au prochain live."}
         </Empty>
       ) : (
-        <div className="grid gap-x-4 gap-y-6 lg:grid-cols-2 [&>*]:min-w-0">
+        // côte à côte seulement quand chaque tableau tient sans défiler : sous 1200 px, l'un sous l'autre
+        <div className="grid gap-x-4 gap-y-6 min-[1200px]:grid-cols-2 [&>*]:min-w-0">
           <div>
             <h3 className="mb-2 text-[13.5px] font-semibold tracking-[-0.01em]">Les jeux du moment</h3>
             <Games rows={d.games} />

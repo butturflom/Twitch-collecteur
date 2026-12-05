@@ -219,12 +219,53 @@ export function ShowMore({ hidden, open, onToggle, noun, className }: { hidden: 
 }
 const fmtInt = (n: number) => n.toLocaleString("fr-FR")
 
-/** limit : nombre de lignes visibles avant le bouton « Afficher les N autres » (noun : singulier, pluriel). */
-export function DataTable<R>({ cols, rows, rowKey, bare, limit, noun = ["chaîne", "chaînes"] }: { cols: Col<R>[]; rows: R[]; rowKey: (r: R) => string; bare?: boolean; limit?: number; noun?: [string, string] }) {
+/** limit : nombre de lignes visibles avant le bouton « Afficher les N autres » (noun : singulier, pluriel).
+ *  phoneList : sur téléphone, une liste classée à la place du tableau (la première colonne en titre de bloc, les autres en dessous
+ *  avec leur libellé). */
+export function DataTable<R>({ cols, rows, rowKey, bare, limit, noun = ["chaîne", "chaînes"], phoneList }: { cols: Col<R>[]; rows: R[]; rowKey: (r: R) => string; bare?: boolean; limit?: number; noun?: [string, string]; phoneList?: boolean }) {
   const [open, setOpen] = useState(false)
+  const phone = usePhone()
   // une seule ligne cachée ne vaut pas un bouton : on la montre
   const cut = limit != null && rows.length > limit + 1 && !open
   const shown = cut ? rows.slice(0, limit) : rows
+  const more = limit != null && rows.length > limit + 1 && (
+    <div className="border-t border-nebula-border px-3.5 py-2.5">
+      <ShowMore hidden={rows.length - limit} open={open} onToggle={() => setOpen((o) => !o)} noun={noun} />
+    </div>
+  )
+  if (phoneList && phone)
+    return (
+      <div className={cn(panel, "overflow-hidden")}>
+        <ol className="divide-y divide-nebula-border">
+          {shown.map((r, i) => (
+            <li key={rowKey(r)} className="grid grid-cols-[20px_minmax(0,1fr)] gap-x-3 px-3.5 py-3.5">
+              {/* la liste ordonnée donne déjà le rang aux lecteurs d'écran */}
+              <span aria-hidden className="pt-0.5 text-right font-mono text-xs text-dusk tabular-nums">{i + 1}</span>
+              <div className="min-w-0">
+                {/* le bloc a toute la largeur : les noms s'écrivent en entier */}
+                <div className="min-w-0 text-[13px] [&_.truncate]:overflow-visible [&_.truncate]:whitespace-normal [&_.truncate]:[overflow-wrap:anywhere] [&_.truncate]:max-w-full">{cols[0].cell(r)}</div>
+                <dl className="mt-2.5 grid grid-cols-3 gap-x-2 gap-y-1">
+                  {/* libellés d'une part, valeurs de l'autre : elles restent alignées quand un libellé passe à la ligne */}
+                  {cols.slice(1).map((c) => {
+                    const bar = c.style?.(r)
+                    return (
+                      <div key={c.key ?? c.head} className="row-span-2 grid min-w-0 grid-rows-subgrid items-start">
+                        <dt className="text-[11px] leading-snug text-dusk">{c.head}</dt>
+                        <dd className="font-mono text-[12.5px] font-medium tabular-nums">
+                          {/* la barre de repère part de la gauche, comme la valeur */}
+                          <span className="block pb-1.5" style={bar && { ...bar, backgroundPosition: "left bottom -5px, left bottom -5px" }}>{c.cell(r)}</span>
+                        </dd>
+                      </div>
+                    )
+                  })}
+                </dl>
+              </div>
+            </li>
+          ))}
+        </ol>
+        {more}
+      </div>
+    )
   return (
     <div className={bare ? "-mx-4 -mb-4 overflow-hidden border-t border-nebula-border" : cn(panel, "overflow-hidden")}>
       <Table className="font-mono text-[12.5px] tabular-nums">
@@ -249,11 +290,7 @@ export function DataTable<R>({ cols, rows, rowKey, bare, limit, noun = ["chaîne
           ))}
         </TableBody>
       </Table>
-      {limit != null && rows.length > limit + 1 && (
-        <div className="border-t border-nebula-border px-3.5 py-2.5">
-          <ShowMore hidden={rows.length - limit} open={open} onToggle={() => setOpen((o) => !o)} noun={noun} />
-        </div>
-      )}
+      {more}
     </div>
   )
 }

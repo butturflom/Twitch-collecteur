@@ -175,7 +175,7 @@ function Table({ cols }: { cols: Day[] }) {
 
 function Notice({ children }: { children: ReactNode }) {
   return (
-    <div className="mb-3 flex items-start gap-2.5 rounded-[10px] border border-border bg-white/[.02] px-3 py-2 text-[12.5px] leading-relaxed text-muted-foreground">
+    <div className={cn(panel, "mb-3 flex items-start gap-2.5 px-4 py-3 text-[12.5px] leading-relaxed text-muted-foreground")}>
       <Info aria-hidden className="mt-[3px] size-3.5 shrink-0 text-primary-soft" />
       <div className="min-w-0">{children}</div>
     </div>
