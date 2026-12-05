@@ -129,33 +129,36 @@ export function Hero({ ch, compact }: { ch: ChannelHead; compact?: boolean }) {
   )
 }
 
+/** Chaîne d'une ligne de clip. « flex » : sans lui, la planète se pose sur la ligne de base du texte et remonte avec le nom (D6-4). */
+const clipChan = <R extends Who>(): Col<R> => ({ head: "Chaîne", left: true, list: "wide", cell: (r) => <span className="flex"><ChannelCell who={r} /></span> })
+
 /** Moments à clipper ; showChan ajoute la colonne Chaîne (toutes les chaînes). */
 export function Moments({ rows, showChan }: { rows: MomentRow[]; showChan?: boolean }) {
   const cols: Col<MomentRow>[] = [
     { head: "Quand", left: true, cell: (r) => <span className="whitespace-nowrap">{r.when}</span> },
-    ...(showChan ? [{ head: "Chaîne", left: true, cell: (r: MomentRow) => <ChannelCell who={r} /> }] : []),
-    { head: "Jeu", left: true, cell: (r) => <span className="block max-w-[150px] truncate" title={r.game}>{r.game || "—"}</span> },
+    ...(showChan ? [clipChan<MomentRow>()] : []),
+    { head: "Jeu", left: true, list: "wide", cell: (r) => <span className="block max-w-[150px] truncate" title={r.game}>{r.game || "—"}</span> },
     { head: "Messages", cell: (r) => fmt(r.m) },
     { head: "vs normal", cell: (r) => "×" + fmt1(r.score) },
     { head: "En vague", title: "Part des messages de cette minute repris en chœur par plusieurs personnes", cell: (r) => pct(r.wave), style: (r) => heat(r.wave != null ? r.wave * 0.5 : 0) },
     { head: "Ambiance", left: true, cell: (r) => r.mood || "—" },
     { head: "Emote", left: true, cell: (r) => <span className="block max-w-[120px] truncate">{r.emote || "—"}</span> },
-    { head: "", cell: (r) => (r.vod ? <a href={r.vod} target="_blank" rel="noopener" className={ext}>VOD <ExternalLink className="size-3" /></a> : null) },
+    { head: "", list: "action", cell: (r) => (r.vod ? <a href={r.vod} target="_blank" rel="noopener" className={ext}>VOD <ExternalLink className="size-3" /></a> : null) },
   ]
-  return <DataTable cols={cols} rows={rows} rowKey={(r) => r.c + r.t} />
+  return <DataTable narrowList cols={cols} rows={rows} rowKey={(r) => r.c + r.t} />
 }
 
 /** Clips et chat : trois chiffres puis les clips les plus vus ; showChan ajoute la colonne Chaîne. */
 export function Clips({ d, showChan }: { d: ClipsData; showChan?: boolean }) {
   const cols: Col<ClipRow>[] = [
     { head: "Quand", left: true, cell: (r) => <span className="whitespace-nowrap">{r.when}{!r.exact && <Hint className="ml-1 px-0.5 text-muted-foreground" trigger={<span aria-label="moment estimé">~</span>}>Moment estimé : la position exacte dans le replay n'est pas connue.</Hint>}</span> },
-    ...(showChan ? [{ head: "Chaîne", left: true, cell: (r: ClipRow) => <ChannelCell who={r} /> }] : []),
-    { head: "Clip", left: true, cell: (r) => <span className="block max-w-[260px] truncate" title={r.title}>{r.title || "—"}</span> },
+    ...(showChan ? [clipChan<ClipRow>()] : []),
+    { head: "Clip", left: true, list: "full", cell: (r) => <span className="block max-w-[260px] truncate" title={r.title}>{r.title || "—"}</span> },
     { head: "Vues", cell: (r) => fmt(r.views) },
     { head: "Msg/min", cell: (r) => fmt(r.m) },
     { head: "vs normal", cell: (r) => (r.score != null ? "×" + fmt1(r.score) : "—"), style: (r) => (r.score != null ? heat(Math.min(r.score / 6, 1) * 0.5) : undefined) },
     { head: "En vague", title: "Part des messages de cette minute repris en chœur", cell: (r) => pct(r.wave), style: (r) => (r.wave != null ? heat(r.wave * 0.5) : undefined) },
-    { head: "", cell: (r) => <a href={`https://clips.twitch.tv/${encodeURIComponent(r.id)}`} target="_blank" rel="noopener" className={ext}>Clip <ExternalLink className="size-3" /></a> },
+    { head: "", list: "action", cell: (r) => <a href={`https://clips.twitch.tv/${encodeURIComponent(r.id)}`} target="_blank" rel="noopener" className={ext}>Clip <ExternalLink className="size-3" /></a> },
   ]
   return (
     <>
@@ -169,7 +172,7 @@ export function Clips({ d, showChan }: { d: ClipsData; showChan?: boolean }) {
         ]}
       />
       {d.rows.length ? (
-        <DataTable cols={cols} rows={d.rows} rowKey={(r) => r.id} />
+        <DataTable narrowList cols={cols} rows={d.rows} rowKey={(r) => r.id} />
       ) : (
         <Empty>Les clips sont relevés, mais le chat de cette période ne les couvre pas encore (le détail minute par minute est gardé 14 jours).</Empty>
       )}

@@ -19,21 +19,21 @@ function KindTable({ rows }: { rows: KindRow[] }) {
     ["Commentaires", "4 mots ou plus", (r) => r.cm], ["Courts", "« oui », « jsp », sans signal clair", (r) => r.ct],
   ]
   const cols: Col<KindRow>[] = [
-    { head: "Chaîne", left: true, cell: (r) => <ChannelCell who={r} /> },
+    { head: "Chaîne", left: true, cell: (r) => <span className="flex"><ChannelCell who={r} /></span> },
     { head: "Messages triés", cell: (r) => fmt(r.n) },
     ...defs.map(([head, title, f]) => { const mx = maxOf(rows, f); return { head, title: title || undefined, cell: (r: KindRow) => pct(f(r)), style: (r: KindRow) => heat((f(r) / mx) * 0.4) } }),
   ]
-  return <DataTable cols={cols} rows={rows} rowKey={(r) => r.c} />
+  return <DataTable phoneList cols={cols} rows={rows} rowKey={(r) => r.c} />
 }
 
 function MoodTable({ rows, labels }: { rows: MoodRow[]; labels: string[] }) {
   const cols: Col<MoodRow>[] = [
-    { head: "Chaîne", left: true, cell: (r) => <ChannelCell who={r} /> },
+    { head: "Chaîne", left: true, cell: (r) => <span className="flex"><ChannelCell who={r} /></span> },
     { head: "Messages", cell: (r) => fmt(r.n) },
     ...labels.map((head, i) => { const mx = maxOf(rows, (r) => r.moods[i]); return { head, cell: (r: MoodRow) => pct(r.moods[i]), style: (r: MoodRow) => heat((r.moods[i] / mx) * 0.4) } }),
     { head: "Emote n°1", left: true, cell: (r) => <span className="block max-w-[140px] truncate">{r.emote || "—"}</span> },
   ]
-  return <DataTable cols={cols} rows={rows} rowKey={(r) => r.c} />
+  return <DataTable phoneList unranked cols={cols} rows={rows} rowKey={(r) => r.c} />
 }
 
 /** Les 3 emotes les plus utilisées, en podium : la 1re au centre, la plus haute. */
@@ -63,7 +63,7 @@ function Emotes({ rows }: { rows: ChatData["emotes"] }) {
       {podium && <Podium rows={rows} />}
       {rest.length > 0 && (
         <div className={cn("px-4 py-2", podium && "border-t border-nebula-border")}>
-          <MeterList max={rows[0].v} rows={rest.map((e) => ({ key: e.k, v: e.v, label: e.k, right: <>{fmt(e.v)}{e.share != null && <> · {pct(e.share)} des msg</>}</> }))} />
+          <MeterList ranked byWidth start={podium ? 4 : 1} max={rows[0].v} rows={rest.map((e) => ({ key: e.k, v: e.v, label: e.k, right: <>{fmt(e.v)}{e.share != null && <> · {pct(e.share)} des msg</>}</> }))} />
         </div>
       )}
     </div>
@@ -76,7 +76,7 @@ function Compare({ d }: { d: ChatData }) {
   if (!d.kindRows && !d.moodRows) return null
   return (
     <div className="mt-9">
-      <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)} className="inline-flex min-h-6 items-center gap-2 rounded-md text-[13.5px] font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
+      <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)} className="inline-flex min-h-6 items-center gap-2 rounded-md text-left text-[13.5px] font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
         <ChevronDown aria-hidden className={cn("size-4 transition-transform duration-200", open && "rotate-180")} />
         {open ? "Masquer la comparaison des chaînes" : "Comparer les types de messages et l'ambiance des chaînes"}
       </button>
@@ -151,7 +151,7 @@ export function Chat() {
         <Section title="Mots les plus utilisés" note="Depuis la version 1.1, les emotes 7TV, BTTV et FFZ sont reconnues et ne comptent plus comme des mots. Les jours d'avant peuvent encore en contenir.">
           {d.words.length ? (
             <div className={cn(panel, "px-4 py-2")}>
-              <MeterList rows={d.words.map((w) => ({ key: w.k, v: w.v, label: w.k, right: fmt(w.v), color: "linear-gradient(90deg,rgba(139,124,255,.45),#8b7cff)" }))} />
+              <MeterList ranked byWidth rows={d.words.map((w) => ({ key: w.k, v: w.v, label: w.k, right: fmt(w.v) }))} />
             </div>
           ) : (
             <Empty>Pas encore de données sur cette période.</Empty>

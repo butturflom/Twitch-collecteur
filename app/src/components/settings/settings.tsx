@@ -1,32 +1,18 @@
 // Page « Réglages », en React. L'état vient de l'ancien code (événement legacy:settings) ;
 // chaque bouton appelle une action de l'ancien code (window.saveSupabase, window.genToken…), qui renvoie le nouvel état.
 import { useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode } from "react"
-import { Check, ChevronDown, Cloud, Database, Download, FileDown, HardDrive, KeyRound, Laptop, ListPlus, Plus, Search, Trash2, Upload, Users, X } from "lucide-react"
+import { Check, Download, KeyRound, ListPlus, Plus, Trash2, Upload, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { ChannelAvatar } from "@/components/channel-avatar"
-import { panel, Pending } from "@/components/overview/parts"
+import { Pending } from "@/components/overview/parts"
+import { EmptyState, ErrorState, LoadingState } from "@/components/ui/state"
+import { Card } from "@/components/settings/card"
 import { cn } from "@/lib/utils"
 import { onFocusAdd, useSettingsData, type BulkTone, type SettingsData } from "@/legacy/bridge"
 import { ExportReportButton } from "@/components/export/export-report"
 import { RaidSuggestions } from "@/components/settings/raid-suggestions"
-
-/** Carte de réglages : icône, titre, description, puis le contenu. */
-function Card({ icon, title, desc, children }: { icon: ReactNode; title: string; desc?: ReactNode; children: ReactNode }) {
-  return (
-    <div role="region" aria-label={title} className={cn(panel, "overflow-hidden")}>
-      <div className="flex items-start gap-3 border-b border-nebula-border px-5 py-4">
-        <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-lg border border-border bg-secondary text-primary-soft [&>svg]:size-4">{icon}</span>
-        <div className="min-w-0">
-          <h2 className="text-[15px] font-semibold tracking-[-0.015em]">{title}</h2>
-          {desc && <p className="mt-0.5 text-[12.5px] leading-relaxed text-muted-foreground">{desc}</p>}
-        </div>
-      </div>
-      <div className="space-y-4 px-5 py-4">{children}</div>
-    </div>
-  )
-}
 
 function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
   return (
@@ -77,7 +63,7 @@ function Data({ d }: { d: SettingsData }) {
   }
 
   return (
-    <Card icon={<HardDrive />} title="Données" desc="Sauvegarder, restaurer ou effacer la copie des données gardée par ce navigateur.">
+    <Card title="Données" desc="Sauvegarder, restaurer ou effacer la copie des données gardée par ce navigateur.">
       <Status text={d.dbMsg} />
       <div className="flex flex-wrap gap-2">
         <Button variant="secondary" className="h-9 border border-input" onClick={() => window.exportDb?.()}><Download />Sauvegarde complète (JSON)</Button>
@@ -106,17 +92,20 @@ function Data({ d }: { d: SettingsData }) {
   )
 }
 
+/** Téléphone seulement (lot D6, DESIGN §7) : tous les boutons et champs de la page à 48 px de haut. */
+const phoneTargets = "max-sm:[&_[data-slot=button]]:min-h-12 max-sm:[&_[data-slot=input]]:h-12 max-sm:[&_[data-size=icon-sm]]:size-12"
+
 export function Settings() {
   const d = useSettingsData()
   if (!d) return <Pending stuck="Les réglages ne se chargent pas. Recharge la page ; si ça persiste, rouvre le tableau de bord depuis son raccourci." />
   return (
-    <div className="animate-in fade-in-0 slide-in-from-bottom-1 grid max-w-[920px] gap-4 duration-300">
+    <div className={cn("animate-in fade-in-0 slide-in-from-bottom-1 grid max-w-[920px] grid-cols-[minmax(0,1fr)] gap-9 duration-300", phoneTargets)}>
       <Source d={d} />
       <Channels d={d} />
       <RaidSuggestions d={d} />
       <Api d={d} />
       <Data d={d} />
-      <Card icon={<FileDown />} title="Rapports" desc="Exporter les données affichées dans un rapport PDF ou CSV.">
+      <Card title="Rapports" desc="Exporter les données affichées dans un rapport PDF ou CSV.">
         <ExportReportButton />
       </Card>
     </div>
@@ -126,7 +115,7 @@ export function Settings() {
 // Source section
 function Source({ d }: { d: SettingsData }) {
   return (
-    <Card icon={<Cloud />} title="Source des données" desc="Où sont stockées les données, et comment les importer.">
+    <Card title="Source des données" desc="Où sont stockées les données, et comment les importer.">
       <div className="space-y-3">
         <p className="text-sm text-muted-foreground">
           Les données sont stockées localement dans le navigateur. Elles peuvent être synchronisées vers Supabase pour plusieurs appareils.
@@ -194,6 +183,14 @@ function describe(x: Found) {
   return [x.login, live, x.game, x.lang.length === 2 ? languages.of(x.lang) : ""].filter(Boolean).join(" · ")
 }
 
+/** Message de la recherche : attente, rien trouvé et échec prennent les états communs ; le reste (pseudo invalide) reste une ligne d'état. */
+function SearchMsg({ text }: { text: string }) {
+  if (text === "Recherche…") return <LoadingState compact title={text} />
+  if (text.startsWith("Aucun streamer trouvé")) return <EmptyState compact>{text}</EmptyState>
+  if (text.startsWith("Recherche impossible")) return <ErrorState compact>{text}</ErrorState>
+  return <Status text={text} />
+}
+
 /** Flèches haut et bas : passe de la saisie aux boutons « Ajouter » ; Échap revient à la saisie. */
 function arrows(e: KeyboardEvent<HTMLFormElement>, input: HTMLInputElement | null) {
   if (e.key === "Escape") { e.preventDefault(); input?.focus(); input?.select(); return }
@@ -227,7 +224,7 @@ function Channels({ d }: { d: SettingsData }) {
   const found = q.length >= 2 ? d.addSearch : null
 
   return (
-    <Card icon={<Users />} title="Chaînes suivies" desc={d.chansMsg}>
+    <Card title="Chaînes suivies" desc={d.chansMsg}>
       <div className="space-y-3">
         <Quota n={d.chans.length} limit={d.chanLimit} />
         <div className="flex flex-wrap gap-2">
@@ -250,7 +247,7 @@ function Channels({ d }: { d: SettingsData }) {
             </Field>
             {found && (
               <div className="space-y-1">
-                {found.msg && <Status text={found.msg} />}
+                {found.msg && <SearchMsg text={found.msg} />}
                 {found.items.map((item) => (
                   <div key={item.login} className="flex items-center gap-3 rounded-lg border border-nebula-border p-2">
                     <ChannelAvatar c={item.login} color="#8b7cff" img={item.img} />
@@ -370,11 +367,12 @@ function Followed({ chans }: { chans: SettingsData["chans"] }) {
   }, [armed])
   const keep = () => { back.current = armed; setArmed("") }
 
-  if (!chans.length) return <p className="text-xs text-muted-foreground">Aucune chaîne suivie. Ajoute la première avec le bouton ci-dessus.</p>
+  if (!chans.length) return <EmptyState compact>Aucune chaîne suivie. Ajoute la première avec le bouton ci-dessus.</EmptyState>
   return (
     <div className="space-y-2 border-t border-nebula-border pt-3">
       <Input value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Filtrer les chaînes suivies…" aria-label="Filtrer les chaînes suivies" autoComplete="off" spellCheck={false} />
-      <ul ref={list} className="max-h-80 divide-y divide-nebula-border overflow-y-auto rounded-lg border border-nebula-border">
+      {!rows.length && <EmptyState compact>Aucune chaîne suivie ne contient « {filter.trim()} ».</EmptyState>}
+      <ul ref={list} hidden={!rows.length} className="max-h-80 divide-y divide-nebula-border overflow-y-auto rounded-lg border border-nebula-border">
         {rows.map((x) => (
           <li key={x.c} className="flex min-h-11 flex-wrap items-center gap-3 px-3 py-1.5" onKeyDown={(e) => { if (e.key === "Escape" && armed === x.c) keep() }}>
             <ChannelAvatar c={x.c} color={x.color} img={x.img} />
@@ -382,7 +380,7 @@ function Followed({ chans }: { chans: SettingsData["chans"] }) {
             {armed === x.c ? (
               <>
                 <span className="text-xs text-muted-foreground">Les données déjà collectées restent.</span>
-                <Button size="sm" variant="destructive" onClick={() => { setArmed(""); window.removeChan?.(x.c) }}>Retirer {x.c}</Button>
+                <Button size="sm" variant="destructive" className="max-sm:h-auto max-sm:max-w-full max-sm:py-2 max-sm:whitespace-normal max-sm:[overflow-wrap:anywhere]" onClick={() => { setArmed(""); window.removeChan?.(x.c) }}>Retirer {x.c}</Button>
                 <Button size="sm" variant="secondary" autoFocus onClick={keep}>Garder</Button>
               </>
             ) : (
@@ -390,7 +388,6 @@ function Followed({ chans }: { chans: SettingsData["chans"] }) {
             )}
           </li>
         ))}
-        {!rows.length && <li className="px-3 py-3 text-xs text-muted-foreground">Aucune chaîne suivie ne contient « {filter.trim()} ».</li>}
       </ul>
     </div>
   )
@@ -408,7 +405,7 @@ function Api({ d }: { d: SettingsData }) {
   }
 
   return (
-    <Card icon={<KeyRound />} title="API Twitch" desc={d.apiMsg}>
+    <Card title="API Twitch" desc={d.apiMsg}>
       <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); void go() }}>
         <div className="flex items-center gap-2">
           <span className="text-xs font-medium">État :</span>

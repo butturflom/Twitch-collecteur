@@ -754,3 +754,16 @@ Graphique du chevauchement entre chaînes d'un roster (lot D4). Aucun chiffre, n
 - **PDF du roster** : « Synergies d'audience » (titre, tableau, note) et « Chevauchement sur la durée » (titre, journées couvertes, tableau) ne sont plus coupés par un saut de page. Les paragraphes de note ne sont plus coupés en deux, rapport mensuel compris.
 - **Pages** : certains PDF gagnent une page (sur données fictives : roster de 6 à 8 chaînes sur « Période affichée », 3 pages au lieu de 2 ; rapport mensuel de 16 chaînes, 5 au lieu de 4).
 - Vérifié en démo et sur une base factice dans Chrome sans fenêtre (écrans émulés de 320 à 1440 px) ; non vérifié sur les vraies données, sur un vrai téléphone, dans la boîte d'impression, sur papier ni dans un autre navigateur.
+
+## Tableau de bord 2.0.49 (05/12/2026)
+
+Par jeu, Chat, Clip et Réglages (lot D6, partie pages). Aucun chiffre, note ni calcul ne change ; aucune fonction retirée ni ajoutée. `schema.sql` : pas à rejouer. Collecteur inchangé.
+
+- **Par jeu, sur téléphone** : les deux tableaux et le chevauchement entre jeux deviennent des listes classées, un bloc par jeu avec toutes les valeurs et leurs libellés, au lieu du tableau à faire glisser.
+- **Clip, sous 1200 px** (téléphone, tablette, fenêtre étroite) : « Moments à clipper » et « Clips et chat » en listes classées, avec les noms et les titres écrits en entier ; les liens VOD et Clip sont en bas de chaque bloc. À partir de 1200 px, les tableaux restent.
+- **Clip et Chat, tableaux** : la planète et le nom de la chaîne sont centrés dans la ligne.
+- **Chat** : sur téléphone, les deux tableaux de comparaison des chaînes deviennent des listes (numéro de rang pour les types de messages, pas pour l'ambiance, dont l'ordre n'est pas un classement). Emotes après le podium (rangs 4 et suivants) et mots les plus utilisés en listes classées, barres de 6 px.
+- **Réglages** : titres de section au format des autres pages (15 px, sans tuile d'icône), la description sous le titre et la carte dessous. Chaînes qui ont raidé : numéro de rang ; sur téléphone, « Ajouter » passe sous le texte. Recherche d'un streamer (attente, rien trouvé, échec), « aucune chaîne suivie » et filtre sans résultat : états communs, mêmes phrases.
+- **Réglages, sur téléphone** : boutons et champs à 48 px de haut. Ordinateur, sélecteurs, puces, boutons « i » et notes inchangés.
+- **Vue d'ensemble, « Les chaînes »** : les chaînes hors ligne (lignes compactes et cartes) ont leur planète endormie, comme sur la Carte : grisée, assombrie, sans halo, image fixe. Les chaînes en direct et celles dont l'état est inconnu (sans l'API Twitch) ne changent pas, ni les autres endroits ni les autres pages.
+- Vérifié en démo dans Chrome sans fenêtre (écrans émulés de 320 à 1440 px, mouvements réduits) ; non vérifié sur les vraies données, sur un vrai téléphone, au clavier, au lecteur d'écran ni dans un autre navigateur.

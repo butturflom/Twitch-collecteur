@@ -42,7 +42,7 @@ export function ChannelCard({ ch, noData }: { ch: ChannelInfo; noData: boolean }
       <span aria-hidden className="absolute inset-x-0 top-0 h-0.5 bg-linear-to-r from-(--c) to-transparent to-80%" />
 
       <header className="relative flex min-w-0 items-center gap-3">
-        <ChannelAvatar {...ch} color={color} size={40} />
+        <ChannelAvatar {...ch} color={color} size={40} asleep={ch.live === false} />
         <div className="min-w-0 flex-1">
           <div className="flex min-w-0 items-center gap-1.5">
             <h3 className="truncate text-[14.5px] font-semibold tracking-[-0.015em]">{ch.c}</h3>
@@ -119,7 +119,7 @@ export function ChannelRow({ ch, noData }: { ch: ChannelInfo; noData: boolean })
   return (
     <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 px-3.5 py-2.5 max-sm:gap-x-3">
       <div className="flex min-w-0 flex-1 basis-44 items-center gap-2.5 max-sm:basis-0 max-sm:flex-wrap max-sm:gap-y-1">
-        <ChannelAvatar {...ch} color={color} size={28} />
+        <ChannelAvatar {...ch} color={color} size={28} asleep={ch.live === false} />
         <span className="truncate text-[13.5px] font-medium">{ch.c}</span>
         <LangBadge langs={ch.langs} className="h-[18px]" />
       </div>
