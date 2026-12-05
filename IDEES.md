@@ -195,13 +195,13 @@ Contexte : 2.0.29 (Activité) et 2.0.30 (Participation) lisent les rollups ; res
 
 ## Plan en cours
 
-### Design d'abord, étude statistique ensuite (05/12 ; ordre validé, D0 à D3 livrés)
+### Design d'abord, étude statistique ensuite (05/12 ; ordre validé, D0 à D5 livrés)
 
-**Prochaine action (06/12)** : contrôle de nuit et graphique des journaux, puis les deux points de D3 restés sans réponse (ordre des blocs sur téléphone : garder ; bloc de raid en erreur ouvert d'office : oui). D4 attend le 8/12 : proposition de faire D5 avant, avec le défaut « Aller à » de la Vue d'ensemble sur ordinateur (titre visé caché sous l'en-tête).
+**Prochaine action (06/12)** : contrôle de nuit et graphique des journaux, puis ton verdict sur D4 et D5 à l'écran, puis D6 sur « lance D6 ». Le 8/12 : alertes de rythme et carte des migrations.
 
 Chapeau des deux sections qui suivent. Ordre : **1. design** (campagne ci-dessous), **2. audit complet** (décidé le 05/12), calculs et pipeline en premier, **3. étude statistique** S1 à S5. Ordre validé par l'utilisateur le 05/12 (« lance D2, audit complet après le design et publie »).
 
-**1. Design, jusqu'au 20/12.** D2 (fait et validé le 05/12, 2.0.44, PR #176) → D3 (fusionné le 05/12, 2.0.45, PR #178) → échéance du 8/12 (rythme ; carte des migrations) → D4 → D5 → D6 → D7 → D8 → D9. D9 puis D8 sont coupés en premier. Chaque lot finit par un verdict : validé, validé sous conditions, refusé. Les composants de D2 serviront aux futurs écrans statistiques.
+**1. Design, jusqu'au 20/12.** D2 (fait et validé le 05/12, 2.0.44, PR #176) → D3 (fusionné le 05/12, 2.0.45, PR #178) → D5 (05/12, 2.0.46, PR #180) → D4 (05/12, 2.0.47 et 2.0.48, PR #181 et #182) → échéance du 8/12 (rythme ; carte des migrations) → D6 → D7 → D8 → D9. D9 puis D8 sont coupés en premier. Chaque lot finit par un verdict : validé, validé sous conditions, refusé. Les composants de D2 serviront aux futurs écrans statistiques.
 
 **2. Audit complet** (ligne A du tableau de la campagne). **Échéance du 23/12** (trajectoire à 30 jours) maintenue : premier calcul statistique, jamais une prédiction.
 
@@ -221,7 +221,7 @@ Chapeau des deux sections qui suivent. Ordre : **1. design** (campagne ci-dessou
 
 **Hors plan** : système OSOS, CPI affiché, cohortes et détection automatique (à redater après S1). **Hors file** : les garde-fous (S, une session), sur « lance garde-fous ».
 
-### Campagne design puis audit complet (05/12 ; D0 à D3 livrés)
+### Campagne design puis audit complet (05/12 ; D0 à D5 livrés)
 
 **Validé par l'utilisateur le 05/12** : butoir au 20/12, D9 puis D8 repoussés si besoin ; mascotte et carte à collectionner hors campagne. Références du logo et de l'intro : reçues, cadre tranché (« Références reçues le 05/12 »).
 
@@ -725,5 +725,7 @@ Critère de réussite : on reconnaît la chaîne sans lire son nom à 40 px, et 
 | Clôture du dossier C2 (04/12) | 1 (S) | 1 | 1 agent Sonnet 5.5 medium pour `SUIVI.md` §0 (environ 170 000 tokens, environ 4 min), le reste dans la session | Rappel de démarrage de nouveau lisible (§0 de 70 695 à environ 4 500 octets) ; deux outils retirés, Playwright fixé, Supabase inventorié |
 | D2 · composants communs (2.0.44, 05/12) | non noté par lot | maquettes (coût non relevé) puis 1 agent d'application | Application : 1 agent Sonnet 5.5 high (medium prévu), environ 456 000 tokens d'agent, environ 37 min | Cartes, états et badge de direct unifiés en variante A ; validé par l'utilisateur. Trop large pour un seul agent : découper D3 à D6 plus finement |
 | D3 · Par chaîne (2.0.45, 05/12) | non noté par lot | 1 agent de maquettes puis 1 agent d'application | Opus 5.5 high (maquettes, environ 193 000 tokens, environ 18 min) ; Sonnet 5.5 medium (application, environ 223 000 tokens, environ 18 min) | Page à 390 px repliée de 8 675 à 3 552 px, liens « Aller à » sur ordinateur, listes classées. Fusionné le 05/12 (#178) ; à juger sur les vraies données |
+| D5 et complément D3 (2.0.46, 05/12) | non noté par lot | 1 passage | 1 agent Sonnet 5.5 medium, environ 314 000 tokens, environ 33 min | Bas de la Vue d'ensemble à la charte, « Aller à » corrigé. À juger sur les vraies données |
+| D4 · Audiences et Rosters (2.0.47 et 2.0.48, 05/12) | non noté par lot | 2 agents l'un après l'autre | Sonnet 5.5 high : écran environ 298 000 tokens, environ 22 min ; graphique et PDF environ 304 000 tokens, environ 24 min | Découpage en deux tenu. Graphique à l'écran et dans les deux PDF ; une page en plus sur certains rapports. À juger sur les vraies données |
 | Lot B en production et contrôle de nuit (05/12) | non noté | dans la session | Orchestrateur seul | Modération par jour en base, sans écart avec le détail. Écriture refusée à l'agent : trois allers-retours avec l'utilisateur pour le script et le remplissage |
 | Audit OSOS-00 et nouveau plan (05/12) | non noté | dans la session | Sonnet 5.5 ; 1 agent de lecture de documentation (environ 139 000 tokens) | Système écarté ; étude statistique S1 à S5 ; dépôt public confirmé voulu |
