@@ -11,8 +11,9 @@ import { pct } from "@/lib/format"
 import { usePhone } from "@/lib/use-phone"
 import type { Who } from "@/legacy/bridge"
 
-/** Section repliable sur téléphone : « summary » décrit le contenu sous le titre ; « jump » : titre visé par « Aller à » s'il diffère. */
-export interface Fold { summary: string; defaultOpen?: boolean; jump?: string }
+/** Section repliable sur téléphone : « summary » décrit le contenu sous le titre ; « jump » : titre visé par « Aller à » s'il diffère ;
+ *  « error » : le bloc est en erreur, il s'ouvre d'office (l'erreur peut arriver bien après le montage). */
+export interface Fold { summary: string; defaultOpen?: boolean; jump?: string; error?: boolean }
 
 export function Section({ title, note, badge, action, wrapAction, children, className, fold, after }: { title: string; note?: ReactNode; badge?: string; /** contrôle à droite du titre (bascule de durée, par exemple) */ action?: ReactNode; /** contrôles larges : ils passent sous le titre quand la ligne manque, au lieu de le couper en deux */ wrapAction?: boolean; children: ReactNode; className?: string; /** sans effet à partir de 640 px */ fold?: Fold; /** sous la note */ after?: ReactNode }) {
   const phone = usePhone()
@@ -38,13 +39,23 @@ export function Section({ title, note, badge, action, wrapAction, children, clas
 
 /** Choix ouvert / replié gardé le temps de la visite : revenir sur l'onglet ne referme pas ce qu'on lisait. */
 const foldMemo = new Map<string, boolean>()
+/** Blocs refermés par l'utilisateur alors qu'ils étaient en erreur : on ne les rouvre pas contre son gré pendant la visite. */
+const errorClosed = new Set<string>()
 
 /** Le titre entier est le bouton. Le contenu n'est monté qu'au premier dépliage : un graphique ne se mesure jamais masqué. */
 function FoldSection({ title, fold, action, children }: { title: string; fold: Fold; action?: ReactNode; children: ReactNode }) {
   const [open, setOpen] = useState(() => foldMemo.get(title) ?? !!fold.defaultOpen)
   const [seen, setSeen] = useState(open)
   const id = useId()
+  // ouverture d'office en cas d'erreur : elle n'est pas retenue comme un choix, le bloc se replie à nouveau à la visite suivante
+  useEffect(() => {
+    if (!fold.error || errorClosed.has(title)) return
+    setOpen(true)
+    setSeen(true)
+  }, [fold.error, title])
   const toggle = () => {
+    if (open && fold.error) errorClosed.add(title)
+    else if (!open) errorClosed.delete(title)
     foldMemo.set(title, !open)
     setOpen(!open)
     setSeen(true)

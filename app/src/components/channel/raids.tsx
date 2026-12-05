@@ -100,7 +100,7 @@ export function RaidExchangesBlock({ ch, refresh }: { ch: string; refresh: strin
     <Section
       className="mt-9"
       title="Échanges de raids"
-      fold={{ summary: "Qui l'a raidée, qui elle a raidé" }}
+      fold={{ summary: "Qui l'a raidée, qui elle a raidé", error: cur.s === "error" }}
       note={since ? <>Raids relevés depuis le {since} (30 derniers jours au plus), quels que soient la période et le filtre de langue. <b>Seuls les raids reçus par une chaîne suivie sont relevés</b> : un raid vers une chaîne non suivie est invisible. Viewers : le nombre annoncé par Twitch au moment du raid.</> : undefined}
     >
       {cur.s === "loading" ? (
