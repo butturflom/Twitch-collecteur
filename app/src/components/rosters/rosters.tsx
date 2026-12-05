@@ -535,11 +535,12 @@ export function Rosters() {
       </div>
 
       <div className="flex flex-wrap items-center gap-3">
-        <div className="flex items-center gap-1 rounded-lg bg-card p-1 shadow-sm" role="group" aria-label="Fenêtre du Net Reach et du chevauchement">
+        {/* sous 380 px, les quatre choix ne tiennent pas sur une ligne : deux rangées de deux, sans libellé coupé */}
+        <div className="flex items-center gap-1 rounded-lg bg-card p-1 shadow-sm max-[379.98px]:grid max-[379.98px]:w-full max-[379.98px]:grid-cols-2" role="group" aria-label="Fenêtre du Net Reach et du chevauchement">
           {([[0, "Période affichée"], [7, "7 jours"], [30, "30 jours"], [90, "90 jours"]] as const).map(([n, label]) => (
             <button
               key={n} type="button" aria-pressed={win === n} onClick={() => setWin(n)}
-              className={cn("px-3 py-1 text-xs font-medium rounded-md transition-colors", win === n ? "bg-accent text-foreground shadow" : "text-muted-foreground hover:text-foreground")}
+              className={cn("px-3 py-1 text-xs font-medium whitespace-nowrap rounded-md transition-colors", win === n ? "bg-accent text-foreground shadow" : "text-muted-foreground hover:text-foreground")}
             >
               {label}
             </button>

@@ -38,7 +38,7 @@ function StatusPill() {
         <Popover.Trigger
           type="button"
           aria-label={spoken ? `État : ${spoken}. Afficher le détail` : "État du relevé"}
-          className="group flex min-w-0 cursor-pointer items-center rounded-full border border-white/10 bg-zinc-900/70 px-3 text-xs font-medium text-zinc-400 tabular-nums shadow-inset-top backdrop-blur-xl transition-colors hover:border-white/20 hover:text-zinc-200 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none data-[state=open]:border-white/20 data-[state=open]:text-zinc-200 max-[599px]:col-span-full max-[599px]:row-start-2 max-[599px]:h-12 max-[599px]:w-full max-[599px]:gap-2 max-[599px]:text-[13px] min-[600px]:h-9 min-[600px]:max-w-[min(520px,45vw)] min-[600px]:flex-none"
+          className="group flex min-w-0 cursor-pointer items-center rounded-full border border-white/10 bg-zinc-900/70 px-3 text-xs font-medium text-zinc-400 tabular-nums shadow-inset-top backdrop-blur-xl transition-colors hover:border-white/20 hover:text-zinc-200 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none data-[state=open]:border-white/20 data-[state=open]:text-zinc-200 max-[599px]:col-span-full max-[599px]:row-start-2 max-[599px]:h-12 max-[599px]:w-full max-[599px]:gap-2 max-[599px]:text-[13px] min-[600px]:h-9 min-[600px]:max-w-[min(520px,45vw)] min-[600px]:flex-none lg:flex-initial"
         >
           <span id="dot" className="dot" />
           {/* barre d'état : problème · état en toutes lettres (jamais réduit au point), et sur mobile l'heure du dernier relevé */}
@@ -132,12 +132,16 @@ export function AppHeader({ title, onMenu }: { title: string; onMenu: () => void
       <Button variant="secondary" size="icon" className="size-12 border border-input min-[600px]:size-10 lg:hidden" aria-label="Ouvrir la navigation" onClick={onMenu}>
         <Menu />
       </Button>
-      <nav aria-label="Fil d'Ariane" className="flex min-w-0 items-center gap-2 overflow-hidden text-[15px] whitespace-nowrap min-[600px]:flex-1 min-[600px]:text-[13px]">
-        <span className="hidden text-dusk lg:inline">Overlap</span>
-        <span className="hidden text-zinc-700 lg:inline">/</span>
-        <span className="min-w-0 truncate font-medium text-zinc-100">{title}</span>
+      {/* de 1024 à 1179 px, la place manque sur une ligne : la période passe sous le nom de la page. Dès 1024 px, le fil garde
+          sa largeur et c’est la pastille d’état, détaillée au clic, qui se resserre s’il le faut. */}
+      <nav aria-label="Fil d'Ariane" className="flex min-w-0 items-center gap-2 overflow-hidden text-[15px] whitespace-nowrap min-[600px]:flex-1 min-[600px]:text-[13px] lg:min-w-max lg:max-[1179.98px]:flex-col lg:max-[1179.98px]:items-start lg:max-[1179.98px]:justify-center lg:max-[1179.98px]:gap-0">
+        <span className="flex max-w-full min-w-0 items-center gap-2">
+          <span className="hidden text-dusk lg:inline">Overlap</span>
+          <span className="hidden text-zinc-700 lg:inline">/</span>
+          <span className="min-w-0 truncate font-medium text-zinc-100">{title}</span>
+        </span>
         {/* la période reste visible quand les filtres de la page ont défilé hors de l’écran */}
-        {period?.show && <span className="hidden text-dusk lg:inline"><span aria-hidden className="me-2 text-zinc-700">/</span>Période : <span className="text-zinc-300">{period.label}</span></span>}
+        {period?.show && <span className="hidden text-dusk lg:inline lg:max-[1179.98px]:text-xs"><span aria-hidden className="me-2 text-zinc-700 lg:max-[1179.98px]:hidden">/</span>Période : <span className="text-zinc-300">{period.label}</span></span>}
       </nav>
       <StatusPill />
       <Button id="btnStart" title="Démarrer l'écoute" aria-label="Démarrer l'écoute" className="size-12 px-0 shadow-action min-[600px]:h-12 min-[600px]:w-auto min-[600px]:px-4">

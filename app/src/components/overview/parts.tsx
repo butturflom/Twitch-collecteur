@@ -13,7 +13,7 @@ import type { Who } from "@/legacy/bridge"
 /** Section repliable sur téléphone : « summary » décrit le contenu sous le titre ; « jump » : titre visé par « Aller à » s'il diffère. */
 export interface Fold { summary: string; defaultOpen?: boolean; jump?: string }
 
-export function Section({ title, note, badge, action, children, className, fold }: { title: string; note?: ReactNode; badge?: string; /** contrôle à droite du titre (bascule de durée, par exemple) */ action?: ReactNode; children: ReactNode; className?: string; /** sans effet à partir de 640 px */ fold?: Fold }) {
+export function Section({ title, note, badge, action, wrapAction, children, className, fold }: { title: string; note?: ReactNode; badge?: string; /** contrôle à droite du titre (bascule de durée, par exemple) */ action?: ReactNode; /** contrôles larges : ils passent sous le titre quand la ligne manque, au lieu de le couper en deux */ wrapAction?: boolean; children: ReactNode; className?: string; /** sans effet à partir de 640 px */ fold?: Fold }) {
   const phone = usePhone()
   const noteP = note && <p className="mt-2.5 max-w-[72ch] px-0.5 text-xs leading-relaxed text-dusk [&_b]:font-semibold [&_b]:text-muted-foreground">{note}</p>
   if (fold && phone)
@@ -27,7 +27,7 @@ export function Section({ title, note, badge, action, children, className, fold 
   return (
     // un <div> et pas un <section> : l'ancien code masque toutes les <section> qui ne sont pas l'onglet affiché
     <div role="region" aria-label={title} className={cn("mt-9 first:mt-0", className)}>
-      {action ? <div className="mb-3 flex items-center justify-between gap-4">{head}{action}</div> : head}
+      {action ? <div className={cn("mb-3 flex items-center justify-between gap-4", wrapAction && "flex-wrap gap-y-2 [&>h2]:whitespace-nowrap")}>{head}{action}</div> : head}
       {children}
       {noteP}
     </div>
@@ -281,8 +281,9 @@ export function MeterList({ rows, wide, max, thick }: { rows: { key: string; lab
     : rows.map(() => 1.5)
   // une seule grille pour toutes les lignes (subgrid) : les barres commencent et finissent au même endroit
   return (
-    // sur téléphone : le libellé sur toute la largeur, puis la barre et la valeur en dessous
-    <div className={cn("grid gap-x-3 text-[13px] max-sm:grid-cols-[minmax(0,1fr)_auto]", wide ? "sm:grid-cols-[minmax(0,2.2fr)_minmax(60px,1.6fr)_auto]" : "sm:grid-cols-[minmax(120px,1.4fr)_3fr_auto]")}>
+    // sur téléphone : le libellé sur toute la largeur, puis la barre et la valeur en dessous ; la barre garde au moins 80 px,
+    // une valeur longue passe à la ligne
+    <div className={cn("grid gap-x-3 text-[13px] max-sm:grid-cols-[minmax(80px,1fr)_minmax(0,auto)]", wide ? "sm:grid-cols-[minmax(0,2.2fr)_minmax(60px,1.6fr)_auto]" : "sm:grid-cols-[minmax(120px,1.4fr)_3fr_auto]")}>
       {rows.map((r, i) => (
         <div key={r.key} className={cn("col-span-full grid grid-cols-subgrid items-center py-2 max-sm:gap-y-1.5", i > 0 && "border-t border-white/5")}>
           <div className="min-w-0 truncate max-sm:col-span-2">{r.label}</div>

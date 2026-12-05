@@ -7,7 +7,7 @@ import { fmt, pct } from "@/lib/format"
 import { useScrollCue } from "@/lib/scroll-cue"
 import { cn } from "@/lib/utils"
 import type { MatrixData, OverlapData } from "@/legacy/bridge"
-import { Block, Note, Part, RankList } from "./parts"
+import { Block, Note, Part, RankList, TwoChans } from "./parts"
 
 /** Filtre de viewers : contrôle segmenté, avec le nombre de viewers de chaque groupe. */
 function FilterBar({ d }: { d: OverlapData }) {
@@ -110,14 +110,8 @@ export function Commun({ d }: { d: OverlapData }) {
                   key: p.a.c + "+" + p.b.c,
                   v: p.share,
                   right: <><b className="font-medium text-foreground">{pct(p.share)}</b> · {fmt(p.n)} pers.</>,
-                  label: (
-                    <span className="flex min-w-0 items-center gap-1.5">
-                      <ChannelAvatar {...p.a} /><span className="truncate" title={p.a.c}>{p.a.c}</span>
-                      {/* deux cercles et pas une flèche : une paire n'a pas de sens, ce n'est pas un trajet */}
-                      <span role="img" aria-label="et" className="inline-flex shrink-0 text-dusk"><OverlapIcon className="size-3.5" /></span>
-                      <ChannelAvatar {...p.b} /><span className="truncate" title={p.b.c}>{p.b.c}</span>
-                    </span>
-                  ),
+                  // deux cercles et pas une flèche : une paire n'a pas de sens, ce n'est pas un trajet
+                  label: <TwoChans a={p.a} b={p.b} sign={<span role="img" aria-label="et" className="inline-flex shrink-0 text-dusk"><OverlapIcon className="size-3.5" /></span>} />,
                 }))}
               />
               <Note>

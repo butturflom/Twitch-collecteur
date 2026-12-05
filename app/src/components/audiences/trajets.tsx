@@ -8,7 +8,7 @@ import { Kpis } from "@/components/shared/blocks"
 import { fmt, pct } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import type { FlowsData } from "@/legacy/bridge"
-import { Block, Note, Part, RankList } from "./parts"
+import { Block, Note, Part, RankList, TwoChans } from "./parts"
 
 type Row = FlowsData["rows"][number]
 type Raid = FlowsData["raids"][number]
@@ -77,13 +77,7 @@ function Migrations({ d, period }: { d: FlowsData; period: string }) {
                 v: r.n,
                 color: r.a.color,
                 right: <><b className="font-medium text-foreground">{fmt(r.n)}</b>{r.gap && <> · {r.gap}</>}{r.raid && <span className="font-sans text-primary-soft"> · raid</span>}</>,
-                label: (
-                  <span className="flex min-w-0 items-center gap-1.5">
-                    <ChannelAvatar {...r.a} /><span className="truncate" title={r.a.c}>{r.a.c}</span>
-                    <span role="img" aria-label="vers" className="inline-flex shrink-0 text-dusk"><ArrowRight className="size-3.5" /></span>
-                    <ChannelAvatar {...r.b} /><span className="truncate" title={r.b.c}>{r.b.c}</span>
-                  </span>
-                ),
+                label: <TwoChans a={r.a} b={r.b} sign={<span role="img" aria-label="vers" className="inline-flex shrink-0 text-dusk"><ArrowRight className="size-3.5" /></span>} />,
               }))}
             />
           ) : (

@@ -245,14 +245,14 @@ export function DayByDay({ today }: { today: TodayData }) {
 
   const info = columns(st.s === "ok" ? st.h : null, today, days)
   const action = (
-    <div className="flex flex-wrap items-center justify-end gap-2.5">
+    <div className="flex flex-wrap items-center justify-end gap-2.5 max-sm:justify-start">
       <Segmented value={days} onChange={setDays} label="Durée du jour par jour" options={[[7, "7 jours"], [30, "30 jours"], [90, "90 jours"]]} />
       <Segmented value={view} onChange={setView} label="Affichage du jour par jour" options={[["chart", "Graphique"], ["table", "Tableau"]]} />
     </div>
   )
 
   return (
-    <Section title="Jour par jour" action={action}>
+    <Section title="Jour par jour" action={action} wrapAction>
       <Missing st={st} info={info} days={days} today={today.d} />
       {view === "table" ? <Table cols={info.cols} /> : (
         <>
