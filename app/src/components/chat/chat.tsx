@@ -62,7 +62,7 @@ function Emotes({ rows }: { rows: ChatData["emotes"] }) {
     <div className={cn(panel, "overflow-hidden")}>
       {podium && <Podium rows={rows} />}
       {rest.length > 0 && (
-        <div className={cn("px-4 py-2", podium && "border-t border-white/10")}>
+        <div className={cn("px-4 py-2", podium && "border-t border-nebula-border")}>
           <MeterList max={rows[0].v} rows={rest.map((e) => ({ key: e.k, v: e.v, label: e.k, right: <>{fmt(e.v)}{e.share != null && <> · {pct(e.share)} des msg</>}</> }))} />
         </div>
       )}

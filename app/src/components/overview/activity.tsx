@@ -6,6 +6,7 @@ import { StatCard, StatCardGroup } from "@/components/ui/stat-card"
 import { fmt } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import { atTime, dayOnly, dayTime, longDay, span } from "./dates"
+import { panel } from "./parts"
 import type { ActivityData, Kpi, PeriodInfo } from "@/legacy/bridge"
 
 /** L'indicateur qui mène à l'onglet Audiences. */
@@ -55,7 +56,7 @@ const Dot = ({ tone }: { tone: keyof typeof TONE }) => <span aria-hidden classNa
 
 function Cluster({ head, tone, className, long, children }: { head: string; tone: keyof typeof TONE; className: string; long?: boolean; children: ReactNode }) {
   return (
-    <div role="group" aria-label={head} className={cn("-mt-px -ml-px flex min-w-0 flex-col border-t border-l border-border", className)}>
+    <div role="group" aria-label={head} className={cn("-mt-px -ml-px flex min-w-0 flex-col border-t border-l border-nebula-border", className)}>
       <h3 className="flex items-center gap-2 px-[18px] pt-3.5 text-[13px] font-semibold text-muted-foreground"><Dot tone={tone} />{head}</h3>
       <StatCardGroup className={cn(group, long ? BIG_LONG : BIG, "flex-1")}>{children}</StatCardGroup>
     </div>
@@ -86,7 +87,7 @@ export function Activity({ a, kpis, period, hasApi, rolled }: { a: ActivityData;
           {a.asked != null && a.asked > 1 && <> Le jour par jour, juste en dessous, remonte plus loin.</>}
         </p>
       )}
-      <div className="flex flex-wrap overflow-hidden rounded-[14px] border border-border bg-linear-to-b from-dome-crest/90 to-dome/85 shadow-console">
+      <div className={cn(panel, "flex flex-wrap overflow-hidden")}>
         <Cluster head="Sur Twitch · nombre annoncé" tone="twitch" long={(a.peak ?? 0) >= 1e6} className="flex-[1_1_21rem]">
           <StatCard variant="plain" className="px-3 pt-2 pb-4 sm:px-[18px]" label="Pic de viewers simultanés" value={a.peak != null ? fmt(a.peak) : null} hint={peakHint} />
           <StatCard variant="plain" className="px-3 pt-2 pb-4 sm:px-[18px]" label="Chaînes passées en live" value={a.lived != null ? fmt(a.lived) : null} hint={livedHint} />

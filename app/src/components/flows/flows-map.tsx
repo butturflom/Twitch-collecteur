@@ -286,7 +286,8 @@ export function FlowsMap({ days, order, idx, onMove, maxArcs = 12 }: { days: Flo
                 />
               </span>
               {!dense && (
-                <span className="text-center text-[10.5px] leading-tight text-dusk">
+                // sur la colonne choisie, son voile clair fait tomber text-dusk sous 4,5:1
+                <span className={cn("text-center text-[10.5px] leading-tight", i === idx ? "text-muted-foreground" : "text-dusk")}>
                   {dd.today ? "auj." : weekday(dd.d)}<br /><span className="text-muted-foreground">{dd.today ? "en cours" : dayNum(dd.d)}</span>
                 </span>
               )}

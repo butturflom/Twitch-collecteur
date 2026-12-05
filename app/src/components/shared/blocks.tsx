@@ -4,6 +4,7 @@ import { ExternalLink, Gamepad2, Scissors, Users } from "lucide-react"
 import { LangBadge } from "@/components/lang-badge"
 import { StatCard, StatCardGroup } from "@/components/ui/stat-card"
 import { Hint } from "@/components/ui/hint"
+import { LiveBadge, LivePlanetDot, OfflineBadge } from "@/components/ui/live-badge"
 import { ChannelAvatar } from "@/components/channel-avatar"
 import { ChannelCell, DataTable, Empty, heat, panel, type Col } from "@/components/overview/parts"
 import { fmt, fmt1, pct } from "@/lib/format"
@@ -21,7 +22,7 @@ export function Two({ children }: { children: ReactNode }) {
 /** Rangée d'indicateurs Stat Card (21st.dev) séparés par des filets. */
 export function Kpis({ items, className, compact }: { items: Kpi[]; className?: string; compact?: boolean }) {
   return (
-    <StatCardGroup className={cn("bg-linear-to-b from-dome-crest/90 to-dome/85 shadow-console max-sm:[&>[data-slot=stat-card]]:basis-36", className)}>
+    <StatCardGroup className={cn("max-sm:[&>[data-slot=stat-card]]:basis-36", className)}>
       {items.map((k) => (
         <StatCard
           key={k.label}
@@ -61,7 +62,7 @@ export function ChannelPicker({ list, current, attr, withAll }: { list: (Who & {
         <button key={x.c} type="button" {...{ [attr]: x.c }} aria-pressed={x.c === current} className={cn(pill, x.c === current ? pillOn : pillOff)}>
           <ChannelAvatar {...x} size={24} />
           <span>{x.c}</span>
-          {x.live && <span aria-label="en live" className="absolute top-1 left-6 size-2 rounded-full bg-live-red shadow-[0_0_0_2px_var(--card),0_0_6px_var(--live-red)]" />}
+          {x.live && <LivePlanetDot className="top-0.5 left-[22px]" />}
         </button>
       ))}
     </div>
@@ -105,19 +106,12 @@ export function Hero({ ch, compact }: { ch: ChannelHead; compact?: boolean }) {
   return (
     <div className={cn(panel, "relative mb-4 flex flex-wrap items-center gap-x-5 gap-y-3 overflow-hidden", compact ? "p-4" : "p-5")} style={{ "--c": ch.color } as React.CSSProperties}>
       <span aria-hidden className="absolute inset-x-0 top-0 h-0.5 bg-linear-to-r from-(--c) to-transparent to-70%" />
-      <span aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(420px_140px_at_0_0,color-mix(in_srgb,var(--c)_16%,transparent),transparent)]" />
       <ChannelAvatar {...ch} size={compact ? 44 : 56} className="relative" />
       <div className="relative min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">
           <h2 className={cn("leading-tight font-semibold tracking-[-0.02em]", compact ? "text-lg" : "text-[22px]")}>{ch.c}</h2>
           <LangBadge langs={ch.langs} />
-          {ch.live === true ? (
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-live-edge bg-live-wash px-2 py-0.5 text-[11px] font-medium text-live-ink">
-              <span className="size-1.5 animate-pulse rounded-full bg-live-red shadow-live-glow" />Live
-            </span>
-          ) : ch.live === false ? (
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-input px-2 py-0.5 text-[11px] font-medium text-muted-foreground">Hors ligne</span>
-          ) : null}
+          {ch.live === true ? <LiveBadge /> : ch.live === false ? <OfflineBadge /> : null}
         </div>
         {ch.live === true && (
           <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-muted-foreground">

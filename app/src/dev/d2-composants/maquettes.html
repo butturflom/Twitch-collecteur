@@ -1,0 +1,875 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Overlap · D2 composants communs · maquettes</title>
+<!--
+  Maquettes du lot D2 (05/12/2026). Fichier autonome, s'ouvre en file:// ; il n'entre pas dans le build
+  (aucun import, Vite ne le lit pas). Rien ici n'est appliqué à l'application.
+  Paramètres : ?v=a | b | c | tout (variante affichée), ?etats=1 (ne change rien, réservé).
+  Polices : celles du tableau de bord, lues dans ../../assets/fonts (sinon police système).
+-->
+<style>
+@font-face { font-family: "Inter"; font-style: normal; font-weight: 100 900; font-display: swap; src: url("../../assets/fonts/inter-latin.woff2") format("woff2"); }
+@font-face { font-family: "JetBrains Mono"; font-style: normal; font-weight: 100 800; font-display: swap; src: url("../../assets/fonts/jetbrains-mono-latin.woff2") format("woff2"); }
+
+/* ---------- Jetons (DESIGN.md §4 et §7, app/src/index.css) ---------- */
+:root {
+  color-scheme: dark;
+  --sans: "Inter", ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+  --cosmic-black: #090914; --deep-space: #171426; --orbit-surface: #261c3c; --nebula-border: #393348;
+  --orbit-purple: #7045ff; --nebula-purple: #b65cff; --bubble-pink: #f17bd7; --dream-cyan: #75dff5; --stardust-gold: #ffe08a; --candy-coral: #ff8dad;
+  /* textes sur fond sombre (contrastes calculés, voir LISEZMOI.md) */
+  --ink: #f4f2fb; --ink-2: #c9c2de; --ink-3: #a39bb8; --ink-off: #7a7392; --ink-link: #cdb8ff;
+  --edge-sel: #8f7bd8;
+  /* alertes conservées */
+  --signal-green: #3ccf86; --signal-amber: #e0ad4a; --signal-red: #f2636f;
+  --live-red: #ff4757; --live-ink: #ffd9dc; --live-wash: rgba(240, 64, 80, 0.14); --live-edge: rgba(240, 64, 80, 0.45);
+  --focus: #75dff5;
+  /* deux lueurs, pas une de plus */
+  --glow-action: 0 0 0 1px rgba(112, 69, 255, 0.55), 0 8px 28px -6px rgba(112, 69, 255, 0.65);
+  --glow-ambient: 0 0 120px 24px rgba(182, 92, 255, 0.16);
+  --hit: 48px; --hit-desk: 40px; --hit-seg: 36px;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  font: 400 14px/1.5 var(--sans); color: var(--ink); background-color: var(--cosmic-black);
+  /* ciel : étoiles de la palette, deux mailles, une lueur violette et une rose très douces (pas de bleu) */
+  background-image:
+    radial-gradient(1px 1px at 23px 41px, rgba(244, 242, 251, 0.6), transparent),
+    radial-gradient(1px 1px at 131px 97px, rgba(244, 242, 251, 0.4), transparent),
+    radial-gradient(1.5px 1.5px at 187px 19px, rgba(205, 184, 255, 0.55), transparent),
+    radial-gradient(1px 1px at 71px 163px, rgba(244, 242, 251, 0.35), transparent),
+    radial-gradient(1px 1px at 241px 211px, rgba(117, 223, 245, 0.45), transparent),
+    radial-gradient(1px 1px at 311px 131px, rgba(244, 242, 251, 0.45), transparent),
+    radial-gradient(900px 600px at 12% -10%, rgba(112, 69, 255, 0.12), transparent 70%),
+    radial-gradient(800px 600px at 100% 110%, rgba(241, 123, 215, 0.06), transparent 70%);
+  background-size: 263px 233px, 263px 233px, 263px 233px, 263px 233px, 263px 233px, 337px 257px, auto, auto;
+  background-attachment: fixed;
+}
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.ic { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.ic-fill { fill: currentColor; stroke: none; }
+button { font: inherit; color: inherit; }
+
+/* ---------- Coquille de la maquette (neutre, pas une proposition) ---------- */
+.shell { position: sticky; top: 0; z-index: 20; background: rgba(9, 9, 20, 0.96); border-bottom: 1px solid var(--nebula-border); }
+.shell-in { max-width: 1440px; margin: 0 auto; padding: 12px 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; }
+.shell h1 { margin: 0; font: 600 16px/1.3 var(--sans); }
+.shell h1 small { display: block; font-weight: 400; font-size: 13px; color: var(--ink-3); }
+.modes { display: flex; flex-wrap: wrap; gap: 6px; margin-left: auto; }
+.modes button {
+  min-height: 40px; padding: 0 14px; border-radius: 8px; border: 1px solid var(--nebula-border); background: transparent; color: var(--ink-2); cursor: pointer; font-weight: 500;
+}
+.modes button[aria-pressed="true"] { background: #ece8f7; color: #120f20; border-color: #ece8f7; font-weight: 600; }
+.modes button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+@media (max-width: 1199px) { .modes .only-wide { display: none; } }
+main { max-width: 1440px; margin: 0 auto; padding: 8px 24px 64px; }
+.row { padding: 28px 0 8px; }
+.row + .row { border-top: 1px solid rgba(57, 51, 72, 0.6); }
+.row-head { max-width: 760px; margin-bottom: 16px; }
+.row-head h2 { margin: 0 0 4px; font: 600 18px/1.3 var(--sans); }
+.row-head p { margin: 0; color: var(--ink-2); }
+.cols { display: grid; gap: 28px 20px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 900px) {
+  body:not([data-mode="tout"]) .cols { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  body[data-mode="tout"] .cols { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (min-width: 1200px) { body[data-mode="tout"] .cols { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+body[data-mode="a"] .cell.v-b, body[data-mode="a"] .cell.v-c,
+body[data-mode="b"] .cell.v-a, body[data-mode="b"] .cell.v-c,
+body[data-mode="c"] .cell.v-a, body[data-mode="c"] .cell.v-b { display: none; }
+.cell { min-width: 0; }
+.cell-tag { margin: 0 0 12px; padding-bottom: 8px; border-bottom: 1px solid var(--nebula-border); font: 600 13px/1.3 var(--sans); color: var(--ink); display: flex; gap: 8px; align-items: baseline; }
+.cell-tag span { font-weight: 400; color: var(--ink-3); }
+.v-now .cell-tag { color: var(--ink-2); border-bottom-style: dashed; }
+.blk + .blk { margin-top: 20px; }
+.meta { margin: 0 0 8px; font: 500 12px/1.4 var(--sans); color: var(--ink-3); }
+.stack > * + * { margin-top: 12px; }
+
+/* ---------- Bandeau d'ouverture : orbe irisé, seule lueur ambiante ---------- */
+.intro { display: flex; gap: 16px; align-items: center; min-height: 136px; }
+.intro p { margin: 0; color: var(--ink-2); }
+.intro strong { display: block; color: var(--ink); font-size: 15px; margin-bottom: 4px; }
+.orb {
+  --d: 96px; position: relative; flex: none; width: var(--d); height: var(--d); border-radius: 50%;
+  background:
+    radial-gradient(circle at 32% 26%, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0) 20%),
+    radial-gradient(circle at 74% 72%, rgba(255, 224, 138, 0.75), rgba(255, 141, 173, 0.35) 22%, rgba(255, 141, 173, 0) 42%),
+    radial-gradient(circle at 22% 74%, rgba(117, 223, 245, 0.75), rgba(117, 223, 245, 0) 42%),
+    radial-gradient(circle at 76% 24%, rgba(241, 123, 215, 0.8), rgba(241, 123, 215, 0) 46%),
+    radial-gradient(circle at 50% 55%, #7045ff 0%, #3a238f 48%, #120d24 78%, #090914 100%);
+  box-shadow: inset 3px 3px 10px rgba(117, 223, 245, 0.45), inset -4px -3px 12px rgba(255, 141, 173, 0.5), inset 0 0 24px rgba(9, 9, 20, 0.55), var(--glow-ambient);
+}
+.orb::after { /* reflet qui tourne très lentement */
+  content: ""; position: absolute; inset: 0; border-radius: 50%; mix-blend-mode: screen; opacity: 0.55;
+  background: conic-gradient(from 0deg, rgba(117, 223, 245, 0) 0deg, rgba(117, 223, 245, 0.35) 60deg, rgba(182, 92, 255, 0) 130deg, rgba(241, 123, 215, 0.35) 220deg, rgba(255, 224, 138, 0.25) 290deg, rgba(117, 223, 245, 0) 360deg);
+  -webkit-mask: radial-gradient(circle, transparent 52%, #000 70%); mask: radial-gradient(circle, transparent 52%, #000 70%);
+}
+.v-a .orb { --d: 72px; }
+.v-a .orb::after { opacity: 0.3; }
+.v-b .orb { --d: 112px; }
+.v-c .orb { --d: 92px; }
+.now-orb { width: 72px; height: 72px; border-radius: 50%; flex: none; background: radial-gradient(circle at 35% 30%, #c9a8ff, #8b5cf6 45%, #4c1d95 100%); box-shadow: 0 0 40px rgba(139, 92, 246, 0.35); }
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes orb-turn { to { transform: rotate(360deg); } }
+  .orb::after { animation: orb-turn 48s linear infinite; }
+}
+
+/* =================================================================
+   PROPOSITIONS : base commune (= variante A, sobre), puis écarts B et C
+   ================================================================= */
+.vx {
+  --r-card: 16px; --r-ctl: 12px; --r-seg: 14px; --r-seg-in: 10px;
+  --card-bg: var(--deep-space); --card-edge: var(--nebula-border); --card-shadow: 0 12px 32px -20px rgba(0, 0, 0, 0.9);
+  --well: var(--cosmic-black);
+  --ctl-bg: #1d1830; --ctl-edge: var(--nebula-border); --ctl-hover: #2a2140; --ctl-press: #110d1e;
+  --sel-bg: var(--orbit-surface);
+}
+
+/* --- Sélecteur segmenté --- */
+.seg-line { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.seg-lab { color: var(--ink-2); font-weight: 500; }
+.vx .seg { display: inline-flex; max-width: 100%; padding: 3px; gap: 2px; border-radius: var(--r-seg); background: var(--well); border: 1px solid var(--nebula-border); }
+.vx .seg button {
+  flex: 1 1 auto; min-width: 0; height: var(--hit-seg); padding: 0 14px; border: 0; border-radius: var(--r-seg-in); background: transparent;
+  color: var(--ink-2); font-weight: 500; white-space: nowrap; cursor: pointer; transition: background-color 0.15s, color 0.15s;
+}
+.vx .seg button:hover:not([disabled]):not([aria-checked="true"]), .vx .seg button.is-hover { background: var(--ctl-hover); color: var(--ink); }
+.vx .seg button:active:not([disabled]), .vx .seg button.is-press { background: var(--ctl-press); color: var(--ink); box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.5); }
+.vx .seg button[aria-checked="true"] { background: var(--sel-bg); color: #fff; font-weight: 600; box-shadow: inset 0 0 0 1px var(--edge-sel); }
+.vx .seg button:focus-visible, .vx .seg button.is-focus { outline: 2px solid var(--focus); outline-offset: 1px; position: relative; z-index: 1; }
+.vx .seg button[disabled] { color: var(--ink-off); cursor: not-allowed; }
+
+/* --- Boutons --- */
+.ladder { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 10px 12px; align-items: center; }
+.ladder > li { display: contents; }
+.ladder .lab { font-size: 12px; color: var(--ink-3); }
+.ladder > li > :last-child { justify-self: start; max-width: 100%; }
+.vx .btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: var(--hit-desk); padding: 0 16px; border-radius: var(--r-ctl);
+  border: 1px solid transparent; background: transparent; font-weight: 600; white-space: nowrap; cursor: pointer; text-decoration: none;
+  transition: background-color 0.15s, color 0.15s, box-shadow 0.15s, transform 0.08s;
+}
+.vx .btn:focus-visible, .vx .btn.is-focus { outline: 2px solid var(--focus); outline-offset: 3px; }
+.vx .btn:active:not([disabled]), .vx .btn.is-press { transform: translateY(1px); }
+.vx .btn[disabled] { cursor: not-allowed; }
+/* principale : la seule lueur vive */
+.vx .btn-primary { height: var(--hit); padding: 0 22px; background: var(--orbit-purple); color: #fff; box-shadow: var(--glow-action); }
+.vx .btn-primary:hover:not([disabled]), .vx .btn-primary.is-hover { background: #7a52ff; }
+.vx .btn-primary:active:not([disabled]), .vx .btn-primary.is-press { background: #5b32e8; box-shadow: inset 0 2px 4px rgba(9, 9, 20, 0.45); }
+.vx .btn-primary[disabled] { background: #2f2349; color: var(--ink-off); box-shadow: none; }
+/* secondaire */
+.vx .btn-secondary { background: var(--ctl-bg); border-color: var(--ctl-edge); color: var(--ink); }
+.vx .btn-secondary:hover:not([disabled]), .vx .btn-secondary.is-hover { background: var(--ctl-hover); }
+.vx .btn-secondary:active:not([disabled]), .vx .btn-secondary.is-press { background: var(--ctl-press); box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.5); }
+.vx .btn-secondary[disabled] { background: transparent; border-color: #2a2438; color: var(--ink-off); }
+/* discret */
+.vx .btn-quiet { padding: 0 10px; color: var(--ink-link); font-weight: 500; }
+.vx .btn-quiet:hover:not([disabled]), .vx .btn-quiet.is-hover { background: rgba(255, 255, 255, 0.06); color: #e4d9ff; }
+.vx .btn-quiet:active:not([disabled]), .vx .btn-quiet.is-press { background: rgba(255, 255, 255, 0.1); }
+/* icône */
+.vx .btn-icon { width: var(--hit-desk); padding: 0; color: var(--ink-2); border-color: var(--ctl-edge); }
+.vx .btn-icon:hover:not([disabled]), .vx .btn-icon.is-hover { background: var(--ctl-hover); color: var(--ink); }
+.vx .btn-icon:active:not([disabled]), .vx .btn-icon.is-press { background: var(--ctl-press); }
+/* destructif : rouge d'alerte conservé, jamais plein (pas d'action rouge qui crie plus fort que la principale) */
+.vx .btn-danger { color: var(--signal-red); border-color: rgba(242, 99, 111, 0.45); }
+.vx .btn-danger:hover:not([disabled]), .vx .btn-danger.is-hover { background: rgba(242, 99, 111, 0.12); color: #ff8a94; }
+.vx .btn-danger:active:not([disabled]), .vx .btn-danger.is-press { background: rgba(242, 99, 111, 0.2); }
+
+/* --- Puces de filtre et aide --- */
+.chip-line { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.vx .chip {
+  display: inline-flex; align-items: center; gap: 8px; height: var(--hit-seg); padding: 0 5px 0 14px; border-radius: 999px;
+  border: 1px solid var(--ctl-edge); background: var(--ctl-bg); color: var(--ink-2); font-weight: 500; white-space: nowrap; cursor: pointer;
+  transition: background-color 0.15s, color 0.15s;
+}
+.vx .chip .n { min-width: 26px; padding: 2px 8px; border-radius: 999px; background: rgba(255, 255, 255, 0.07); color: var(--ink-2); font: 500 12px/1.4 var(--mono); font-variant-numeric: tabular-nums; text-align: center; }
+.vx .chip .chk { display: none; width: 16px; height: 16px; margin-left: -4px; }
+.vx .chip:hover:not([disabled]):not([aria-checked="true"]), .vx .chip.is-hover { background: var(--ctl-hover); color: var(--ink); }
+.vx .chip:active:not([disabled]), .vx .chip.is-press { background: var(--ctl-press); box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.5); }
+.vx .chip[aria-checked="true"] { background: var(--sel-bg); color: #fff; font-weight: 600; border-color: var(--edge-sel); }
+.vx .chip[aria-checked="true"] .chk { display: block; }
+.vx .chip[aria-checked="true"] .n { background: rgba(205, 184, 255, 0.16); color: #fff; }
+.vx .chip:focus-visible, .vx .chip.is-focus { outline: 2px solid var(--focus); outline-offset: 2px; }
+.vx .chip[disabled] { background: transparent; border-color: #2a2438; color: var(--ink-off); cursor: not-allowed; }
+.vx .chip[disabled] .n { color: var(--ink-off); background: transparent; }
+.help-wrap { position: relative; display: inline-flex; }
+.lab-help { display: inline-flex; align-items: center; gap: 0; margin-right: 4px; }
+.chip-line { flex-direction: column; align-items: flex-start; }
+.vx .help { width: var(--hit-desk); height: var(--hit-desk); display: inline-grid; place-items: center; padding: 0; border: 0; border-radius: 999px; background: transparent; cursor: pointer; }
+.vx .help > span { width: 22px; height: 22px; display: grid; place-items: center; border-radius: 50%; border: 1.5px solid var(--ink-3); color: var(--ink-2); font: 700 12px/1 var(--sans); transition: border-color 0.15s, color 0.15s, background-color 0.15s; }
+.vx .help:hover > span, .vx .help.is-hover > span { border-color: var(--ink); color: var(--ink); background: rgba(255, 255, 255, 0.06); }
+.vx .help[aria-expanded="true"] > span, .vx .help.is-press > span { border-color: var(--edge-sel); background: var(--sel-bg); color: #fff; }
+.vx .help:focus-visible, .vx .help.is-focus { outline: none; }
+.vx .help:focus-visible > span, .vx .help.is-focus > span { outline: 2px solid var(--focus); outline-offset: 2px; }
+.vx .pop {
+  position: absolute; left: 0; top: calc(100% + 4px); z-index: 5; width: min(280px, 80vw); padding: 12px 14px; border-radius: 12px;
+  background: var(--orbit-surface); border: 1px solid var(--nebula-border); color: var(--ink-2); font-size: 13px; box-shadow: 0 18px 40px -12px rgba(0, 0, 0, 0.9);
+}
+.vx .pop b { color: var(--ink); }
+
+/* --- Planche d'états (figés) --- */
+.planche { display: grid; gap: 6px; }
+.pl-lab { margin: 6px 0 0; font-size: 12px; color: var(--ink-3); }
+.pl-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 10px 8px; }
+.pl-row.wide { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
+.pl-row.chips-row { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+.tile { display: grid; justify-items: start; gap: 4px; }
+.tile figcaption { font-size: 11.5px; color: var(--ink-3); }
+.tile .seg button { flex: none; }
+
+/* --- Cartes --- */
+.vx .card { position: relative; padding: 16px 18px; border-radius: var(--r-card); background: var(--card-bg); border: 1px solid var(--card-edge); box-shadow: var(--card-shadow); }
+.vx .card h3 { margin: 0; font: 600 15px/1.3 var(--sans); color: var(--ink); }
+.vx .card .sub { margin: 2px 0 0; font-size: 12.5px; color: var(--ink-3); }
+.card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 12px; }
+.dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; flex: none; }
+.dot-cyan { background: var(--dream-cyan); } .dot-violet { background: var(--nebula-purple); } .dot-pink { background: var(--bubble-pink); }
+.stat-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(148px, 1fr)); gap: 12px; }
+.stat .lbl { margin: 0; display: flex; align-items: center; gap: 8px; color: var(--ink-2); font-weight: 500; font-size: 13px; }
+.stat .num { margin: 6px 0 2px; font: 700 32px/1.1 var(--sans); font-variant-numeric: tabular-nums; letter-spacing: -0.01em; color: var(--ink); }
+.stat .sub { margin: 0; }
+/* liste classée */
+.rank { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.rank li { display: grid; grid-template-columns: 18px 28px minmax(0, 1fr); gap: 4px 10px; align-items: center; }
+.rank .pos { font: 500 12px var(--mono); color: var(--ink-3); text-align: right; }
+.rank .who { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; font-weight: 600; }
+.rank .bar-line { grid-column: 3; display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; }
+.track { height: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.07); overflow: hidden; }
+.track > i { display: block; height: 100%; min-width: 4px; border-radius: 3px; background: var(--nebula-purple); }
+.rank .val { font: 500 12px/1.4 var(--mono); font-variant-numeric: tabular-nums; color: var(--ink-2); }
+.av { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font: 700 12px var(--sans); color: #120f20; background: radial-gradient(circle at 34% 28%, rgba(255, 255, 255, 0.7), rgba(255, 255, 255, 0) 42%), var(--c); }
+/* court tableau */
+.tbl-wrap { overflow-x: auto; margin: 0 -18px; padding: 0 18px; }
+.tbl-wrap[data-more] { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 44px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 44px), transparent); }
+.vx table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.vx th { padding: 0 0 8px 12px; text-align: right; font-weight: 500; font-size: 12px; color: var(--ink-3); white-space: nowrap; }
+.vx th:first-child, .vx td:first-child { text-align: left; padding-left: 0; }
+.vx th .dot { margin-right: 6px; vertical-align: 1px; }
+.vx td { padding: 9px 0 9px 12px; text-align: right; border-top: 1px solid var(--nebula-border); font: 500 13px var(--mono); font-variant-numeric: tabular-nums; color: var(--ink); white-space: nowrap; }
+.vx td:first-child { font: 600 13px var(--sans); }
+@media (max-width: 420px) {
+  .vx .tbl-wrap td:first-child, .vx .tbl-wrap th:first-child { position: sticky; left: 0; background: var(--deep-space); }
+  .v-b .tbl-wrap td:first-child, .v-b .tbl-wrap th:first-child { background: #181428; }
+}
+
+/* --- États communs --- */
+.vx .state { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 14px; align-items: start; padding: 16px 18px; border-radius: var(--r-card); }
+.vx .state .s-ic { grid-row: span 3; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 12px; }
+.vx .state .s-ic .ic { width: 20px; height: 20px; }
+.vx .state h4 { margin: 0; font: 600 14px/1.35 var(--sans); color: var(--ink); }
+.vx .state p { margin: 0; color: var(--ink-2); font-size: 13px; }
+.vx .state .s-act { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.vx .state-empty { background: var(--card-bg); border: 1px solid var(--card-edge); }
+.vx .state-empty .s-ic { background: var(--orbit-surface); color: var(--ink-link); }
+.vx .state-error { background: #24121f; border: 1px solid rgba(242, 99, 111, 0.55); }
+.vx .state-error .s-ic { background: rgba(242, 99, 111, 0.16); color: var(--signal-red); }
+.vx .state-error h4 { color: #ffd1d5; }
+.vx .state-error .code { font: 500 12px var(--mono); color: #f0b8be; }
+.vx .state-load { background: var(--card-bg); border: 1px solid var(--card-edge); }
+.vx .state-load .s-ic { background: var(--orbit-surface); color: var(--ink-2); }
+.skel { display: grid; gap: 8px; margin-top: 8px; }
+.skel i { display: block; height: 10px; border-radius: 5px; background: linear-gradient(90deg, #241e36 0%, #2f2747 50%, #241e36 100%); background-size: 200% 100%; }
+.skel i:nth-child(1) { width: 92%; } .skel i:nth-child(2) { width: 74%; } .skel i:nth-child(3) { width: 48%; }
+.spin { width: 20px; height: 20px; border-radius: 50%; border: 2px solid rgba(201, 194, 222, 0.25); border-top-color: var(--ink-2); }
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes skel { to { background-position: -200% 0; } }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .skel i { animation: skel 1.6s cubic-bezier(0.42, 0, 0.58, 1) infinite; }
+  .spin { animation: spin 0.9s linear infinite; }
+}
+.state-cap { margin: 14px 0 6px; font-size: 12px; color: var(--ink-3); }
+.state-cap:first-child { margin-top: 0; }
+[data-err][data-busy] .state-error { display: none; }
+[data-err]:not([data-busy]) .state-load.retry { display: none; }
+
+/* --- Badge de direct unique --- */
+.vx .live { display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 9px 0 8px; border-radius: 999px; background: var(--live-wash); border: 1px solid var(--live-edge); color: var(--live-ink); font: 600 12px/1 var(--sans); white-space: nowrap; }
+.vx .live::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--live-red); }
+.vx .off { display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 9px 0 8px; border-radius: 999px; border: 1px solid var(--nebula-border); color: var(--ink-2); font: 500 12px/1 var(--sans); white-space: nowrap; }
+.vx .off::before { content: ""; width: 6px; height: 6px; border-radius: 50%; border: 1.5px solid var(--ink-3); }
+.av-live { position: relative; }
+.av-live::after { content: ""; position: absolute; right: -2px; top: -2px; width: 10px; height: 10px; border-radius: 50%; background: var(--live-red); box-shadow: 0 0 0 2px var(--card-bg, #171426); }
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes live-beat { 50% { opacity: 0.35; } }
+  .vx .live::before { animation: live-beat 2s cubic-bezier(0.42, 0, 0.58, 1) infinite; }
+}
+.ctx { display: grid; gap: 12px; }
+.ctx-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+.ctx-row .name { font-weight: 600; }
+.ctx-row .ctx-val { font-size: 12.5px; color: var(--ink-3); }
+
+/* --- Notes de méthode sur le ciel --- */
+.sky-dense {
+  padding: 18px 0; border-radius: 4px;
+  background-image:
+    radial-gradient(1.6px 1.6px at 13px 9px, rgba(244, 242, 251, 0.95), transparent),
+    radial-gradient(1.4px 1.4px at 77px 41px, rgba(244, 242, 251, 0.9), transparent),
+    radial-gradient(1.2px 1.2px at 45px 22px, rgba(241, 123, 215, 0.8), transparent),
+    radial-gradient(1px 1px at 57px 31px, rgba(244, 242, 251, 0.6), transparent),
+    radial-gradient(1.5px 1.5px at 89px 14px, rgba(205, 184, 255, 0.75), transparent),
+    radial-gradient(1px 1px at 33px 47px, rgba(117, 223, 245, 0.6), transparent),
+    radial-gradient(1px 1px at 101px 52px, rgba(244, 242, 251, 0.55), transparent);
+  background-size: 97px 53px;
+}
+.vx .note { margin: 0; font-size: 13px; line-height: 1.55; color: var(--ink-2); }
+.vx .note b { color: var(--ink); font-weight: 600; }
+/* A : la note est posée sur un fond (surface) */
+.v-a .note { padding: 12px 14px; border-radius: 12px; background: #120f20; }
+/* B et C : le ciel s'efface sous la note, bords doux, sans cadre */
+.v-b .note, .v-c .note { position: relative; padding: 4px 2px; background: rgba(9, 9, 20, 0.94); box-shadow: 0 0 22px 18px rgba(9, 9, 20, 0.94); border-radius: 12px; }
+.v-c .note { border-left: 2px solid var(--nebula-border); padding-left: 12px; }
+
+/* ---------- Variante B · glossy : volumes de gel, lumière irisée sur les bords ---------- */
+.v-b {
+  --r-card: 24px; --r-ctl: 999px; --r-seg: 999px; --r-seg-in: 999px;
+  --card-bg: linear-gradient(180deg, #221a38 0%, #1a1530 38%, #171426 100%);
+  --ctl-bg: linear-gradient(180deg, #2b2244 0%, #1e1832 100%); --ctl-edge: #463b60; --ctl-hover: #2f2550; --ctl-press: #120e20;
+  --sel-bg: linear-gradient(180deg, #4a3880 0%, #33255e 100%);
+}
+.v-b .card, .v-b .state-empty, .v-b .state-load { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 16px 36px -22px rgba(0, 0, 0, 0.95); }
+/* liseré irisé : il ne touche que le cadre, jamais une cellule, un chiffre ou un trait */
+.v-b .card::before, .v-b .state-empty::before, .v-b .state-load::before {
+  content: ""; position: absolute; inset: -1px; border-radius: inherit; padding: 1px; pointer-events: none;
+  background: conic-gradient(from 200deg at 50% 50%, rgba(117, 223, 245, 0.75) 0deg, rgba(182, 92, 255, 0.6) 40deg, rgba(241, 123, 215, 0.55) 80deg, rgba(255, 224, 138, 0.35) 115deg, rgba(57, 51, 72, 0) 150deg, rgba(57, 51, 72, 0) 300deg, rgba(117, 223, 245, 0.75) 360deg);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+.v-b .state-empty, .v-b .state-load { position: relative; }
+.v-b .card, .v-b .state-empty, .v-b .state-load { background: var(--card-bg); }
+.v-b .seg { box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.65); }
+.v-b .seg button[aria-checked="true"] { background: var(--sel-bg); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), inset 0 0 0 1px rgba(205, 184, 255, 0.55); }
+.v-b .btn-secondary, .v-b .chip { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1); }
+.v-b .btn-secondary:active:not([disabled]), .v-b .btn-secondary.is-press, .v-b .chip:active:not([disabled]), .v-b .chip.is-press { box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.55); }
+.v-b .chip[aria-checked="true"] { background: var(--sel-bg); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28); border-color: rgba(205, 184, 255, 0.55); }
+.v-b .btn-primary {
+  position: relative; isolation: isolate; overflow: hidden;
+  background: linear-gradient(135deg, #5b32e8 0%, #7a35d6 55%, #a62d82 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), inset 0 -3px 8px rgba(9, 9, 20, 0.35), var(--glow-action);
+}
+.v-b .btn-primary::after { /* reflet spéculaire sur le haut, loin du texte */
+  content: ""; position: absolute; left: 12%; right: 12%; top: 2px; height: 42%; border-radius: 999px 999px 40% 40%; z-index: -1;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.26), rgba(255, 255, 255, 0));
+}
+.v-b .btn-primary:hover:not([disabled]), .v-b .btn-primary.is-hover { background: linear-gradient(135deg, #6a3be8 0%, #8a3fd6 55%, #a62d82 100%); }
+.v-b .btn-primary:active:not([disabled]), .v-b .btn-primary.is-press { background: linear-gradient(135deg, #4f2acb 0%, #6a2fbd 55%, #8f2670 100%); box-shadow: inset 0 3px 8px rgba(9, 9, 20, 0.5); }
+.v-b .btn-primary[disabled] { background: #2f2349; box-shadow: none; }
+.v-b .btn-primary[disabled]::after { display: none; }
+.v-b .help > span { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.15); }
+.v-b .live { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12); }
+.v-b .state-error { border-radius: 24px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06); }
+
+/* ---------- Variante C · intermédiaire : surfaces mates, un filet irisé en haut des cartes, principale en gel discret ---------- */
+.v-c { --r-card: 20px; --r-ctl: 999px; --r-seg: 999px; --r-seg-in: 999px; }
+.v-c .card::before, .v-c .state-empty::before, .v-c .state-load::before {
+  content: ""; position: absolute; left: 20px; right: 20px; top: -1px; height: 1px; pointer-events: none;
+  background: linear-gradient(90deg, rgba(117, 223, 245, 0), rgba(117, 223, 245, 0.7) 22%, rgba(182, 92, 255, 0.7) 48%, rgba(241, 123, 215, 0.6) 72%, rgba(255, 224, 138, 0));
+}
+.v-c .state-empty, .v-c .state-load { position: relative; }
+.v-c .card { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04), var(--card-shadow); }
+.v-c .seg button[aria-checked="true"] { box-shadow: inset 0 0 0 1px var(--edge-sel), inset 0 1px 0 rgba(255, 255, 255, 0.14); }
+.v-c .btn-primary { position: relative; background: linear-gradient(180deg, #7045ff 0%, #5f36e6 100%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), var(--glow-action); }
+.v-c .btn-primary:hover:not([disabled]), .v-c .btn-primary.is-hover { background: linear-gradient(180deg, #7a52ff 0%, #6a3be8 100%); }
+.v-c .btn-primary:active:not([disabled]), .v-c .btn-primary.is-press { background: #5b32e8; box-shadow: inset 0 2px 4px rgba(9, 9, 20, 0.45); }
+.v-c .btn-primary[disabled] { background: #2f2349; box-shadow: none; }
+
+/* ---------- Mobile : tout contrôle à 48 px (DESIGN.md §7) ---------- */
+@media (max-width: 599px), (pointer: coarse) {
+  .vx { --hit-desk: 48px; --hit-seg: 48px; }
+  .vx .seg button { padding: 0 12px; }
+  .vx .chip { height: 48px; }
+}
+@media (max-width: 599px) {
+  .shell-in { padding: 10px 16px; }
+  main { padding: 4px 16px 48px; }
+  .modes { margin-left: 0; width: 100%; }
+  .modes button { flex: 1 1 auto; min-height: 48px; }
+  .ladder { grid-template-columns: 72px minmax(0, 1fr); }
+  .intro { min-height: 0; }
+  .v-b .orb { --d: 88px; }
+}
+@media (max-width: 360px) {
+  .vx .seg button { padding: 0 8px; font-size: 13.5px; }
+  .ladder { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .ladder .lab { margin-top: 6px; }
+}
+
+/* =================================================================
+   AUJOURD'HUI : reproduction de l'existant (2.0.43, captures D0)
+   ================================================================= */
+.v-now { --n-card: #111113; --n-edge: rgba(255, 255, 255, 0.08); --n-mut: #a1a1aa; --n-dusk: #868693; }
+.now-seg { display: inline-flex; padding: 3px; border-radius: 12px; border: 1px solid var(--n-edge); background: rgba(255, 255, 255, 0.02); max-width: 100%; }
+.now-seg button { height: 26px; padding: 0 12px; border: 0; border-radius: 8px; background: transparent; color: #d4d4d8; font-size: 13px; cursor: pointer; white-space: nowrap; }
+@media (max-width: 599px) { .now-seg button { padding: 0 8px; flex: 0 1 auto; min-width: 0; } }
+.now-seg button[aria-checked="true"] { background: #27272a; color: #fff; font-weight: 600; }
+.now-btn { display: inline-flex; align-items: center; gap: 8px; border: 0; background: transparent; color: #e4e4e7; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.now-btn .ic { width: 16px; height: 16px; }
+.now-primary { height: 48px; padding: 0 16px; border-radius: 10px; background: #6f5ff0; color: #fff; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 6px 16px -8px rgba(139, 124, 255, 0.75); }
+.now-sec { height: 40px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--n-edge); background: #18181b; color: #a1a1aa; }
+.now-ghost { height: 32px; padding: 0 8px; border-radius: 8px; }
+.now-small { height: 32px; padding: 0 12px; border-radius: 8px; background: #6f5ff0; color: #fff; }
+.now-icon { width: 28px; height: 28px; justify-content: center; border-radius: 6px; color: #e4e4e7; }
+.now-icon.red { color: #f2636f; }
+.now-dis { height: 32px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--n-edge); opacity: 0.5; cursor: not-allowed; }
+.now-chips { display: inline-flex; flex-wrap: wrap; padding: 3px; border-radius: 12px; border: 1px solid var(--n-edge); }
+.now-chip { height: 29px; padding: 0 12px; border: 0; border-radius: 8px; background: transparent; color: #d4d4d8; font-size: 13px; font-weight: 500; cursor: pointer; }
+.now-chip b { margin-left: 6px; font: 500 10px var(--mono); color: var(--n-mut); }
+.now-chip[aria-checked="true"] { background: #27272a; color: #fff; font-weight: 600; }
+.now-i { display: inline-grid; place-items: center; width: 12px; height: 12px; border-radius: 50%; border: 1px solid var(--n-mut); color: var(--n-mut); font: 700 8px/1 var(--sans); vertical-align: middle; }
+.now-card { padding: 16px; border-radius: 14px; background: var(--n-card); border: 1px solid var(--n-edge); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.035), 0 12px 32px -20px rgba(0, 0, 0, 0.9); }
+.now-card h3 { margin: 0 0 10px; font: 600 14px var(--sans); }
+.now-stat .l { color: var(--n-mut); font-size: 13px; display: flex; align-items: center; gap: 8px; }
+.now-stat .l i { width: 9px; height: 9px; border-radius: 2px; display: inline-block; }
+.now-stat .v { margin: 8px 0 4px; font: 700 32px/1.1 var(--sans); letter-spacing: -0.01em; }
+.now-stat .s { color: var(--n-mut); font-size: 12px; }
+.now-rank { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.now-rank li { display: grid; gap: 4px; }
+.now-rank .who { display: flex; gap: 8px; align-items: center; font-weight: 600; }
+.now-rank .ln { display: flex; gap: 8px; align-items: center; font: 500 11px var(--mono); color: #d4d4d8; }
+.now-rank .ln i { display: block; height: 2px; background: var(--signal-green); }
+.now-copy { justify-self: start; height: 24px; padding: 0 10px; border-radius: 6px; border: 1px solid var(--n-edge); background: rgba(255, 255, 255, 0.03); color: #d4d4d8; font-size: 12px; }
+.now-live-green { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 999px; border: 1px solid #3ccf86; color: #3ccf86; font: 600 11px var(--mono); letter-spacing: 0.06em; }
+.now-live-red { display: inline-flex; align-items: center; gap: 5px; height: 20px; padding: 0 8px; border-radius: 999px; background: var(--live-wash); border: 1px solid var(--live-edge); color: var(--live-ink); font: 600 11px var(--sans); }
+.now-live-red::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--live-red); box-shadow: 0 0 8px var(--live-red); }
+.now-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.now-table th { padding: 0 0 8px 10px; text-align: right; font-weight: 500; font-size: 11.5px; color: var(--n-mut); white-space: nowrap; }
+.now-table th:first-child, .now-table td:first-child { text-align: left; padding-left: 0; }
+.now-table td { padding: 9px 0 9px 10px; text-align: right; border-top: 1px solid rgba(255, 255, 255, 0.06); font: 500 12.5px var(--mono); white-space: nowrap; }
+.now-table td:first-child { font: 600 12.5px var(--sans); }
+.now-scroll { overflow-x: auto; }
+.now-empty { padding: 20px 16px; border-radius: 12px; border: 1px dashed rgba(255, 255, 255, 0.14); text-align: center; color: #d4d4d8; font-size: 13px; }
+.now-plain { margin: 0; color: #e4e4e7; font-size: 13px; }
+.now-note { margin: 0; color: #a1a1aa; font-size: 13px; line-height: 1.55; }
+.now-ctx { display: grid; gap: 12px; }
+</style>
+</head>
+<body data-mode="tout">
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-play" viewBox="0 0 24 24"><polygon points="6 3 20 12 6 21 6 3"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></symbol>
+  <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M12 18v-6"/><path d="m9 15 3 3 3-3"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></symbol>
+  <symbol id="i-orbit" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/><ellipse cx="12" cy="12" rx="10.5" ry="3.6" transform="rotate(-20 12 12)"/></symbol>
+</svg>
+
+<header class="shell">
+  <div class="shell-in">
+    <h1>D2 · composants communs<small>Maquettes sur la charte Y2K Dreamscape. Rien n'est appliqué au tableau de bord.</small></h1>
+    <div class="modes" role="group" aria-label="Variante affichée">
+      <button type="button" data-mode="a">A · Sobre</button>
+      <button type="button" data-mode="b">B · Glossy</button>
+      <button type="button" data-mode="c">C · Intermédiaire</button>
+      <button type="button" data-mode="tout" class="only-wide">Côte à côte</button>
+    </div>
+  </div>
+</header>
+
+<main>
+
+<!-- 0 · Les variantes -->
+<section class="row" aria-labelledby="h0">
+  <div class="row-head">
+    <h2 id="h0">Les trois variantes</h2>
+    <p>Même contenu, tiré de la démo. À gauche, l'existant. L'orbe irisé est le seul décor, avec la seule lueur ambiante ; la seule lueur vive est sur « Démarrer l'écoute ».</p>
+  </div>
+  <div class="cols">
+    <div class="cell v-now"><p class="cell-tag">Aujourd'hui <span>2.0.43, captures D0</span></p>
+      <div class="intro"><div class="now-orb" aria-hidden="true"></div><p><strong>Existant</strong>Cartes gris presque noir (rayon 14), quatre styles de sélecteur, hauteurs de 24 à 48 px, trois badges de direct.</p></div>
+    </div>
+    <div class="cell v-a vx"><p class="cell-tag">A · Sobre <span>mat, opaque</span></p>
+      <div class="intro"><div class="orb" aria-hidden="true"></div><p><strong>Orbite mate</strong>Surfaces pleines de la palette, aucun reflet. L'irisé ne vit que dans l'orbe du hero.</p></div>
+    </div>
+    <div class="cell v-b vx"><p class="cell-tag">B · Glossy <span>gel, bords irisés</span></p>
+      <div class="intro"><div class="orb" aria-hidden="true"></div><p><strong>Bulle</strong>Contrôles en gel, cartes à 24 px avec une lumière irisée sur le bord, comme la planche de référence.</p></div>
+    </div>
+    <div class="cell v-c vx"><p class="cell-tag">C · Intermédiaire <span>pilules mates, un filet de lumière</span></p>
+      <div class="intro"><div class="orb" aria-hidden="true"></div><p><strong>Halo</strong>Formes de B (pilules), matière de A (mate). Un filet irisé en haut des cartes, un gel léger sur l'action principale.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 1 · Sélecteur et boutons -->
+<section class="row" aria-labelledby="h1">
+  <div class="row-head">
+    <h2 id="h1">1 · Sélecteur de période et échelle de boutons</h2>
+    <p>Un seul sélecteur segmenté pour toutes les pages. Bureau : segments 36 px, boutons 40 px, action principale 48 px. Téléphone : tout à 48 px.</p>
+  </div>
+  <div class="cols">
+    <div class="cell v-now"><p class="cell-tag">Aujourd'hui <span>segments 24 à 26 px, boutons 28 à 48 px</span></p>
+      <div class="blk"><p class="meta">Sélecteur de période</p>
+        <div class="seg-line"><span class="seg-lab" style="color:#a1a1aa">Période</span>
+          <div class="now-seg" role="radiogroup" aria-label="Période (existant)"><button role="radio" aria-checked="false">Tout</button><button role="radio" aria-checked="true">Aujourd'hui</button><button role="radio" aria-checked="false">7 jours</button><button role="radio" aria-checked="false">30 jours</button></div>
+        </div>
+      </div>
+      <div class="blk"><p class="meta">Boutons relevés sur les pages</p>
+        <ul class="ladder">
+          <li><span class="lab">Principale</span><button class="now-btn now-primary"><svg class="ic ic-fill"><use href="#i-play"/></svg>Démarrer l'écoute</button></li>
+          <li><span class="lab">Secondaire</span><button class="now-btn now-sec"><svg class="ic"><use href="#i-refresh"/></svg>Actualiser</button></li>
+          <li><span class="lab">Discrète</span><button class="now-btn now-ghost" style="color:#8b7cff;font-weight:500">Voir le détail</button></li>
+          <li><span class="lab">Icône</span><span><button class="now-btn now-icon" aria-label="Modifier le roster"><svg class="ic"><use href="#i-pencil"/></svg></button><button class="now-btn now-icon red" aria-label="Supprimer le roster"><svg class="ic"><use href="#i-trash"/></svg></button></span></li>
+          <li><span class="lab">Autre principale</span><button class="now-btn now-small">+ Nouveau roster</button></li>
+          <li><span class="lab">Désactivée</span><button class="now-btn now-dis" disabled><svg class="ic"><use href="#i-file"/></svg>PDF</button></li>
+        </ul>
+      </div>
+      <div class="blk"><p class="meta">États</p><p class="now-plain" style="color:#a1a1aa">Survol et focus non contrôlés en D0 ; le désactivé est à 2,3:1 (opacité 50 %).</p></div>
+    </div>
+    <div class="cell v-a vx" data-tpl="t1"></div>
+    <div class="cell v-b vx" data-tpl="t1"></div>
+    <div class="cell v-c vx" data-tpl="t1"></div>
+  </div>
+</section>
+
+<!-- 2 · Puces et aide -->
+<section class="row" aria-labelledby="h2">
+  <div class="row-head">
+    <h2 id="h2">2 · Puces de filtre avec compteur, bouton « i »</h2>
+    <p>La puce choisie porte une coche (le sens ne tient pas qu'à la couleur). Le « i » garde un rond de 22 px, dans une zone de clic de 40 px (48 sur téléphone). Clique-le.</p>
+  </div>
+  <div class="cols">
+    <div class="cell v-now"><p class="cell-tag">Aujourd'hui <span>puces 29 à 31 px, « i » 12 px</span></p>
+      <div class="blk"><p class="meta">Filtre « Viewers » d'Audiences</p>
+        <div class="chip-line"><span class="seg-lab" style="color:#a1a1aa">Viewers</span>
+          <div class="now-chips" role="radiogroup" aria-label="Viewers (existant)">
+            <button class="now-chip" role="radio" aria-checked="true">Tous<b>412</b></button>
+            <button class="now-chip" role="radio" aria-checked="false">Sur 2 chaînes ou plus<b>96</b></button>
+            <button class="now-chip" role="radio" aria-checked="false">Ont changé de stream<b>38</b></button>
+            <button class="now-chip" role="radio" aria-checked="false">Souvent (3 fois ou plus)<b>7</b></button>
+          </div>
+          <span class="now-i" aria-hidden="true">i</span>
+        </div>
+      </div>
+    </div>
+    <div class="cell v-a vx" data-tpl="t2"></div>
+    <div class="cell v-b vx" data-tpl="t2"></div>
+    <div class="cell v-c vx" data-tpl="t2"></div>
+  </div>
+</section>
+
+<!-- 3 · Cartes -->
+<section class="row" aria-labelledby="h3">
+  <div class="row-head">
+    <h2 id="h3">3 · Cartes : chiffre, liste classée, court tableau</h2>
+    <p>Rôle des séries : cyan = nombre annoncé par Twitch, violet = viewers actifs, rose = messages. Les chiffres, barres et cellules ne portent ni irisé ni lueur.</p>
+  </div>
+  <div class="cols">
+    <div class="cell v-now"><p class="cell-tag">Aujourd'hui <span>rayon 14, gris neutre</span></p>
+      <div class="stack">
+        <div class="stat-pair">
+          <div class="now-card now-stat"><p class="l" style="margin:0"><i style="background:#5b93ff"></i>Pic de viewers simultanés</p><p class="v">48 300</p><p class="s" style="margin:0">à 0 h 41 · toutes tes chaînes</p></div>
+          <div class="now-card now-stat"><p class="l" style="margin:0"><i style="background:#8b7cff"></i>Viewers actifs uniques</p><p class="v">18 432</p><p class="s" style="margin:0">ont écrit au moins un message</p></div>
+        </div>
+        <div class="now-card"><h3>Recommandations de raid</h3>
+          <ol class="now-rank">
+            <li><span class="who"><span class="av" style="--c:#ff8dad">X</span>xari</span><span class="ln"><i style="width:28px"></i><span class="now-live-green">LIVE</span>612 passés · 1 304 en commun (21 %)</span><button class="now-copy">Copier la commande de raid</button></li>
+            <li><span class="who"><span class="av" style="--c:#3ccf86">G</span>gotaga</span><span class="ln"><i style="width:13px"></i>288 passés · 745 en commun (12 %)</span><button class="now-copy">Copier la commande de raid</button></li>
+            <li><span class="who"><span class="av" style="--c:#ffe08a">K</span>kamet0</span><span class="ln"><i style="width:4px"></i>92 passés · 310 en commun (5 %)</span><button class="now-copy">Copier la commande de raid</button></li>
+          </ol>
+        </div>
+        <div class="now-card"><h3>Catégories</h3>
+          <div class="now-scroll"><table class="now-table">
+            <thead><tr><th>Jeu</th><th>Viewers moyens</th><th>Viewers actifs</th><th>Messages</th></tr></thead>
+            <tbody>
+              <tr><td>Teamfight Tactics</td><td>13 900</td><td>9 120</td><td>141 020</td></tr>
+              <tr><td>Just Chatting</td><td>7 400</td><td>8 410</td><td>120 400</td></tr>
+              <tr><td>League of Legends</td><td>9 800</td><td>3 120</td><td>31 002</td></tr>
+            </tbody>
+          </table></div>
+        </div>
+      </div>
+    </div>
+    <div class="cell v-a vx" data-tpl="t3"></div>
+    <div class="cell v-b vx" data-tpl="t3"></div>
+    <div class="cell v-c vx" data-tpl="t3"></div>
+  </div>
+</section>
+
+<!-- 4 · États -->
+<section class="row" aria-labelledby="h4">
+  <div class="row-head">
+    <h2 id="h4">4 · États vide, erreur, chargement</h2>
+    <p>Un seul gabarit : signe, titre, phrase, action. L'erreur a son signe, sa couleur d'alerte et une action ; elle est annoncée (rôle « alert »). « Réessayer » rejoue le chargement.</p>
+  </div>
+  <div class="cols">
+    <div class="cell v-now"><p class="cell-tag">Aujourd'hui <span>trois façons de faire</span></p>
+      <p class="state-cap">Vide (Audiences)</p>
+      <div class="now-empty">Aucun viewer actif relevé aujourd'hui. Le chiffre apparaît dès qu'un message est écrit dans le chat d'une chaîne suivie.</div>
+      <p class="state-cap">Erreur (Rosters)</p>
+      <div class="now-card"><h3 style="font-weight:500;color:#d4d4d8">Chevauchement sur la durée</h3><p class="now-plain">Chevauchement illisible : Supabase 500 (démo)</p></div>
+      <p class="state-cap">Chargement (Par chaîne)</p>
+      <div class="now-card"><p class="now-plain" style="color:#a1a1aa">Chargement…</p></div>
+    </div>
+    <div class="cell v-a vx" data-tpl="t4"></div>
+    <div class="cell v-b vx" data-tpl="t4"></div>
+    <div class="cell v-c vx" data-tpl="t4"></div>
+  </div>
+</section>
+
+<!-- 5 · Badge de direct -->
+<section class="row" aria-labelledby="h5">
+  <div class="row-head">
+    <h2 id="h5">5 · Un seul badge de direct</h2>
+    <p>Proposition : « En direct » partout, rouge de direct conservé, point qui bat lentement (immobile si les mouvements sont réduits), sans lueur. Son pendant neutre : « Hors ligne ».</p>
+  </div>
+  <div class="cols">
+    <div class="cell v-now"><p class="cell-tag">Aujourd'hui <span>trois badges pour un même sens</span></p>
+      <div class="now-card now-ctx">
+        <div class="ctx-row"><span class="av" style="--c:#ff8dad">X</span><b>xari</b><span class="now-live-green">LIVE</span><span style="color:#a1a1aa;font-size:12px">recommandations de raid</span></div>
+        <div class="ctx-row"><span class="av" style="--c:#75dff5">E</span><b>etoiles</b><span class="now-live-red">Live</span><span style="color:#a1a1aa;font-size:12px">fiche de la chaîne</span></div>
+        <div class="ctx-row"><span class="now-live-red">En direct</span><span style="color:#a1a1aa;font-size:12px">Live du jour · Durée 2 h 42</span></div>
+      </div>
+    </div>
+    <div class="cell v-a vx" data-tpl="t5"></div>
+    <div class="cell v-b vx" data-tpl="t5"></div>
+    <div class="cell v-c vx" data-tpl="t5"></div>
+  </div>
+</section>
+
+<!-- 6 · Notes de méthode -->
+<section class="row" aria-labelledby="h6">
+  <div class="row-head">
+    <h2 id="h6">6 · Note de méthode sur le ciel étoilé</h2>
+    <p>Ciel volontairement plus dense ici que dans l'application, pour voir l'effet. A : un fond sous la note. B et C : le ciel s'efface sous le texte, bords doux, sans cadre.</p>
+  </div>
+  <div class="cols">
+    <div class="cell v-now"><p class="cell-tag">Aujourd'hui <span>texte posé sur les étoiles</span></p>
+      <div class="sky-dense"><p class="now-note">Compare les 20 minutes après le changement aux 20 minutes avant (moins si le live a commencé ou s'est arrêté entre-temps), toutes chaînes suivies confondues. Fiable à partir de quelques dizaines de passages.</p></div>
+    </div>
+    <div class="cell v-a vx" data-tpl="t6"></div>
+    <div class="cell v-b vx" data-tpl="t6"></div>
+    <div class="cell v-c vx" data-tpl="t6"></div>
+  </div>
+</section>
+
+</main>
+
+<!-- ================= Gabarits des propositions (clonés dans A, B et C) ================= -->
+<template id="t1">
+  <div class="blk"><p class="meta">Sélecteur de période</p>
+    <div class="seg-line"><span class="seg-lab">Période</span>
+      <div class="seg" role="radiogroup" aria-label="Période"><button type="button" role="radio" aria-checked="false">Tout</button><button type="button" role="radio" aria-checked="true">Aujourd'hui</button><button type="button" role="radio" aria-checked="false">7 jours</button><button type="button" role="radio" aria-checked="false">30 jours</button></div>
+    </div>
+  </div>
+  <div class="blk"><p class="meta">Échelle de boutons</p>
+    <ul class="ladder">
+      <li><span class="lab">Principale</span><button type="button" class="btn btn-primary"><svg class="ic ic-fill" aria-hidden="true"><use href="#i-play"/></svg>Démarrer l'écoute</button></li>
+      <li><span class="lab">Secondaire</span><button type="button" class="btn btn-secondary"><svg class="ic" aria-hidden="true"><use href="#i-refresh"/></svg>Actualiser</button></li>
+      <li><span class="lab">Discrète</span><button type="button" class="btn btn-quiet">Voir le détail<svg class="ic" aria-hidden="true"><use href="#i-arrow"/></svg></button></li>
+      <li><span class="lab">Icône</span><button type="button" class="btn btn-icon" aria-label="Modifier le roster"><svg class="ic" aria-hidden="true"><use href="#i-pencil"/></svg></button></li>
+      <li><span class="lab">Destructive</span><button type="button" class="btn btn-danger"><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg>Supprimer</button></li>
+      <li><span class="lab">Désactivée</span><button type="button" class="btn btn-secondary" disabled><svg class="ic" aria-hidden="true"><use href="#i-file"/></svg>Exporter en PDF</button></li>
+    </ul>
+  </div>
+  <div class="blk"><p class="meta">États, figés pour la comparaison</p>
+    <div class="planche" inert>
+      <p class="pl-lab">Action principale (aucune lueur au pressé ni au focus)</p>
+      <div class="pl-row wide">
+        <figure class="tile" style="margin:0"><button class="btn btn-primary"><svg class="ic ic-fill"><use href="#i-play"/></svg>Démarrer</button><figcaption>repos</figcaption></figure>
+        <figure class="tile" style="margin:0"><button class="btn btn-primary is-hover"><svg class="ic ic-fill"><use href="#i-play"/></svg>Démarrer</button><figcaption>survol</figcaption></figure>
+        <figure class="tile" style="margin:0"><button class="btn btn-primary is-press"><svg class="ic ic-fill"><use href="#i-play"/></svg>Démarrer</button><figcaption>pressé</figcaption></figure>
+        <figure class="tile" style="margin:0"><button class="btn btn-primary is-focus"><svg class="ic ic-fill"><use href="#i-play"/></svg>Démarrer</button><figcaption>focus clavier</figcaption></figure>
+        <figure class="tile" style="margin:0"><button class="btn btn-primary" disabled><svg class="ic ic-fill"><use href="#i-play"/></svg>Démarrer</button><figcaption>désactivé</figcaption></figure>
+      </div>
+      <p class="pl-lab">Segment</p>
+      <div class="pl-row">
+        <figure class="tile" style="margin:0"><div class="seg"><button role="radio" aria-checked="false">7 jours</button></div><figcaption>repos</figcaption></figure>
+        <figure class="tile" style="margin:0"><div class="seg"><button role="radio" aria-checked="false" class="is-hover">7 jours</button></div><figcaption>survol</figcaption></figure>
+        <figure class="tile" style="margin:0"><div class="seg"><button role="radio" aria-checked="false" class="is-press">7 jours</button></div><figcaption>pressé</figcaption></figure>
+        <figure class="tile" style="margin:0"><div class="seg"><button role="radio" aria-checked="true">7 jours</button></div><figcaption>sélectionné</figcaption></figure>
+        <figure class="tile" style="margin:0"><div class="seg"><button role="radio" aria-checked="false" class="is-focus">7 jours</button></div><figcaption>focus clavier</figcaption></figure>
+        <figure class="tile" style="margin:0"><div class="seg"><button role="radio" aria-checked="false" disabled>7 jours</button></div><figcaption>désactivé</figcaption></figure>
+      </div>
+      <p class="pl-lab">Bouton secondaire</p>
+      <div class="pl-row wide">
+        <figure class="tile" style="margin:0"><button class="btn btn-secondary">Actualiser</button><figcaption>repos</figcaption></figure>
+        <figure class="tile" style="margin:0"><button class="btn btn-secondary is-hover">Actualiser</button><figcaption>survol</figcaption></figure>
+        <figure class="tile" style="margin:0"><button class="btn btn-secondary is-press">Actualiser</button><figcaption>pressé</figcaption></figure>
+        <figure class="tile" style="margin:0"><button class="btn btn-secondary is-focus">Actualiser</button><figcaption>focus clavier</figcaption></figure>
+        <figure class="tile" style="margin:0"><button class="btn btn-secondary" disabled>Actualiser</button><figcaption>désactivé</figcaption></figure>
+      </div>
+    </div>
+  </div>
+</template>
+
+<template id="t2">
+  <div class="blk"><p class="meta">Filtre « Viewers » d'Audiences</p>
+    <div class="chip-line"><span class="lab-help"><span class="seg-lab">Viewers</span><span class="help-wrap"><button type="button" class="help" aria-expanded="false" aria-label="Aide : qui compte comme viewer actif"><span aria-hidden="true">i</span></button>
+        <div class="pop" role="note" hidden><b>Viewers actifs</b> : ceux qui ont écrit au moins un message sur la période. Les spectateurs silencieux ne sont pas visibles dans le chat, ils ne comptent pas ici.</div></span></span>
+      <div class="chips" role="radiogroup" aria-label="Filtrer les viewers">
+        <button type="button" class="chip" role="radio" aria-checked="true"><svg class="ic chk" aria-hidden="true"><use href="#i-check"/></svg>Tous<span class="n">412</span></button>
+        <button type="button" class="chip" role="radio" aria-checked="false"><svg class="ic chk" aria-hidden="true"><use href="#i-check"/></svg>Sur 2 chaînes ou plus<span class="n">96</span></button>
+        <button type="button" class="chip" role="radio" aria-checked="false"><svg class="ic chk" aria-hidden="true"><use href="#i-check"/></svg>Ont changé de stream<span class="n">38</span></button>
+        <button type="button" class="chip" role="radio" aria-checked="false"><svg class="ic chk" aria-hidden="true"><use href="#i-check"/></svg>Souvent (3 fois ou plus)<span class="n">7</span></button>
+      </div>
+    </div>
+  </div>
+  <div class="blk"><p class="meta">États, figés pour la comparaison</p>
+    <div class="planche" inert>
+      <p class="pl-lab">Puce</p>
+      <div class="pl-row chips-row">
+        <figure class="tile" style="margin:0"><button class="chip" role="radio" aria-checked="false"><svg class="ic chk"><use href="#i-check"/></svg>Ont changé<span class="n">38</span></button><figcaption>repos</figcaption></figure>
+        <figure class="tile" style="margin:0"><button class="chip is-hover" role="radio" aria-checked="false"><svg class="ic chk"><use href="#i-check"/></svg>Ont changé<span class="n">38</span></button><figcaption>survol</figcaption></figure>
+        <figure class="tile" style="margin:0"><button class="chip is-press" role="radio" aria-checked="false"><svg class="ic chk"><use href="#i-check"/></svg>Ont changé<span class="n">38</span></button><figcaption>pressé</figcaption></figure>
+        <figure class="tile" style="margin:0"><button class="chip" role="radio" aria-checked="true"><svg class="ic chk"><use href="#i-check"/></svg>Ont changé<span class="n">38</span></button><figcaption>sélectionné</figcaption></figure>
+        <figure class="tile" style="margin:0"><button class="chip is-focus" role="radio" aria-checked="false"><svg class="ic chk"><use href="#i-check"/></svg>Ont changé<span class="n">38</span></button><figcaption>focus clavier</figcaption></figure>
+        <figure class="tile" style="margin:0"><button class="chip" role="radio" aria-checked="false" disabled><svg class="ic chk"><use href="#i-check"/></svg>Ont changé<span class="n">0</span></button><figcaption>désactivé</figcaption></figure>
+      </div>
+      <p class="pl-lab">Bouton « i » (zone de clic tracée en pointillé pour la maquette)</p>
+      <div class="pl-row" style="grid-template-columns:repeat(auto-fill,minmax(72px,1fr))">
+        <figure class="tile" style="margin:0"><button class="help" style="outline:1px dashed #393348"><span>i</span></button><figcaption>repos</figcaption></figure>
+        <figure class="tile" style="margin:0"><button class="help is-hover"><span>i</span></button><figcaption>survol</figcaption></figure>
+        <figure class="tile" style="margin:0"><button class="help is-press"><span>i</span></button><figcaption>ouvert</figcaption></figure>
+        <figure class="tile" style="margin:0"><button class="help is-focus"><span>i</span></button><figcaption>focus</figcaption></figure>
+      </div>
+    </div>
+  </div>
+</template>
+
+<template id="t3">
+  <div class="stack">
+    <div class="stat-pair">
+      <article class="card stat"><p class="lbl"><i class="dot dot-cyan" aria-hidden="true"></i>Pic de viewers simultanés</p><p class="num">48 300</p><p class="sub">à 0 h 41 · toutes tes chaînes</p></article>
+      <article class="card stat"><p class="lbl"><i class="dot dot-violet" aria-hidden="true"></i>Viewers actifs uniques</p><p class="num">18 432</p><p class="sub">ont écrit au moins un message</p></article>
+    </div>
+    <article class="card">
+      <div class="card-head"><div><h3>Recommandations de raid</h3><p class="sub">depuis etoiles · viewers actifs passés</p></div><button type="button" class="btn btn-icon" aria-label="Copier la commande de raid vers xari"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg></button></div>
+      <ol class="rank">
+        <li><span class="pos">1</span><span class="av" style="--c:#ff8dad">X</span><span class="who">xari <span class="live">En direct</span></span>
+          <span class="bar-line"><span class="track"><i style="width:100%"></i></span><span class="val">612 passés · 1 304 en commun (21 %)</span></span></li>
+        <li><span class="pos">2</span><span class="av" style="--c:#3ccf86">G</span><span class="who">gotaga</span>
+          <span class="bar-line"><span class="track"><i style="width:47%"></i></span><span class="val">288 passés · 745 en commun (12 %)</span></span></li>
+        <li><span class="pos">3</span><span class="av" style="--c:#ffe08a">K</span><span class="who">kamet0</span>
+          <span class="bar-line"><span class="track"><i style="width:15%"></i></span><span class="val">92 passés · 310 en commun (5 %)</span></span></li>
+      </ol>
+    </article>
+    <article class="card">
+      <div class="card-head"><div><h3>Catégories</h3><p class="sub">aujourd'hui, toutes chaînes suivies</p></div></div>
+      <div class="tbl-wrap"><table>
+        <thead><tr><th scope="col">Jeu</th><th scope="col"><i class="dot dot-cyan" aria-hidden="true"></i>Viewers moyens</th><th scope="col"><i class="dot dot-violet" aria-hidden="true"></i>Viewers actifs</th><th scope="col"><i class="dot dot-pink" aria-hidden="true"></i>Messages</th></tr></thead>
+        <tbody>
+          <tr><td>Teamfight Tactics</td><td>13 900</td><td>9 120</td><td>141 020</td></tr>
+          <tr><td>Just Chatting</td><td>7 400</td><td>8 410</td><td>120 400</td></tr>
+          <tr><td>League of Legends</td><td>9 800</td><td>3 120</td><td>31 002</td></tr>
+        </tbody>
+      </table></div>
+    </article>
+  </div>
+</template>
+
+<template id="t4">
+  <p class="state-cap">Vide</p>
+  <div class="state state-empty">
+    <span class="s-ic" aria-hidden="true"><svg class="ic"><use href="#i-orbit"/></svg></span>
+    <h4>Aucun viewer actif relevé aujourd'hui</h4>
+    <p>Le chiffre apparaît dès qu'un message est écrit dans le chat d'une chaîne suivie.</p>
+    <div class="s-act"><button type="button" class="btn btn-quiet" style="margin-left:-10px">Voir les 7 derniers jours<svg class="ic" aria-hidden="true"><use href="#i-arrow"/></svg></button></div>
+  </div>
+  <p class="state-cap">Erreur</p>
+  <div data-err>
+    <div class="state state-error" role="alert">
+      <span class="s-ic" aria-hidden="true"><svg class="ic"><use href="#i-alert"/></svg></span>
+      <h4>Chevauchement illisible</h4>
+      <p>La base n'a pas répondu (<span class="code">Supabase 500</span>). Les autres chiffres de la page restent valables.</p>
+      <div class="s-act"><button type="button" class="btn btn-secondary" data-retry><svg class="ic" aria-hidden="true"><use href="#i-refresh"/></svg>Réessayer</button></div>
+    </div>
+    <div class="state state-load retry" aria-busy="true">
+      <span class="s-ic" aria-hidden="true"><span class="spin"></span></span>
+      <h4>Nouvel essai…</h4>
+      <div class="skel" aria-hidden="true"><i></i><i></i><i></i></div>
+    </div>
+  </div>
+  <p class="state-cap">Chargement</p>
+  <div class="state state-load" aria-busy="true">
+    <span class="s-ic" aria-hidden="true"><span class="spin"></span></span>
+    <h4>Chargement des lives</h4>
+    <div class="skel" aria-hidden="true"><i></i><i></i><i></i></div>
+  </div>
+</template>
+
+<template id="t5">
+  <article class="card ctx">
+    <div class="ctx-row"><span class="av" style="--c:#ff8dad">X</span><span class="name">xari</span><span class="live">En direct</span><span class="ctx-val">recommandations de raid</span></div>
+    <div class="ctx-row"><span class="av" style="--c:#75dff5">E</span><span class="name">etoiles</span><span class="live">En direct</span><span class="ctx-val">fiche de la chaîne</span></div>
+    <div class="ctx-row"><span class="live">En direct</span><span class="ctx-val">Live du jour · durée 2 h 42</span></div>
+    <div class="ctx-row"><span class="av" style="--c:#ffe08a">K</span><span class="name">kamet0</span><span class="off">Hors ligne</span></div>
+    <div class="ctx-row"><span class="av av-live" style="--c:#3ccf86" role="img" aria-label="gotaga, en direct">G</span><span class="ctx-val">forme réduite (puce sur la planète, avec texte pour les lecteurs d'écran)</span></div>
+  </article>
+</template>
+
+<template id="t6">
+  <div class="sky-dense"><p class="note">Compare les 20 minutes après le changement aux 20 minutes avant (moins si le live a commencé ou s'est arrêté entre-temps), toutes chaînes suivies confondues. <b>Fiable à partir de quelques dizaines de passages.</b></p></div>
+</template>
+
+<script>
+(() => {
+  // 1. clonage des gabarits dans A, B et C (même contenu partout)
+  let uid = 0;
+  const noms = { "v-a": ["A · Sobre", "mat, opaque"], "v-b": ["B · Glossy", "gel, bords irisés"], "v-c": ["C · Intermédiaire", "pilules mates, un filet de lumière"] };
+  document.querySelectorAll("[data-tpl]").forEach((cell) => {
+    const v = [...cell.classList].find((c) => noms[c]);
+    const tag = document.createElement("p"); tag.className = "cell-tag";
+    tag.innerHTML = noms[v][0] + " <span>" + noms[v][1] + "</span>";
+    cell.append(tag, document.getElementById(cell.dataset.tpl).content.cloneNode(true));
+  });
+
+  // 2. variante affichée : ?v=a|b|c|tout, sinon côte à côte sur grand écran
+  const btns = [...document.querySelectorAll(".modes button")];
+  const setMode = (m) => {
+    if (m === "tout" && innerWidth < 1200) m = "a";
+    document.body.dataset.mode = m;
+    btns.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.mode === m)));
+  };
+  const q = new URLSearchParams(location.search).get("v");
+  setMode(["a", "b", "c", "tout"].includes(q) ? q : innerWidth >= 1200 ? "tout" : "a");
+  btns.forEach((b) => b.addEventListener("click", () => setMode(b.dataset.mode)));
+
+  // 3. groupes à choix unique (segments, puces) : clic, flèches, Début, Fin
+  document.querySelectorAll('[role="radiogroup"]').forEach((g) => {
+    const r = [...g.querySelectorAll('[role="radio"]')];
+    const pick = (i, focus) => { r.forEach((b, j) => { b.setAttribute("aria-checked", String(j === i)); b.tabIndex = j === i ? 0 : -1; }); if (focus) r[i].focus(); };
+    r.forEach((b, i) => {
+      b.tabIndex = b.getAttribute("aria-checked") === "true" ? 0 : -1;
+      b.addEventListener("click", () => pick(i, false));
+      b.addEventListener("keydown", (e) => {
+        const k = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+        if (k) { e.preventDefault(); let j = i; do { j = (j + k + r.length) % r.length; } while (r[j].disabled && j !== i); pick(j, true); }
+        if (e.key === "Home") { e.preventDefault(); pick(0, true); }
+        if (e.key === "End") { e.preventDefault(); pick(r.length - 1, true); }
+      });
+    });
+  });
+
+  // 4. bouton « i » : ouvre et ferme sa bulle ; Échap la ferme
+  document.querySelectorAll(".help-wrap").forEach((w) => {
+    const b = w.querySelector(".help"), p = w.querySelector(".pop");
+    p.id = "aide-" + ++uid; b.setAttribute("aria-controls", p.id);
+    const set = (o) => { b.setAttribute("aria-expanded", String(o)); p.hidden = !o; };
+    b.addEventListener("click", () => set(p.hidden));
+    w.addEventListener("keydown", (e) => { if (e.key === "Escape") { set(false); b.focus(); } });
+    document.addEventListener("click", (e) => { if (!w.contains(e.target)) set(false); });
+  });
+
+  // 4 bis. tableaux trop larges : le bord droit s'estompe tant qu'il reste des colonnes
+  const cue = (w) => { if (w.scrollLeft + w.clientWidth < w.scrollWidth - 2) w.dataset.more = ""; else delete w.dataset.more; };
+  document.querySelectorAll(".tbl-wrap").forEach((w) => { w.addEventListener("scroll", () => cue(w), { passive: true }); cue(w); });
+  addEventListener("resize", () => document.querySelectorAll(".tbl-wrap").forEach(cue));
+  document.querySelectorAll(".modes button").forEach((b) => b.addEventListener("click", () => document.querySelectorAll(".tbl-wrap").forEach(cue)));
+
+  // 5. « Réessayer » : chargement 1,6 s, puis l'erreur revient (démo)
+  document.querySelectorAll("[data-retry]").forEach((b) => b.addEventListener("click", () => {
+    const box = b.closest("[data-err]"); box.dataset.busy = "";
+    setTimeout(() => { delete box.dataset.busy; box.querySelector("[data-retry]").focus(); }, 1600);
+  }));
+})();
+</script>
+</body>
+</html>

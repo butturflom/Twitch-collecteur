@@ -3,8 +3,8 @@ import React from "react"
 import { ChannelAvatar } from "@/components/channel-avatar"
 import { BarChart } from "@/components/charts/bar-chart"
 import { LineChart } from "@/components/charts/line-chart"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { LiveBadge } from "@/components/ui/live-badge"
 import { DataTable, Delta, Empty, MeterList, Section, panel, type Col } from "@/components/overview/parts"
 import { API_NOTE, ChannelPicker, ClipLink, Hero, KindBar, Kpis, Two } from "@/components/shared/blocks"
 import { fmt, fmt1, pct } from "@/lib/format"
@@ -71,7 +71,7 @@ function Talk({ t }: { t: ChannelData["talk"] }) {
         <div className={cn(panel, "space-y-4 p-[18px]")}>
           {t.parts && <KindBar parts={t.parts} />}
           {t.analysed > 0 && (
-            <dl className={cn("flex flex-wrap gap-x-8 gap-y-2", t.parts && "border-t border-white/10 pt-4")}>
+            <dl className={cn("flex flex-wrap gap-x-8 gap-y-2", t.parts && "border-t border-nebula-border pt-4")}>
               {t.moods.map((m) => (
                 <div key={m.key}>
                   <dt className="text-xs text-muted-foreground">{m.label}</dt>
@@ -124,7 +124,7 @@ export function Channel() {
       <ChannelPicker list={d.list} current={d.ch.c} attr="data-open" />
       {/* live en cours dans le bloc du dessous : l'heure annoncée par Twitch y est, le bandeau ne la répète pas */}
       <Hero ch={d.live?.twitchStart ? { ...d.ch, since: "" } : d.ch} />
-      {d.live && <LiveDay ch={d.ch.c} color={d.ch.color} live={d.live} />}
+      {d.live && <LiveDay ch={d.ch.c} live={d.live} />}
       <Kpis items={d.main} />
 
       <MoreKpis items={d.more} />
@@ -169,7 +169,6 @@ export function Channel() {
                 color: r.to.color,
                 right: (
                   <span className="inline-flex items-center gap-3 max-sm:flex-wrap max-sm:justify-end max-sm:gap-y-1">
-                    {r.live && <Badge variant="outline" className="border-signal-green text-signal-green">LIVE</Badge>}
                     {/* sur téléphone, la ligne ne se coupe qu'entre ces trois morceaux */}
                     <span>
                       <span className="whitespace-nowrap">{fmt(r.organicAB)} passés ·</span>{" "}
@@ -182,6 +181,7 @@ export function Channel() {
                   <button type="button" data-open={r.to.c} className="inline-flex items-center gap-2 hover:text-primary-soft">
                     <ChannelAvatar {...r.to} className="pointer-events-none" />
                     <span className="pointer-events-none font-medium">{r.name}</span>
+                    {r.live && <LiveBadge className="pointer-events-none" />}
                   </button>
                 ),
                 sub: (

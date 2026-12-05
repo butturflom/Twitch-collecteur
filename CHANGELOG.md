@@ -701,3 +701,14 @@ Défauts d'affichage (lot D1). Aucun chiffre ni calcul ne change. `schema.sql` :
 - **Carte, première visite** : la légende est repliée sur tous les écrans (bouton « Légende » en bas à droite) ; dépliée, elle pouvait couvrir des planètes. Un choix déjà enregistré est gardé.
 - **Rapport mensuel** (`scripts/rapport-mensuel.mjs`) : le titre « Chevauchement sur la durée » ne reste plus seul en bas de page, et le pied de page reste avec la dernière partie.
 - Vérifié en démo dans Chrome sans fenêtre (écrans émulés de 320 à 1920 px de large) et le rapport mensuel contre une base factice (2 à 16 chaînes) ; non vérifié sur les vraies données, sur un vrai téléphone ni dans un autre navigateur.
+
+## Tableau de bord 2.0.44 (05/12/2026)
+
+Composants communs (lot D2), selon les choix du 05/12. Aucun chiffre, note ni calcul ne change. `schema.sql` : pas à rejouer. Collecteur inchangé.
+
+- **Cartes** (chiffres, listes classées, tableaux, graphiques, réglages, rosters) : surface pleine, bord violet gris, rayon 16, sans reflet ni halo. Les voiles à la couleur de la chaîne (cartes de la Vue d'ensemble, bandeau et « Viewers max » de Par chaîne) disparaissent ; le filet de couleur en haut des cartes reste. Les gros chiffres « En direct » (Vue d'ensemble), Net Reach (Rosters) et nombre de chaînes suivies (Réglages) passent en Inter à chiffres tabulaires.
+- **États vide, erreur, chargement** : un même gabarit (signe, texte, action). Une erreur a sa couleur et son signe et elle est annoncée aux lecteurs d'écran ; « Réessayer » reste là où il existait. Le chargement d'un onglet n'est plus fait de blocs clignotants ; au-delà de 10 s, « Les données n'arrivent pas » s'affiche en erreur.
+- **Badge de direct unique**, « En direct » : il remplace « LIVE » (vert), « Live » et « En direct ». Son point bat lentement, sans lueur, et reste fixe avec les mouvements réduits ; « Hors ligne » est son pendant neutre. Sur le choix de chaîne, un point sur la planète, doublé d'un texte pour les lecteurs d'écran. Dans les recommandations de raid, le badge suit le nom. Sur les cartes de chaîne, le jeu passe sous le badge (sur téléphone, seulement quand la place manque).
+- **Inchangés** : sélecteur de période, boutons, puces, boutons « i », notes de méthode posées sur le ciel, anneau de focus (pas encore tranché), Carte, page d'accueil, exports PDF et CSV. Écart connu : ces contrôles n'atteignent pas 48 px de haut sur mobile.
+- **Audiences, « Qui va où »** : le libellé de la journée choisie est éclairci (il passait sous 4,5:1).
+- Vérifié en démo dans Chrome sans fenêtre (1440, 390 et 320 px, mouvements réduits ; battement contrôlé sans cette préférence), certaines erreurs et le chargement d'onglet étant forcés dans la page ; non vérifié sur les vraies données, sur un vrai téléphone, au clavier, au lecteur d'écran ni dans un autre navigateur.

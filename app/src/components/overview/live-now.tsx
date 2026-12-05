@@ -3,6 +3,8 @@
 import { Gamepad2 } from "lucide-react"
 import { ChannelAvatar } from "@/components/channel-avatar"
 import { ChannelCell, DataTable, Empty, heat, type Col } from "@/components/overview/parts"
+import { LiveDot } from "@/components/ui/live-badge"
+import { LoadingState } from "@/components/ui/state"
 import { fmt } from "@/lib/format"
 import { atTime, dayOnly, dayTime } from "./dates"
 import type { LiveGame, LiveNowData, RisingRow } from "@/legacy/bridge"
@@ -74,7 +76,7 @@ function Rising({ rows }: { rows: RisingRow[] }) {
 /** Pourquoi il n'y a pas de direct à montrer. */
 function NoLive({ d }: { d: LiveNowData }) {
   const last = d.at ?? d.seen
-  if (d.state === "loading") return <div role="status"><Empty>Chargement du direct…</Empty></div>
+  if (d.state === "loading") return <LoadingState title="Chargement du direct…" />
   if (d.state === "noapi") return <Empty>Le direct (lives, viewers, jeux) demande l’API Twitch. Configure-la dans {settings}, ou dans config.json pour le collecteur.</Empty>
   if (d.state === "off")
     return (
@@ -102,7 +104,7 @@ export function LiveNow({ d }: { d: LiveNowData }) {
         <h2 className="text-[15px] font-semibold tracking-[-0.015em]">En ce moment</h2>
         {ok && d.followed > 0 && (
           <p className="flex items-center gap-2 text-[12.5px] text-muted-foreground">
-            {d.live > 0 && <span aria-hidden className="size-1.5 animate-pulse rounded-full bg-live-red shadow-live-glow motion-reduce:animate-none" />}
+            {d.live > 0 && <LiveDot className="to2-beat" />}
             <span>
               <span className="font-mono text-foreground tabular-nums">{fmt(d.live)}</span> {plural(d.live, "chaîne")} en live sur {fmt(d.followed)}
               {d.at != null && <> · relevé de {when(d.at)}</>}

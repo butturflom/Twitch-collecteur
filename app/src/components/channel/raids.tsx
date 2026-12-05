@@ -6,6 +6,7 @@ import { ChannelAvatar } from "@/components/channel-avatar"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Empty, Section, ShowMore, panel } from "@/components/overview/parts"
+import { ErrorState, LoadingState } from "@/components/ui/state"
 import { fmt } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import type { RaidExchanges, RaidPartner } from "@/legacy/bridge"
@@ -54,14 +55,14 @@ function Side({ title, rows, empty }: { title: string; rows: RaidPartner[]; empt
         {rows.length > 0 && <span className="font-mono text-xs font-normal text-dusk tabular-nums">{fmt(rows.length)} chaîne{rows.length > 1 ? "s" : ""}</span>}
       </h3>
       {rows.length ? (
-        <ul className="mt-1 divide-y divide-white/5">
+        <ul className="mt-1 divide-y divide-nebula-border">
           {(folds && !open ? rows.slice(0, LIMIT) : rows).map((p) => <Row key={p.c} p={p} />)}
         </ul>
       ) : (
         <p className="py-3 text-[12.5px] text-muted-foreground">{empty}</p>
       )}
       {folds && (
-        <div className="border-t border-white/5 pt-2.5">
+        <div className="border-t border-nebula-border pt-2.5">
           <ShowMore hidden={rows.length - LIMIT} open={open} onToggle={() => setOpen((o) => !o)} noun={["chaîne", "chaînes"]} />
         </div>
       )}
@@ -97,12 +98,9 @@ export function RaidExchangesBlock({ ch, refresh }: { ch: string; refresh: strin
       note={since ? <>Raids relevés depuis le {since} (30 derniers jours au plus), quels que soient la période et le filtre de langue. <b>Seuls les raids reçus par une chaîne suivie sont relevés</b> : un raid vers une chaîne non suivie est invisible. Viewers : le nombre annoncé par Twitch au moment du raid.</> : undefined}
     >
       {cur.s === "loading" ? (
-        <p role="status" className="text-xs text-muted-foreground">Lecture des raids…</p>
+        <LoadingState title="Lecture des raids…" />
       ) : cur.s === "error" ? (
-        <div className="flex flex-wrap items-center gap-3">
-          <p role="status" className="text-[12.5px] text-destructive">Les raids n'ont pas pu être lus : {cur.msg}</p>
-          <Button size="sm" variant="secondary" onClick={() => { setSt({ ch, s: "loading" }); setTries((n) => n + 1) }}>Réessayer</Button>
-        </div>
+        <ErrorState title="Les raids n'ont pas pu être lus" action={<Button size="sm" variant="secondary" onClick={() => { setSt({ ch, s: "loading" }); setTries((n) => n + 1) }}>Réessayer</Button>}>{cur.msg}</ErrorState>
       ) : !d ? (
         <Empty>Les échanges de raids demandent la base Supabase du collecteur, à jour (schema.sql à rejouer dans le SQL Editor).</Empty>
       ) : !d.since ? (

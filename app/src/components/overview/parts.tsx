@@ -3,6 +3,7 @@ import { useEffect, useId, useState, type ReactNode } from "react"
 import { ChevronDown } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Hint } from "@/components/ui/hint"
+import { EmptyState, ErrorState, LoadingState } from "@/components/ui/state"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { ChannelAvatar } from "@/components/channel-avatar"
 import { cn } from "@/lib/utils"
@@ -73,11 +74,12 @@ function FoldSection({ title, fold, action, children }: { title: string; fold: F
   )
 }
 
-export const panel = "rounded-[14px] border border-border bg-linear-to-b from-dome-crest/90 to-dome/85 to-[90px] shadow-console"
+/** Surface d'une carte (lot D2) : pleine, bord nebula-border, rayon 16, aucun reflet. « to2-card » : un état posé dedans prend le fond creusé. */
+export const panel = "to2-card rounded-2xl border border-nebula-border bg-deep-space shadow-flat"
 
 /**
- * En attendant les données d'un onglet. Rien pendant 400 ms (un chargement rapide ne clignote pas), puis des
- * blocs à la forme de la page ; au-delà de 10 s, un message dit quoi vérifier au lieu de laisser croire que ça charge.
+ * En attendant les données d'un onglet. Rien pendant 400 ms (un chargement rapide ne clignote pas), puis l'état de
+ * chargement ; au-delà de 10 s, un état d'erreur dit quoi vérifier au lieu de laisser croire que ça charge.
  */
 export function Pending({ stuck }: { stuck?: ReactNode }) {
   const [phase, setPhase] = useState<0 | 1 | 2>(0)
@@ -88,7 +90,7 @@ export function Pending({ stuck }: { stuck?: ReactNode }) {
   if (phase === 0) return null
   if (phase === 2)
     return (
-      <Empty>
+      <ErrorState>
         {stuck ?? (
           <>
             Les données n'arrivent pas. Vérifie la source des données et la connexion dans{" "}
@@ -103,23 +105,14 @@ export function Pending({ stuck }: { stuck?: ReactNode }) {
             </button>.
           </>
         )}
-      </Empty>
+      </ErrorState>
     )
-  return (
-    <div role="status" aria-label="Chargement des données" className="space-y-9">
-      <div className={cn(panel, "h-[106px] animate-pulse")} />
-      <div className="space-y-3">
-        <div className="h-4 w-44 animate-pulse rounded-md bg-white/[.05]" />
-        <div className={cn(panel, "h-56 animate-pulse")} />
-      </div>
-    </div>
-  )
+  return <LoadingState title="Chargement des données…" />
 }
 
-export function Empty({ children }: { children: ReactNode }) {
-  return (
-    <p className="rounded-[14px] border border-dashed border-input bg-card/50 px-5 py-6 text-center text-[12.5px] text-muted-foreground">{children}</p>
-  )
+/** Rien à montrer : l'état vide commun, avec les actions proposées s'il y en a. */
+export function Empty({ children, action }: { children: ReactNode; action?: ReactNode }) {
+  return <EmptyState action={action}>{children}</EmptyState>
 }
 
 /** Teinte des repères de valeur (barres, matrices) : le violet de l'interface. */
@@ -221,10 +214,10 @@ export function DataTable<R>({ cols, rows, rowKey, bare, limit, noun = ["chaîne
   const cut = limit != null && rows.length > limit + 1 && !open
   const shown = cut ? rows.slice(0, limit) : rows
   return (
-    <div className={bare ? "-mx-4 -mb-4 overflow-hidden border-t border-border" : cn(panel, "overflow-hidden")}>
+    <div className={bare ? "-mx-4 -mb-4 overflow-hidden border-t border-nebula-border" : cn(panel, "overflow-hidden")}>
       <Table className="font-mono text-[12.5px] tabular-nums">
         <TableHeader>
-          <TableRow className="border-border bg-white/[.015] hover:bg-white/[.015]">
+          <TableRow className="border-nebula-border hover:bg-transparent">
             {cols.map((c) => (
               <TableHead key={c.key ?? c.head} className={cn("h-10 px-3.5 py-2 align-bottom font-sans text-[11px] leading-snug font-medium whitespace-normal text-dusk", c.left ? "text-left max-sm:w-36" : "text-right max-sm:min-w-[5.75rem]")}>
                 {c.title ? <HeadWithHint head={c.head} title={c.title} /> : c.head}
@@ -234,7 +227,7 @@ export function DataTable<R>({ cols, rows, rowKey, bare, limit, noun = ["chaîne
         </TableHeader>
         <TableBody>
           {shown.map((r) => (
-            <TableRow key={rowKey(r)} className="border-white/5 hover:bg-primary/[.045]">
+            <TableRow key={rowKey(r)} className="border-nebula-border hover:bg-primary/[.045]">
               {cols.map((c) => (
                 <TableCell key={c.key ?? c.head} style={c.style?.(r)} className={cn("px-3.5 py-2.5", c.left ? "text-left font-sans text-[13px] max-sm:w-36" : "text-right")}>
                   {c.cell(r)}
@@ -245,7 +238,7 @@ export function DataTable<R>({ cols, rows, rowKey, bare, limit, noun = ["chaîne
         </TableBody>
       </Table>
       {limit != null && rows.length > limit + 1 && (
-        <div className="border-t border-white/5 px-3.5 py-2.5">
+        <div className="border-t border-nebula-border px-3.5 py-2.5">
           <ShowMore hidden={rows.length - limit} open={open} onToggle={() => setOpen((o) => !o)} noun={noun} />
         </div>
       )}
@@ -285,7 +278,7 @@ export function MeterList({ rows, wide, max, thick }: { rows: { key: string; lab
     // une valeur longue passe à la ligne
     <div className={cn("grid gap-x-3 text-[13px] max-sm:grid-cols-[minmax(80px,1fr)_minmax(0,auto)]", wide ? "sm:grid-cols-[minmax(0,2.2fr)_minmax(60px,1.6fr)_auto]" : "sm:grid-cols-[minmax(120px,1.4fr)_3fr_auto]")}>
       {rows.map((r, i) => (
-        <div key={r.key} className={cn("col-span-full grid grid-cols-subgrid items-center py-2 max-sm:gap-y-1.5", i > 0 && "border-t border-white/5")}>
+        <div key={r.key} className={cn("col-span-full grid grid-cols-subgrid items-center py-2 max-sm:gap-y-1.5", i > 0 && "border-t border-nebula-border")}>
           <div className="min-w-0 truncate max-sm:col-span-2">{r.label}</div>
           <div className={cn("relative h-[1.5px] overflow-hidden rounded-full bg-white/5", max != null && "after:absolute after:inset-y-0 after:right-0 after:w-px after:bg-white/30", thick && "h-auto")}>
             <div

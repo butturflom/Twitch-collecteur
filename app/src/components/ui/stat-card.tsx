@@ -23,7 +23,7 @@ export function StatCardGroup({ className, children, ...props }: React.Component
       data-slot="stat-card-group"
       role="group"
       className={cn(
-        "rounded-(--chatcn-radius-lg) bg-(color:--chatcn-card) shadow-(--chatcn-shadow-sm) flex min-w-0 flex-wrap overflow-hidden",
+        "to2-card rounded-(--chatcn-radius-lg) bg-(color:--chatcn-card) shadow-(--chatcn-shadow-sm) flex min-w-0 flex-wrap overflow-hidden",
         // Filets entre cellules, quel que soit le retour à la ligne : chaque cellule trace son bord
         // de début et son bord haut, et recule d'1 px ; les bords extérieurs sortent de la découpe.
         "[&>[data-slot=stat-card]]:-ms-px [&>[data-slot=stat-card]]:-mt-px [&>[data-slot=stat-card]]:flex-[1_1_13rem]",
@@ -144,7 +144,7 @@ export function StatCard({
       aria-busy={loading || undefined}
       className={cn(
         "text-[0.875rem]/[1.25rem] tracking-[-0.003em] text-(color:--chatcn-fg) flex min-w-0 flex-col gap-1",
-        variant === "card" && "rounded-(--chatcn-radius-lg) bg-(color:--chatcn-card) shadow-(--chatcn-shadow-sm) p-4",
+        variant === "card" && "to2-card rounded-(--chatcn-radius-lg) bg-(color:--chatcn-card) shadow-(--chatcn-shadow-sm) p-4",
         className,
       )}
       {...props}

@@ -6,6 +6,7 @@ import { LineChart } from "@/components/charts/line-chart"
 import { Empty, MeterList, Section, panel } from "@/components/overview/parts"
 import { Two } from "@/components/shared/blocks"
 import { Segmented } from "@/components/shared/segmented"
+import { ErrorState, LoadingState } from "@/components/ui/state"
 import { Sticky } from "./sticky"
 import { fmt } from "@/lib/format"
 import { cn } from "@/lib/utils"
@@ -28,7 +29,7 @@ function OneDay({ day, series }: { day: HistoryDay; series: { name: string; colo
   return (
     <div className={cn(panel, "px-4 py-3")}>
       <p className="mb-2 text-xs text-dusk">Une seule journée complète ({date}) : pas de courbe, il faut au moins deux journées pour voir une évolution.</p>
-      <ul className="divide-y divide-border">
+      <ul className="divide-y divide-nebula-border">
         {series.map((s) => (
           <li key={s.key} className="flex items-center justify-between gap-4 py-2.5 text-[13.5px]">
             <span className="inline-flex items-center gap-2.5"><i className="size-2.5 rounded-full" style={{ background: s.color }} />{s.name}</span>
@@ -89,9 +90,9 @@ export function History({ ch, color, chans }: { ch: string; color: string; chans
         {toggle}
       </div>
 
-      {st.s === "loading" && <Empty>Chargement de l'historique…</Empty>}
+      {st.s === "loading" && <LoadingState title="Chargement de l'historique…" />}
       {st.s === "none" && <Empty>L'historique demande la base Supabase à jour (Réglages → Source des données, puis schema.sql à rejouer dans le SQL Editor).</Empty>}
-      {st.s === "error" && <Empty>L'historique n'a pas pu être lu : {st.msg}</Empty>}
+      {st.s === "error" && <ErrorState title="L'historique n'a pas pu être lu">{st.msg}</ErrorState>}
       {st.s === "ok" && st.h.days.length === 0 && <Empty>Aucune journée agrégée pour cette chaîne. Les agrégats se calculent chaque nuit pour la veille.</Empty>}
       {st.s === "ok" && st.h.days.length > 0 && (
         <>

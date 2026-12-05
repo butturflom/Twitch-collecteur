@@ -5,6 +5,7 @@ import { ExternalLink } from "lucide-react"
 import { ChannelAvatar } from "@/components/channel-avatar"
 import { Button } from "@/components/ui/button"
 import { Empty, Section, ShowMore, panel } from "@/components/overview/parts"
+import { ErrorState, LoadingState } from "@/components/ui/state"
 import { fmt, fmt1 } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import type { RaidBilanRow, RaidBilans } from "@/legacy/bridge"
@@ -106,19 +107,19 @@ function List({ rows, truncated }: { rows: RaidBilanRow[]; truncated: boolean })
   return (
     <div className={cn(panel, "px-4 py-1")}>
       {done.length ? (
-        <ul className="divide-y divide-white/5" aria-label="Raids reçus avec un bilan complet, du plus récent au plus ancien">
+        <ul className="divide-y divide-nebula-border" aria-label="Raids reçus avec un bilan complet, du plus récent au plus ancien">
           {(folds && !open ? done.slice(0, LIMIT) : done).map((r) => <Row key={`${r.ts}|${r.c}`} r={r} />)}
         </ul>
       ) : (
         <p className="py-3 text-[12.5px] text-muted-foreground">Aucun raid avec un bilan complet pour cette chaîne.</p>
       )}
       {folds && (
-        <div className="border-t border-white/5 py-2.5">
+        <div className="border-t border-nebula-border py-2.5">
           <ShowMore hidden={done.length - LIMIT} open={open} onToggle={() => setOpen((o) => !o)} noun={["raid", "raids"]} />
         </div>
       )}
       {(rest.length > 0 || truncated) && (
-        <div className="space-y-1 border-t border-white/5 py-2.5">
+        <div className="space-y-1 border-t border-nebula-border py-2.5">
           {rest.length > 0 && <Discarded rows={rest} />}
           {truncated && <p className="text-xs text-dusk">Seuls les 200 raids reçus les plus récents sont lus.</p>}
         </div>
@@ -154,18 +155,15 @@ function Block({ ch, refresh }: { ch: string; refresh: string }) {
       note={rows.length ? <>Constat sur des raids passés, quels que soient la période et le filtre de langue. Relevés environ toutes les 2 min ; bilans calculés chaque nuit, depuis fin novembre. <b>Le pic comprend les viewers du raid</b>, et rien n'est dit sur ce qu'ils font les jours suivants. « Plus forte que d'habitude » : de la moyenne d'avant au pic, la hausse dépasse celle de 9 moments sur 10 sans raid reçu sur la même chaîne.</> : undefined}
     >
       {st.s === "loading" ? (
-        <p role="status" className="text-xs text-muted-foreground">Lecture des bilans de raids…</p>
+        <LoadingState title="Lecture des bilans de raids…" />
       ) : st.s === "error" ? (
-        <div className="flex flex-wrap items-center gap-3">
-          <p role="status" className="text-[12.5px] text-destructive">Les bilans de raids n'ont pas pu être lus : {st.msg}</p>
-          <Button size="sm" variant="secondary" onClick={() => { setSt({ s: "loading" }); setTries((n) => n + 1) }}>Réessayer</Button>
-        </div>
+        <ErrorState title="Les bilans de raids n'ont pas pu être lus" action={<Button size="sm" variant="secondary" onClick={() => { setSt({ s: "loading" }); setTries((n) => n + 1) }}>Réessayer</Button>}>{st.msg}</ErrorState>
       ) : d?.state === "local" ? (
         <Empty>Les bilans de raids demandent la base Supabase du collecteur.</Empty>
       ) : d?.state === "absent" ? (
         <Empty>La base n'a pas encore la table des bilans : rejoue schema.sql en entier dans le SQL Editor de Supabase.</Empty>
       ) : d?.state === "denied" ? (
-        <Empty>La base refuse la lecture des bilans. Vérifie la clé et le code du tableau de bord dans <a href="#" data-goto="settings" className="text-primary-soft underline underline-offset-2">Réglages</a>.</Empty>
+        <ErrorState title="La base refuse la lecture des bilans">Vérifie la clé et le code du tableau de bord dans <a href="#" data-goto="settings" className="text-primary-soft underline underline-offset-2">Réglages</a>.</ErrorState>
       ) : !rows.length ? (
         <Empty>Aucun bilan de raid reçu pour cette chaîne. Ils sont calculés chaque nuit, depuis fin novembre. Si la base en contient, vérifie le code du tableau de bord.</Empty>
       ) : (
@@ -185,7 +183,7 @@ class Guard extends Component<{ children: ReactNode }, { failed: boolean }> {
     if (!this.state.failed) return this.props.children
     return (
       <Section className="mt-9" title={TITLE}>
-        <Empty>Ce bloc n'a pas pu s'afficher. Le reste de la page n'est pas touché.</Empty>
+        <ErrorState title="Ce bloc n'a pas pu s'afficher">Le reste de la page n'est pas touché.</ErrorState>
       </Section>
     )
   }

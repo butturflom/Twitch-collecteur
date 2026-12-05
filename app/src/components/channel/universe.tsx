@@ -98,9 +98,9 @@ export function Universe({ ch, also, base, list }: { ch: ChannelData["ch"]; also
                 <span className="font-mono font-semibold tabular-nums">n° {rank + 1}</span> sur {sized.length} chaînes suivies, avec ≈ <span className="font-mono tabular-nums">{fmt(mine)}</span> viewers actifs uniques sur 30 jours.
               </p>
               {above.length === 0 ? (
-                <p className="border-t border-border py-3 text-[13px] text-muted-foreground">C'est la plus grande des chaînes suivies : personne au-dessus à rattraper.</p>
+                <p className="border-t border-nebula-border py-3 text-[13px] text-muted-foreground">C'est la plus grande des chaînes suivies : personne au-dessus à rattraper.</p>
               ) : (
-                <ul className="divide-y divide-border border-t border-border">
+                <ul className="divide-y divide-nebula-border border-t border-nebula-border">
                   {above.map((x) => {
                     const w = byC.get(x.c)
                     const sh = shareOf(x.c)

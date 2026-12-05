@@ -5,6 +5,7 @@ import { Check, Radio } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { ChannelAvatar } from "@/components/channel-avatar"
 import { panel } from "@/components/overview/parts"
+import { EmptyState, ErrorState, LoadingState } from "@/components/ui/state"
 import { cn } from "@/lib/utils"
 import type { RaidSuggestions as Data, SettingsData } from "@/legacy/bridge"
 
@@ -40,7 +41,7 @@ export function RaidSuggestions({ d }: { d: SettingsData }) {
 
   return (
     <div role="region" aria-label="Elles ont raidé tes chaînes" className={cn(panel, "overflow-hidden")}>
-      <div className="flex items-start gap-3 border-b border-border px-5 py-4">
+      <div className="flex items-start gap-3 border-b border-nebula-border px-5 py-4">
         <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-lg border border-border bg-secondary text-primary-soft [&>svg]:size-4"><Radio /></span>
         <div className="min-w-0">
           <h2 className="text-[15px] font-semibold tracking-[-0.015em]">Elles ont raidé tes chaînes</h2>
@@ -51,20 +52,17 @@ export function RaidSuggestions({ d }: { d: SettingsData }) {
       </div>
       <div className="space-y-3 px-5 py-4">
         {error ? (
-          <div className="flex flex-wrap items-center gap-3">
-            <p role="status" className="text-[12.5px] text-destructive">Lecture impossible : {error}</p>
-            <Button size="sm" variant="secondary" onClick={() => setTries(tries + 1)}>Réessayer</Button>
-          </div>
+          <ErrorState compact title="Lecture impossible" action={<Button size="sm" variant="secondary" onClick={() => setTries(tries + 1)}>Réessayer</Button>}>{error}</ErrorState>
         ) : data === undefined ? (
-          <p role="status" className="text-xs text-muted-foreground">Lecture des raids…</p>
+          <LoadingState compact title="Lecture des raids…" />
         ) : data === null ? (
-          <p className="text-xs text-muted-foreground">Disponible avec la base Supabase du collecteur : les raids y sont enregistrés.</p>
+          <EmptyState compact>Disponible avec la base Supabase du collecteur : les raids y sont enregistrés.</EmptyState>
         ) : !data.items.length ? (
-          <p className="text-xs text-muted-foreground">Aucune chaîne à proposer pour l'instant. Si la base contient des raids, vérifie le code du tableau de bord.</p>
+          <EmptyState compact>Aucune chaîne à proposer pour l'instant. Si la base contient des raids, vérifie le code du tableau de bord.</EmptyState>
         ) : (
           <>
             {full && <p role="status" className="text-[12.5px] text-muted-foreground">Tu suis déjà {d.chanLimit} chaînes, le maximum : retire-en une avant d'ajouter.</p>}
-            <ul className="divide-y divide-border rounded-lg border border-border">
+            <ul className="divide-y divide-nebula-border rounded-lg border border-nebula-border">
               {data.items.slice(0, shown).map((x) => (
                 <li key={x.c} className="flex items-center gap-3 px-3 py-2">
                   <ChannelAvatar c={x.c} color="#8b7cff" />
