@@ -46,6 +46,7 @@ function Routes({ rows, note }: { rows: HistoryRoute[]; note: string }) {
   return (
     <div className={cn(panel, "px-4 py-2")}>
       <MeterList
+        ranked
         rows={rows.map((r) => ({
           key: r.c, v: r.n, color: r.color,
           right: <>{fmt(r.n)}{r.raid ? <span className="text-dusk"> · avec raid</span> : null}</>,
@@ -84,12 +85,7 @@ export function History({ ch, color, chans }: { ch: string; color: string; chans
   const toggle =<Segmented value={days} onChange={setDays} label="Durée de l'historique" options={[[30, "30 jours"], [90, "90 jours"]]} />
 
   return (
-    <div className="mt-9">
-      <div className="mb-3 flex items-center justify-between gap-4">
-        <h2 className="text-[15px] font-semibold tracking-[-0.015em]">Historique</h2>
-        {toggle}
-      </div>
-
+    <Section className="mt-9" title="Historique" action={toggle} fold={{ summary: "Jour par jour : viewers, fidélité, arrivées et départs" }}>
       {st.s === "loading" && <LoadingState title="Chargement de l'historique…" />}
       {st.s === "none" && <Empty>L'historique demande la base Supabase à jour (Réglages → Source des données, puis schema.sql à rejouer dans le SQL Editor).</Empty>}
       {st.s === "error" && <ErrorState title="L'historique n'a pas pu être lu">{st.msg}</ErrorState>}
@@ -126,6 +122,6 @@ export function History({ ch, color, chans }: { ch: string; color: string; chans
           </Two>
         </>
       )}
-    </div>
+    </Section>
   )
 }

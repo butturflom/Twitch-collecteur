@@ -78,6 +78,7 @@ export function Universe({ ch, also, base, list }: { ch: ChannelData["ch"]; also
     <Section
       className="mt-9"
       title="Son univers"
+      fold={{ summary: "Ses voisines et les chaînes juste au-dessus en taille" }}
       note="À gauche, les voisines : plus une chaîne est proche, plus elle a de viewers actifs en commun avec celle-ci ; la taille des astres suit les viewers actifs uniques sur 30 jours. À droite, les chaînes suivies juste au-dessus : la distance à franchir."
     >
       <div className="grid gap-4 lg:grid-cols-2">

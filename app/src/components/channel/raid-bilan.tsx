@@ -16,6 +16,7 @@ const LIMIT = 5
 const when = new Intl.DateTimeFormat("fr-FR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" })
 const link = "inline-flex min-h-6 min-w-0 items-center gap-1 rounded-sm font-medium hover:text-primary-soft focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
 const TITLE = "Bilan des viewers après les raids reçus"
+const FOLD = { summary: "Les viewers avant et après chaque raid reçu" }
 
 /** Causes d'un bilan incomplet (colonne etat), dans l'ordre d'affichage. */
 const CAUSES: Record<string, string> = {
@@ -152,6 +153,7 @@ function Block({ ch, refresh }: { ch: string; refresh: string }) {
     <Section
       className="mt-9"
       title={TITLE}
+      fold={FOLD}
       note={rows.length ? <>Constat sur des raids passés, quels que soient la période et le filtre de langue. Relevés environ toutes les 2 min ; bilans calculés chaque nuit, depuis fin novembre. <b>Le pic comprend les viewers du raid</b>, et rien n'est dit sur ce qu'ils font les jours suivants. « Plus forte que d'habitude » : de la moyenne d'avant au pic, la hausse dépasse celle de 9 moments sur 10 sans raid reçu sur la même chaîne.</> : undefined}
     >
       {st.s === "loading" ? (
@@ -182,7 +184,7 @@ class Guard extends Component<{ children: ReactNode }, { failed: boolean }> {
   render() {
     if (!this.state.failed) return this.props.children
     return (
-      <Section className="mt-9" title={TITLE}>
+      <Section className="mt-9" title={TITLE} fold={FOLD}>
         <ErrorState title="Ce bloc n'a pas pu s'afficher">Le reste de la page n'est pas touché.</ErrorState>
       </Section>
     )

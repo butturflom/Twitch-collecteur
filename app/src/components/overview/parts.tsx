@@ -14,11 +14,11 @@ import type { Who } from "@/legacy/bridge"
 /** Section repliable sur téléphone : « summary » décrit le contenu sous le titre ; « jump » : titre visé par « Aller à » s'il diffère. */
 export interface Fold { summary: string; defaultOpen?: boolean; jump?: string }
 
-export function Section({ title, note, badge, action, wrapAction, children, className, fold }: { title: string; note?: ReactNode; badge?: string; /** contrôle à droite du titre (bascule de durée, par exemple) */ action?: ReactNode; /** contrôles larges : ils passent sous le titre quand la ligne manque, au lieu de le couper en deux */ wrapAction?: boolean; children: ReactNode; className?: string; /** sans effet à partir de 640 px */ fold?: Fold }) {
+export function Section({ title, note, badge, action, wrapAction, children, className, fold, after }: { title: string; note?: ReactNode; badge?: string; /** contrôle à droite du titre (bascule de durée, par exemple) */ action?: ReactNode; /** contrôles larges : ils passent sous le titre quand la ligne manque, au lieu de le couper en deux */ wrapAction?: boolean; children: ReactNode; className?: string; /** sans effet à partir de 640 px */ fold?: Fold; /** sous la note */ after?: ReactNode }) {
   const phone = usePhone()
   const noteP = note && <p className="mt-2.5 max-w-[72ch] px-0.5 text-xs leading-relaxed text-dusk [&_b]:font-semibold [&_b]:text-muted-foreground">{note}</p>
   if (fold && phone)
-    return <FoldSection title={title} fold={fold} action={action}>{children}{noteP}</FoldSection>
+    return <FoldSection title={title} fold={fold} action={action}>{children}{noteP}{after}</FoldSection>
   const head = (
     <h2 className={cn("flex items-center gap-2.5 text-[15px] font-semibold tracking-[-0.015em] text-balance", !action && "mb-3")}>
       {title}
@@ -31,6 +31,7 @@ export function Section({ title, note, badge, action, wrapAction, children, clas
       {action ? <div className={cn("mb-3 flex items-center justify-between gap-4", wrapAction && "flex-wrap gap-y-2 [&>h2]:whitespace-nowrap")}>{head}{action}</div> : head}
       {children}
       {noteP}
+      {after}
     </div>
   )
 }
@@ -258,7 +259,8 @@ export function Delta({ after, before }: { after: number | null; before: number 
 
 /** Liste de barres horizontales (meterRows dans l'ancien code) : libellé, barre relative au maximum, valeur. */
 /** wide : colonne des libellés plus large (libellés à deux chaînes, par exemple). */
-export function MeterList({ rows, wide, max, thick }: { rows: { key: string; label: ReactNode; v: number; right: ReactNode; color?: string; sub?: ReactNode }[]; wide?: boolean; max?: number; thick?: boolean }) {
+/** ranked : liste classée (lot D3, « Par chaîne ») : numéro de rang, barre de 6 px ; sur téléphone, la valeur passe sous la barre. */
+export function MeterList({ rows, wide, max, thick, ranked }: { rows: { key: string; label: ReactNode; v: number; right: ReactNode; color?: string; sub?: ReactNode }[]; wide?: boolean; max?: number; thick?: boolean; ranked?: boolean }) {
   // max : valeur de la barre pleine (échelle fixe, avec un repère au bout) ; sans elle, la plus grande valeur remplit la barre
   const mx = max ?? (Math.max(0, ...rows.map((r) => r.v)) || 1)
   // thick : barres progressivement plus épaisses selon la valeur (comme les traits de la carte)
@@ -272,6 +274,25 @@ export function MeterList({ rows, wide, max, thick }: { rows: { key: string; lab
         return 4.5
       })
     : rows.map(() => 1.5)
+  const fill = (r: (typeof rows)[number]) => ({ width: `${Math.min(Math.max((r.v / mx) * 100, 1), 100).toFixed(1)}%`, background: r.color ?? `linear-gradient(90deg,rgba(${ACCENT},.45),rgb(${ACCENT}))` })
+  const end = max != null && "after:absolute after:inset-y-0 after:right-0 after:w-px after:bg-white/30"
+  if (ranked)
+    return (
+      <ol className="grid grid-cols-[20px_minmax(0,1fr)] gap-x-3 text-[13px] sm:grid-cols-[20px_minmax(140px,1.4fr)_3fr_auto]">
+        {rows.map((r, i) => (
+          <li key={r.key} className={cn("col-span-full grid grid-cols-subgrid items-center gap-y-1.5 py-2.5", i > 0 && "border-t border-nebula-border")}>
+            {/* la liste ordonnée donne déjà le rang aux lecteurs d'écran */}
+            <span aria-hidden className="text-right font-mono text-xs text-dusk tabular-nums">{i + 1}</span>
+            <div className="min-w-0 truncate">{r.label}</div>
+            <div className={cn("relative h-1.5 overflow-hidden rounded-full bg-white/[.07] max-sm:col-start-2", end)}>
+              <div className="h-full min-w-1 rounded-full" style={fill(r)} />
+            </div>
+            <div className="font-mono text-xs text-muted-foreground tabular-nums max-sm:col-start-2 sm:text-right">{r.right}</div>
+            {r.sub ? <div className="col-start-2 -col-end-1 text-[11px] text-dusk">{r.sub}</div> : null}
+          </li>
+        ))}
+      </ol>
+    )
   // une seule grille pour toutes les lignes (subgrid) : les barres commencent et finissent au même endroit
   return (
     // sur téléphone : le libellé sur toute la largeur, puis la barre et la valeur en dessous ; la barre garde au moins 80 px,
@@ -280,14 +301,10 @@ export function MeterList({ rows, wide, max, thick }: { rows: { key: string; lab
       {rows.map((r, i) => (
         <div key={r.key} className={cn("col-span-full grid grid-cols-subgrid items-center py-2 max-sm:gap-y-1.5", i > 0 && "border-t border-nebula-border")}>
           <div className="min-w-0 truncate max-sm:col-span-2">{r.label}</div>
-          <div className={cn("relative h-[1.5px] overflow-hidden rounded-full bg-white/5", max != null && "after:absolute after:inset-y-0 after:right-0 after:w-px after:bg-white/30", thick && "h-auto")}>
+          <div className={cn("relative h-[1.5px] overflow-hidden rounded-full bg-white/5", end, thick && "h-auto")}>
             <div
               className="rounded-full"
-              style={{
-                height: thick ? `${barHeight[i]}px` : "100%",
-                width: `${Math.min(Math.max((r.v / mx) * 100, 1), 100).toFixed(1)}%`,
-                background: r.color ?? `linear-gradient(90deg,rgba(${ACCENT},.45),rgb(${ACCENT}))`
-              }}
+              style={{ height: thick ? `${barHeight[i]}px` : "100%", ...fill(r) }}
             />
           </div>
           <div className="text-right font-mono text-xs text-muted-foreground tabular-nums">{r.right}</div>

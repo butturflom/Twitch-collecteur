@@ -712,3 +712,13 @@ Composants communs (lot D2), selon les choix du 05/12. Aucun chiffre, note ni ca
 - **Inchangés** : sélecteur de période, boutons, puces, boutons « i », notes de méthode posées sur le ciel, anneau de focus (pas encore tranché), Carte, page d'accueil, exports PDF et CSV. Écart connu : ces contrôles n'atteignent pas 48 px de haut sur mobile.
 - **Audiences, « Qui va où »** : le libellé de la journée choisie est éclairci (il passait sous 4,5:1).
 - Vérifié en démo dans Chrome sans fenêtre (1440, 390 et 320 px, mouvements réduits ; battement contrôlé sans cette préférence), certaines erreurs et le chargement d'onglet étant forcés dans la page ; non vérifié sur les vraies données, sur un vrai téléphone, au clavier, au lecteur d'écran ni dans un autre navigateur.
+
+## Tableau de bord 2.0.45 (05/12/2026)
+
+Page « Par chaîne » (lot D3), selon les choix du 05/12. Aucun chiffre, note ni calcul ne change. `schema.sql` : pas à rejouer. Collecteur inchangé.
+
+- **Sur téléphone, blocs repliés** : restent ouverts la chaîne, le live du jour, les chiffres clés, les deux courbes et les recommandations de raid. « Activité selon l'heure », « Jeux streamés » (hors « Aujourd'hui »), « Types de messages et ambiance » (avec le lien des clips), « Changements de jeu », « Échanges de raids », « Bilan des viewers après les raids reçus », « Ses viewers actifs écrivent aussi chez », « Son univers » et « Historique » s'ouvrent depuis une barre qui décrit le contenu, sans chiffre. Le choix ouvert ou replié est gardé le temps de la visite. « Écrivent aussi chez » y passe avant « Son univers ».
+- **Sur ordinateur** : page dépliée comme avant, avec des liens « Aller à » sous les chiffres (Audience et chat, Raids, Voisinage, Historique).
+- **Changements de jeu, sur téléphone** : une liste, un bloc par changement avec ses quatre valeurs et leurs libellés, au lieu du tableau à faire glisser.
+- **Listes classées** de la page (recommandations de raid, « écrivent aussi chez », « Où vont ses viewers », « D'où ils viennent ») : numéro de rang, barres de 6 px ; sur téléphone, la valeur passe sous la barre. Les listes des autres pages ne changent pas.
+- **Échanges de raids, sur téléphone** : le pseudo s'affiche en entier, le nombre de viewers passe sur la ligne du dessous.
