@@ -47,23 +47,16 @@ export function LegendRows({ d }: { d: MapData }) {
   )
 }
 
-/** Légende repliée ou dépliée : à la toute première visite, dépliée sur un écran assez grand et repliée d’office sur un écran
- * étroit ou bas (elle y couvre des planètes) ; repliée ensuite, puis telle qu’on l’a laissée. */
-const SMALL_FOR_LEGEND = "(max-width: 1099.98px), (max-height: 799.98px)"
+/** Légende repliée ou dépliée : repliée à la première visite (dépliée, elle peut couvrir des planètes), puis telle qu’on l’a laissée. */
 const LEGEND_KEY = "to2-map-legend"
 const readLegend = () => { try { return localStorage.getItem(LEGEND_KEY) } catch { return null } }
-const writeLegend = (v: "0" | "1") => { try { localStorage.setItem(LEGEND_KEY, v) } catch { /* stockage refusé : la légende s’ouvrira à chaque visite */ } }
+const writeLegend = (v: "0" | "1") => { try { localStorage.setItem(LEGEND_KEY, v) } catch { /* stockage refusé : la légende restera repliée à chaque visite */ } }
 export function useLegend() {
-  const [open, setOpen] = useState(() => {
-    const kept = readLegend()
-    return kept == null ? !matchMedia(SMALL_FOR_LEGEND).matches : kept !== "0"
-  })
+  const [open, setOpen] = useState(() => readLegend() === "1")
   return [open, (v: boolean) => { setOpen(v); writeLegend(v ? "1" : "0") }] as const
 }
 
 export function MapLegend({ d, open, onOpen, sheet, hidden }: { d: MapData; open: boolean; onOpen: (v: boolean) => void; /** une fiche occupe le bas à gauche */ sheet: boolean; /** menu ou aide ouverts par-dessus */ hidden: boolean }) {
-  // la première visite est consommée quand la légende s’est réellement montrée
-  useEffect(() => { if (readLegend() == null) writeLegend("0") }, [])
   // le clavier suit le bouton qui remplace celui qu’on vient d’actionner
   const [focus, setFocus] = useState(false)
   const toggle = (v: boolean) => { setFocus(true); onOpen(v) }

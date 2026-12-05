@@ -698,6 +698,6 @@ Défauts d'affichage (lot D1). Aucun chiffre ni calcul ne change. `schema.sql` :
 - **Page d'accueil sous 360 px** : le bouton de l'en-tête ne dépasse plus (marges resserrées).
 - **Rosters sous 380 px** : les quatre fenêtres sur deux rangées, sans libellé coupé.
 - **Vue d'ensemble sur téléphone** : « Jour par jour » tient sur une ligne, ses sélecteurs passent dessous.
-- **Carte, première visite** : la légende est repliée d'office si la fenêtre fait moins de 1100 px de large ou moins de 800 px de haut. Un choix déjà enregistré est gardé.
+- **Carte, première visite** : la légende est repliée sur tous les écrans (bouton « Légende » en bas à droite) ; dépliée, elle pouvait couvrir des planètes. Un choix déjà enregistré est gardé.
 - **Rapport mensuel** (`scripts/rapport-mensuel.mjs`) : le titre « Chevauchement sur la durée » ne reste plus seul en bas de page, et le pied de page reste avec la dernière partie.
 - Vérifié en démo dans Chrome sans fenêtre (écrans émulés de 320 à 1920 px de large) et le rapport mensuel contre une base factice (2 à 16 chaînes) ; non vérifié sur les vraies données, sur un vrai téléphone ni dans un autre navigateur.
