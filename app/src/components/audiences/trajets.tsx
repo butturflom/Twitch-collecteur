@@ -1,6 +1,6 @@
 // Partie « Qui va où » de l'onglet Audiences : les passages d'une chaîne à une autre, où le sens compte. Données : legacy:flows.
 import { useEffect, useMemo, useState } from "react"
-import { ArrowRight, ChevronDown, Info, Route } from "lucide-react"
+import { ArrowRight, ChevronDown, Info } from "lucide-react"
 import { ChannelAvatar } from "@/components/channel-avatar"
 import { daysFromByDay, FlowsMap, longDay, mapOrder, useReducedMotion, type FlowDay } from "@/components/flows/flows-map"
 import { ChannelCell, DataTable, Empty, ShowMore, heat, muted, panel, type Col } from "@/components/overview/parts"
@@ -130,7 +130,7 @@ function Channels({ rows }: { rows: Row[] }) {
     },
   ]
   return (
-    <Block title="Chaîne par chaîne" className="mt-9">
+    <Block sub title="Chaîne par chaîne" className="mt-9">
       {rows.length ? (
         <>
           <DataTable cols={cols} rows={shown} rowKey={(r) => r.c} />
@@ -168,7 +168,7 @@ function Raids({ d, period }: { d: FlowsData; period: string }) {
     { head: "Viewers", cell: (r) => fmt(r.n) },
   ]
   return (
-    <Block id="aud-raids" title="Raids reçus">
+    <Block sub id="aud-raids" title="Raids reçus">
       {d.raids.length ? <DataTable cols={cols} rows={d.raids} rowKey={(r) => r.when + r.to.c + (r.from?.c ?? "") + r.n} limit={4} noun={["raid", "raids"]} /> : <Empty>Aucun raid reçu par les chaînes suivies sur cette période.</Empty>}
       <Note>
         On ne voit que les raids qui arrivent sur une chaîne suivie (l’annonce passe dans le chat de celle qui reçoit).
@@ -205,7 +205,7 @@ function Nomads({ rows }: { rows: TopRow[] }) {
     { head: "Parcours", left: true, cell: (r) => <Path r={r} /> },
   ]
   return (
-    <Block title="Les parcours les plus nomades">
+    <Block sub title="Les parcours les plus nomades">
       {rows.length ? (
         <div className={cn(panel, "p-4")}>
           <button
@@ -235,7 +235,7 @@ function Nomads({ rows }: { rows: TopRow[] }) {
 
 export function Trajets({ d, period }: { d: FlowsData; period: string }) {
   return (
-    <Part id="aud-trajets" icon={<Route strokeWidth={1.75} />} title="Qui va où" sub="Des viewers actifs qui écrivent chez une chaîne, puis chez une autre moins de 3 h après. Ici le sens compte : de A vers B n’est pas de B vers A.">
+    <Part id="aud-trajets" title="Qui va où"sub="Des viewers actifs qui écrivent chez une chaîne, puis chez une autre moins de 3 h après. Ici le sens compte : de A vers B n’est pas de B vers A.">
       <Kpis
         items={[
           { label: "Ont changé de stream", value: fmt(d.move), hint: d.actives ? `${pct(d.move / d.actives)} des viewers actifs · au moins une fois` : "au moins une fois" },

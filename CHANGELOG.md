@@ -733,3 +733,13 @@ Bas de la Vue d'ensemble (lot D5) et complément du lot D3, selon les choix du 0
 - **Sans aucun relevé** sur la période, les quatre chiffres « Dans le chat » et les actifs et messages des cartes de chaîne affichent « — » au lieu de « 0 ». Dès qu'un relevé existe, un zéro reste « 0 ».
 - **« Aller à » et « Voir « En ce moment » » sur ordinateur** : le titre visé n'arrive plus caché sous l'en-tête.
 - Vérifié en démo dans Chrome sans fenêtre (écrans émulés de 320 à 1440 px, mouvements réduits) ; non vérifié sur les vraies données, sur un vrai téléphone, au clavier, au lecteur d'écran ni dans un autre navigateur.
+
+## Tableau de bord 2.0.47 (05/12/2026)
+
+Audiences et Rosters (lot D4, partie écran), selon les choix du 05/12. Aucun chiffre, note ni calcul ne change. `schema.sql` : pas à rejouer. Collecteur inchangé.
+
+- **Audiences, filtre « Viewers »** : quand ses quatre choix ne tiennent pas sur une ligne (téléphone, fenêtre étroite), le libellé passe au-dessus et les choix se rangent en deux rangées de deux, au lieu de s'étaler en rangées inégales (trois à 390 et 320 px). Sous 390 px environ, le nombre passe sous son libellé.
+- **Audiences, titres** : « En commun » et « Qui va où » au format des titres de section des autres pages, sans tuile d'icône ; les titres de leurs blocs sont un cran plus petits. « Carte des migrations » ne change pas.
+- **Audiences, « Aller à » et liens venus de la Vue d'ensemble, sur téléphone** : le titre visé n'arrive plus caché sous l'en-tête.
+- **Rosters** : dans le chevauchement (cartes et comparaison), « pas assez de journées agrégées » et « aucune paire », ainsi que « aucune chaîne ne correspond » (choix des chaînes) et « aucune chaîne suivie » (comparaison), prennent l'état vide commun, avec les mêmes phrases. L'erreur de chevauchement a l'état d'erreur commun depuis la 2.0.44 (contrôlé, inchangé). Taille des boutons inchangée.
+- Vérifié en démo dans Chrome sans fenêtre (écrans émulés de 320 à 1440 px, mouvements réduits) ; non vérifié sur les vraies données, sur un vrai téléphone, au clavier, au lecteur d'écran ni dans un autre navigateur.

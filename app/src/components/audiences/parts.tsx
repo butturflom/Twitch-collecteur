@@ -4,16 +4,14 @@ import { ChannelAvatar } from "@/components/channel-avatar"
 import { panel } from "@/components/overview/parts"
 import { cn } from "@/lib/utils"
 
-/** Titre d'une des deux parties de la page. `id` : cible des raccourcis « Aller à » (le défilement s'arrête sous l'en-tête). */
-export function Part({ id, icon, title, sub, children }: { id: string; icon: ReactNode; title: string; sub: string; children: ReactNode }) {
+/** Titre d'une des deux parties de la page, au format des titres de section des autres pages ; le filet et l'écart au-dessus
+ *  séparent les deux parties. `id` : cible des raccourcis « Aller à ». */
+export function Part({ id, title, sub, children }: { id: string; title: string; sub: string; children: ReactNode }) {
   return (
-    <div id={id} role="region" aria-label={title} tabIndex={-1} className="mt-12 scroll-mt-[62px] border-t border-border pt-[22px] outline-none">
-      <div className="mb-5 flex items-start gap-3">
-        <span aria-hidden className="grid size-[34px] shrink-0 place-items-center rounded-[10px] border border-border bg-secondary text-primary-soft [&>svg]:size-[17px]">{icon}</span>
-        <div className="min-w-0">
-          <h2 className="text-[19px] leading-snug font-semibold tracking-[-0.02em]">{title}</h2>
-          <p className="mt-0.5 max-w-[70ch] text-[13px] text-muted-foreground">{sub}</p>
-        </div>
+    <div id={id} role="region" aria-label={title} tabIndex={-1} className="mt-12 border-t border-border pt-[22px] outline-none">
+      <div className="mb-5">
+        <h2 className="text-[15px] font-semibold tracking-[-0.015em]">{title}</h2>
+        <p className="mt-1 max-w-[70ch] text-[13px] text-muted-foreground">{sub}</p>
       </div>
       {children}
     </div>
@@ -24,12 +22,13 @@ export function Note({ children, className }: { children: ReactNode; className?:
   return <p className={cn("mt-2.5 max-w-[72ch] px-0.5 text-xs leading-relaxed text-dusk [&_b]:font-semibold [&_b]:text-muted-foreground", className)}>{children}</p>
 }
 
-/** Bloc d'une partie : un titre de niveau 3 (la partie porte le niveau 2). */
-export function Block({ id, title, children, className }: { id?: string; title: string; children: ReactNode; className?: string }) {
+/** Bloc d'une partie : un titre de niveau 3 (la partie porte le niveau 2). sub : sous-titre à 13,5 px, comme ceux d'« En ce
+ *  moment » (Vue d'ensemble). La Carte des migrations ne le demande pas : son bloc ne change pas avant qu'elle soit jugée. */
+export function Block({ id, title, sub, children, className }: { id?: string; title: string; sub?: boolean; children: ReactNode; className?: string }) {
   return (
     // un <div> et pas un <section> : l'ancien code masque toutes les <section> qui ne sont pas l'onglet affiché
-    <div id={id} role="region" aria-label={title} tabIndex={id ? -1 : undefined} className={cn("min-w-0 scroll-mt-[74px] outline-none", className)}>
-      <h3 className="mb-3 text-[15px] font-semibold tracking-[-0.015em]">{title}</h3>
+    <div id={id} role="region" aria-label={title} tabIndex={id ? -1 : undefined} className={cn("min-w-0 outline-none", className)}>
+      <h3 className={cn("mb-3 font-semibold", sub ? "text-[13.5px] tracking-[-0.01em]" : "text-[15px] tracking-[-0.015em]")}>{title}</h3>
       {children}
     </div>
   )

@@ -247,7 +247,7 @@ export function OverlapCard({ o, max = OVERLAP_SCREEN_PAIRS, title = "Chevauchem
         : o.s === "loading" ? <LoadingState compact className="mt-2" title={overlapStatus(o)} />
         : <EmptyState compact className="mt-2">{overlapStatus(o)}</EmptyState>
       ) : r.days < OVERLAP_MIN_DAYS ? (
-        <p className="mt-2 text-xs text-muted-foreground">{overlapText.notEnough(r.days)}</p>
+        <EmptyState compact className="mt-2">{overlapText.notEnough(r.days)}</EmptyState>
       ) : (
         <>
           <p className="mt-1 text-xs text-dusk tabular-nums">
@@ -280,7 +280,7 @@ export function OverlapCard({ o, max = OVERLAP_SCREEN_PAIRS, title = "Chevauchem
               </ul>
             </>
           ) : (
-            <p className="mt-2 text-xs text-muted-foreground">{overlapText.none}</p>
+            <EmptyState compact className="mt-2">{overlapText.none}</EmptyState>
           )}
           {rest && <p className="mt-1 text-xs text-dusk">{rest}</p>}
           {r.pairs.some((p) => p.fragile) && <p className="mt-1 text-xs text-dusk">{overlapText.fragileRule}</p>}
@@ -409,7 +409,7 @@ function ChannelPicker({ roster, chans, onToggle }: { roster: Roster; chans: Ros
             </button>
           )
         })}
-        {!list.length && <p className="text-xs text-muted-foreground">Aucune chaîne suivie ne correspond.</p>}
+        {!list.length && <EmptyState compact className="w-full">Aucune chaîne suivie ne correspond.</EmptyState>}
       </div>
       <p className="text-xs text-dusk">
         {roster.channels.length} chaîne{roster.channels.length > 1 ? "s" : ""} dans le roster.

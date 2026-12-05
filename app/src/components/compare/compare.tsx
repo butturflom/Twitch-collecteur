@@ -11,7 +11,7 @@ import { OverlapCard, useOverlap } from "@/components/rosters/rosters"
 import { Kpis } from "@/components/shared/blocks"
 import { Segmented } from "@/components/shared/segmented"
 import { Input } from "@/components/ui/input"
-import { ErrorState, LoadingState } from "@/components/ui/state"
+import { EmptyState, ErrorState, LoadingState } from "@/components/ui/state"
 import { DUP_MARGIN, estimatedDup, fmt } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import type { ChannelHistory, Kpi, PeriodReach, RosterChannel } from "@/legacy/bridge"
@@ -151,7 +151,7 @@ export function Compare({ chans }: { chans: RosterChannel[] }) {
               <span>{c.c}</span>
             </button>
           ))}
-          {chans.length === 0 && <p className="text-xs text-dusk">Aucune chaîne suivie pour l'instant.</p>}
+          {chans.length === 0 && <EmptyState compact className="w-full">Aucune chaîne suivie pour l'instant.</EmptyState>}
         </div>
       )}
 
