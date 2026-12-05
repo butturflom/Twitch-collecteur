@@ -23,6 +23,7 @@ import { LineChart } from "@/components/charts/line-chart"
 import { LoadingState } from "@/components/ui/state"
 import { ChannelCell, DataTable, Delta, Empty, Section, ShowMore, heat, muted, panel, type Col, Pending } from "./parts"
 import { ShareButton } from "@/components/share"
+import { JumpPills, behavior, regionOf } from "@/components/shared/jump-nav"
 
 /** Deux graphiques côte à côte : le panneau prend toute la hauteur de la rangée, les axes restent alignés. */
 const PAIR = "flex flex-col [&>:last-child]:flex-1"
@@ -45,13 +46,6 @@ const JUMPS: [string, string][] = [
   ["Classements · audience et communautés", "Classements"],
   ["Rythme des chaînes", "Rythme"],
 ]
-// « data-jump » : sur téléphone, le bloc replié « Courbes » répond pour « Messages par minute », pas encore monté dessous
-const regionOf = (title: string) => {
-  const all = Array.from(document.querySelectorAll<HTMLElement>("[role=region]"))
-  return all.find((e) => e.dataset.jump === title) ?? all.find((e) => e.getAttribute("aria-label") === title) ?? null
-}
-const behavior = (): ScrollBehavior => (matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth")
-
 /** Saut sur téléphone : ouvre la section si elle est repliée, puis la place sous l'en-tête collant et lui donne le focus. */
 function jumpOnPhone(title: string) {
   const region = regionOf(title)
@@ -117,18 +111,8 @@ function JumpNav() {
   useEffect(() => setSlot(document.getElementById("ov-hero-slot")), [])
   if (titles.length < 3) return null
   const jumps = JUMPS.filter(([t]) => titles.includes(t))
-  const nav = phone ? <JumpMenu jumps={jumps} className={slot ? "mt-5" : "-mt-2 mb-6"} /> : (
-    <nav aria-label="Aller à une section" className={cn("flex flex-wrap items-center gap-1.5", slot ? "mt-5" : "-mt-2 mb-6")}>
-      <span className="mr-1 text-[13px] text-muted-foreground">Aller à</span>
-      {jumps.map(([t, label]) => (
-        <button key={t} type="button"
-          onClick={() => regionOf(t)?.scrollIntoView({ behavior: behavior(), block: "start" })}
-          className="inline-flex h-9 items-center rounded-full border border-white/10 bg-zinc-950/50 px-3 text-[13px] font-medium text-zinc-300 transition-colors hover:border-white/25 hover:text-white focus-visible:ring-2 focus-visible:ring-primary/60 focus-visible:outline-none">
-          {label}
-        </button>
-      ))}
-    </nav>
-  )
+  const nav = phone ? <JumpMenu jumps={jumps} className={slot ? "mt-5" : "-mt-2 mb-6"} />
+    : <JumpPills jumps={jumps} onJump={(t) => regionOf(t)?.scrollIntoView({ behavior: behavior(), block: "start" })} className={slot ? "mt-5" : "-mt-2 mb-6"} />
   return slot ? createPortal(nav, slot) : nav
 }
 

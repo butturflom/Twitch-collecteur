@@ -15,21 +15,25 @@ import type { RaidExchanges, RaidPartner } from "@/legacy/bridge"
 const LIMIT = 5
 
 const ddmm = new Intl.DateTimeFormat("fr-FR", { day: "2-digit", month: "2-digit", timeZone: "Europe/Paris" })
-const link = "inline-flex min-h-6 min-w-0 items-center gap-1 rounded-sm font-medium hover:text-primary-soft focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+const link = "inline-flex min-h-6 min-w-0 items-center gap-1 rounded-sm text-left font-medium hover:text-primary-soft focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+
+/** Sur téléphone, le pseudo s'affiche en entier : le nombre de viewers passe sur la ligne du dessous. */
+const name = "min-w-0 max-sm:[overflow-wrap:anywhere] sm:truncate"
 
 type State = { ch: string } & ({ s: "loading" } | { s: "error"; msg: string } | { s: "ok"; d: RaidExchanges | null })
 
 function Row({ p }: { p: RaidPartner }) {
+  const viewers = `${fmt(p.viewers)} viewer${p.viewers > 1 ? "s" : ""}`
   return (
     <li className="flex items-start gap-2.5 py-2.5">
       <ChannelAvatar {...p} className="mt-0.5" />
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px]">
           {p.open ? (
-            <button type="button" data-open={p.c} title={p.c} className={cn(link, "[&>*]:pointer-events-none")}><span className="truncate">{p.c}</span></button>
+            <button type="button" data-open={p.c} title={p.c} className={cn(link, "[&>*]:pointer-events-none")}><span className={name}>{p.c}</span></button>
           ) : (
             <a href={`https://www.twitch.tv/${p.c}`} target="_blank" rel="noreferrer" title={p.c} className={link}>
-              <span className="truncate">{p.c}</span><ExternalLink aria-hidden className="size-3 shrink-0 text-dusk" />
+              <span className={name}>{p.c}</span><ExternalLink aria-hidden className="size-3 shrink-0 text-dusk" />
             </a>
           )}
           {p.both && (
@@ -37,10 +41,11 @@ function Row({ p }: { p: RaidPartner }) {
           )}
         </div>
         <p className="text-xs text-dusk">
+          <span className="font-mono text-muted-foreground tabular-nums sm:hidden">{viewers} · </span>
           {fmt(p.raids)} raid{p.raids > 1 ? "s" : ""} · dernier le {ddmm.format(p.last)}{p.followed ? "" : " · non suivie"}
         </p>
       </div>
-      <p className="shrink-0 text-right font-mono text-xs text-muted-foreground tabular-nums">{fmt(p.viewers)} viewer{p.viewers > 1 ? "s" : ""}</p>
+      <p className="shrink-0 text-right font-mono text-xs text-muted-foreground tabular-nums max-sm:hidden">{viewers}</p>
     </li>
   )
 }
@@ -95,6 +100,7 @@ export function RaidExchangesBlock({ ch, refresh }: { ch: string; refresh: strin
     <Section
       className="mt-9"
       title="Échanges de raids"
+      fold={{ summary: "Qui l'a raidée, qui elle a raidé" }}
       note={since ? <>Raids relevés depuis le {since} (30 derniers jours au plus), quels que soient la période et le filtre de langue. <b>Seuls les raids reçus par une chaîne suivie sont relevés</b> : un raid vers une chaîne non suivie est invisible. Viewers : le nombre annoncé par Twitch au moment du raid.</> : undefined}
     >
       {cur.s === "loading" ? (
