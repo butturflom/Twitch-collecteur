@@ -5,6 +5,7 @@
 // voisine (une petite chaîne n'a pas à se mesurer aux géants), sinon le quart haut et bas de tout le réseau suivi.
 import { useEffect, useState } from "react"
 import { StatCard, StatCardGroup } from "@/components/ui/stat-card"
+import { ErrorState } from "@/components/ui/state"
 import { fmt } from "@/lib/format"
 import { chanSizes } from "@/lib/reach"
 import { bySize, peersOf, quartiles } from "@/lib/universe"
@@ -84,7 +85,7 @@ export function Sticky({ ch, days, chans }: { ch: string; days: 30 | 90; chans?:
   // tous les hooks sont appelés plus haut : ces retours ne changent pas leur ordre
   if (st.s === "loading") return null
   if (st.s === "none") return <p className={note}>La fidélité du chat demande la base Supabase à jour (schema.sql à rejouer dans le SQL Editor).</p>
-  if (st.s === "error") return <p className={note}>La fidélité du chat n'a pas pu être lue : {st.msg}</p>
+  if (st.s === "error") return <ErrorState className="mt-3 mb-4" title="La fidélité du chat n'a pas pu être lue">{st.msg}</ErrorState>
 
   const { r } = st
   const score = stickyScore(r.leavers, r.actives)
@@ -98,7 +99,7 @@ export function Sticky({ ch, days, chans }: { ch: string; days: 30 | 90; chans?:
 
   return (
     <div className="mt-3 mb-4">
-      <StatCardGroup className="bg-linear-to-b from-dome-crest to-dome">
+      <StatCardGroup>
         <StatCard
           variant="plain"
           className={cn("px-[18px] py-4", tier && TIER_TONE[tier])}

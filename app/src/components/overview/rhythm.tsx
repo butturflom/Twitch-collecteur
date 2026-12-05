@@ -2,6 +2,7 @@
 // quotidiens, fonction SQL channels_rhythm, voir schema.sql). Il faut 14 journées agrégées ; avant, une phrase le dit.
 import { useEffect, useState } from "react"
 import { ChannelCell, DataTable, Empty, Section, type Col } from "@/components/overview/parts"
+import { ErrorState } from "@/components/ui/state"
 import { fmt } from "@/lib/format"
 import { rhythmOf, type Rhythm } from "@/lib/rhythm"
 import type { RhythmRow } from "@/legacy/bridge"
@@ -32,7 +33,7 @@ export function RhythmBlock() {
   if (st.s !== "ok") summary = st.s === "none" ? "Demande la base Supabase à jour" : "Les alertes n'ont pas pu être lues"
   else if (st.rows.length === 0) summary = "Pas encore assez de journées agrégées"
   if (st.s === "none") body = <Empty>Les alertes de rythme demandent la base Supabase à jour (schema.sql à rejouer dans le SQL Editor).</Empty>
-  else if (st.s === "error") body = <Empty>Les alertes de rythme n'ont pas pu être lues : {st.msg}</Empty>
+  else if (st.s === "error") body = <ErrorState title="Les alertes de rythme n'ont pas pu être lues">{st.msg}</ErrorState>
   else if (st.rows.length === 0) body = <Empty>Pas encore 14 journées agrégées : les alertes apparaîtront d'elles-mêmes, sans rien à faire.</Empty>
   else {
     const flags: Flag[] = st.rows.flatMap((x) => { const r = rhythmOf(x); return r ? [{ ...x, r }] : [] }).sort((a, b) => Math.abs(b.r.rel) - Math.abs(a.r.rel))

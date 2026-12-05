@@ -1,9 +1,10 @@
 import { useState, useEffect, useMemo } from "react"
-import { Plus, Edit, Trash2, Users, RefreshCw, ListPlus, FileDown, Download, TriangleAlert } from "lucide-react"
+import { Plus, Edit, Trash2, RefreshCw, ListPlus, FileDown, Download, TriangleAlert } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
+import { EmptyState, ErrorState, LoadingState } from "@/components/ui/state"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
@@ -165,6 +166,9 @@ export function reachFromEstimate(channels: string[], byChan: Map<string, Roster
   }
 }
 
+/** Ce que dit la carte quand le Net Reach n'est pas affiché. */
+type Status = { kind: "empty" | "load" | "error"; text: string }
+
 type Est = { s: "loading" } | { s: "none" } | { s: "error"; msg: string } | { s: "ok"; p: PeriodReach }
 
 /** Lit period_reach pour les chaînes suivies d'un roster quand la fenêtre dépasse un jour (win > 0). Liste vide : aucun appel. */
@@ -234,12 +238,14 @@ export function OverlapCard({ o, max = OVERLAP_SCREEN_PAIRS, title = "Chevauchem
   const shown = r?.pairs.slice(0, max) ?? []
   const rest = r ? overlapText.rest(r.pairs, max) : ""
   return (
-    <div className="mt-3 rounded-lg border border-border bg-card p-4">
+    <div className="to2-inset mt-3 rounded-xl border border-nebula-border p-4">
       <h5 className="text-sm font-medium text-dusk">{title}</h5>
       {lead && <p className="mt-1 text-xs text-muted-foreground">{lead}</p>}
       <p className="mt-1 text-xs text-dusk">{overlapWindow(o)}.</p>
       {!r ? (
-        <p role="status" className="mt-2 text-xs text-muted-foreground [overflow-wrap:anywhere]">{overlapStatus(o)}</p>
+        o.s === "error" ? <ErrorState compact className="mt-2" title="Chevauchement illisible">{o.msg}</ErrorState>
+        : o.s === "loading" ? <LoadingState compact className="mt-2" title={overlapStatus(o)} />
+        : <EmptyState compact className="mt-2">{overlapStatus(o)}</EmptyState>
       ) : r.days < OVERLAP_MIN_DAYS ? (
         <p className="mt-2 text-xs text-muted-foreground">{overlapText.notEnough(r.days)}</p>
       ) : (
@@ -252,7 +258,7 @@ export function OverlapCard({ o, max = OVERLAP_SCREEN_PAIRS, title = "Chevauchem
               <p className="mt-3 text-xs text-muted-foreground">Part en commun par jour : viewers actifs de la plus petite des deux chaînes vus aussi chez l'autre (médiane).</p>
               <ul className="mt-2">
                 {shown.map((p) => (
-                  <li key={`${p.a} ${p.b}`} className="border-t border-border/50 py-1.5">
+                  <li key={`${p.a} ${p.b}`} className="border-t border-nebula-border py-1.5">
                     <div className="flex items-start justify-between gap-3 text-sm">
                       <span className="flex min-w-0 flex-wrap gap-x-[1ch] font-mono text-muted-foreground [overflow-wrap:anywhere]">
                         <span className="min-w-0">{p.a}</span>
@@ -292,16 +298,18 @@ export function OverlapCard({ o, max = OVERLAP_SCREEN_PAIRS, title = "Chevauchem
 const missingText = (missing: string[]) => `Plus suivie${missing.length > 1 ? "s" : ""}, donc non comptée${missing.length > 1 ? "s" : ""} : ${missing.join(", ")}`
 
 /** Portée cumulée d'un roster : chiffres réels, détail par chaîne à la demande */
-function NetReachCard({ roster, r, status }: { roster: Roster; r: Reach | null; status: string }) {
+function NetReachCard({ roster, r, status }: { roster: Roster; r: Reach | null; status: Status }) {
   const [showBreakdown, setShowBreakdown] = useState(false)
 
-  if (!roster.channels.length) {
-    return <p className="text-xs text-muted-foreground">Ajoute des chaînes pour calculer la portée cumulée.</p>
+  if (!roster.channels.length) return <EmptyState compact>Ajoute des chaînes pour calculer la portée cumulée.</EmptyState>
+  if (!r) {
+    if (status.kind === "error") return <ErrorState compact title="Estimation impossible">{status.text}</ErrorState>
+    if (status.kind === "load") return <LoadingState compact title={status.text} />
+    return <EmptyState compact>{status.text}</EmptyState>
   }
-  if (!r) return <p className="text-xs text-muted-foreground">{status}</p>
 
   return (
-    <div className="rounded-lg border border-border bg-card p-4">
+    <div className="to2-inset rounded-xl border border-nebula-border p-4">
       <div className="flex items-center justify-between mb-3">
         <h5 className="text-sm font-medium text-dusk">Portée cumulée (Net Reach)</h5>
         {r.rows.length > 0 && (
@@ -311,7 +319,7 @@ function NetReachCard({ roster, r, status }: { roster: Roster; r: Reach | null; 
         )}
       </div>
       <div className="flex flex-wrap items-baseline gap-x-3">
-        <span className="whitespace-nowrap text-2xl font-bold text-foreground font-mono tabular-nums">{r.estimated ? "≈ " : ""}{fmt(r.net)}</span>
+        <span className="whitespace-nowrap text-2xl font-bold text-foreground tabular-nums">{r.estimated ? "≈ " : ""}{fmt(r.net)}</span>
         <span className="text-sm text-muted-foreground">viewers actifs uniques{r.estimated?.cut ? ` · ${cutShort(r.estimated.cut.total)}` : ""}</span>
       </div>
       {r.estimated?.cut && (
@@ -347,7 +355,7 @@ function NetReachCard({ roster, r, status }: { roster: Roster; r: Reach | null; 
         </p>
       )}
       {showBreakdown && (
-        <div className="mt-3 grid gap-1 border-t border-border/50 pt-3">
+        <div className="mt-3 grid gap-1 border-t border-nebula-border pt-3">
           <div className="flex justify-between text-[11px] text-dusk">
             <span>Chaîne</span>
             <span>{r.estimated ? "viewers uniques (≈)" : "viewers · exclusifs"}</span>
@@ -552,15 +560,7 @@ export function Rosters() {
       </div>
 
       {rosters.length === 0 ? (
-        <Card>
-          <CardContent className="flex flex-col items-center justify-center py-12">
-            <Users className="h-12 w-12 text-muted-foreground/50" />
-            <h3 className="mt-4 text-lg font-semibold">Aucun roster</h3>
-            <p className="mt-2 text-center text-muted-foreground max-w-md">
-              Crée ton premier roster pour regrouper des chaînes et calculer la portée cumulée entre elles.
-            </p>
-          </CardContent>
-        </Card>
+        <EmptyState title="Aucun roster">Crée ton premier roster pour regrouper des chaînes et calculer la portée cumulée entre elles.</EmptyState>
       ) : (
         <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,20rem),1fr))] gap-4">
           {rosters.map((roster) => (
@@ -638,14 +638,15 @@ function RosterCard({ roster, byChan, ready, period, win, onEdit, onDelete, onPi
   const empty = est.s === "ok" && est.p.days === 0
   const none = ready && !followed.length
   const r: Reach | null = !ready || none ? null : !win ? exact : est.s === "ok" && !empty ? reachFromEstimate(roster.channels, byChan, est.p) : null
-  const status = none
-    ? `Aucune chaîne de ce roster n'est suivie : rien à calculer. ${missingText(roster.channels)}`
-    : !win ? "Chargement des viewers de la période…"
-    : !ready ? "Chargement des chaînes suivies…"
-    : est.s === "loading" ? "Calcul de l'estimation…"
-    : est.s === "error" ? `Estimation impossible : ${est.msg}`
-    : empty ? "Aucun jour complet agrégé pour l'instant : les esquisses se calculent chaque nuit pour la veille." + (followed.length > REACH_MAX ? ` Seules les ${REACH_MAX} premières chaînes suivies du roster ont été lues.` : "")
-    : "Les estimations sur plusieurs jours demandent la base Supabase à jour (Réglages → Source des données, puis schema.sql à rejouer)."
+  // pourquoi il n'y a pas encore de chiffre : la phrase et son genre (rien à montrer, attente ou échec)
+  const status: Status = none
+    ? { kind: "empty", text: `Aucune chaîne de ce roster n'est suivie : rien à calculer. ${missingText(roster.channels)}` }
+    : !win ? { kind: "load", text: "Chargement des viewers de la période…" }
+    : !ready ? { kind: "load", text: "Chargement des chaînes suivies…" }
+    : est.s === "loading" ? { kind: "load", text: "Calcul de l'estimation…" }
+    : est.s === "error" ? { kind: "error", text: est.msg }
+    : { kind: "empty", text: empty ? "Aucun jour complet agrégé pour l'instant : les esquisses se calculent chaque nuit pour la veille." + (followed.length > REACH_MAX ? ` Seules les ${REACH_MAX} premières chaînes suivies du roster ont été lues.` : "")
+      : "Les estimations sur plusieurs jours demandent la base Supabase à jour (Réglages → Source des données, puis schema.sql à rejouer)." }
   const when = r?.estimated ? `${r.estimated.days} jour${r.estimated.days > 1 ? "s" : ""} complet${r.estimated.days > 1 ? "s" : ""} (${r.estimated.from} → ${r.estimated.to}), estimation à ± 2,3 %` : period
   // seules les chaînes suivies comptent, comme pour le Net Reach au-dessus (les autres sont signalées « plus suivies »)
   const ov = useOverlap(followed, win)
@@ -678,7 +679,7 @@ function RosterCard({ roster, byChan, ready, period, win, onEdit, onDelete, onPi
         {ov && <OverlapCard o={ov} />}
       </CardContent>
 
-      <CardContent className="border-t border-border pt-3 flex flex-wrap gap-2">
+      <CardContent className="border-t border-nebula-border pt-3 flex flex-wrap gap-2">
         <Button variant="outline" size="sm" onClick={() => onPick(roster)} className="flex-1">
           <ListPlus className="h-4 w-4 mr-1.5" />
           Choisir les chaînes

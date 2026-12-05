@@ -20,6 +20,7 @@ import { personDayPairs } from "@/lib/overlap-days"
 import { readByLots } from "@/lib/reach"
 import { HeroLive } from "./hero"
 import { LineChart } from "@/components/charts/line-chart"
+import { LoadingState } from "@/components/ui/state"
 import { ChannelCell, DataTable, Delta, Empty, Section, ShowMore, heat, muted, panel, type Col, Pending } from "./parts"
 import { ShareButton } from "@/components/share"
 
@@ -276,7 +277,7 @@ function ChannelGrid({ channels }: { channels: ChannelInfo[] }) {
           <div className="grid grid-cols-[repeat(auto-fill,minmax(272px,1fr))] gap-3">
             {rowCards.map((ch) => <ChannelCard key={ch.c} ch={ch} />)}
           </div>
-          <div className={cn(panel, "divide-y divide-white/5 overflow-hidden", rowCards.length > 0 ? "mt-3" : "")}>
+          <div className={cn(panel, "divide-y divide-nebula-border overflow-hidden", rowCards.length > 0 ? "mt-3" : "")}>
             {(rowLinesCut ? rowLines.slice(0, ROWS) : rowLines).map((ch) => <ChannelRow key={ch.c} ch={ch} />)}
           </div>
           {rowLines.length > ROWS + 1 && (
@@ -290,7 +291,7 @@ function ChannelGrid({ channels }: { channels: ChannelInfo[] }) {
             <h3 className="text-xs font-medium text-dusk">Hors ligne ({rows.length})</h3>
             {cards.length === 0 && rowsToggle}
           </div>
-          <div className={cn(panel, "divide-y divide-white/5 overflow-hidden")}>
+          <div className={cn(panel, "divide-y divide-nebula-border overflow-hidden")}>
             {(rowLinesCut ? rows.slice(0, ROWS) : rows).map((ch) => <ChannelRow key={ch.c} ch={ch} />)}
           </div>
           {rows.length > ROWS + 1 && (
@@ -536,7 +537,7 @@ function ModerationBlock({ raw, roll, channels, detailOnly }: { raw: OverviewDat
       action={roll === undefined ? undefined : <ShareButton title="Modération du chat" kpis={[ { label: "Chaînes analysées", value: String(mod?.rows.length ?? 0) }, { label: "Total Bans", value: fmt(sum((r) => r.ban)) }, { label: "Total Timeouts", value: fmt(sum((r) => r.to)) }, ...(roll ? [{ label: "Journées", value: `du ${roll.read.from} au ${roll.read.to}, aujourd'hui exclu` }] : []) ]} />}
     >
       {roll === undefined ? (
-        <Empty>Lecture des résumés quotidiens…</Empty>
+        <LoadingState title="Lecture des résumés quotidiens…" />
       ) : !mod ? (
         <Empty>Bans, timeouts et messages supprimés relevés à partir du collecteur 1.6 : ils apparaîtront ici dès la première sanction.</Empty>
       ) : mod.rows.length ? (

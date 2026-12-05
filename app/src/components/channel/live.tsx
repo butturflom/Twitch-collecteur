@@ -4,6 +4,8 @@
 import { useEffect, useState, type ReactNode } from "react"
 import { ChevronDown } from "lucide-react"
 import { DataTable, panel, type Col } from "@/components/overview/parts"
+import { LiveBadge } from "@/components/ui/live-badge"
+import { ErrorState, LoadingState } from "@/components/ui/state"
 import { fmt, fmt1 } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import type { LiveRun, LiveToday } from "@/legacy/bridge"
@@ -16,18 +18,14 @@ const num = (n: number | null) => (n == null ? "—" : fmt(n))
 const overlaps = (a: LiveRun, b: LiveRun) => a.s <= b.e && a.e >= b.s
 
 function Pill({ l }: { l: LiveRun }) {
-  if (l.ongoing)
-    return (
-      <span className="inline-flex items-center gap-1.5 rounded-full border border-live-edge bg-live-wash px-2 py-0.5 text-[11px] font-medium text-live-ink">
-        <span aria-hidden className="size-1.5 animate-pulse rounded-full bg-live-red shadow-live-glow motion-reduce:animate-none" />En direct
-      </span>
-    )
-  return <span className="inline-flex rounded-full border border-input px-2 py-0.5 text-[11px] font-medium text-muted-foreground">{l.endKnown ? "Terminé" : "Fin non observée"}</span>
+  if (l.ongoing) return <LiveBadge />
+  // même gabarit que le badge, sans point : un live fini n'est pas un état « hors ligne » de la chaîne
+  return <span className="to2-off">{l.endKnown ? "Terminé" : "Fin non observée"}</span>
 }
 
 function Cell({ label, value, hint, className, big }: { label: string; value: ReactNode; hint?: ReactNode; className?: string; big?: boolean }) {
   return (
-    <div className={cn("flex min-w-0 flex-col bg-dome px-[18px] py-3", className)}>
+    <div className={cn("flex min-w-0 flex-col bg-deep-space px-[18px] py-3", className)}>
       <dt className="text-xs text-muted-foreground">{label}</dt>
       <dd className={cn("mt-0.5 font-semibold tracking-[-0.03em] tabular-nums", big ? "text-[2.25rem]/[2.5rem]" : "text-[1.3rem]/[1.75rem]")}>{value}</dd>
       {hint && <dd className="mt-0.5 text-xs text-dusk">{hint}</dd>}
@@ -35,17 +33,17 @@ function Cell({ label, value, hint, className, big }: { label: string; value: Re
   )
 }
 
-function Run({ l, twitch, color }: { l: LiveRun; twitch?: string; color: string }) {
+function Run({ l, twitch }: { l: LiveRun; twitch?: string }) {
   const length = !l.dur ? "un seul relevé" : l.ongoing ? `${l.startKnown ? "" : "au moins "}${l.dur} à ce stade` : l.startKnown && l.endKnown ? l.dur : `au moins ${l.dur}`
   const started = [l.startKnown ? "" : "déjà en direct : début non observé", twitch ? `Twitch annonce ${twitch}` : ""].filter(Boolean).join(" · ")
   return (
-    <div className="border-t border-border">
+    <div className="border-t border-nebula-border">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-[18px] py-2.5 text-[12.5px] text-muted-foreground">
         <Pill l={l} />
         <span>Durée : <span className="font-mono font-medium text-foreground tabular-nums">{length}</span></span>
       </div>
-      <dl className="grid grid-cols-2 gap-px border-y border-border bg-border lg:grid-cols-[1.5fr_1.15fr_1.15fr_1fr_1fr]" style={{ "--c": color } as React.CSSProperties}>
-        <Cell big label="Viewers max" value={num(l.peak)} hint={!l.peakAt ? undefined : l.peakAt.includes(" ") ? l.peakAt : `à ${l.peakAt}`} className="col-span-2 bg-[linear-gradient(color-mix(in_srgb,var(--c)_11%,transparent),color-mix(in_srgb,var(--c)_11%,transparent))] lg:col-span-1" />
+      <dl className="grid grid-cols-2 gap-px border-y border-nebula-border bg-nebula-border lg:grid-cols-[1.5fr_1.15fr_1.15fr_1fr_1fr]">
+        <Cell big label="Viewers max" value={num(l.peak)} hint={!l.peakAt ? undefined : l.peakAt.includes(" ") ? l.peakAt : `à ${l.peakAt}`} className="col-span-2 lg:col-span-1" />
         <Cell label={l.startKnown ? "Début" : "Premier relevé"} value={l.start} hint={started || undefined} />
         {l.ongoing ? <Cell label="Fin" value="En direct" hint={`dernier relevé ${l.end}`} />
           : l.endKnown ? <Cell label="Fin" value={l.end} />
@@ -89,9 +87,9 @@ const line = "px-[18px] py-3 text-xs text-dusk"
 function Past({ h, rows, alone }: { h: Hist; rows: LiveRun[]; /** aucun live affiché au-dessus */ alone: boolean }) {
   const [open, setOpen] = useState(false)
   if (h.s === "off") return null // mode local : pas d'historique
-  if (h.s === "loading") return <p className={line}>Chargement des lives précédents…</p>
+  if (h.s === "loading") return <div className="px-[18px] py-3"><LoadingState compact title="Chargement des lives précédents…" /></div>
   if (h.s === "none") return <p className={line}>L'historique des lives demande la base Supabase à jour (Réglages → Source des données, puis schema.sql à rejouer dans le SQL Editor).</p>
-  if (h.s === "error") return <p className={line}>L'historique des lives n'a pas pu être lu : {h.msg}</p>
+  if (h.s === "error") return <div className="px-[18px] py-3"><ErrorState compact title="L'historique des lives n'a pas pu être lu">{h.msg}</ErrorState></div>
   if (!rows.length) return <p className={line}>{alone ? "Aucun live" : "Pas d'autre live"} dans l'historique des {DAYS} derniers jours.</p>
   return (
     <div>
@@ -113,13 +111,13 @@ function Past({ h, rows, alone }: { h: Hist; rows: LiveRun[]; /** aucun live aff
         )}
       </div>
       {open && rows.some((l) => !l.startKnown || (!l.endKnown && !l.ongoing)) && (
-        <p className={cn(line, "border-t border-border")}>« avant » : déjà en direct au premier relevé. « après » : fin non observée, heure du dernier relevé.</p>
+        <p className={cn(line, "border-t border-nebula-border")}>« avant » : déjà en direct au premier relevé. « après » : fin non observée, heure du dernier relevé.</p>
       )}
     </div>
   )
 }
 
-export function LiveDay({ ch, color, live }: { ch: string; color: string; live: LiveToday }) {
+export function LiveDay({ ch, live }: { ch: string; live: LiveToday }) {
   const [h, setH] = useState<Hist>({ s: "loading" })
 
   useEffect(() => {
@@ -154,7 +152,7 @@ export function LiveDay({ ch, color, live }: { ch: string; color: string; live: 
           )}
         </div>
         {n === 0 && (
-          <div className="border-t border-border px-[18px] py-3">
+          <div className="border-t border-nebula-border px-[18px] py-3">
             <p className="text-[13.5px] font-medium">
               {live.noData ? "Aucun relevé aujourd'hui, toutes chaînes confondues." : "Pas de live relevé aujourd'hui."}
             </p>
@@ -164,8 +162,8 @@ export function LiveDay({ ch, color, live }: { ch: string; color: string; live: 
             </p>
           </div>
         )}
-        {shown.map((l, i) => <Run key={l.s} l={l} color={color} twitch={n && i === 0 ? live.twitchStart : undefined} />)}
-        <div className={cn(shown.length === 0 && "border-t border-border", "empty:hidden")}>
+        {shown.map((l, i) => <Run key={l.s} l={l} twitch={n && i === 0 ? live.twitchStart : undefined} />)}
+        <div className={cn(shown.length === 0 && "border-t border-nebula-border", "empty:hidden")}>
           <Past h={h} rows={rest} alone={!shown.length} />
         </div>
       </div>

@@ -57,7 +57,7 @@ function Matrix({ data }: { data: MatrixData }) {
     <div ref={cue} className={cn(panel, "scroll-cue relative overflow-x-auto")}>
       <table className="w-full border-collapse font-mono text-[12px] tabular-nums">
         <thead>
-          <tr className="border-b border-border bg-white/[.015]">
+          <tr className="border-b border-nebula-border">
             <th className="py-2 pr-1 pl-3.5 text-left align-middle font-sans text-[11px] font-medium text-dusk">Viewers actifs de</th>
             {data.rows.map((c) => (
               <th key={c.k} title={c.k} className="px-0.5 py-2 text-center">
@@ -69,7 +69,7 @@ function Matrix({ data }: { data: MatrixData }) {
         </thead>
         <tbody>
           {data.rows.map((row) => (
-            <tr key={row.k} className="border-t border-white/5">
+            <tr key={row.k} className="border-t border-nebula-border">
               <th className="py-1.5 pr-1 pl-3.5 text-left font-sans text-[12.5px] font-medium whitespace-nowrap">
                 <span className="inline-flex items-center gap-2">
                   {row.who && <ChannelAvatar {...row.who} />}

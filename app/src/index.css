@@ -2,6 +2,8 @@
 /* L'Art Lab (LOT 01, ?artlab) n'existe qu'en développement : ses classes sont produites par sa propre feuille
    (src/dev/art-lab/art-lab.css), pour ne pas alourdir twitch-overlap.html. */
 @source not "./dev/art-lab";
+/* Maquettes D2 : un fichier HTML autonome, dont les mots ne doivent ajouter aucune classe au tableau de bord. */
+@source not "./dev/d2-composants";
 @import "tw-animate-css";
 /* Styles de l'ancienne interface : non « layered », mais tous préfixés par .legacy (sauf jetons et base). */
 @import "./legacy/legacy.css";
@@ -299,10 +301,14 @@
   --shadow-pip: 0 0 10px rgba(139, 124, 255, 0.7);
   --shadow-field-well: inset 0 1px 2px rgba(0, 0, 0, 0.35);
   --shadow-thumb: 0 0 0 1px var(--input), 0 1px 2px rgba(0, 0, 0, 0.4);
-  --shadow-console: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 0 0 1px rgba(139, 124, 255, 0.05), 0 12px 32px -20px rgba(0, 0, 0, 0.9), 0 0 28px -14px rgba(139, 124, 255, 0.22);
   --shadow-panel: inset 0 1px 0 rgba(255, 255, 255, 0.035), 0 12px 32px -20px rgba(0, 0, 0, 0.9);
+  /* cartes (lot D2) : une ombre portée seule, aucun reflet ni halo */
+  --shadow-flat: 0 12px 32px -20px rgba(0, 0, 0, 0.9);
   --shadow-focus-soft: 0 0 0 3px rgba(139, 124, 255, 0.08);
-  --shadow-live-glow: 0 0 8px var(--live-red);
+  --color-cosmic-black: var(--cosmic-black);
+  --color-deep-space: var(--deep-space);
+  --color-orbit-surface: var(--orbit-surface);
+  --color-nebula-border: var(--nebula-border);
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
@@ -343,9 +349,9 @@
 
 /* Composants chatcn (Stat Card de 21st.dev) : leurs jetons suivent la palette de l'application (thème sombre uniquement : html porte toujours la classe dark). */
 :root {
-  --chatcn-card: #121217;
-  --chatcn-border: rgba(255, 255, 255, 0.075);
-  --chatcn-fill: #1d1d25;
+  --chatcn-card: var(--deep-space);
+  --chatcn-border: var(--nebula-border);
+  --chatcn-fill: #241e36;
   --chatcn-fg: #ffffff;
   --chatcn-fg-muted: #ececf1;
   --chatcn-fg-subtle: #9a9aa8;
@@ -353,8 +359,8 @@
   --chatcn-chart-1: #8b7cff;
   --chatcn-green: #3ccf86;
   --chatcn-red: #f2636f;
-  --chatcn-radius-lg: 14px;
-  --chatcn-shadow-sm: 0 0 0 1px rgba(255, 255, 255, 0.075), inset 0 1px 0 rgba(255, 255, 255, 0.035), 0 12px 32px -20px rgba(0, 0, 0, 0.9);
+  --chatcn-radius-lg: 16px;
+  --chatcn-shadow-sm: 0 0 0 1px var(--nebula-border), 0 12px 32px -20px rgba(0, 0, 0, 0.9);
 }
 
 /* Le « preflight » de Tailwind remet à zéro les marges, listes, liens et images.
@@ -501,7 +507,7 @@ body {
 .legacy .mapsvg.globe:active { cursor: grabbing; }
 
 /* Réduire les animations : l'arrivée d'une vue garde son fondu (le changement reste visible) mais ne bouge plus ;
-   le point LIVE cesse de pulser (l'étiquette « Live » porte déjà l'état). L'ancien code a sa propre règle, limitée à .legacy. */
+   les pulsations s'arrêtent (le badge de direct a sa règle plus bas). L'ancien code a sa propre règle, limitée à .legacy. */
 @media (prefers-reduced-motion: reduce) {
   [class*="slide-in-from-"] { --tw-enter-translate-x: 0 !important; --tw-enter-translate-y: 0 !important; }
   .animate-pulse { animation: none; }
@@ -511,7 +517,7 @@ body {
    et sur téléphone la première colonne (la chaîne, le jeu) reste en place, ombrée dès qu'on a défilé. */
 .scroll-cue[data-more-end] { mask-image: linear-gradient(to right, var(--c-000000) calc(100% - 44px), transparent); }
 @media (max-width: 639px) {
-  .scroll-cue tr > :first-child { position: sticky; left: 0; z-index: 1; background: var(--c-141419); }
+  .scroll-cue tr > :first-child { position: sticky; left: 0; z-index: 1; background: var(--deep-space); }
   .scroll-cue[data-scrolled] tr > :first-child { box-shadow: 10px 0 14px -10px var(--black-90), inset -1px 0 0 var(--white-6); }
 }
 
@@ -543,6 +549,68 @@ body {
   stroke-opacity: 0.5; vector-effect: non-scaling-stroke;
 }
 .planet .pn-front path { stroke-opacity: 0.9; }
+
+/* ---------- Composants communs (lot D2, variante A « sobre, mat opaque », choix de l'utilisateur du 05/12/2026) ----------
+   Cartes : surface pleine deep-space, bord nebula-border, rayon 16, aucun reflet (classes de « panel », components/overview/parts.tsx ;
+   ui/card.tsx ; ui/stat-card.tsx par les jetons chatcn). États vide, erreur, chargement : components/ui/state.tsx. Badge de direct :
+   components/ui/live-badge.tsx. Les sélecteurs, boutons, puces et boutons « i » gardent leur apparence d'avant. */
+:root {
+  --state-ink: #c9c2de;
+  --state-ink-icon: #cdb8ff;
+  --state-skeleton: #241e36;
+  --state-skeleton-lit: #3a3154;
+  --state-error-bg: #24121f;
+  --state-error-edge: rgba(242, 99, 111, 0.55);
+  --state-error-wash: rgba(242, 99, 111, 0.16);
+  --state-error-title: #ffd1d5;
+  --off-dot: #a39bb8;
+}
+@layer components {
+  .to2-state { display: flex; align-items: flex-start; gap: 14px; padding: 16px 18px; border: 1px solid var(--nebula-border); border-radius: 16px; background: var(--deep-space); color: var(--foreground); text-align: left; }
+  /* dans une carte, le fond creusé : l'état ne se confond pas avec elle */
+  .to2-card .to2-state:not(.to2-state-error) { background: var(--cosmic-black); }
+  .to2-state-compact { gap: 10px; padding: 10px 12px; border-radius: 12px; }
+  .to2-state-icon { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 12px; background: var(--orbit-surface); color: var(--state-ink-icon); }
+  .to2-state-icon > svg { width: 20px; height: 20px; }
+  .to2-state-compact .to2-state-icon { width: 28px; height: 28px; border-radius: 8px; }
+  .to2-state-compact .to2-state-icon > svg { width: 16px; height: 16px; }
+  .to2-state-title { font-size: 14px; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
+  .to2-state-body { color: var(--state-ink); font-size: 13px; line-height: 1.55; overflow-wrap: anywhere; }
+  .to2-state-compact .to2-state-title { font-size: 12.5px; }
+  .to2-state-compact .to2-state-body { font-size: 12px; }
+  .to2-state-error { border-color: var(--state-error-edge); background: var(--state-error-bg); }
+  .to2-state-error .to2-state-icon { background: var(--state-error-wash); color: var(--signal-red); }
+  .to2-state-error .to2-state-title { color: var(--state-error-title); }
+  .to2-state-load .to2-state-icon { color: var(--state-ink); }
+  .to2-spin { width: 20px; height: 20px; border: 2px solid color-mix(in srgb, var(--state-ink) 25%, transparent); border-top-color: var(--state-ink); border-radius: 50%; }
+  .to2-state-compact .to2-spin { width: 14px; height: 14px; }
+  .to2-skeleton { display: grid; gap: 8px; margin-top: 10px; }
+  .to2-skeleton > i { display: block; height: 10px; border-radius: 5px; background: linear-gradient(90deg, var(--state-skeleton) 0%, var(--state-skeleton-lit) 50%, var(--state-skeleton) 100%); background-size: 200% 100%; }
+  .to2-skeleton > i:nth-child(1) { width: 92%; }
+  .to2-skeleton > i:nth-child(2) { width: 74%; }
+  .to2-skeleton > i:nth-child(3) { width: 48%; }
+
+  /* bloc secondaire d'une carte (rosters) : plein, creusé quand il est posé dans une carte */
+  .to2-inset { background: var(--deep-space); }
+  .to2-card .to2-inset { background: var(--cosmic-black); }
+
+  /* badge de direct unique, et son pendant neutre ; aucune lueur */
+  .to2-live, .to2-off { display: inline-flex; align-items: center; flex: none; gap: 6px; height: 22px; padding: 0 9px 0 8px; border: 1px solid var(--nebula-border); border-radius: 999px; font-family: Inter, ui-sans-serif, system-ui, sans-serif; font-size: 12px; line-height: 1; white-space: nowrap; }
+  .to2-live { border-color: var(--live-edge); background: var(--live-wash); color: var(--live-ink); font-weight: 600; }
+  .to2-off { color: var(--state-ink); font-weight: 500; }
+  .to2-live-dot { display: inline-block; flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--live-red); }
+  .to2-off-dot { flex: none; width: 6px; height: 6px; border: 1.5px solid var(--off-dot); border-radius: 50%; }
+  .to2-live-planet { position: absolute; z-index: 5; width: 10px; height: 10px; border-radius: 50%; background: var(--live-red); box-shadow: 0 0 0 2px var(--card); }
+}
+/* tout est immobile avec les mouvements réduits : ces animations n'existent que sans cette préférence */
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes to2-live-beat { 50% { opacity: 0.35; } }
+  @keyframes to2-spin { to { transform: rotate(360deg); } }
+  @keyframes to2-skeleton { to { background-position: -200% 0; } }
+  .to2-live > .to2-live-dot, .to2-live-dot.to2-beat { animation: to2-live-beat 2s cubic-bezier(0.42, 0, 0.58, 1) infinite; }
+  .to2-spin { animation: to2-spin 0.9s linear infinite; }
+  .to2-skeleton > i { animation: to2-skeleton 1.6s cubic-bezier(0.42, 0, 0.58, 1) infinite; }
+}
 
 /* Vue d’ensemble, « Jour par jour » : la journée en cours est hachurée. */
 .to2-hatch { background-image: repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.28) 0 3px, transparent 3px 7px); }

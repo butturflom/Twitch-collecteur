@@ -2,7 +2,9 @@
 
 Maquettes seulement : rien n'est appliqué au tableau de bord. `maquettes.html` s'ouvre en double-clic (`file://`), sans service externe ni dépendance. Il reprend les polices du tableau de bord (`../../assets/fonts`) et passe à la police système s'il est déplacé. Bascule en haut de page : A, B, C ou « Côte à côte » (grand écran) ; `?v=a|b|c|tout` dans l'adresse.
 
-Le fichier n'entre pas dans le build : rien ne l'importe. Tailwind lit pourtant tous les fichiers de `src/`, y compris ce HTML. Un mot qui ressemble à une classe peut donc ajouter du CSS au tableau de bord : c'est arrivé avec `ease-in-out`, remplacé depuis par une courbe `cubic-bezier`. Vérifié le 05/12 : `dist/index.html` est identique au bit près avec et sans ce dossier. À revérifier si on modifie la maquette.
+Le fichier n'entre pas dans le build : rien ne l'importe. Tailwind lisait pourtant tous les fichiers de `src/`, y compris ce HTML, et un mot qui ressemble à une classe ajoutait du CSS au tableau de bord (c'est arrivé avec `ease-in-out`). Depuis l'application (2.0.44), `index.css` exclut ce dossier (`@source not "./dev/d2-composants"`).
+
+Choix de l'utilisateur (05/12), appliqués en 2.0.44 : sélecteur de période, boutons, puces, bouton « i » et notes de méthode inchangés ; cartes, états vide, erreur et chargement, badge de direct en variante A. La colonne « Aujourd'hui » de la maquette reste celle de la 2.0.43.
 
 Contenu commun aux trois : sélecteur de période, échelle de boutons (principale, secondaire, discrète, icône, destructive, désactivée) ; puces avec compteur, bouton « i » ; cartes chiffre, liste classée, court tableau ; états vide, erreur, chargement ; badge de direct ; note de méthode. Chaque élément est montré au repos, au survol, pressé, sélectionné, au focus clavier et désactivé. La colonne « Aujourd'hui » reproduit l'existant (2.0.43).
 

@@ -5,6 +5,7 @@ import { useEffect, useState, type ReactNode } from "react"
 import { Info } from "lucide-react"
 import { DataTable, Section, muted, panel, type Col } from "@/components/overview/parts"
 import { Segmented } from "@/components/shared/segmented"
+import { ErrorState, LoadingState } from "@/components/ui/state"
 import { fmt } from "@/lib/format"
 import { dayLbl, dayNum } from "@/lib/time"
 import { cn } from "@/lib/utils"
@@ -81,7 +82,7 @@ function Chart({ cols }: { cols: Day[] }) {
               const approx = r.key === "actives" && !c.today ? "≈ " : ""
               const tip = `${c.today ? "Aujourd’hui (en cours)" : dayLbl(noon(c.d))} : ${v == null ? "pas de chiffre" : approx + fmt(v)}${r.key === "peak" && v != null && c.peakAt ? ` à ${atTime(c.peakAt)}` : ""}`
               return (
-                <div key={r.key + c.d} title={tip} className="flex h-[74px] min-w-0 flex-col items-center justify-end border-b border-white/5 pt-1.5 pb-2">
+                <div key={r.key + c.d} title={tip} className="flex h-[74px] min-w-0 flex-col items-center justify-end border-b border-nebula-border pt-1.5 pb-2">
                   {v == null ? (
                     <span className="my-auto font-mono text-[11px] text-dusk">{dense ? "·" : "—"}</span>
                   ) : (
@@ -121,14 +122,14 @@ function ChartRows({ cols }: { cols: Day[] }) {
   return (
     <div className={cn(panel, "px-3 pt-3 pb-1.5")}>
       <div role="img" aria-label={`Graphique jour par jour sur ${cols.length} journées : pic de viewers simultanés, viewers actifs et messages. Les valeurs sont dans la vue Tableau.`}>
-        <div className={cn(grid, "border-b border-white/10 pb-2 text-[11px] leading-tight text-muted-foreground")}>
+        <div className={cn(grid, "border-b border-nebula-border pb-2 text-[11px] leading-tight text-muted-foreground")}>
           <span>Jour</span>
           {ROWS.map((r) => (
             <b key={r.key} className="flex items-center gap-1 font-medium text-foreground"><i aria-hidden className={cn("size-2 shrink-0 rounded-[2px]", r.color)} />{r.key === "peak" ? "Viewers" : r.key === "actives" ? "Actifs" : "Messages"}</b>
           ))}
         </div>
         {[...cols].reverse().map((c) => (
-          <div key={c.d} className={cn(grid, "items-start border-b border-white/5 py-2 last:border-b-0")}>
+          <div key={c.d} className={cn(grid, "items-start border-b border-nebula-border py-2 last:border-b-0")}>
             <div className="text-[12px] leading-snug text-muted-foreground">
               {c.today ? <><b className="block font-medium text-foreground">auj.</b><span className="text-[11px] text-dusk">en cours</span></> : <b className="font-medium">{dayLbl(noon(c.d)).replace(/ [^ ]+$/, "")}</b>}
             </div>
@@ -185,14 +186,14 @@ const link = <a href="#" data-goto="settings" className="text-primary-soft under
 
 /** Ce qui manque au bloc, dit en clair ; rien quand toutes les journées demandées sont là. */
 function Missing({ st, info, days, today }: { st: State; info: ReturnType<typeof columns>; days: Span; today: string }) {
-  if (st.s === "loading") return <Notice><span role="status">Chargement des journées passées…</span></Notice>
+  if (st.s === "loading") return <LoadingState compact className="mb-3" title="Chargement des journées passées…" />
   if (st.s === "none") return <Notice>Les journées passées demandent une base Supabase à jour. Relie la base dans {link} ; si elle est déjà reliée, rejoue schema.sql dans le SQL Editor de Supabase. Seule la journée en cours est montrée.</Notice>
   if (st.s === "error")
     return (
-      <Notice>
-        Les journées passées n’ont pas pu être lues. Réessaie dans un instant ; si ça dure, vérifie la connexion à la base dans {link}.
-        <span className="block text-[11px] text-dusk">Message reçu : <span className="font-mono break-words">{st.msg}</span></span>
-      </Notice>
+      <ErrorState compact className="mb-3" title="Les journées passées n’ont pas pu être lues">
+        Réessaie dans un instant ; si ça dure, vérifie la connexion à la base dans {link}.
+        <span className="block text-[11px]">Message reçu : <span className="font-mono break-words">{st.msg}</span></span>
+      </ErrorState>
     )
   const asked = days - 1
   const { done, peaks, firstDone, outdated } = info

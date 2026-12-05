@@ -6,7 +6,8 @@ function Card({ className, ...props }: React.ComponentProps<"div">) {
     <div
       data-slot="card"
       className={cn(
-        "rounded-xl border border-border bg-card bg-opacity-80 shadow-lg backdrop-blur-sm",
+        // lot D2 : surface pleine, bord nebula-border, rayon 16, aucun reflet ni flou (comme « panel »)
+        "to2-card rounded-2xl border border-nebula-border bg-deep-space shadow-flat",
         className
       )}
       {...props}
