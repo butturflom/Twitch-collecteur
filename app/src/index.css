@@ -549,6 +549,10 @@ body {
   stroke-opacity: 0.5; vector-effect: non-scaling-stroke;
 }
 .planet .pn-front path { stroke-opacity: 0.9; }
+/* endormie (chaîne hors ligne), comme sur la Carte (.mapn.asleep, legacy.css) : image et anneau grisés et assombris, sans halo ;
+   image fixe. Le filtre est sur les enfants : il suit l'image posée après coup et laisse intact le liseré couleur du fond. */
+.planet[data-asleep] { box-shadow: 0 0 0 1.5px var(--background); }
+.planet[data-asleep] > :is(.pn-img, .pn-ring) { filter: grayscale(1) brightness(0.55); }
 
 /* ---------- Composants communs (lot D2, variante A « sobre, mat opaque », choix de l'utilisateur du 05/12/2026) ----------
    Cartes : surface pleine deep-space, bord nebula-border, rayon 16, aucun reflet (classes de « panel », components/overview/parts.tsx ;
