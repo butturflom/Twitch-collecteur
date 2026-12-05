@@ -114,7 +114,8 @@ export function Landing({ onEnter }: { onEnter: (tab?: TabId) => void }) {
         className="transition-opacity ease-linear"
         style={{ opacity: intro && !arrivee ? 0 : 1, transitionDuration: arrivee === "rapide" ? "200ms" : "300ms" }}
       >
-      <header className="mx-auto flex h-16 max-w-[1120px] items-center justify-between gap-4 px-6">
+      {/* sous 360 px, marges resserrées : le bouton ne tient pas avec les marges ordinaires */}
+      <header className="mx-auto flex h-16 max-w-[1120px] items-center justify-between gap-4 px-6 max-[359px]:gap-2 max-[359px]:px-3">
         <div className="flex items-center gap-2.5">
           <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" className="size-6">
             <circle cx="9" cy="12" r="6" strokeWidth="1.8" style={{ stroke: "var(--primary)" }} />

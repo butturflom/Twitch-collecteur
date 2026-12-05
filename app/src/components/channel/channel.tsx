@@ -168,9 +168,14 @@ export function Channel() {
                 max: 100,
                 color: r.to.color,
                 right: (
-                  <span className="inline-flex items-center gap-3">
+                  <span className="inline-flex items-center gap-3 max-sm:flex-wrap max-sm:justify-end max-sm:gap-y-1">
                     {r.live && <Badge variant="outline" className="border-signal-green text-signal-green">LIVE</Badge>}
-                    {fmt(r.organicAB)} passés · {fmt(r.viewers)} en commun ({fmt1(r.share)}%)
+                    {/* sur téléphone, la ligne ne se coupe qu'entre ces trois morceaux */}
+                    <span>
+                      <span className="whitespace-nowrap">{fmt(r.organicAB)} passés ·</span>{" "}
+                      <span className="whitespace-nowrap">{fmt(r.viewers)} en commun</span>{" "}
+                      <span className="whitespace-nowrap">({fmt1(r.share)}%)</span>
+                    </span>
                   </span>
                 ),
                 label: (

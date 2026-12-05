@@ -687,3 +687,17 @@ Rosters sur 7, 30 ou 90 jours : les chaînes qui ne sont plus suivies n'entrent 
 - Un résultat d'une autre fenêtre ou d'une autre liste de chaînes n'est plus montré, même un instant.
 - La comparaison de chaînes et le rapport mensuel ne changent pas : leur réunion, leur somme et leur détail portent déjà sur les mêmes chaînes.
 - Vérifié en démo dans Chrome, avant et après, avec une liste suivie simulée de 40 chaînes (écran, CSV, contenu du PDF ; capture à 1440 et 390 px) ; non vérifié sur la vraie base, sur un vrai téléphone ni dans un autre navigateur.
+
+## Tableau de bord 2.0.43 (05/12/2026)
+
+Défauts d'affichage (lot D1). Aucun chiffre ni calcul ne change. `schema.sql` : pas à rejouer. Collecteur inchangé.
+
+- **Audiences, paires et trajets** : les noms de chaînes ne sont plus réduits à une ou deux lettres ni effacés. La seconde chaîne passe à la ligne quand la place manque, et dans un bloc de moins de 440 px la barre et les valeurs passent sous les noms.
+- **Par chaîne, sur téléphone** : la barre des recommandations de raid garde au moins 80 px (13 px à 390, 0 à 320 auparavant) ; le texte à droite passe à la ligne.
+- **En-tête, de 1024 à 1179 px** : le nom de la page n'est plus coupé, la période passe en dessous. Dès 1024 px, c'est la pastille d'état qui se resserre si un message est très long.
+- **Page d'accueil sous 360 px** : le bouton de l'en-tête ne dépasse plus (marges resserrées).
+- **Rosters sous 380 px** : les quatre fenêtres sur deux rangées, sans libellé coupé.
+- **Vue d'ensemble sur téléphone** : « Jour par jour » tient sur une ligne, ses sélecteurs passent dessous.
+- **Carte, première visite** : la légende est repliée sur tous les écrans (bouton « Légende » en bas à droite) ; dépliée, elle pouvait couvrir des planètes. Un choix déjà enregistré est gardé.
+- **Rapport mensuel** (`scripts/rapport-mensuel.mjs`) : le titre « Chevauchement sur la durée » ne reste plus seul en bas de page, et le pied de page reste avec la dernière partie.
+- Vérifié en démo dans Chrome sans fenêtre (écrans émulés de 320 à 1920 px de large) et le rapport mensuel contre une base factice (2 à 16 chaînes) ; non vérifié sur les vraies données, sur un vrai téléphone ni dans un autre navigateur.

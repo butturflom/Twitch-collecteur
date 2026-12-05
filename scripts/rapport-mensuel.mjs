@@ -269,12 +269,14 @@ function htmlChevauchement() {
   if (!o) return '';
   const titreSection = '<h2>Chevauchement sur la durée</h2>';
   const note = t => `<p class="note">${esc(t)}</p>`;
-  if (o.days < OVERLAP_MIN_DAYS) return titreSection + note(`Sur ${JOURS} jours. ${overlapText.notEnough(o.days)}`);
+  // titre, ligne de couverture et tableau dans un même bloc insécable : sinon le tableau, insécable lui aussi, part seul à la page suivante
+  const bloc = contenu => `<div class="bloc">${titreSection}${contenu}</div>`;
+  if (o.days < OVERLAP_MIN_DAYS) return bloc(note(`Sur ${JOURS} jours. ${overlapText.notEnough(o.days)}`));
   const vues = o.pairs.slice(0, OVERLAP_PDF_PAIRS);
   const table = vues.length
     ? `<table class="pairs"><thead><tr><th>Paire de chaînes</th><th>Part en commun par jour (médiane)</th><th>Journées</th><th>Min – max</th><th>En commun par jour</th></tr></thead><tbody>${vues.map(p => `<tr><td class="name">${esc(p.a)} · ${esc(p.b)}${p.fragile ? `<span class="fragile">⚠\uFE0E ${esc(overlapText.fragile)}</span>` : ''}</td><td>${pct(p.median)}</td><td>${num(p.days)}</td><td>${pct(p.min)} – ${pct(p.max)}</td><td>${num(p.shared)}</td></tr>`).join('')}</tbody></table>`
     : note(overlapText.none);
-  return titreSection + `<p class="note" style="margin:0 0 2.5mm">${esc(`Sur ${JOURS} jours : ${overlapText.coverage(o)}.`)}</p>` + table
+  return bloc(`<p class="note" style="margin:0 0 2.5mm">${esc(`Sur ${JOURS} jours : ${overlapText.coverage(o)}.`)}</p>` + table)
     + (o.pairs.length > vues.length ? note(overlapText.cut(o.pairs, OVERLAP_PDF_PAIRS)) : '')
     + (o.pairs.some(p => p.fragile) ? note(overlapText.fragileRule) : '')
     + (o.excluded ? note(overlapText.excluded(o.excluded)) : '')
@@ -314,6 +316,7 @@ td.name { font-family: "Inter", ui-sans-serif, system-ui, sans-serif; font-size:
 .pairs td + td { white-space: nowrap; }
 tr { break-inside: avoid; }
 table { break-inside: avoid; }
+.bloc { break-inside: avoid; }
 tr:last-child td { border-bottom: 0; }
 .bar { display: inline-block; vertical-align: middle; height: 1.4mm; border-radius: 1mm; background: #8b7cff; margin-right: 2mm; }
 .note { color: #868693; font-size: 8.5pt; margin: 2mm 0 0; max-width: 175mm; }
@@ -356,9 +359,9 @@ ${topPaires.length ? `<table><thead><tr><th>Passage d'une chaîne à l'autre</th
 ${topAilleurs.length ? `<p class="note"><b>Vers des chaînes hors ${portee ? `des ${chaines.length} chaînes de ce rapport` : 'du roster'}</b> (les mieux suivies) : ${topAilleurs.map(([c, n]) => `${esc(c)} (${num(n)})`).join(', ')}.</p>` : ''}
 <p class="note"><b>Passage</b> : un viewer actif qui écrit chez une autre chaîne suivie moins de 3 h après avoir écrit sur la première. C'est un mouvement observé, pas une cause. ${esc(NOTE_PASSAGES)}</p>
 
-<h2>Ce que ce rapport ne mesure pas</h2>
+<div class="bloc"><h2>Ce que ce rapport ne mesure pas</h2>
 <p class="note">Les <b>viewers actifs</b> sont les personnes qui ont écrit au moins un message : les spectateurs silencieux ne sont pas visibles. Ce rapport ne contient ni revenus, ni sponsors, ni démographie, ni indicateur de brand safety, ni prédiction : ces données ne sont pas collectées.</p>
-<footer><b>Données pseudonymisées.</b> Les pseudos sont remplacés par une empreinte (SHA-256 salée) avant d'être enregistrés ; le texte des messages n'est jamais conservé. Aucun pseudo n'apparaît dans ce rapport. Généré par Overlap le ${esc(fmtJour(aujourdhui))}.</footer>
+<footer><b>Données pseudonymisées.</b> Les pseudos sont remplacés par une empreinte (SHA-256 salée) avant d'être enregistrés ; le texte des messages n'est jamais conservé. Aucun pseudo n'apparaît dans ce rapport. Généré par Overlap le ${esc(fmtJour(aujourdhui))}.</footer></div>
 </body></html>`;
 
 /* ---------- CSV (Excel en français : « ; », virgule décimale, BOM) ---------- */
