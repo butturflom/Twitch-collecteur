@@ -16,8 +16,8 @@ Ordre : audit → propositions et validation → tokens/thèmes → assets → c
 ### ▶ Reprise (état au 05/12 au soir)
 
 **État**
-- Tableau de bord **2.0.45** sur `main` (PR #178 fusionnée), collecteur **1.6.14**. Rien n'est déployé ailleurs.
-- **Campagne design : D0 à D3 livrés** (D1 2.0.43, D2 2.0.44, D3 2.0.45), vérifiés **en démo seulement**. Butoir 20/12. Ordre validé : design, puis audit complet, puis étude statistique S1 à S5 (`IDEES.md`).
+- Tableau de bord **2.0.48** sur `main` (PR #182 fusionnée), collecteur **1.6.14**. Rien n'est déployé ailleurs.
+- **Campagne design : D0 à D5 livrés** (D1 2.0.43, D2 2.0.44, D3 2.0.45, complément D3 et D5 2.0.46, D4 2.0.47 et 2.0.48 ; PR #180 à #182), vérifiés **en démo seulement** (PDF sur base factice). **D4 et D5 attendent ton verdict.** Restent D6 à D9. Butoir 20/12. Ordre validé : design, puis audit complet, puis étude statistique S1 à S5 (`IDEES.md`).
 - **Base : lot B (2.0.36) en production depuis le 05/12** (script lancé par l'utilisateur dans le SQL Editor, `apply_migration` refusé à l'agent). Contrôlé en lecture seule : fonctions identiques au script, sécurité du code inchangée, modération des 03 et 04/12 sans écart avec le détail. 283 Mo sur 500. Retour arrière : `scripts/retour-arriere-moderation.sql`, non essayé.
 - **Contrôle de nuit du 05/12 réussi** (calculs de 03:30, 03:40 et 04:00 UTC ; 04/12 agrégé).
 - **Journaux Supabase** : le compteur dépassé est celui des journaux **lus** (142,67 Go sur 100 ; limites pas encore appliquées d'après la documentation). Aucun code du dépôt ne les lit ; les appels `query_logs` des sessions de ce PC n'expliquent pas les pics. Accès de Perplexity et ChatGPT révoqués par l'utilisateur le 05/12, leur part non établie. Test : Studio fermé, graphique des 06 et 07/12.
@@ -26,17 +26,17 @@ Ordre : audit → propositions et validation → tokens/thèmes → assets → c
 **Demain (06/12)**
 1. **Contrôle de nuit**, après 04:40 (heure de Paris), lecture seule, accord requis (N2) : premier passage en production de la fonction de nuit du lot B ; 05/12 agrégé, `mod_*` remplis, crons réussis.
 2. **Graphique des journaux** (page d'usage Supabase seulement) : sous 1 Go environ, la cause venait du Studio ou des accès révoqués ; sinon, chercher un autre lecteur. Pas de `query_logs` sans accord.
-3. **D3, deux points restés sans réponse** (PR fusionnée) : ordre des blocs sur téléphone (recommandé : garder) ; ouvrir d'office un bloc de raid en erreur (recommandé : oui, petit ajout).
-4. **Prochain lot** : D4 attend le 8/12. Proposition : faire D5 (bas de la Vue d'ensemble) avant D4, avec le défaut « Aller à » qui cache le titre sous l'en-tête sur ordinateur. Sur « lance D5 ».
+3. **Verdict sur D4 et D5** à l'écran : validé, validé sous conditions ou refusé. Choix faits sur tes « recommandations » (§4) ; chaque PR s'annule séparément.
+4. **Prochain lot** : D6 (Par jeu, Chat, Clip, Réglages, planète endormie), sur « lance D6 ».
 
 **Échéances**
-- **8/12** : alertes de rythme sur 14 journées (`app/src/lib/rhythm.ts`) ; carte des migrations à juger avant D4 (§6).
+- **8/12** : alertes de rythme sur 14 journées (`app/src/lib/rhythm.ts`) ; carte des migrations à garder ou retirer (§6 ; D4 livré sans y toucher ; si elle reste, ramener son titre au rang de sous-bloc).
 - **20/12** : butoir de la campagne design (D9 puis D8 coupés en premier).
 - **23/12** : trajectoire à 30 jours (pente, écart à la moyenne, jamais une prédiction), aussi dans le rapport mensuel.
 - **Fin décembre à janvier** : analyses récentes dans le rapport mensuel, essai sur une vraie base (jamais fait), puis prospection.
 
 **Attend l'utilisateur**
-- **Regarder sur ses vraies données** : 2.0.43 à 2.0.45 (cartes, badge « En direct », « Par chaîne » aussi sur un vrai téléphone), « Modération du chat » sur 7 jours, Flux et carte des migrations, Vue d'ensemble sur 7 et 30 jours.
+- **Regarder sur ses vraies données** : 2.0.43 à 2.0.48 (cartes, badge « En direct », « Par chaîne » et tables du direct aussi sur un vrai téléphone, graphique de chevauchement, un PDF de roster par la vraie boîte d'impression, un rapport mensuel), « Modération du chat » sur 7 jours, Flux et carte des migrations, Vue d'ensemble sur 7 et 30 jours.
 - **Logo « Overlap »**, **intro** et **planète Y2K** : prototypes à D7, D8, D9.
 - **Rendez-vous** avec 3 à 5 agences (`VALIDATION-AGENCES.md`) ; projet Supabase d'un premier client (coût, RGPD).
 - Confirmer dans `config.json` (lecture refusée à l'agent) la rétention 7, 1, 3, 3 : minutes, présences, événements, relevés (§4).
@@ -48,6 +48,8 @@ Ordre : audit → propositions et validation → tokens/thèmes → assets → c
 - **`kind_*` du 24 au 30/11** : à décider (écriture en base).
 - Net Reach : un roster sans chaîne suivie n'affiche aucun chiffre (choix de l'agent) ; au-delà de 30 chaînes, il ne porte que sur les 30 premières, et c'est dit.
 - Reporté : « Réessayer » sur les erreurs qui n'en ont pas. Écart assumé : sélecteurs, puces et « i » sous 48 px sur mobile.
+- **D5** : « — » quand rien n'est relevé ; sans l'API, une écoute sans aucun message affiche aussi « — », et une chaîne seule sans donnée, quand d'autres en ont, garde « 0 ».
+- **D4** : à 320 px, les boutons du filtre « Viewers » passent à 46 px de haut. Rapports avec graphique (données fictives) : roster exact de 6 à 8 chaînes 2 → 3 pages, mensuel à 16 chaînes 4 → 5. Défauts antérieurs vus au PDF : pied de page seul en page 2 (roster à 2 chaînes), tableau « Détail par chaîne » du mensuel coupé à 16 chaînes, pas de marge haute à partir de la page 2, note parfois séparée de son tableau.
 - P6 (petites chaînes) et P7 (planète endormie) : livraison non tracée. Erreur 401 en console non identifiée ; petits défauts anciens non revérifiés.
 - `daily_processing_status` après `recover_daily_processing(1)` : contrôle non tracé (statuts des 01 au 04/12 complets). Historique 30 jours à juger ; début et fin d'un vrai live à confirmer.
 - **Ménage** : `/audit` n'est pas propre (11 chemins cités introuvables, des worktrees non commités, de nombreuses branches fusionnées). Les suppressions en masse sont à lancer par l'utilisateur.
@@ -59,8 +61,8 @@ Ordre : audit → propositions et validation → tokens/thèmes → assets → c
 - Données : trou de collecte du 02/12 (15:09 à 17:53) ; participation du 01/12 sans doute partielle ; 23 et 24/11 probablement gonflés.
 
 **Dossiers et pièges**
-- Le contrôle d'auto-mode a refusé le 05/12 des écritures en base et une fusion de PR malgré l'accord : ne pas contourner, donner la commande ou le script à l'utilisateur.
-- `.claude/worktrees/lot4a-hero` et `b3d-9` (rendus des anciens titres) ; `period-reach` a servi à D2 et D3. Titres en service : `app/src/dev/titres-college/LISEZMOI.md` (police non versionnée).
+- Le contrôle d'auto-mode a refusé le 05/12 des écritures en base, une fusion de PR, puis un push, une création de branche et un lancement d'agent : ne pas contourner. Un accord qui nomme les actions (« lance D4 : agents, branche, commit, push, PR et fusion autorisés ») a suffi ; sinon, donner la commande ou le script à l'utilisateur.
+- `.claude/worktrees/lot4a-hero` et `b3d-9` (rendus des anciens titres) ; `period-reach` a servi à D2 à D5. Titres en service : `app/src/dev/titres-college/LISEZMOI.md` (police non versionnée).
 - Archives hors dépôt : `C:/Users/User/Documents/overlap-archives/`.
 - Suppressions en masse refusées ; dans l'outil Bash, un heredoc perd les doubles barres obliques inverses ; ne jamais arrêter `node` par son nom (le collecteur tourne sur ce PC).
 
@@ -68,7 +70,7 @@ Détail du 05/12 : §10. Historique complet jusqu'au 04/12 : `archives/suivi-his
 
 ## 1. État en bref
 
-- **Au 05/12** : collecteur 1.6.14 ; tableau de bord 2.0.45 ; base 283 Mo sur 500. Les autres puces de ce §1 datent du 25/11 ou du 26/11 : en cas de doute, §0.
+- **Au 05/12** : collecteur 1.6.14 ; tableau de bord 2.0.48 ; base 283 Mo sur 500. Les autres puces de ce §1 datent du 25/11 ou du 26/11 : en cas de doute, §0.
 - **Collecteur (le 25/11)** : version 1.6.13 alors ; une lecture de `collector_status` indiquait une API Twitch « ok ».
 - **Base** : 285 Mo sur 500 Mo le 25/11 (§15, palier gratuit). Le collecteur alerte au-delà de 400 Mo.
 - **Rollups** : les crons `daily-overlap-rollup` (03 h 30 UTC) et `daily-hll` (03 h 40 UTC) sont actifs ; leurs derniers passages ont réussi le 25/11. Journées agrégées : 23/11 et 24/11 (1 915 lignes de chevauchement ; esquisses HyperLogLog pour le 24/11 seul).
@@ -178,6 +180,7 @@ Revue du 02/12/2026, sur mandat de l'utilisateur : toutes les décisions d'avant
 | Produit | **Campagne design D0 à D9 sur liste fermée, puis audit complet (05/12).** Butoir au 20/12 : ce qui n'est pas fini passe après la prospection, **D9 puis D8 repoussés d'abord**. Remplace, dans la ligne « Calendrier » ci-dessous, la limite aux premiers lots de refonte ; les échéances de données et la prospection en janvier restent. D0 à D3 livrés le 05/12 | 05/12 | 05/12 | `IDEES.md` (« Campagne design ») |
 | Design | **Composants communs (D2)** : cartes, listes, états et badge « En direct » unique en variante A « sobre, mat opaque » ; sélecteur de période, boutons, puces, « i » et notes de méthode inchangés ; voiles à la couleur des chaînes retirés | 05/12 | 05/12 | `IDEES.md`, `CHANGELOG.md` 2.0.44 |
 | Design | **« Par chaîne » (D3)** : sur téléphone, blocs secondaires repliés avec une description sans chiffre, « Changements de jeu » en liste ; sur ordinateur, page dépliée avec liens « Aller à » seuls | 05/12 | 05/12 | `CHANGELOG.md` 2.0.45 |
+| Design | **D3 à D5, choix faits sur « avec tes recommandations »** : ordre des blocs de « Par chaîne » gardé, bloc de raid en erreur ouvert d'office ; tables du direct en liste sur téléphone, empilées sous 1200 px ; « — » quand rien n'est relevé ; barres de chevauchement à l'écran, au PDF et au rapport mensuel, avec les pages en plus ; carte des migrations intacte jusqu'au 8/12 ; lots enchaînés sans validation entre deux | 05/12 | 05/12 | `CHANGELOG.md` 2.0.46 à 2.0.48 |
 | Outils | Journaux Supabase : pas d'appel `query_logs` sans accord tant que le compteur des journaux lus est dépassé | 05/12 | 05/12 | §0 |
 | Produit | **Dépôt GitHub public : voulu** par l'utilisateur, `SUIVI.md` §6 bis (faiblesses de la base) compris. Ne jamais y mettre de secret ; la lecture repose sur la solidité du code du tableau | 05/12 | 05/12 | cette ligne |
 | Produit | **Système d'orchestration OSOS écarté** : un seul orchestrateur, un seul suivi. Ordre : campagne design, puis audit complet, puis étude statistique (S1 à S5). Aucun indice communautaire composite avant une étude de robustesse et la validation de l'utilisateur (proposé par l'orchestrateur) | 05/12 | 05/12 | `IDEES.md` (« OSOS écarté ») |
@@ -390,6 +393,7 @@ L'effort suit la difficulté et le risque de chaque tâche, pas seulement le mod
   - **`kind_*` du 24 au 30/11** : à décider (écriture en base).
   - **Couture du ciel de la Carte : corrigée (2.0.38, sur `main`)** : le voile du radar suit la scène quand la fenêtre grandit. Non vérifié à la souris sur un vrai navigateur.
   - **Fin de journée** : D3 fusionnée (PR #178, 2.0.45) ; journaux Supabase analysés ; accès de Perplexity et ChatGPT révoqués.
+  - **Soir, « finir les chantiers D3 à D5 avec tes recommandations »** : complément D3 et D5 (2.0.46, PR #180, poussée et fusionnée par l'utilisateur après trois refus du contrôle d'auto-mode), puis « lance D4 : agents, branche, commit, push, PR et fusion autorisés » : D4 écran (2.0.47, PR #181) et graphique de chevauchement (2.0.48, PR #182). Aucun calcul changé, `schema.sql` pas à rejouer. Vérifié en démo et, pour les PDF, sur base factice ; l'orchestrateur a relu les diffs, relancé les builds et regardé une partie des captures.
 - **26/11** : documentation nettoyée. `LISEZMOI.md` ne garde que le guide ; l'historique des versions passe dans `CHANGELOG.md`. Les anciens plans (`archives/plan-v2.md.txt`, `archives/phase2-architecture.md`) et l'ancienne copie de la mémoire (`memory/`, liens morts) passent dans `archives/`, sans suppression. La roadmap devient `ROADMAP-COMPLET.txt`. `CLAUDE.md`, `.claude/CLAUDE.md`, `DOCKER.md` et `README.md` (encodé en UTF-16, illisible) sont réécrits ; `app/CLAUDE.md` perd les renvois à des fichiers qui n'existent plus. Ajout de l'agent `orchestrateur` (`.claude/agents/orchestrateur.md`) et du lanceur `lancer-orchestrateur.bat`. Chantier C3 abandonné (§16, `IDEES.md`).
 - **26/11 (nuit)** : #53 (carte des migrations), #54 (C3 abandonné), #55 (planètes peintes, justesse), #56 et #57 (hook, `/verifier`), #58 (documentation).
 - **26/11 (journée)** : documentation remise à jour, #45 fermée, rapport mensuel aligné sur le seuil de 200 viewers actifs pour la fidélité (#59). Build vérifié ; le rapport n'a pas été relancé sur des données.
