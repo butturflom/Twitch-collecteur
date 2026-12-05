@@ -60,8 +60,8 @@ export function chanSizes(fetch: Fetch, chans: string[], days: number): Promise<
   return p
 }
 
-/** « 30 chaînes sur 42 » : ce que couvre le Net Reach d'un roster trop grand. */
-export const cutShort = (total: number) => `${REACH_MAX} chaînes sur ${total}`
+/** « 30 chaînes sur 42 suivies » : ce que couvre le Net Reach d'un roster trop grand (total : ses chaînes encore suivies). */
+export const cutShort = (total: number) => `${REACH_MAX} chaînes sur ${total} suivies`
 /** La phrase qui accompagne ce Net Reach, à l'écran, au PDF et au CSV. */
 export const cutText = (total: number) =>
-  `Pas tout le roster : Net Reach, audience brute, cannibalisation et détail par chaîne ne portent que sur ses ${REACH_MAX} premières chaînes (ordre d'ajout), sur ${total}, car le calcul sur plusieurs jours n'en lit pas davantage.`
+  `Pas tout le roster : Net Reach, audience brute, cannibalisation et détail par chaîne ne portent que sur ses ${REACH_MAX} premières chaînes suivies (ordre d'ajout), sur ${total} suivies, car le calcul sur plusieurs jours n'en lit pas davantage.`

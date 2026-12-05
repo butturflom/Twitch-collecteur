@@ -674,3 +674,16 @@ Plus de 30 chaînes : classement par taille complet, et un Net Reach partiel est
 - La Participation de la Vue d'ensemble utilise le même découpage (2 lots à la fois).
 - Démo : `period_reach` simulée ne lit que 30 chaînes, comme la base.
 - Vérifié avec une `period_reach` simulée qui tronque à 30 (77 chaînes, lot en échec), le rapport mensuel contre une base factice et la démo dans Chrome (1280 et 390 px) ; non vérifié sur la vraie base, sur un vrai téléphone ni dans un autre navigateur.
+
+## Tableau de bord 2.0.42 (05/12/2026)
+
+Rosters sur 7, 30 ou 90 jours : les chaînes qui ne sont plus suivies n'entrent plus dans le Net Reach. `schema.sql` : pas à rejouer. Collecteur inchangé.
+
+- **Le défaut** : toutes les chaînes du roster étaient envoyées à la base (`period_reach`), qui garde l'historique des chaînes retirées. Elles comptaient dans le Net Reach, mais ni dans l'audience brute ni dans le détail : le net pouvait dépasser la brute et la cannibalisation tomber à « moins de 3 % ».
+- **Désormais**, Net Reach, audience brute, cannibalisation, détail et chevauchement portent sur le même ensemble : les chaînes suivies du roster, y compris celles sans viewer sur la période affichée ou hors du filtre de langue. Les formules ne changent pas.
+- **Plus de 30 chaînes** : les chaînes retirées ne prennent plus de place parmi les 30 lues. La mention devient « 30 chaînes sur N suivies », N étant le nombre de chaînes suivies du roster ; elle n'apparaît que si N dépasse 30.
+- **Libellé** : « Plus suivie, donc non comptée » (au lieu de « donc sans données »). Le CSV nomme aussi ces chaînes, comme l'écran et le PDF.
+- **Roster sans aucune chaîne suivie** : aucun chiffre et, sur 7, 30 ou 90 jours, aucune lecture de la base ; la carte le dit et nomme les chaînes, quelle que soit la fenêtre.
+- Un résultat d'une autre fenêtre ou d'une autre liste de chaînes n'est plus montré, même un instant.
+- La comparaison de chaînes et le rapport mensuel ne changent pas : leur réunion, leur somme et leur détail portent déjà sur les mêmes chaînes.
+- Vérifié en démo dans Chrome, avant et après, avec une liste suivie simulée de 40 chaînes (écran, CSV, contenu du PDF ; capture à 1440 et 390 px) ; non vérifié sur la vraie base, sur un vrai téléphone ni dans un autre navigateur.

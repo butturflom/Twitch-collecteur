@@ -126,6 +126,7 @@ export function rosterCsv(roster: Roster, r: Reach, period: string, ov: Overlap 
     ["Période", period],
     ...(est ? [["Méthode", "Estimation HyperLogLog, erreur type 2,3 %"]] : []),
     ...(cut ? [["Attention", cutText(cut.total)], ["Chaînes non comptées", cut.left.join(", ")]] : []),
+    ...(r.missing.length ? [["Chaînes plus suivies, absentes du calcul", r.missing.join(", ")]] : []),
     [(est ? "Net Reach estimé (viewers actifs uniques)" : "Net Reach (viewers actifs uniques)") + (cut ? `, ${cutShort(cut.total)}` : ""), r.net],
     [est ? "Audience brute estimée" : "Audience brute", r.gross],
     [est ? `Cannibalisation (%), ${DUP_MARGIN}` : "Cannibalisation (%)", !r.gross ? "" : est && r.cannibal < 0.03 ? estimatedDup(r.cannibal) : p1(r.cannibal)],

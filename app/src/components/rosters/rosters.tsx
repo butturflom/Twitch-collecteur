@@ -108,7 +108,8 @@ export interface Reach {
   pairs: { a: RosterChannel; b: RosterChannel; shared: number; share: number }[]
   missing: string[]
   /** présent sur 7, 30 ou 90 jours : estimation HyperLogLog (± 2,3 %), sans exclusifs, messages ni paires.
-   *  cut : roster de plus de 30 chaînes, les chiffres ne portent que sur les 30 premières (lib/reach.ts) ; left : les autres */
+   *  cut : plus de 30 chaînes suivies dans le roster, les chiffres ne portent que sur les 30 premières (lib/reach.ts) ; total : les
+   *  chaînes suivies du roster ; left : les suivies non comptées */
   estimated?: { days: number; from: string; to: string; cut?: { total: number; left: string[] } }
 }
 
@@ -141,16 +142,23 @@ export function reachOf(channels: string[], byChan: Map<string, RosterChannel>):
   return { net: count.size, gross, cannibal: gross ? 1 - count.size / gross : 0, multi, rows, pairs: pairsOf(present), missing: channels.filter((c) => !byChan.has(c)) }
 }
 
+/** Les chaînes suivies d'un roster, dans l'ordre d'ajout. byChan (legacy:rosters) a une entrée par chaîne suivie, même sans aucun
+ *  viewer sur la période affichée ou hors du filtre Langue : seules les chaînes retirées de la liste suivie en sont absentes. */
+export const followedOf = (channels: string[], byChan: Map<string, RosterChannel>) => channels.filter((c) => byChan.has(c))
+
 /** Reach d'un roster sur 7, 30 ou 90 jours, depuis les esquisses (period_reach). Pas d'exclusifs ni de paires : la différence de deux
- *  estimations serait trop bruitée. La cannibalisation compare la réunion à la somme des estimations par chaîne (± 3 points environ). */
+ *  estimations serait trop bruitée. La cannibalisation compare la réunion à la somme des estimations par chaîne (± 3 points environ).
+ *  p doit être la lecture de followedOf(channels, byChan) : la base garde les esquisses des chaînes retirées, qui entreraient sinon
+ *  dans la réunion (p.net) sans être dans la somme ni dans le détail. */
 export function reachFromEstimate(channels: string[], byChan: Map<string, RosterChannel>, p: PeriodReach): Reach {
+  const followed = followedOf(channels, byChan)
   const rows = p.chans.flatMap((x) => {
     const who = byChan.get(x.c)
     return who ? [{ who, viewers: x.n, exclusive: null, msgs: null }] : []
   })
   const gross = rows.reduce((s, x) => s + x.viewers, 0)
   // period_reach n'a lu que les 30 premières chaînes envoyées ; la réunion ne se recompose pas par lots
-  const cut = channels.length > REACH_MAX ? { total: channels.length, left: channels.slice(REACH_MAX) } : undefined
+  const cut = followed.length > REACH_MAX ? { total: followed.length, left: followed.slice(REACH_MAX) } : undefined
   return {
     net: p.net, gross, cannibal: gross ? Math.max(0, 1 - p.net / gross) : 0, multi: null, rows, pairs: [],
     missing: channels.filter((c) => !byChan.has(c)), estimated: { days: p.days, from: p.from ?? "", to: p.to ?? "", cut },
@@ -159,23 +167,26 @@ export function reachFromEstimate(channels: string[], byChan: Map<string, Roster
 
 type Est = { s: "loading" } | { s: "none" } | { s: "error"; msg: string } | { s: "ok"; p: PeriodReach }
 
-/** Lit period_reach pour les chaînes d'un roster quand la fenêtre dépasse un jour (win > 0). */
+/** Lit period_reach pour les chaînes suivies d'un roster quand la fenêtre dépasse un jour (win > 0). Liste vide : aucun appel. */
 function useEstimate(channels: string[], win: number): Est {
-  const key = channels.join(",")
-  const [st, setSt] = useState<Est>({ s: "loading" })
+  const key = `${win}|${channels.join(",")}`
+  const [st, setSt] = useState<{ key: string; v: Est }>({ key: "", v: { s: "loading" } })
   useEffect(() => {
-    if (!win) return
+    if (!win || !channels.length) return
     let live = true
-    setSt({ s: "loading" })
+    const done = (v: Est) => { if (live) setSt({ key, v }) }
+    done({ s: "loading" })
     const f = window.periodReach
-    if (!f || !channels.length) { setSt({ s: "none" }); return }
-    f(channels, win).then(
-      (p) => live && setSt(p ? { s: "ok", p } : { s: "none" }),
-      (e) => live && setSt({ s: "error", msg: String(e?.message ?? e) })
-    )
+    if (!f) done({ s: "none" })
+    else
+      f(channels, win).then(
+        (p) => done(p ? { s: "ok", p } : { s: "none" }),
+        (e) => done({ s: "error", msg: String(e?.message ?? e) })
+      )
     return () => { live = false }
-  }, [key, win])
-  return st
+  }, [key])
+  // la lecture d'une autre fenêtre ou d'une autre liste (chaîne retirée entre-temps) n'est jamais montrée ni exportée
+  return st.key === key ? st.v : { s: "loading" }
 }
 
 const pct = (x: number) => (x * 100).toLocaleString("fr-FR", { maximumFractionDigits: 1 }) + " %"
@@ -277,6 +288,9 @@ export function OverlapCard({ o, max = OVERLAP_SCREEN_PAIRS, title = "Chevauchem
   )
 }
 
+/** Les chaînes d'un roster retirées de la liste suivie : la base peut garder leur historique, mais aucun chiffre ne les compte. */
+const missingText = (missing: string[]) => `Plus suivie${missing.length > 1 ? "s" : ""}, donc non comptée${missing.length > 1 ? "s" : ""} : ${missing.join(", ")}`
+
 /** Portée cumulée d'un roster : chiffres réels, détail par chaîne à la demande */
 function NetReachCard({ roster, r, status }: { roster: Roster; r: Reach | null; status: string }) {
   const [showBreakdown, setShowBreakdown] = useState(false)
@@ -329,7 +343,7 @@ function NetReachCard({ roster, r, status }: { roster: Roster; r: Reach | null; 
       </dl>
       {r.missing.length > 0 && (
         <p className="mt-2 text-xs text-muted-foreground">
-          Plus suivie{r.missing.length > 1 ? "s" : ""}, donc sans données : {r.missing.join(", ")}
+          {missingText(r.missing)}
         </p>
       )}
       {showBreakdown && (
@@ -617,18 +631,23 @@ function RosterCard({ roster, byChan, ready, period, win, onEdit, onDelete, onPi
 }) {
   // calculé une fois par carte : l'affichage et les exports montrent exactement les mêmes chiffres
   const exact = useMemo(() => reachOf(roster.channels, byChan), [roster.channels, byChan])
-  const est = useEstimate(roster.channels, win)
+  // Net Reach, audience brute, cannibalisation, détail et chevauchement portent sur ce même ensemble, quelle que soit la fenêtre
+  const followed = useMemo(() => followedOf(roster.channels, byChan), [roster.channels, byChan])
+  const est = useEstimate(followed, win)
   const empty = est.s === "ok" && est.p.days === 0
-  const r: Reach | null = win ? (est.s === "ok" && !empty ? reachFromEstimate(roster.channels, byChan, est.p) : null) : ready ? exact : null
-  const status = !win
-    ? "Chargement des viewers de la période…"
+  const none = ready && !followed.length
+  const r: Reach | null = !ready || none ? null : !win ? exact : est.s === "ok" && !empty ? reachFromEstimate(roster.channels, byChan, est.p) : null
+  const status = none
+    ? `Aucune chaîne de ce roster n'est suivie : rien à calculer. ${missingText(roster.channels)}`
+    : !win ? "Chargement des viewers de la période…"
+    : !ready ? "Chargement des chaînes suivies…"
     : est.s === "loading" ? "Calcul de l'estimation…"
     : est.s === "error" ? `Estimation impossible : ${est.msg}`
-    : empty ? "Aucun jour complet agrégé pour l'instant : les esquisses se calculent chaque nuit pour la veille." + (roster.channels.length > REACH_MAX ? ` Seules les ${REACH_MAX} premières chaînes du roster ont été lues.` : "")
+    : empty ? "Aucun jour complet agrégé pour l'instant : les esquisses se calculent chaque nuit pour la veille." + (followed.length > REACH_MAX ? ` Seules les ${REACH_MAX} premières chaînes suivies du roster ont été lues.` : "")
     : "Les estimations sur plusieurs jours demandent la base Supabase à jour (Réglages → Source des données, puis schema.sql à rejouer)."
   const when = r?.estimated ? `${r.estimated.days} jour${r.estimated.days > 1 ? "s" : ""} complet${r.estimated.days > 1 ? "s" : ""} (${r.estimated.from} → ${r.estimated.to}), estimation à ± 2,3 %` : period
   // seules les chaînes suivies comptent, comme pour le Net Reach au-dessus (les autres sont signalées « plus suivies »)
-  const ov = useOverlap(roster.channels.filter((c) => byChan.has(c)), win)
+  const ov = useOverlap(followed, win)
   // pendant la lecture des journées, pas d'export : le PDF et le CSV doivent montrer le même bloc que l'écran
   const canExport = !!r && r.rows.length > 0 && ov?.s !== "loading"
   return (

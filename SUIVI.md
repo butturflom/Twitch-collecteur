@@ -13,15 +13,16 @@ Ordre : audit → propositions et validation → tokens/thèmes → assets → c
 
 ## 0. Pour reprendre (mis à jour le 05/12)
 
-### ▶ Reprise (état au 05/12, 00 h 30, correctif 2.0.41)
+### ▶ Reprise (état au 05/12, 01 h 05, correctif 2.0.42)
 
 **État**
-- Tableau de bord **2.0.41** sur `main` (PR #163 à #170 : lots A, B, C des rollups, couture du ciel, lot M, correctifs de l'ajout de chaînes, `period_reach` au-delà de 30 chaînes). Collecteur **1.6.14**. Rien n'est déployé ailleurs.
+- Tableau de bord **2.0.42** (PR #163 à #170 et celle du Net Reach : lots A, B, C des rollups, couture du ciel, lot M, correctifs de l'ajout de chaînes, `period_reach` au-delà de 30 chaînes, Net Reach sans les chaînes retirées). Collecteur **1.6.14**. Rien n'est déployé ailleurs.
 - **05/12, campagne design puis audit complet** : plan D0 à D9 dans `IDEES.md`, butoir 20/12, rien de lancé ; références du logo et de l'intro reçues, piste de logo A choisie (§4). Ordre : D7 reste après D6 sauf demande de l'avancer après D0.
 - **Réglages** : le 05/12 à 00:23, la liste `deny` de `.claude/settings.json` a été vidée dans le dossier principal (non commité). Rétablie vers 00:30 par l'utilisateur (`git checkout`), contrôlée : 9 refus présents. **Modification faite par l'utilisateur lui-même** (confirmé le 05/12) : rien à chercher, ni l'agent ni la session en cause.
 - **Le 05/12, « lance les chantiers prêts à lancer un par un »** : `period_reach`, contrôle de nuit (programmé à 05 h 07 dans la session, lecture seule ; relevé « avant » dans `overlap-archives/2026-12-04-fonctions/releve-avant-nuit-05-12.txt`), puis lot B.
 - **Lot B, accord de l'utilisateur** : « applique le lot B avec remplissage », donné avant le calcul de nuit ; à exécuter après un contrôle de nuit bon, l'utilisateur présent (il écrit « vas-y lot B »). Périmètre : `scripts/rejeu-partiel-moderation.sql`, puis `build_daily_moderation` pour les 03 et 04/12, **dans la journée du 05/12** (événements gardés 3 jours). La programmation d'une écriture sans surveillance a été refusée par le contrôle de sécurité.
-- Base : **347 Mo** le 04/12 à 23:14 UTC (260 le 30/11, alerte à 400) : cause non regardée.
+- **05/12, « lance le point 3, 4 et 5 à la suite »** : Net Reach corrigé, base réindexée, D0 lancé. L'échéance du 8/12 attend ses données ; D2, D7, D8 et D9 attendent des choix ; l'audit reste après le design.
+- Base : **348 → 288 Mo** le 05/12 à 00:01 UTC. Les cinq index de `presence` réindexés un par un (`reindex index concurrently`, « oui réindexe » puis « je t'y autorise une par une ») : 96 → 35 Mo, tous valides, collecte active juste après. Le contrôle d'auto-mode a refusé deux appels avant l'autorisation répétée : une écriture en base (lot B compris) peut être refusée ; ne pas contourner.
 - **Le 04/12, « lance les chantiers restants un par un »** : ordre retenu A, B, C, couture du ciel, M. **Accord N2 donné** : lecture seule de la base `twitch-overlap` pour le lot M et le contrôle de nuit du 05/12 ; aucune écriture.
 - **Pas de rejeu complet de `schema.sql` en production sans « oui » explicite** : la sécurité du code du tableau est alignée dans le fichier (lot M, sur `main`, essais locaux seulement), mais un rejeu réel n'a jamais été essayé, il appliquerait aussi le lot B (2.0.36), et les objets hors de ce lot n'ont pas été comparés à la base (§6 bis). Les fonctions de 2.0.30 et 2.0.31 sont déjà en base.
 - « Vue d'ensemble sur les rollups » : en pause depuis le 04/12 (refonte reprise), livrée jusqu'à 2.0.31.
@@ -49,7 +50,7 @@ Ordre : audit → propositions et validation → tokens/thèmes → assets → c
 
 **Ouvert, à arbitrer ou à confirmer** (détail au §6 bis)
 - `period_reach` (limite de 30) : corrigé à l'écran et dans le rapport mensuel en 2.0.41, sans toucher au SQL ; au-delà de 30 chaînes, un Net Reach de roster ne porte que sur les 30 premières, et c'est dit. Vérifié contre une base simulée seulement.
-- **Défaut trouvé, non corrigé** (lecture du code et démo) : sur 7, 30 ou 90 jours, une chaîne de roster plus suivie est envoyée à `period_reach` : comptée dans le Net Reach si elle a des esquisses, absente de la brute et du détail.
+- Net Reach avec une chaîne de roster plus suivie : **corrigé en 2.0.42** (seules les chaînes suivies sont envoyées). Vérifié en démo seulement. Choix de l'agent à confirmer : un roster sans chaîne suivie n'affiche aucun chiffre, aussi sur « Période affichée ». Vu au passage : la démo applique 82 % au net même à une seule chaîne ; `CLAUDE.md` indique encore la version 2.0.28.
 - P6 (petites chaînes) et P7 (planète endormie), validés le 29/11 : livraison non tracée (à confirmer).
 - Erreur 401 en console non identifiée ; petits défauts d'affichage anciens non revérifiés.
 - `daily_processing_status` après `recover_daily_processing(1)` : contrôle non tracé.
