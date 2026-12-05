@@ -14,7 +14,7 @@ import { cn } from "@/lib/utils"
 import { useRostersData, usePeriodInfo, type PeriodReach, type RosterChannel } from "@/legacy/bridge"
 import { Compare } from "@/components/compare/compare"
 import { printRosterReport, rosterCsv } from "./roster-report"
-import { OVERLAP_MIN_ACTIVES, OVERLAP_MIN_DAYS, OVERLAP_SCREEN_PAIRS, overlapDays, overlapText, type OverlapDays } from "@/lib/overlap-days"
+import { OVERLAP_MIN_ACTIVES, OVERLAP_MIN_DAYS, OVERLAP_SCREEN_PAIRS, barMax, overlapDays, overlapText, type OverlapDays } from "@/lib/overlap-days"
 
 /** Types pour les rosters */
 export interface Roster {
@@ -237,6 +237,8 @@ export function OverlapCard({ o, max = OVERLAP_SCREEN_PAIRS, title = "Chevauchem
   const r = o.s === "ok" ? o.r : null
   const shown = r?.pairs.slice(0, max) ?? []
   const rest = r ? overlapText.rest(r.pairs, max) : ""
+  // le graphique est cette liste elle-même, une barre par paire : pas de seconde liste des mêmes chiffres
+  const scale = barMax(shown)
   return (
     <div className="to2-inset mt-3 rounded-xl border border-nebula-border p-4">
       <h5 className="text-sm font-medium text-dusk">{title}</h5>
@@ -256,6 +258,7 @@ export function OverlapCard({ o, max = OVERLAP_SCREEN_PAIRS, title = "Chevauchem
           {shown.length ? (
             <>
               <p className="mt-3 text-xs text-muted-foreground">Part en commun par jour : viewers actifs de la plus petite des deux chaînes vus aussi chez l'autre (médiane).</p>
+              {scale !== null && <p className="mt-1 text-xs text-dusk tabular-nums">{overlapText.scale(pct(scale), shown.some((p) => p.fragile))}</p>}
               <ul className="mt-2">
                 {shown.map((p) => (
                   <li key={`${p.a} ${p.b}`} className="border-t border-nebula-border py-1.5">
@@ -266,7 +269,13 @@ export function OverlapCard({ o, max = OVERLAP_SCREEN_PAIRS, title = "Chevauchem
                       </span>
                       <span className="shrink-0 whitespace-nowrap font-mono tabular-nums text-foreground">{pct(p.median)}</span>
                     </div>
-                    <p className="mt-0.5 text-[11px] text-dusk tabular-nums">
+                    {scale !== null && (
+                      // la valeur est écrite juste au-dessus : la barre ne fait que la dessiner ; en contour quand le chiffre est fragile
+                      <div aria-hidden="true" className="mt-1 h-1.5 overflow-hidden rounded-full bg-white/[.07]">
+                        {p.median > 0 && <div className={cn("h-full min-w-1 rounded-full", p.fragile ? "border border-primary" : "bg-primary")} style={{ width: `${((p.median / scale) * 100).toFixed(1)}%` }} />}
+                      </div>
+                    )}
+                    <p className="mt-1 text-[11px] text-dusk tabular-nums">
                       médiane sur {p.days} jours · de {pct(p.min)} à {pct(p.max)} · {fmt(p.shared)} en commun par jour
                     </p>
                     {p.fragile && (

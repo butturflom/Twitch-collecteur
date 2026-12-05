@@ -132,6 +132,15 @@ export function personDayPairs(chans: readonly string[], actives: readonly Activ
   return out.sort((x, y) => y.j - x.j || y.n - x.n || x.a.localeCompare(y.a) || x.b.localeCompare(y.b))
 }
 
+/**
+ * Graphique en barres (écran, PDF, rapport mensuel) : la part qui fait la barre la plus longue, parmi les paires montrées. Les barres
+ * dessinent les valeurs déjà affichées, à cette échelle. null : pas de barres (une seule paire montrée, rien à comparer ; ou toutes à 0).
+ */
+export function barMax(shown: readonly OverlapPair[]): number | null {
+  const max = shown.length > 1 ? Math.max(...shown.map((p) => p.median)) : 0
+  return max > 0 ? max : null
+}
+
 const s = (n: number) => (n > 1 ? "s" : "")
 
 /** Les phrases communes à l'écran, au PDF et au CSV. */
@@ -142,6 +151,10 @@ export const overlapText = {
   excluded: (n: number) => `${n} paire${s(n)} écartée${s(n)} : moins de ${OVERLAP_MIN_DAYS} journées où les deux chaînes ont au moins ${OVERLAP_MIN_ACTIVES} viewers actifs.`,
   none: `Aucune paire n'a ${OVERLAP_MIN_DAYS} journées qui comptent.`,
   fragile: "peu de viewers en commun, chiffre fragile",
+  /** Échelle des barres, écrite à côté d'elles ; max : barMax() mis en forme ; fragile : une paire montrée l'est. */
+  scale: (max: string, fragile: boolean) => `La barre la plus longue vaut ${max}.${fragile ? " Barre en contour : chiffre fragile." : ""}`,
+  /** PDF et rapport mensuel : ce que le graphique sous le tableau montre. */
+  chart: "Chevauchement en barres, mêmes paires : part en commun par jour (médiane).",
   fragileRule: `« Chiffre fragile » : la médiane des viewers en commun par jour (arrondie) est sous ${OVERLAP_FRAGILE_SHARED}. Ces paires sont classées après les autres.`,
   /** Écran : ce que la liste coupée ne montre pas ; vide si tout est montré. */
   rest: (pairs: readonly OverlapPair[], max: number) => {

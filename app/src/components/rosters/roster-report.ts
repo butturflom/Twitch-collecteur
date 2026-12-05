@@ -5,21 +5,36 @@
 import { downloadCsv, esc, num, pct, printReport, privacyFooter, slug, today } from "@/lib/report"
 import { DUP_MARGIN, estimatedDup } from "@/lib/format"
 import { cutShort, cutText } from "@/lib/reach"
-import { OVERLAP_MIN_DAYS, OVERLAP_PDF_PAIRS, overlapText } from "@/lib/overlap-days"
+import { OVERLAP_MIN_DAYS, OVERLAP_PDF_PAIRS, barMax, overlapText, type OverlapPair } from "@/lib/overlap-days"
 import { overlapStatus, overlapWindow, type Overlap, type Reach, type Roster } from "./rosters"
 
 const kpi = (l: string, v: string, h = "") => `<div class="kpi"><div class="l">${esc(l)}</div><div class="v">${esc(v)}</div>${h ? `<div class="h">${esc(h)}</div>` : ""}</div>`
 
 const p1 = (x: number) => Math.round(x * 1000) / 10
 
+/** Les paires du tableau en barres, dans le même ordre : noms, part et communs écrits, lisible sans couleur (contour = fragile). */
+function overlapChart(shown: OverlapPair[]): string {
+  const max = barMax(shown)
+  if (max === null) return ""
+  const rows = shown.map(
+    (p) =>
+      `<div class="g-ligne"><span class="g-nom">${esc(p.a)} · ${esc(p.b)}${p.fragile ? `<span class="fragile">⚠\uFE0E ${esc(overlapText.fragile)}</span>` : ""}</span>` +
+      `<span class="g-piste">${p.median > 0 ? `<i${p.fragile ? ' class="creux"' : ""} style="width:${((p.median / max) * 100).toFixed(1)}%"></i>` : ""}</span>` +
+      `<span class="g-val">${pct(p.median)}</span><span class="g-val">${num(p.shared)} en commun par jour</span></div>`
+  )
+  return `<div class="graphe"><p class="legende">${esc(`${overlapText.chart} ${overlapText.scale(pct(max), shown.some((p) => p.fragile))}`)}</p>${rows.join("")}</div>`
+}
+
 /** Section « Chevauchement sur la durée » du PDF ; absente pour un roster d'une seule chaîne. */
 function overlapHtml(o: Overlap | null): string {
   if (!o) return ""
   const head = `<h2>Chevauchement sur la durée</h2>`
   const note = (t: string) => `<p class="note">${esc(t)}</p>`
-  if (o.s !== "ok") return head + note(`${overlapWindow(o)}. ${overlapStatus(o)}`)
+  // titre, ligne de couverture et tableau dans un même bloc insécable : le titre ne reste jamais seul en bas de page
+  const bloc = (contenu: string) => `<div class="bloc">${head}${contenu}</div>`
+  if (o.s !== "ok") return bloc(note(`${overlapWindow(o)}. ${overlapStatus(o)}`))
   const d = o.r
-  if (d.days < OVERLAP_MIN_DAYS) return head + note(`${overlapWindow(o)}. ${overlapText.notEnough(d.days)}`)
+  if (d.days < OVERLAP_MIN_DAYS) return bloc(note(`${overlapWindow(o)}. ${overlapText.notEnough(d.days)}`))
   const shown = d.pairs.slice(0, OVERLAP_PDF_PAIRS)
   const table = shown.length
     ? `<table class="pairs">
@@ -30,9 +45,8 @@ function overlapHtml(o: Overlap | null): string {
 </table>`
     : `<p class="empty">${esc(overlapText.none)}</p>`
   return (
-    head +
-    `<p class="note" style="margin:0 0 2.5mm">${esc(`${overlapWindow(o)} : ${overlapText.coverage(d)}.`)}</p>` +
-    table +
+    bloc(`<p class="note" style="margin:0 0 2.5mm">${esc(`${overlapWindow(o)} : ${overlapText.coverage(d)}.`)}</p>` + table) +
+    overlapChart(shown) +
     (d.pairs.length > shown.length ? note(overlapText.cut(d.pairs, OVERLAP_PDF_PAIRS)) : "") +
     (d.pairs.some((p) => p.fragile) ? note(overlapText.fragileRule) : "") +
     (d.excluded ? note(overlapText.excluded(d.excluded)) : "") +
@@ -97,7 +111,7 @@ ${est ? "" : `<p class="note"><b>Exclusifs</b> : viewers qu'aucune autre chaîne
 ${
   est
     ? ""
-    : `<h2>Synergies d'audience</h2>
+    : `<div class="bloc"><h2>Synergies d'audience</h2>
 ${
   r.pairs.length
     ? `<table>
@@ -109,7 +123,7 @@ ${
 </table>
 <p class="note">Les ${Math.min(10, r.pairs.length)} paires qui partagent le plus de viewers actifs. <b>Part de la plus petite</b> : viewers en commun rapportés à l'audience de la plus petite des deux chaînes.</p>`
     : `<p class="empty">Aucune paire de chaînes ne partage de viewers sur la période.</p>`
-}`
+}</div>`
 }
 ${overlapHtml(ov)}
 ${r.missing.length ? `<p class="note">Chaînes du roster qui ne sont plus suivies, donc absentes du calcul : ${esc(r.missing.join(", "))}.</p>` : ""}

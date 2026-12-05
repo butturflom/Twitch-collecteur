@@ -113,6 +113,10 @@ function overlapDays(chans, actives, shared, minDays = OVERLAP_MIN_DAYS) {
   out.pairs.sort((x, y) => Number(x.fragile) - Number(y.fragile) || y.median - x.median || y.shared - x.shared || x.a.localeCompare(y.a) || x.b.localeCompare(y.b));
   return out;
 }
+function barMax(shown) { // part qui fait la barre la plus longue du graphique ; null : pas de barres (une seule paire montrée, ou toutes à 0)
+  const max = shown.length > 1 ? Math.max(...shown.map(p => p.median)) : 0;
+  return max > 0 ? max : null;
+}
 const pl = n => (n > 1 ? 's' : '');
 const overlapText = {
   definition: `Part en commun par jour : viewers actifs (au moins un message) de la plus petite des deux chaînes ce jour-là, vus aussi chez l'autre ; médiane des journées où les deux ont au moins ${OVERLAP_MIN_ACTIVES} viewers actifs. Journées terminées, heure de Paris. Les jours ne s'additionnent pas.`,
@@ -121,6 +125,8 @@ const overlapText = {
   excluded: n => `${n} paire${pl(n)} écartée${pl(n)} : moins de ${OVERLAP_MIN_DAYS} journées où les deux chaînes ont au moins ${OVERLAP_MIN_ACTIVES} viewers actifs.`,
   none: `Aucune paire n'a ${OVERLAP_MIN_DAYS} journées qui comptent.`,
   fragile: 'peu de viewers en commun, chiffre fragile',
+  scale: (max, fragile) => `La barre la plus longue vaut ${max}.${fragile ? ' Barre en contour : chiffre fragile.' : ''}`,
+  chart: 'Chevauchement en barres, mêmes paires : part en commun par jour (médiane).',
   fragileRule: `« Chiffre fragile » : la médiane des viewers en commun par jour (arrondie) est sous ${OVERLAP_FRAGILE_SHARED}. Ces paires sont classées après les autres.`,
   cut: (pairs, max) => {
     const hidden = pairs.slice(max);
@@ -264,6 +270,16 @@ const topPaires = [...paires].sort((a, b) => b[1] - a[1]).slice(0, 10);
 const topAilleurs = [...versAilleurs].sort((a, b) => b[1] - a[1]).slice(0, 8);
 
 /* ---------- HTML ---------- */
+// copie de overlapChart, app/src/components/rosters/roster-report.ts : les garder alignés (styles .graphe et .g-* compris)
+function grapheChevauchement(vues) {
+  const max = barMax(vues);
+  if (max === null) return '';
+  const rangs = vues.map(p =>
+    `<div class="g-ligne"><span class="g-nom">${esc(p.a)} · ${esc(p.b)}${p.fragile ? `<span class="fragile">⚠\uFE0E ${esc(overlapText.fragile)}</span>` : ''}</span>` +
+    `<span class="g-piste">${p.median > 0 ? `<i${p.fragile ? ' class="creux"' : ''} style="width:${((p.median / max) * 100).toFixed(1)}%"></i>` : ''}</span>` +
+    `<span class="g-val">${pct(p.median)}</span><span class="g-val">${num(p.shared)} en commun par jour</span></div>`);
+  return `<div class="graphe"><p class="legende">${esc(`${overlapText.chart} ${overlapText.scale(pct(max), vues.some(p => p.fragile))}`)}</p>${rangs.join('')}</div>`;
+}
 function htmlChevauchement() {
   const o = chevauchement;
   if (!o) return '';
@@ -277,6 +293,7 @@ function htmlChevauchement() {
     ? `<table class="pairs"><thead><tr><th>Paire de chaînes</th><th>Part en commun par jour (médiane)</th><th>Journées</th><th>Min – max</th><th>En commun par jour</th></tr></thead><tbody>${vues.map(p => `<tr><td class="name">${esc(p.a)} · ${esc(p.b)}${p.fragile ? `<span class="fragile">⚠\uFE0E ${esc(overlapText.fragile)}</span>` : ''}</td><td>${pct(p.median)}</td><td>${num(p.days)}</td><td>${pct(p.min)} – ${pct(p.max)}</td><td>${num(p.shared)}</td></tr>`).join('')}</tbody></table>`
     : note(overlapText.none);
   return bloc(`<p class="note" style="margin:0 0 2.5mm">${esc(`Sur ${JOURS} jours : ${overlapText.coverage(o)}.`)}</p>` + table)
+    + grapheChevauchement(vues)
     + (o.pairs.length > vues.length ? note(overlapText.cut(o.pairs, OVERLAP_PDF_PAIRS)) : '')
     + (o.pairs.some(p => p.fragile) ? note(overlapText.fragileRule) : '')
     + (o.excluded ? note(overlapText.excluded(o.excluded)) : '')
@@ -316,7 +333,15 @@ td.name { font-family: "Inter", ui-sans-serif, system-ui, sans-serif; font-size:
 .pairs td + td { white-space: nowrap; }
 tr { break-inside: avoid; }
 table { break-inside: avoid; }
-.bloc { break-inside: avoid; }
+.bloc, .graphe, .note { break-inside: avoid; }
+.graphe { padding-top: 3mm; }
+.legende { color: #a1a1aa; font-size: 8.5pt; margin: 0 0 1mm; }
+.g-ligne { display: grid; grid-template-columns: 62mm 1fr 14mm 37mm; column-gap: 3mm; align-items: center; padding: 0.5mm 0; border-top: 1px solid rgba(255,255,255,.08); }
+.g-nom { font-size: 8.5pt; line-height: 1.3; overflow-wrap: anywhere; }
+.g-piste { height: 2.6mm; border-radius: 0.6mm; background: rgba(255,255,255,.07); }
+.g-piste i { display: block; height: 100%; min-width: 0.7mm; border-radius: 0.6mm; background: #8b7cff; }
+.g-piste i.creux { background: transparent; border: 0.35mm solid #8b7cff; }
+.g-val { text-align: right; white-space: nowrap; font: 8pt "JetBrains Mono", ui-monospace, Consolas, monospace; font-variant-numeric: tabular-nums; }
 tr:last-child td { border-bottom: 0; }
 .bar { display: inline-block; vertical-align: middle; height: 1.4mm; border-radius: 1mm; background: #8b7cff; margin-right: 2mm; }
 .note { color: #868693; font-size: 8.5pt; margin: 2mm 0 0; max-width: 175mm; }
