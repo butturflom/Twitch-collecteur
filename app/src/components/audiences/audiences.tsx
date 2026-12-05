@@ -4,6 +4,7 @@ import { useEffect } from "react"
 import { Route } from "lucide-react"
 import { OverlapIcon } from "@/components/app-sidebar"
 import { Empty, Pending, panel } from "@/components/overview/parts"
+import { scrollUnderHeader } from "@/components/shared/jump-nav"
 import { fmt } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import { onGotoPart, useFlowsData, useOverlapData, usePeriodInfo, type OverlapData } from "@/legacy/bridge"
@@ -15,12 +16,12 @@ const pct1 = (x: number) => (x * 100).toFixed(1).replace(".", ",") + " %"
 /** Pourcentage mis en avant, sans décimale ; il n'annonce jamais « 100 % » tant qu'il reste quelqu'un à côté. */
 const pctBig = (x: number) => (x >= 0.995 && x < 1 ? "> 99 %" : Math.round(x * 100) + " %")
 
-/** Va à une partie de la page ; le focus suit, pour que le clavier reparte de là. */
+/** Va à une partie de la page, sous l'en-tête (plus haut sur téléphone) ; le focus suit, pour que le clavier reparte de là. */
 function goTo(part: string, smooth: boolean) {
   if (part === "haut") return window.scrollTo(0, 0)
   const el = document.getElementById("aud-" + part)
   if (!el) return
-  el.scrollIntoView({ block: "start", behavior: smooth && !matchMedia("(prefers-reduced-motion: reduce)").matches ? "smooth" : "auto" })
+  scrollUnderHeader(el, smooth)
   el.focus({ preventScroll: true })
 }
 

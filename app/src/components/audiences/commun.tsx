@@ -9,13 +9,15 @@ import { cn } from "@/lib/utils"
 import type { MatrixData, OverlapData } from "@/legacy/bridge"
 import { Block, Note, Part, RankList, TwoChans } from "./parts"
 
-/** Filtre de viewers : contrôle segmenté, avec le nombre de viewers de chaque groupe. */
+/** Filtre de viewers : contrôle segmenté, avec le nombre de viewers de chaque groupe. Quand les quatre options ne tiennent pas
+ *  sur une ligne (bloc de moins de 700 px) : libellé au-dessus et deux rangées de deux, de même hauteur. Sous 352 px, le nombre
+ *  passe sous son libellé, qui reste entier. */
 function FilterBar({ d }: { d: OverlapData }) {
   return (
-    <div className="mb-5">
-      <div className="flex flex-wrap items-center gap-3">
-        <span className="text-xs font-medium text-dusk">Viewers</span>
-        <div role="radiogroup" aria-label="Viewers pris en compte" className="inline-flex flex-wrap gap-0.5 rounded-[11px] border border-border bg-well p-[3px] shadow-field-well">
+    <div className="@container mb-5">
+      <div className="flex flex-wrap items-center gap-3 @max-[700px]:gap-y-2">
+        <span className="text-xs font-medium text-dusk @max-[700px]:w-full">Viewers</span>
+        <div role="radiogroup" aria-label="Viewers pris en compte" className="inline-flex flex-wrap gap-0.5 rounded-[11px] border border-border bg-well p-[3px] shadow-field-well @max-[700px]:grid @max-[700px]:w-full @max-[700px]:auto-rows-fr @max-[700px]:grid-cols-2">
           {d.filters.map((f) => {
             const on = f.key === d.filter
             return (
@@ -28,6 +30,8 @@ function FilterBar({ d }: { d: OverlapData }) {
                 onClick={() => window.setOverlapFilter?.(f.key)}
                 className={cn(
                   "inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[12.5px] font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+                  "@max-[700px]:min-w-0 @max-[700px]:flex-wrap @max-[700px]:justify-center @max-[700px]:gap-y-0 @max-[700px]:px-1 @max-[700px]:text-center",
+                  "@max-[352px]:flex-col @max-[352px]:flex-nowrap @max-[352px]:text-[11.5px]",
                   on ? "bg-accent text-foreground shadow-thumb" : "text-muted-foreground hover:text-foreground",
                 )}
               >
@@ -99,10 +103,10 @@ function Matrix({ data }: { data: MatrixData }) {
 
 export function Commun({ d }: { d: OverlapData }) {
   return (
-    <Part id="aud-commun" icon={<OverlapIcon />} title="En commun" sub="Qui écrit chez plusieurs de tes chaînes, sans ordre ni sens : deux chaînes partagent des viewers actifs, c’est tout ce que ces chiffres disent.">
+    <Part id="aud-commun" title="En commun" sub="Qui écrit chez plusieurs de tes chaînes, sans ordre ni sens : deux chaînes partagent des viewers actifs, c’est tout ce que ces chiffres disent.">
       <FilterBar d={d} />
       <div className="grid items-start gap-x-4 gap-y-9 lg:grid-cols-2">
-        <Block title="Paires les plus proches">
+        <Block sub title="Paires les plus proches">
           {d.pairs.length ? (
             <>
               <RankList
@@ -122,7 +126,7 @@ export function Commun({ d }: { d: OverlapData }) {
             <Empty>Aucune paire : il faut au moins un viewer actif en commun entre deux chaînes sur cette période.</Empty>
           )}
         </Block>
-        <Block title="Entre chaînes">
+        <Block sub title="Entre chaînes">
           {d.matrix.rows.length >= 2 ? (
             <>
               <Matrix data={d.matrix} />

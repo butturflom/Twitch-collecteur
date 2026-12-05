@@ -1,4 +1,5 @@
-// « Aller à » : les raccourcis en pastilles d'une longue page (Vue d'ensemble, « Par chaîne »). Chaque saut vise la région d'un titre.
+// « Aller à » : les raccourcis en pastilles d'une longue page (Vue d'ensemble, « Par chaîne » ; Audiences a les siens et n'en
+// reprend que le défilement). Chaque saut vise la région d'un titre.
 // « data-jump » : sur téléphone, un bloc replié peut répondre pour un titre qui n'est pas encore monté dessous.
 import { cn } from "@/lib/utils"
 
@@ -7,10 +8,10 @@ export const regionOf = (title: string) => {
   return all.find((e) => e.dataset.jump === title) ?? all.find((e) => e.getAttribute("aria-label") === title) ?? null
 }
 export const behavior = (): ScrollBehavior => (matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth")
-/** Défile jusqu'à la région, placée sous l'en-tête collant, qui cacherait sinon son titre. */
-export function scrollUnderHeader(region: Element) {
+/** Défile jusqu'à la région, placée sous l'en-tête collant, qui cacherait sinon son titre. smooth = false : saut direct. */
+export function scrollUnderHeader(region: Element, smooth = true) {
   const bar = document.querySelector<HTMLElement>("header.sticky")?.offsetHeight ?? 0
-  window.scrollTo({ top: region.getBoundingClientRect().top + window.scrollY - bar - 8, behavior: behavior() })
+  window.scrollTo({ top: region.getBoundingClientRect().top + window.scrollY - bar - 8, behavior: smooth ? behavior() : "auto" })
 }
 
 export function JumpPills({ jumps, onJump, className }: { jumps: [string, string][]; onJump: (title: string) => void; className?: string }) {
