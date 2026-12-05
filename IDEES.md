@@ -4,6 +4,7 @@ Dépose ici tes idées en vrac, sans te censurer : une ligne chacune. L'orchestr
 
 ## En vrac
 
+- 2026-12-05 · « Ecarte cette l'idée du système OSOS mais si tu peux garder des idées intéressantes et pertinentes pour le projet, garde les et construit un nouveau plan qui priorise le chantier design et qui continuera sur l'étude statistique ensuite » (document OSOS, supprimé du dépôt le 05/12 sur demande ; il reste dans l'historique git, commit `6324a85`) → Système d'orchestration écarté ; ses idées utiles reprises dans un plan design puis étude statistique. Évaluée plus bas (« OSOS écarté »).
 - 2026-12-05 · « Je veux continuer la refonte et tous les idées visuels pour en finir sur l'aspect design de l'application et ensuite à la fin des chantiers, je proprose d'effectuer un audit complet de mon projet » → Une campagne design à liste fermée (refonte et idées visuelles ouvertes), puis un audit complet. Évaluée plus bas (« Campagne design »).
 - 2026-12-04 · « Je veux encore changer la typographie des titres […] je te transmets le zip qui correspond à varsity. » (`C:\Users\User\Downloads\varsity.zip`) → Remplacer Leckerli One par Varsity pour les huit titres de pages. **Remet en cause le choix du 03/12** (lettrage C1). Constats : un seul fichier `Varsity.ttf` (13 Ko), sans licence jointe, métadonnées « James L. DeVries 1989, 1990, All Rights Reserved » ; 102 glyphes, **aucune lettre accentuée** (é, î à dessiner pour « Réglages » et « Par chaîne ») ; minuscules en petites capitales ; contour intégré. Note (orchestrateur) : valeur 3, cohérence 3 (s'éloigne du « Bubble » de `DESIGN.md` §3), faisabilité 4 (`serie_b.py` réutilisable), risque 2 (droits non établis) : **15/25, coût S à M, Prototype d'abord**, après le lot 5 ; pas d'intégration tant que la licence n'est pas réglée. Aperçu à plat fait (pas le rendu Blender) ; en attente : finition, casse, police. **Source donnée le 04/12** : https://www.dafont.com/fr/varsity.font, lue le jour même : aucune licence ni auteur affichés, « mise en ligne avant 2005 » ; 10 commentaires (2014 à 2026) demandant l'usage commercial, aucune réponse de l'auteur sur la page. **Droits non établis.** **Décision de l'utilisateur du 04/12 : « une police sous licence libre au même style », « la finition laqué à face cyan et bord indigo à garder »** (accord de téléchargement compris ; Varsity n'entre pas dans l'application). Casse non précisée : hypothèse = recommandation (grande initiale et petites capitales). **Prototype en file, après le lot 5** (Sonnet 5.5 medium, isolé) : 2 à 3 polices universitaires OFL prises à une source officielle avec leur fichier de licence, gardées hors dépôt ; rendu laqué Blender (`serie_b.py`) de « Vue d'ensemble », « Par chaîne » et « Réglages », planche à côté de Varsity à plat. Go : OFL jointe, é et î natifs, lisible à 278 px, huit titres extrapolés ≤ 303 Ko, rejeu identique. Abandon (on garde Leckerli One) : aucune police ne tient ces critères ou aucune ne te convient. Ensuite seulement : série des huit titres et intégration (nouveau numéro de version, `DESIGN.md` §3). **Prototype rendu le 04/12** (commit `502736e`, 1 agent Sonnet 5.5 medium, environ 265 000 tokens, environ 80 min, estimé M tenu en une session mais bien plus long que prévu) : Quantico Bold, Tourney Black et Graduate, toutes OFL 1.1, contour construit en géométrie ; poids extrapolé des huit titres 158 à 188 Ko, rejeu identique sur « Réglages ». Recommandation : Quantico Bold avec contour, après une retouche des contre-formes de P, R et A (presque réduites à un point) ; repli : Quantico sans contour. En attente du choix de l'utilisateur. **Choix du 04/12 : « Je préfère le Quantico Bold sans contour, pourrais-tu inverser les couleurs ? »** Rendu fait (commit `e2c6f45`) : contraste mesuré de la face sur #090914 : cyan 14,8:1, inversion exacte (#3A22A8) 2,2:1, violet #7045FF 4,0:1. Inversion exacte déconseillée ; couleurs en attente du choix.
 - 2026-12-04 · « Recoupements et trajets : je veux des personnes distinctes sur la période. » (7 jours, 30 jours, Tout) → Compter chaque personne une fois sur toute la fenêtre, pas une fois par jour. **Conflit** avec `CONFORMITE.md` (présences purgées au bout de 1 jour) et avec `SUIVI.md` §4 (« sans exclusifs ni paires en estimation ») : évalué plus bas, non tranché.
@@ -67,6 +68,22 @@ Dépose ici tes idées en vrac, sans te censurer : une ligne chacune. L'orchestr
 - **Tranché par l'utilisateur le 05/12** (« Piste de logo A, et ok pour les 5 réponses ») : logo piste A ; dossier surtout pour le logo, vidéo « Cosmos » pour l'intro ; logo centré en haut de l'accueil et des pages, sauf la Carte ; symbole et mot, symbole seul en petit ; capitales espacées pour le logo seulement ; intro de 4 secondes, moment fort à la rencontre des deux orbes. **Critère du prototype D7** : lisible à 22 px en version plate, chevauchement reconnaissable en une seconde, contraste sur #090914, `file://`, sans police non libre ni dépendance ajoutée.
 
 ## Évaluées
+
+### OSOS écarté, idées gardées (05/12)
+
+Audit OSOS-00 fait le 05/12 en lecture seule (analyse statique ; base non consultée). La cible complète est écartée par l'utilisateur ; voici ce qu'on en garde.
+
+| Idée gardée | Valeur | Cohérence | Faisabilité | Risque | Plus-value | Coût | Verdict |
+|---|---|---|---|---|---|---|---|
+| S1 · inventaire des données (métrique, données requises, disponibles, limites) | 4 : dit ce qu'on peut promettre | 5 : « honnête sur ses limites » | 4 : sources présentes | 5 : lecture seule | **22** | M | **Après l'audit des calculs et du pipeline** |
+| S2 · indice de confiance par chiffre (couverture, complétude, volume, fraîcheur), séparé de toute note de performance | 4 : évite de montrer un chiffre fragile | 5 : même principe | 3 : traces à vérifier en S1 | 5 : calcul à part | **21** | M | **Après S1** |
+| S3 et S4 · définitions écrites (unités, fenêtres, population, exclusions) puis robustesse, avec une revue contradictoire | 4 : chiffres défendables devant une agence | 5 : prolonge `CALCULS.md` | 3 : historique court | 4 : calculs | **20** | L | **Après S1** |
+| Verdict de fin de lot : validé, validé sous conditions, refusé | 2 : outillage | 4 : prolonge « Contrôle » | 5 : convention | 5 : aucun fichier de code | **18** | S | **Faire**, dès D2 |
+| Garde-fous : sort du dépôt public ; confirmation avant écriture Supabase ; refus de lecture de `clients/**` et `collecteur/config.json` ; version corrigée dans `CLAUDE.md` | 2 : protection | 4 : niveaux N0 à N3 | 5 : réglages | 4 : réglages Claude | **17** | S | **Faire sur « lance garde-fous »** |
+| Cohortes, rétention, structure sociale, raids avancés, détection automatique de changements | 4 : analyses rares | 4 : à ne pas dire causales | 1 : agrégats et historique manquants | 3 : vie privée à revoir | **16** | L | **Pas de date avant S1** |
+| Indice communautaire unique (CPI) à six dimensions pondérées | 3 : synthèse parlante | 2 : score fragile | 1 : fidélité, structure et résilience non mesurables à ce jour | 2 : trompeur | **11** | L | **Écarté en l'état** |
+
+Déjà en place, rien à construire : autorisations limitées à une action et un périmètre ; rapports qui séparent vérifié, hypothèse et non vérifié ; un seul chantier à la fois.
 
 ### Campagne design (05/12)
 
@@ -175,6 +192,30 @@ Contexte : 2.0.29 (Activité) et 2.0.30 (Participation) lisent les rollups ; res
 - Les pastilles de moins de 20 px de `ChannelAvatar` (légende de `line-chart.tsx`, menu de la Carte) : sans relief ni halo par choix de lisibilité. Ce choix peut rester, avec un relief léger sans halo.
 
 ## Plan en cours
+
+### Design d'abord, étude statistique ensuite (05/12 ; ordre validé, D2 lancé)
+
+Chapeau des deux sections qui suivent. Ordre : **1. design** (campagne ci-dessous), **2. audit complet** (décidé le 05/12), calculs et pipeline en premier, **3. étude statistique** S1 à S5. Ordre validé par l'utilisateur le 05/12 (« lance D2, audit complet après le design et publie »).
+
+**1. Design, jusqu'au 20/12.** D2 (choix faits le 05/12, notés en non commité dans le worktree `period-reach` ; aucun code appliqué trouvé) → D3 → échéance du 8/12 (rythme ; carte des migrations) → D4 → D5 → D6 → D7 → D8 → D9. D9 puis D8 sont coupés en premier. Chaque lot finit par un verdict : validé, validé sous conditions, refusé. Les composants de D2 serviront aux futurs écrans statistiques.
+
+**2. Audit complet** (ligne A du tableau de la campagne). **Échéance du 23/12** (trajectoire à 30 jours) maintenue : premier calcul statistique, jamais une prédiction.
+
+**3. Étude statistique.** Un seul document « étude statistique », à la racine, créé à S1. Aucun nouvel agent ni skill.
+
+| Lot | Contenu | Modèle, effort | Vérification | Critère de fin | Abandon |
+|---|---|---|---|---|---|
+| S1 · inventaire | Matrice métrique, données requises, disponibles, limites, pour les chiffres actuels et les six thèmes (participation, fidélité, structure, croissance, interactions, résilience). Limite à écrire : seuls ceux qui écrivent sont vus | Sonnet 5.5 high, synthèse Opus 5.5 high | Chaque ligne a sa preuve ; base en direct seulement sur accord (lecture seule) | Chaque thème classé possible, partiel ou impossible, avec les données manquantes | Sans objet |
+| S2 · indice de confiance | Règle par chiffre et période : couverture d'écoute, complétude, volume, fraîcheur (`ecoute`, `collector_status`, `daily_processing_status`) | Sonnet 5.5, high | Essai sur les trous connus (02/12, 15:09 à 17:53 ; 23 et 24/11 probablement gonflés), si les traces existent encore | Les cas connus sont signalés | Ils ne le sont pas : on affiche seulement la couverture |
+| S3 · définitions | Pour les seuls thèmes faisables : formule, unité, fenêtre, population, exclusions, cas limites | Sonnet 5.5, high | Recalcul sur données d'essai ; `CALCULS.md` mis à jour quand un chiffre entre dans l'application | Chaque métrique reproductible | Données absentes : métrique retirée |
+| S4 · robustesse | Sensibilité à la période, à la taille des chaînes et au volume ; revue contradictoire par un second agent | Sonnet 5.5 high, revue Opus 5.5 high | Seuils écrits avant les essais et validés par toi | Verdict par métrique | Classement instable : pas de classement affiché |
+| S5 · restitution | Ce qui entre dans l'application, prototype d'abord ; un indice composite seulement si S4 tient et si tu le valides, pondérations choisies par toi | Opus 5.5 high (maquette), Sonnet 5.5 high | `/verifier` ; période, confiance et limites affichées | Maquette choisie par toi | Lecture trompeuse : rien n'est ajouté |
+
+**Coût estimé** (fragile) : design restant 11 à 17 sessions (estimation de la campagne moins D0 et D1, coût réel non relu), audit 3 à 5, étude 5 à 8 dont 2 ou 3 avec Opus. **Calendrier** : l'étude déborde sur janvier, à côté de la prospection ; S1 sert l'argumentaire, le reste peut attendre.
+
+**Risque assumé** : les données brutes sont purgées (présences au bout de 1 jour). Un agrégat que S1 jugerait nécessaire ne commencera son historique qu'à sa création.
+
+**Hors plan** : système OSOS, CPI affiché, cohortes et détection automatique (à redater après S1). **Hors file** : les garde-fous (S, une session), sur « lance garde-fous ».
 
 ### Campagne design puis audit complet (05/12 ; cadre validé, rien de lancé)
 
@@ -642,6 +683,7 @@ Critère de réussite : on reconnaît la chaîne sans lire son nom à 40 px, et 
 
 | Idée | Raison | Décision ou donnée citée |
 |---|---|---|
+| Système OSOS : second orchestrateur, 8 skills, 7 agents, registre, graphe et journaux en fichiers à part, phases OSOS-01 à 06, Agent Teams | Doublonne l'orchestrateur et les skills, crée un second suivi, coûte plus qu'il ne rapporte. Perdu : un routage formalisé et des expertises isolées | 05/12, utilisateur ; 26/11 (un seul agent, un seul suivi) |
 | Sponsors, deals, brand safety, démographie | On ne collecte pas ces données | 25/11, `SUIVI.md` §11 |
 | Découverte pour marques | Produit multi-utilisateurs | 25/11, `SUIVI.md` §11 |
 | Prédiction à 90 jours | Pas assez d'historique pour la tenir | 25/11, `SUIVI.md` §11 |
