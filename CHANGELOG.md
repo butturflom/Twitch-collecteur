@@ -743,3 +743,14 @@ Audiences et Rosters (lot D4, partie écran), selon les choix du 05/12. Aucun ch
 - **Audiences, « Aller à » et liens venus de la Vue d'ensemble, sur téléphone** : le titre visé n'arrive plus caché sous l'en-tête.
 - **Rosters** : dans le chevauchement (cartes et comparaison), « pas assez de journées agrégées » et « aucune paire », ainsi que « aucune chaîne ne correspond » (choix des chaînes) et « aucune chaîne suivie » (comparaison), prennent l'état vide commun, avec les mêmes phrases. L'erreur de chevauchement a l'état d'erreur commun depuis la 2.0.44 (contrôlé, inchangé). Taille des boutons inchangée.
 - Vérifié en démo dans Chrome sans fenêtre (écrans émulés de 320 à 1440 px, mouvements réduits) ; non vérifié sur les vraies données, sur un vrai téléphone, au clavier, au lecteur d'écran ni dans un autre navigateur.
+
+## Tableau de bord 2.0.48 (05/12/2026)
+
+Graphique du chevauchement entre chaînes d'un roster (lot D4). Aucun chiffre, note ni calcul ne change ; les CSV sont inchangés. `schema.sql` : pas à rejouer. Collecteur inchangé.
+
+- **Rosters et comparaison de chaînes, à l'écran** : la liste des paires porte une barre par paire, sur la part en commun par jour (médiane) déjà écrite à côté. Pas de seconde liste.
+- **PDF du roster et rapport mensuel** : sous le tableau, les mêmes paires en barres (même ordre, 10 au plus), avec les noms, la part et le nombre en commun par jour écrits.
+- **Échelle** : la barre la plus longue est la part la plus haute des paires montrées, et c'est écrit. Une paire fragile a une barre en contour, en plus de sa mention. Avec une seule paire (ou aucune part au-dessus de zéro), pas de barres.
+- **PDF du roster** : « Synergies d'audience » (titre, tableau, note) et « Chevauchement sur la durée » (titre, journées couvertes, tableau) ne sont plus coupés par un saut de page. Les paragraphes de note ne sont plus coupés en deux, rapport mensuel compris.
+- **Pages** : certains PDF gagnent une page (sur données fictives : roster de 6 à 8 chaînes sur « Période affichée », 3 pages au lieu de 2 ; rapport mensuel de 16 chaînes, 5 au lieu de 4).
+- Vérifié en démo et sur une base factice dans Chrome sans fenêtre (écrans émulés de 320 à 1440 px) ; non vérifié sur les vraies données, sur un vrai téléphone, dans la boîte d'impression, sur papier ni dans un autre navigateur.

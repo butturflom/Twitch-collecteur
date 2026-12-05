@@ -89,6 +89,15 @@ th:first-child, td:first-child { text-align: left; }
 td.name { font-family: "Inter", ui-sans-serif, system-ui, sans-serif; font-size: 9.5pt; }
 .fragile { display: block; color: #e0ad4a; font-size: 8pt; }
 .pairs td + td { white-space: nowrap; }
+.bloc, .graphe, .note { break-inside: avoid; }
+.graphe { padding-top: 3mm; }
+.legende { color: #a1a1aa; font-size: 8.5pt; margin: 0 0 1mm; }
+.g-ligne { display: grid; grid-template-columns: 62mm 1fr 14mm 37mm; column-gap: 3mm; align-items: center; padding: 0.5mm 0; border-top: 1px solid rgba(255,255,255,.08); }
+.g-nom { font-size: 8.5pt; line-height: 1.3; overflow-wrap: anywhere; }
+.g-piste { height: 2.6mm; border-radius: 0.6mm; background: rgba(255,255,255,.07); }
+.g-piste i { display: block; height: 100%; min-width: 0.7mm; border-radius: 0.6mm; background: #8b7cff; }
+.g-piste i.creux { background: transparent; border: 0.35mm solid #8b7cff; }
+.g-val { text-align: right; white-space: nowrap; font: 8pt "JetBrains Mono", ui-monospace, Consolas, monospace; font-variant-numeric: tabular-nums; }
 tr { break-inside: avoid; }
 tr:last-child td { border-bottom: 0; }
 .bar { display: inline-block; vertical-align: middle; height: 1.4mm; border-radius: 1mm; background: #8b7cff; margin-right: 2mm; }
