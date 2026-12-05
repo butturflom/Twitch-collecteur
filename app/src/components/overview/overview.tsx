@@ -23,7 +23,7 @@ import { LineChart } from "@/components/charts/line-chart"
 import { LoadingState } from "@/components/ui/state"
 import { ChannelCell, DataTable, Delta, Empty, Section, ShowMore, heat, muted, panel, type Col, Pending } from "./parts"
 import { ShareButton } from "@/components/share"
-import { JumpPills, behavior, regionOf } from "@/components/shared/jump-nav"
+import { JumpPills, regionOf, scrollUnderHeader } from "@/components/shared/jump-nav"
 
 /** Deux graphiques côte à côte : le panneau prend toute la hauteur de la rangée, les axes restent alignés. */
 const PAIR = "flex flex-col [&>:last-child]:flex-1"
@@ -54,10 +54,9 @@ function jumpOnPhone(title: string) {
   if (head?.getAttribute("aria-expanded") === "false") head.click()
   // deux images : la liste s'est refermée et la section s'est dépliée, les positions sont les bonnes
   requestAnimationFrame(() => requestAnimationFrame(() => {
-    const bar = document.querySelector<HTMLElement>("header.sticky")?.offsetHeight ?? 0
     if (!head) region.tabIndex = -1
     ;(head ?? region).focus({ preventScroll: true })
-    window.scrollTo({ top: region.getBoundingClientRect().top + window.scrollY - bar - 8, behavior: behavior() })
+    scrollUnderHeader(region)
   }))
 }
 
@@ -112,7 +111,7 @@ function JumpNav() {
   if (titles.length < 3) return null
   const jumps = JUMPS.filter(([t]) => titles.includes(t))
   const nav = phone ? <JumpMenu jumps={jumps} className={slot ? "mt-5" : "-mt-2 mb-6"} />
-    : <JumpPills jumps={jumps} onJump={(t) => regionOf(t)?.scrollIntoView({ behavior: behavior(), block: "start" })} className={slot ? "mt-5" : "-mt-2 mb-6"} />
+    : <JumpPills jumps={jumps} onJump={(t) => { const r = regionOf(t); if (r) scrollUnderHeader(r) }} className={slot ? "mt-5" : "-mt-2 mb-6"} />
   return slot ? createPortal(nav, slot) : nav
 }
 
@@ -203,7 +202,7 @@ const CARDS = 8
 const CARDS_PHONE = 3
 const ROWS = 5
 const ROWS_AS_CARDS_KEY = "to2-ov-rows-as-cards"
-function ChannelGrid({ channels }: { channels: ChannelInfo[] }) {
+function ChannelGrid({ channels, noData }: { channels: ChannelInfo[]; /** aucun relevé sur la période */ noData: boolean }) {
   const [openCards, setOpenCards] = useState(false)
   const [openRows, setOpenRows] = useState(false)
   const limit = usePhone() ? CARDS_PHONE : CARDS
@@ -245,7 +244,7 @@ function ChannelGrid({ channels }: { channels: ChannelInfo[] }) {
             {rows.length > 0 && rowsToggle}
           </div>
           <div className="grid grid-cols-[repeat(auto-fill,minmax(272px,1fr))] gap-3">
-            {(cutCards ? cards.slice(0, limit) : cards).map((ch) => <ChannelCard key={ch.c} ch={ch} />)}
+            {(cutCards ? cards.slice(0, limit) : cards).map((ch) => <ChannelCard key={ch.c} ch={ch} noData={noData} />)}
           </div>
           {cards.length > limit + 1 && (
             <ShowMore className={more} hidden={cards.length - limit} open={openCards} onToggle={() => setOpenCards((o) => !o)} noun={["chaîne en live", "chaînes en live"]} />
@@ -259,10 +258,10 @@ function ChannelGrid({ channels }: { channels: ChannelInfo[] }) {
             {cards.length === 0 && rowsToggle}
           </div>
           <div className="grid grid-cols-[repeat(auto-fill,minmax(272px,1fr))] gap-3">
-            {rowCards.map((ch) => <ChannelCard key={ch.c} ch={ch} />)}
+            {rowCards.map((ch) => <ChannelCard key={ch.c} ch={ch} noData={noData} />)}
           </div>
           <div className={cn(panel, "divide-y divide-nebula-border overflow-hidden", rowCards.length > 0 ? "mt-3" : "")}>
-            {(rowLinesCut ? rowLines.slice(0, ROWS) : rowLines).map((ch) => <ChannelRow key={ch.c} ch={ch} />)}
+            {(rowLinesCut ? rowLines.slice(0, ROWS) : rowLines).map((ch) => <ChannelRow key={ch.c} ch={ch} noData={noData} />)}
           </div>
           {rowLines.length > ROWS + 1 && (
             <ShowMore className={more} hidden={rowLines.length - ROWS} open={openRows} onToggle={() => setOpenRows((o) => !o)} noun={["chaîne hors ligne", "chaînes hors ligne"]} />
@@ -276,7 +275,7 @@ function ChannelGrid({ channels }: { channels: ChannelInfo[] }) {
             {cards.length === 0 && rowsToggle}
           </div>
           <div className={cn(panel, "divide-y divide-nebula-border overflow-hidden")}>
-            {(rowLinesCut ? rows.slice(0, ROWS) : rows).map((ch) => <ChannelRow key={ch.c} ch={ch} />)}
+            {(rowLinesCut ? rows.slice(0, ROWS) : rows).map((ch) => <ChannelRow key={ch.c} ch={ch} noData={noData} />)}
           </div>
           {rows.length > ROWS + 1 && (
             <ShowMore className={more} hidden={rows.length - ROWS} open={openRows} onToggle={() => setOpenRows((o) => !o)} noun={["chaîne hors ligne", "chaînes hors ligne"]} />
@@ -323,7 +322,7 @@ function Extra({ children, count, pulse }: { children: ReactNode; count: number;
 // Fenêtres 7 jours, 30 jours et Tout : les totaux du haut lisent les rollups quotidiens (jamais purgés), pas le détail brut, qui ne
 // garde que quelques jours. Pour les messages, aujourd'hui s'ajoute (détail du jour) ; pour les viewers uniques, aujourd'hui est exclu.
 const ROLLUP_SPAN: Record<string, number> = { "7d": 7, "30d": 30, all: 366 }
-interface Rollup { from: string; uniqTo: string; msgs: number; uniq: number | null }
+interface Rollup { from: string; uniqTo: string; msgs: number; uniq: number | null; /** journées terminées lues dans la fenêtre */ days: number }
 const memo = new Map<string, Promise<unknown>>()
 const once = <T,>(k: string, f: () => Promise<T>): Promise<T> => {
   let p = memo.get(k) as Promise<T> | undefined
@@ -341,9 +340,10 @@ async function rollupTotals(todayD: string, span: number): Promise<Rollup | null
   const first = h.days[0].d
   const start = span === 366 ? first : addDays(todayD, 1 - span)
   const from = start > first ? start : first
-  const msgs = h.days.filter((x) => x.d >= from && x.d < todayD).reduce((s, x) => s + x.msgs, 0)
+  const done = h.days.filter((x) => x.d >= from && x.d < todayD)
+  const msgs = done.reduce((s, x) => s + x.msgs, 0)
   const reach = fr ? await once(`reach|${todayD}|${span}`, () => fr(["*"], span === 366 ? 366 : span - 1)) : null
-  return { from, uniqTo: reach?.to ?? addDays(todayD, -1), msgs, uniq: reach ? reach.net : null }
+  return { from, uniqTo: reach?.to ?? addDays(todayD, -1), msgs, uniq: reach ? reach.net : null, days: done.length }
 }
 
 /** Totaux de la fenêtre choisie : undefined pendant le chargement, null hors des fenêtres rollup ou sans base (on garde le brut). */
@@ -533,6 +533,9 @@ function ModerationBlock({ raw, roll, channels, detailOnly }: { raw: OverviewDat
   )
 }
 
+/** Affichage seulement : quand rien n'a été relevé, un « 0 » n'est pas une mesure, il devient « — ». Une autre valeur reste. */
+const unmeasured = (value: string, nothing: boolean) => (nothing && value === "0" ? "—" : value)
+
 /** Les quatre chiffres du bloc d'activité sur une fenêtre rollup. Les « 2 chats ou plus » et les subs restent au détail brut, gardé quelques jours : « — ». */
 function rollKpis(roll: Rollup | undefined, today: TodayData): Kpi[] {
   const load = roll === undefined
@@ -540,7 +543,9 @@ function rollKpis(roll: Rollup | undefined, today: TodayData): Kpi[] {
   const dates = roll ? plage(noon(roll.from), noon(today.d)) : ""
   // les uniques s'arrêtent à la dernière journée terminée : leurs dates ne vont pas jusqu'à aujourd'hui
   const done = !roll ? "" : roll.from >= roll.uniqTo ? longDay(noon(roll.uniqTo)) : plage(noon(roll.from), noon(roll.uniqTo))
-  const txt = (x: string) => (load ? "…" : x)
+  // ni journée résumée dans la fenêtre, ni relevé aujourd'hui : rien n'a été mesuré
+  const nothing = !!roll && roll.days === 0 && today.msgs == null
+  const txt = (x: string) => (load ? "…" : unmeasured(x, nothing))
   return [
     { label: "Viewers actifs uniques", value: txt(roll?.uniq != null ? fmt(roll.uniq) : "—"), hint: load ? undefined : `${done} · estimation ± 2,3 %, aujourd'hui exclu` },
     { label: "Actifs dans 2 chats ou plus", value: "—", hint: "détail gardé quelques jours seulement" },
@@ -577,7 +582,9 @@ export function Overview() {
 
   if (!d) return <Pending />
   const rolled = !!rollKey && roll !== null
-  const kpis = rolled ? rollKpis(roll ?? undefined, d.today) : d.kpis
+  // aucun relevé détaillé sur la période (ni message ni viewers : le même test que « pas encore de relevé » en tête du bloc)
+  const noData = d.activity.to == null
+  const kpis = rolled ? rollKpis(roll ?? undefined, d.today) : d.kpis.map((k) => ({ ...k, value: unmeasured(k.value, noData) }))
   // les graphiques ne tracent que les chaînes les plus actives : on le dit dès qu'une certaines sont laissées de côté
   const hidden = d.chartOf.total - d.chartOf.shown
   const chartNote = hidden > 0
@@ -604,7 +611,7 @@ export function Overview() {
 
       <Section title="Les chaînes">
         {d.channels.length ? (
-          <ChannelGrid channels={d.channels} />
+          <ChannelGrid channels={d.channels} noData={noData} />
         ) : (
           <Empty>Ajoute des chaînes avec le bouton « Ajouter un streamer ».</Empty>
         )}

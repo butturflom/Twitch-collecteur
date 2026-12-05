@@ -8,7 +8,7 @@ import { ArrowRight, ExternalLink } from "lucide-react"
 import { ChannelAvatar } from "@/components/channel-avatar"
 import { ChannelCell, Empty, Section, panel } from "./parts"
 import { Button } from "@/components/ui/button"
-import { LoadingState } from "@/components/ui/state"
+import { EmptyState, LoadingState } from "@/components/ui/state"
 import { fmt, pct } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import { useOverviewData, usePeriodInfo, type RecoupData, type Who } from "@/legacy/bridge"
@@ -106,18 +106,21 @@ function Headline({ pairs, d, rolled }: { pairs: Pair[]; d: RecoupData; rolled: 
   )
 }
 
-/** Une ligne de colonne : les chaînes, puis une barre de 2 px proportionnelle et la valeur. */
-function Row({ who, r, right, foot }: { who: ReactNode; r: number; right: ReactNode; foot?: string }) {
+/** Une ligne de liste classée (lot D5) : rang, les deux chaînes, puis une barre de 6 px proportionnelle et la valeur. */
+function Row({ rank, who, r, right, foot }: { rank: number; who: ReactNode; r: number; right: ReactNode; foot?: string }) {
   return (
-    <li className="py-2.5 first:pt-0">
-      <div className="flex min-w-0 items-center gap-1.5 text-[13px]">{who}</div>
-      <div className="mt-2 flex items-center gap-3">
-        <span className="h-0.5 flex-1 overflow-hidden rounded-full bg-white/[.06]">
-          <span className="block h-full rounded-full" style={{ width: `${Math.max(r * 100, 3).toFixed(1)}%`, background: `linear-gradient(90deg,rgba(${ACCENT},.35),rgb(${ACCENT}))` }} />
-        </span>
-        <span className="shrink-0 font-mono text-xs text-muted-foreground tabular-nums">{right}</span>
+    <li className="grid grid-cols-[20px_minmax(0,1fr)] gap-x-3 border-t border-nebula-border py-2.5 first:border-t-0 first:pt-0">
+      {/* la liste ordonnée donne déjà le rang aux lecteurs d'écran */}
+      <span aria-hidden className="pt-0.5 text-right font-mono text-xs text-dusk tabular-nums">{rank}</span>
+      <div className="min-w-0">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 text-[13px]">{who}</div>
+        {/* la colonne est étroite : la valeur passe sous la barre, toutes les barres ont ainsi la même longueur */}
+        <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/[.07]">
+          <div className="h-full min-w-1 rounded-full" style={{ width: `${Math.max(r * 100, 3).toFixed(1)}%`, background: `linear-gradient(90deg,rgba(${ACCENT},.45),rgb(${ACCENT}))` }} />
+        </div>
+        <p className="mt-1.5 font-mono text-xs text-muted-foreground tabular-nums">{right}</p>
+        {foot && <p className="mt-1 text-xs text-dusk">{foot}</p>}
       </div>
-      {foot && <p className="mt-1 text-right text-xs text-dusk">{foot}</p>}
     </li>
   )
 }
@@ -184,7 +187,8 @@ function Constellation({ pairs }: { pairs: Pair[] }) {
   )
 }
 
-const None = ({ children }: { children: ReactNode }) => <p className="text-[12.5px] text-dusk">{children}</p>
+/** Colonne sans rien à montrer : l'état vide commun, resserré. */
+const None = ({ children }: { children: ReactNode }) => <EmptyState compact>{children}</EmptyState>
 
 /** Chaîne non suivie (raideur venu d'ailleurs) : photo et nom, sans lien vers l'onglet Par chaîne. */
 const Outside = ({ who }: { who: Who & { name: string } }) => (
@@ -256,9 +260,10 @@ export function Recoup({ d, roll, detail, detailOnly }: { d: RecoupData; roll: R
                 <LoadingState compact title="Lecture des résumés quotidiens…" />
               ) : pairs.length ? (
                 <ol>
-                  {pairs.map((p) => (
+                  {pairs.map((p, i) => (
                     <Row
                       key={p.a.c + p.b.c}
+                      rank={i + 1}
                       r={p.share / maxShare}
                       who={<><ChannelCell who={p.a} /><ArrowRight role="img" aria-label="aussi chez" className="size-3 shrink-0 text-dusk" /><ChannelCell who={p.b} /></>}
                       right={<>{pct(p.share)} <span className="text-dusk">· {fmt(p.n)} {rolled ? personDays(p.n) : people(p.n)}</span></>}
@@ -274,9 +279,10 @@ export function Recoup({ d, roll, detail, detailOnly }: { d: RecoupData; roll: R
             <Column title="Trajets les plus fréquents" sub={rolled ? `Personnes passées d'un chat à l'autre, délai médian. Relevés détaillés : ${inline(detail)}` : "Personnes passées d'un chat à l'autre, délai médian"}>
               {d.flows.length ? (
                 <ol>
-                  {d.flows.map((f) => (
+                  {d.flows.map((f, i) => (
                     <Row
                       key={f.from.c + ">" + f.to.c}
+                      rank={i + 1}
                       r={f.n / maxN}
                       who={<><ChannelCell who={f.from} /><ArrowRight role="img" aria-label="vers" className="size-3 shrink-0 text-dusk" /><ChannelCell who={f.to} /></>}
                       right={<>{fmt(f.n)} {people(f.n)}{f.gap && <span className="text-dusk"> · {f.gap}</span>}</>}

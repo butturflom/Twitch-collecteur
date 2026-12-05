@@ -77,7 +77,8 @@ const DETAIL_DAYS = 3
 const demoRollups = (key: string) => key !== "today" && new URLSearchParams(location.search).get("histo") !== "non"
 
 // Activité de la période choisie et journée en cours. &activite=partiel : relevés détaillés plus courts encore, avec un trou d'écoute
-// (voir avec « 7 jours ») ; =sansapi : pas de viewers ; =vide : aucun relevé
+// (voir avec « 7 jours ») ; =sansapi : pas de viewers ; =vide : aucun relevé (comptes à 0, comme les envoie l'ancien code) ;
+// =zero : des relevés, mais personne n'a écrit (de vrais zéros)
 function activityDemo(): Pick<OverviewData, "activity" | "today"> {
   const m = new URLSearchParams(location.search).get("activite")
   const key = document.querySelector<HTMLButtonElement>("#period button.on")?.dataset.p ?? "today"
@@ -94,6 +95,17 @@ function activityDemo(): Pick<OverviewData, "activity" | "today"> {
   if (m === "sansapi") return { activity: { ...activity, peak: null, peakAt: null, lived: null, liveNow: null }, today: { ...today, peak: null, peakAt: null } }
   if (m === "vide") return { activity: { ...activity, from: null, to: null, peak: null, peakAt: null, lived: null, liveNow: null }, today: { ...today, peak: null, peakAt: null, actives: null, msgs: null, chans: null } }
   return { activity, today }
+}
+
+/** &activite=vide ou =zero : les comptes du chat à zéro, comme les envoie l'ancien code. */
+function chatZero(d: OverviewData): OverviewData {
+  const m = new URLSearchParams(location.search).get("activite")
+  if (m !== "vide" && m !== "zero") return d
+  return {
+    ...d,
+    kpis: d.kpis.map((k) => ({ label: k.label, value: "0", hint: k.label.startsWith("Actifs dans") ? "" : k.hint })),
+    channels: d.channels.map((ch) => ({ ...ch, uniq: 0, msgs: 0, ...(m === "vide" ? { peak: null, recent: null, wrote: null } : {}) })),
+  }
 }
 
 function demo(): OverviewData {
@@ -681,7 +693,7 @@ export function installDemo() {
   const id = setInterval(() => {
     if (!window.renderOverview) return
     clearInterval(id)
-    window.renderOverview = () => window.dispatchEvent(new CustomEvent("legacy:overview", { detail: many(demo()) }))
+    window.renderOverview = () => window.dispatchEvent(new CustomEvent("legacy:overview", { detail: many(chatZero(demo())) }))
     window.renderChannel = () => {
       const sel = document.getElementById("chanSel") as HTMLSelectElement | null
       window.dispatchEvent(new CustomEvent("legacy:channel", { detail: channelDemo(sel?.value || CH[0][0]) }))

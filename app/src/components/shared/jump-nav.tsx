@@ -7,6 +7,11 @@ export const regionOf = (title: string) => {
   return all.find((e) => e.dataset.jump === title) ?? all.find((e) => e.getAttribute("aria-label") === title) ?? null
 }
 export const behavior = (): ScrollBehavior => (matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth")
+/** Défile jusqu'à la région, placée sous l'en-tête collant, qui cacherait sinon son titre. */
+export function scrollUnderHeader(region: Element) {
+  const bar = document.querySelector<HTMLElement>("header.sticky")?.offsetHeight ?? 0
+  window.scrollTo({ top: region.getBoundingClientRect().top + window.scrollY - bar - 8, behavior: behavior() })
+}
 
 export function JumpPills({ jumps, onJump, className }: { jumps: [string, string][]; onJump: (title: string) => void; className?: string }) {
   return (

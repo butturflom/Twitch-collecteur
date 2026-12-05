@@ -2,6 +2,7 @@
 // Le titre et le sélecteur de période sont dans l'en-tête de page (App.tsx) ; ce fichier fournit son décor et son habillage.
 import { ArrowRight } from "lucide-react"
 import { LiveDot } from "@/components/ui/live-badge"
+import { regionOf, scrollUnderHeader } from "@/components/shared/jump-nav"
 import { panel } from "./parts"
 import { RaidTicker } from "./raid-ticker"
 import { fmt } from "@/lib/format"
@@ -34,9 +35,10 @@ export function HeroDecor() {
 
 const plural = (n: number, one: string, many = one + "s") => (n > 1 ? many : one)
 const when = (t: number) => (dayOnly(t) === dayOnly(Date.now()) ? atTime(t) : dayTime(t))
-const toSection = (title: string) =>
-  Array.from(document.querySelectorAll<HTMLElement>("[role=region]")).find((e) => e.getAttribute("aria-label") === title)
-    ?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" })
+const toSection = (title: string) => {
+  const region = regionOf(title)
+  if (region) scrollUnderHeader(region)
+}
 
 /** Une ligne par état sans direct à compter, mêmes mots que « En ce moment » (NoLive). */
 function noLive(d: LiveNowData) {

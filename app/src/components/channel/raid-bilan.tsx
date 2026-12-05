@@ -153,7 +153,7 @@ function Block({ ch, refresh }: { ch: string; refresh: string }) {
     <Section
       className="mt-9"
       title={TITLE}
-      fold={FOLD}
+      fold={{ ...FOLD, error: st.s === "error" || d?.state === "denied" }}
       note={rows.length ? <>Constat sur des raids passés, quels que soient la période et le filtre de langue. Relevés environ toutes les 2 min ; bilans calculés chaque nuit, depuis fin novembre. <b>Le pic comprend les viewers du raid</b>, et rien n'est dit sur ce qu'ils font les jours suivants. « Plus forte que d'habitude » : de la moyenne d'avant au pic, la hausse dépasse celle de 9 moments sur 10 sans raid reçu sur la même chaîne.</> : undefined}
     >
       {st.s === "loading" ? (
@@ -184,7 +184,7 @@ class Guard extends Component<{ children: ReactNode }, { failed: boolean }> {
   render() {
     if (!this.state.failed) return this.props.children
     return (
-      <Section className="mt-9" title={TITLE} fold={FOLD}>
+      <Section className="mt-9" title={TITLE} fold={{ ...FOLD, error: true }}>
         <ErrorState title="Ce bloc n'a pas pu s'afficher">Le reste de la page n'est pas touché.</ErrorState>
       </Section>
     )

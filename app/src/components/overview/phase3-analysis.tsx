@@ -3,6 +3,7 @@
 import { useState } from "react"
 import { useOverviewData, type TopStreamerRow, type InvestedCommunityRow } from "@/legacy/bridge"
 import { StatCard } from "@/components/ui/stat-card"
+import { LoadingState } from "@/components/ui/state"
 import { cn } from "@/lib/utils"
 import { fmt, fmt1, pct } from "@/lib/format"
 import { quartiles } from "@/lib/universe"
@@ -125,11 +126,7 @@ export function Phase3Analysis() {
 }
 
 function PendingPhase3() {
-  return (
-    <div className="py-4 text-center text-muted-foreground">
-      <p>Calcul des analyses avancées...</p>
-    </div>
-  )
+  return <LoadingState title="Calcul des analyses avancées…" />
 }
 
 function TopStreamersTable({ rows }: { rows: TopStreamerRow[] }) {

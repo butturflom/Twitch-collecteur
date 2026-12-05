@@ -722,3 +722,14 @@ Page « Par chaîne » (lot D3), selon les choix du 05/12. Aucun chiffre, note n
 - **Changements de jeu, sur téléphone** : une liste, un bloc par changement avec ses quatre valeurs et leurs libellés, au lieu du tableau à faire glisser.
 - **Listes classées** de la page (recommandations de raid, « écrivent aussi chez », « Où vont ses viewers », « D'où ils viennent ») : numéro de rang, barres de 6 px ; sur téléphone, la valeur passe sous la barre. Les listes des autres pages ne changent pas.
 - **Échanges de raids, sur téléphone** : le pseudo s'affiche en entier, le nombre de viewers passe sur la ligne du dessous.
+
+## Tableau de bord 2.0.46 (05/12/2026)
+
+Bas de la Vue d'ensemble (lot D5) et complément du lot D3, selon les choix du 05/12. Aucun chiffre, note ni calcul ne change. `schema.sql` : pas à rejouer. Collecteur inchangé.
+
+- **Par chaîne, sur téléphone** : « Échanges de raids » et « Bilan des viewers après les raids reçus » s'ouvrent d'eux-mêmes quand leur lecture échoue ou que la base la refuse. Refermé à la main, le bloc le reste pendant la visite. Sans erreur, rien ne change, et l'ordre des blocs est le même.
+- **Vue d'ensemble, sous le haut de page** : « Paires les plus proches » et « Trajets les plus fréquents » en listes classées (numéro de rang, barres de 6 px) ; leurs colonnes vides et le message sur les journées passées de « Jour par jour » prennent les surfaces et les états communs. Sélecteurs, boutons, puces, boutons « i » et notes de méthode inchangés.
+- **Jeux du moment et streamers montants** : sur téléphone, une liste classée, un bloc par ligne avec toutes les valeurs et leurs libellés, au lieu du tableau à faire glisser. Les deux tableaux ne sont côte à côte qu'à partir de 1200 px : en dessous, l'un sous l'autre, sans défilement horizontal à 1024.
+- **Sans aucun relevé** sur la période, les quatre chiffres « Dans le chat » et les actifs et messages des cartes de chaîne affichent « — » au lieu de « 0 ». Dès qu'un relevé existe, un zéro reste « 0 ».
+- **« Aller à » et « Voir « En ce moment » » sur ordinateur** : le titre visé n'arrive plus caché sous l'en-tête.
+- Vérifié en démo dans Chrome sans fenêtre (écrans émulés de 320 à 1440 px, mouvements réduits) ; non vérifié sur les vraies données, sur un vrai téléphone, au clavier, au lecteur d'écran ni dans un autre navigateur.
