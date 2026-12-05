@@ -23,7 +23,7 @@ function KindTable({ rows }: { rows: KindRow[] }) {
     { head: "Messages triés", cell: (r) => fmt(r.n) },
     ...defs.map(([head, title, f]) => { const mx = maxOf(rows, f); return { head, title: title || undefined, cell: (r: KindRow) => pct(f(r)), style: (r: KindRow) => heat((f(r) / mx) * 0.4) } }),
   ]
-  return <DataTable phoneList cols={cols} rows={rows} rowKey={(r) => r.c} />
+  return <DataTable narrowList cols={cols} rows={rows} rowKey={(r) => r.c} />
 }
 
 function MoodTable({ rows, labels }: { rows: MoodRow[]; labels: string[] }) {

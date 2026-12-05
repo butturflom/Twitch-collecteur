@@ -153,7 +153,7 @@ export function Clips({ d, showChan }: { d: ClipsData; showChan?: boolean }) {
   const cols: Col<ClipRow>[] = [
     { head: "Quand", left: true, cell: (r) => <span className="whitespace-nowrap">{r.when}{!r.exact && <Hint className="ml-1 px-0.5 text-muted-foreground" trigger={<span aria-label="moment estimé">~</span>}>Moment estimé : la position exacte dans le replay n'est pas connue.</Hint>}</span> },
     ...(showChan ? [clipChan<ClipRow>()] : []),
-    { head: "Clip", left: true, list: "full", cell: (r) => <span className="block max-w-[260px] truncate" title={r.title}>{r.title || "—"}</span> },
+    { head: "Clip", left: true, list: "full", cell: (r) => <span className="block max-w-[180px] xl:max-w-[240px] truncate" title={r.title}>{r.title || "—"}</span> },
     { head: "Vues", cell: (r) => fmt(r.views) },
     { head: "Msg/min", cell: (r) => fmt(r.m) },
     { head: "vs normal", cell: (r) => (r.score != null ? "×" + fmt1(r.score) : "—"), style: (r) => (r.score != null ? heat(Math.min(r.score / 6, 1) * 0.5) : undefined) },

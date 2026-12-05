@@ -13,11 +13,12 @@ Ordre : audit → propositions et validation → tokens/thèmes → assets → c
 
 ## 0. Pour reprendre (mis à jour le 05/12)
 
-### ▶ Reprise (état au 05/12 au soir)
+### ▶ Reprise (état au 06/12)
 
 **État**
-- Tableau de bord **2.0.49** sur `main` (lot D6), collecteur **1.6.14**. Rien n'est déployé ailleurs.
-- **Campagne design : D0 à D6 livrés** (D1 2.0.43, D2 2.0.44, D3 2.0.45, complément D3 et D5 2.0.46, D4 2.0.47 et 2.0.48 ; PR #180 à #182 ; D6 2.0.49), vérifiés **en démo seulement** (PDF sur base factice). **D4 et D5 validés par l'utilisateur le 05/12 ; D6 attend son verdict.** Restent D7 à D9. Butoir 20/12. Ordre validé : design, puis audit complet, puis étude statistique S1 à S5 (`IDEES.md`).
+- Tableau de bord **2.0.50** (retouches D6, lots D7 à D9 livrés), collecteur **1.6.14**. Rien n'est déployé ailleurs.
+- **Campagne design : D0 à D9 livrés** (D1 2.0.43 à D6 2.0.49 ; retouches D6 + D7 logo A3 plat + D8 intro 4 s + D9 planète Y1 Soft 3D Glossy avec photo fusionnée en 2.0.50). **D7, D8 et D9 validés sur prototypes et intégrés le 06/12.** Prochain chantier interface : réorganisation des onglets (`IDEES.md`, « Clarification et réorganisation des onglets »), puis audit complet et étude statistique S1 à S5 (`IDEES.md`).
+- **Ménage & tests (05–06/12)** : anciens dossiers (`DOSSIER-*`, `UI_REDESIGN_*`, `BACKUP-*`, anciens `.html`) rangés dans `archives/` ; suite de tests unitaires sur les calculs ajoutée (`app/src/lib/calculs.test.ts`, 13/13 passés via `npm test`).
 - **Base : lot B (2.0.36) en production depuis le 05/12** (script lancé par l'utilisateur dans le SQL Editor, `apply_migration` refusé à l'agent). Contrôlé en lecture seule : fonctions identiques au script, sécurité du code inchangée, modération des 03 et 04/12 sans écart avec le détail. 283 Mo sur 500. Retour arrière : `scripts/retour-arriere-moderation.sql`, non essayé.
 - **Contrôle de nuit du 05/12 réussi** (calculs de 03:30, 03:40 et 04:00 UTC ; 04/12 agrégé).
 - **Journaux Supabase** : le compteur dépassé est celui des journaux **lus** (142,67 Go sur 100 ; limites pas encore appliquées d'après la documentation). Aucun code du dépôt ne les lit ; les appels `query_logs` des sessions de ce PC n'expliquent pas les pics. Accès de Perplexity et ChatGPT révoqués par l'utilisateur le 05/12, leur part non établie. Test : Studio fermé, graphique des 06 et 07/12.

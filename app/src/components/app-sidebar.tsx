@@ -6,6 +6,7 @@ import {
 } from "lucide-react"
 import type { SVGProps } from "react"
 import { Button } from "@/components/ui/button"
+import { OverlapMark } from "@/components/ui/overlap-logo"
 import { cn } from "@/lib/utils"
 import type { TabId } from "@/legacy/bridge"
 
@@ -39,11 +40,7 @@ export const NAV: { label: string; items: { id: TabId; label: string; icon: Luci
 function Logo() {
   return (
     <div className="grid size-8 shrink-0 place-items-center rounded-[9px] border border-logo-edge bg-linear-to-br from-logo-top to-logo-bottom shadow-logo">
-      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" className="size-5">
-        <circle cx="9" cy="12" r="6" stroke="#8b7cff" strokeWidth="1.8" />
-        <circle cx="15" cy="12" r="6" stroke="#b3a9ff" strokeWidth="1.8" />
-        <path d="M12 7.2a6 6 0 0 1 0 9.6 6 6 0 0 1 0-9.6z" fill="#8b7cff" fillOpacity=".55" />
-      </svg>
+      <OverlapMark size={20} />
     </div>
   )
 }

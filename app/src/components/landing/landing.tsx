@@ -6,6 +6,7 @@
 // `to2-landing-seen`). Voir `introAuChargement` pour les règles.
 import { useEffect, useRef, useState, type ComponentType } from "react"
 import { Button } from "@/components/ui/button"
+import { OverlapLogo } from "@/components/ui/overlap-logo"
 import type { TabId } from "@/legacy/bridge"
 import type { IntroProps } from "@/components/intro/intro"
 import { LandingMap } from "./landing-map"
@@ -116,13 +117,7 @@ export function Landing({ onEnter }: { onEnter: (tab?: TabId) => void }) {
       >
       {/* sous 360 px, marges resserrées : le bouton ne tient pas avec les marges ordinaires */}
       <header className="mx-auto flex h-16 max-w-[1120px] items-center justify-between gap-4 px-6 max-[359px]:gap-2 max-[359px]:px-3">
-        <div className="flex items-center gap-2.5">
-          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" className="size-6">
-            <circle cx="9" cy="12" r="6" strokeWidth="1.8" style={{ stroke: "var(--primary)" }} />
-            <circle cx="15" cy="12" r="6" strokeWidth="1.8" style={{ stroke: "var(--primary-soft)" }} />
-          </svg>
-          <span className="text-sm font-semibold tracking-[-0.015em] whitespace-nowrap">Overlap</span>
-        </div>
+        <OverlapLogo size={26} />
         <Button variant="secondary" className="border border-white/10 transition-colors duration-200" onClick={() => onEnter()}>
           Ouvrir le tableau de bord
         </Button>

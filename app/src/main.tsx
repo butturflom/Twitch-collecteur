@@ -10,6 +10,15 @@ const params = new URLSearchParams(location.search)
 if (import.meta.env.DEV && params.has("artlab")) {
   // Overlap Art Lab (LOT 01, dev uniquement) : exclu du build de production.
   import("./dev/art-lab/ArtLab").then((m) => root.render(<m.ArtLab />))
+} else if (import.meta.env.DEV && params.get("proto") === "d7") {
+  // Prototype isolé D7 (dev uniquement) : exclu du build de production.
+  import("./dev/d7-logo/D7LogoProto").then((m) => root.render(<m.D7LogoProto />))
+} else if (import.meta.env.DEV && params.get("proto") === "d8") {
+  // Prototype isolé D8 (dev uniquement) : exclu du build de production.
+  import("./dev/d8-intro/D8IntroProto").then((m) => root.render(<m.D8IntroProto />))
+} else if (import.meta.env.DEV && params.get("proto") === "d9") {
+  // Prototype isolé D9 (dev uniquement) : exclu du build de production.
+  import("./dev/d9-planet/D9PlanetProto").then((m) => root.render(<m.D9PlanetProto />))
 } else {
   root.render(<App />)
 

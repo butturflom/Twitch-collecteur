@@ -31,7 +31,7 @@ function Games({ rows }: { rows: GameRow[] }) {
     { head: "Messages", cell: (r) => fmt(r.msgs) },
     { head: "Msg / viewer actif", cell: (r) => (r.perUser != null ? fmt1(r.perUser) : "—") },
   ]
-  return <DataTable phoneList cols={cols} rows={rows} rowKey={(r) => r.g} />
+  return <DataTable narrowList cols={cols} rows={rows} rowKey={(r) => r.g} />
 }
 
 function Switches({ rows }: { rows: SwitchGame[] }) {
@@ -42,7 +42,7 @@ function Switches({ rows }: { rows: SwitchGame[] }) {
     { head: "Effet médian sur les viewers", cell: (r) => eff(r.dv) },
     { head: "Effet médian sur le chat", cell: (r) => eff(r.dm) },
   ]
-  return <DataTable phoneList cols={cols} rows={rows} rowKey={(r) => r.g} />
+  return <DataTable narrowList cols={cols} rows={rows} rowKey={(r) => r.g} />
 }
 
 export function Game() {

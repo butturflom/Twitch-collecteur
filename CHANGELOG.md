@@ -767,3 +767,13 @@ Par jeu, Chat, Clip et Réglages (lot D6, partie pages). Aucun chiffre, note ni 
 - **Réglages, sur téléphone** : boutons et champs à 48 px de haut. Ordinateur, sélecteurs, puces, boutons « i » et notes inchangés.
 - **Vue d'ensemble, « Les chaînes »** : les chaînes hors ligne (lignes compactes et cartes) ont leur planète endormie, comme sur la Carte : grisée, assombrie, sans halo, image fixe. Les chaînes en direct et celles dont l'état est inconnu (sans l'API Twitch) ne changent pas, ni les autres endroits ni les autres pages.
 - Vérifié en démo dans Chrome sans fenêtre (écrans émulés de 320 à 1440 px, mouvements réduits) ; non vérifié sur les vraies données, sur un vrai téléphone, au clavier, au lecteur d'écran ni dans un autre navigateur.
+
+## Tableau de bord 2.0.50 (06/12/2026)
+
+Fin de la campagne design (retouches D6, lots D7, D8 et D9) et ajout des tests unitaires sur les calculs. Aucun chiffre, note ni calcul ne change. `schema.sql` : pas à rejouer. Collecteur inchangé.
+
+- **D6 (retouches responsive)** : `KindTable` (*Chat*) et `Games` (*Par jeu*) passent en `narrowList` (plus de défilement horizontal entre 640 et 1 024 px) ; largeur du titre de clip resserrée à `max-w-[180px] xl:max-w-[240px]` dans `Clips`.
+- **D7 (logo Overlap, piste A3 version plat)** : composant `OverlapLogo` / `OverlapMark` (`app/src/components/ui/overlap-logo.tsx`) intégré dans la barre latérale et la page d'accueil (`OVERLAP` en capitales espacées).
+- **D8 (intro d'accueil)** : nouvelle intro de 4 s (`app/src/components/intro/intro.tsx`) avec horizon de planète et deux orbes qui se rejoignent pour former le logo Overlap (poids du fichier HTML réduit d'environ 544 Ko en retirant Three.js de l'intro).
+- **D9 (planète Y1 Soft 3D Glossy)** : `app/src/lib/planet.ts` passe au rendu lisse Soft 3D Glossy avec photo de profil fusionnée sur la sphère, bord coloré et reflet spéculaire Y2K (poids réduit d'environ 134 Ko supplémentaires).
+- **Tests unitaires** : suite `app/src/lib/calculs.test.ts` (`npm test` dans `app/`, 13 tests via `node --test`) couvrant `overlap-days.ts`, `rhythm.ts`, `reach.ts`, `moderation.ts` et `format.ts`.

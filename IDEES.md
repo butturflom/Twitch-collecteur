@@ -683,6 +683,22 @@ Critère de réussite : on reconnaît la chaîne sans lire son nom à 40 px, et 
 
 **Prochaine action** : cadrer le chantier E (E0), et regarder l'onglet Flux avec le bon code (`SUIVI.md` §0).
 
+### Clarification et réorganisation des onglets (05/12/2026 — à lancer après D9)
+
+Objectif : supprimer les doublons entre onglets, alléger les pages les plus longues (*Vue d'ensemble* et *Par chaîne*) et donner un foyer unique à chaque donnée. Plan validé par l'utilisateur le 05/12/2026, **planifié à la suite du lot D9** :
+
+| Onglet | Décisions retenues | Fichiers principaux |
+|---|---|---|
+| **Carte** | Inchangée. | `app/src/components/map/map.tsx` |
+| **Vue d'ensemble** | • `HeroLive` : garder le direct seul, **renvoyer le bandeau des raids vers *Audiences*** ;<br>• **Fusionner `LiveNow` (« En ce moment ») et `Les chaînes`** : **mini-cartes pour les chaînes en direct** + **liste simple pour les hors-ligne** (le détail complet reste dans *Par chaîne*) ;<br>• **Retirer `Recoupements`** (`Recoup`) de la *Vue d'ensemble* (foyer unique dans *Audiences*) ;<br>• Garder `Activité`, `Jour par jour`, `Courbes`, `Participation`, `Classements`, `Rythme` et `Extra` (replié). | `app/src/components/overview/overview.tsx`, `hero.tsx`, `live-now.tsx`, `channel-card.tsx`, `recoup.tsx` |
+| **Audiences** | Réordonner la page et **ajuster le sous-titre** (mentionner les raids) :<br>1. `Répartition (Spread)` ;<br>2. **Tous les raids mis en avant** (avec le bandeau déroulant des derniers raids) ;<br>3. **Carte des migrations en format horizontal** ;<br>4. **Liste / tableau des trajets** juste en dessous ;<br>5. **En commun** (Filtre + Matrice + Paires proches) **en fin de page**. | `app/src/components/audiences/audiences.tsx`, `commun.tsx`, `trajets.tsx`, `app/src/components/flows/flows-map.tsx`, `app/src/App.tsx` |
+| **Rosters** | Inchangé. | `app/src/components/rosters/rosters.tsx` |
+| **Par chaîne** | • Garder Sélecteur + Hero + Live du jour, Courbes, Activité par heure + Jeux streamés, Historique & Fidélité ;<br>• **Compacter les KPIs** (`Kpis` + `MoreKpis`) ;<br>• **Remplacer `Talk`** (types de messages & ambiance) par un **lien vers *Chat* pré-sélectionné sur la chaîne** (`data-chat`) ;<br>• **Enlever le tableau `Changements de jeu`** (`Switches`) et le remplacer par un **lien vers *Par jeu*** ;<br>• **Regrouper les 3 blocs Raids** en **un seul bloc « Raids »** (Échanges + Bilan, et Recommandations uniquement quand la chaîne est en direct, comme aujourd'hui) ;<br>• **Mettre en avant et améliorer visuellement `Son univers` + `Écrivent aussi chez`**. | `app/src/components/channel/channel.tsx`, `more.tsx`, `raids.tsx`, `raid-bilan.tsx`, `universe.tsx` |
+| **Par jeu** | Garder `Catégories` et `Quand une chaîne passe sur ce jeu` ; **limiter `Chevauchement entre jeux` au Top 10 jeux**. | `app/src/components/game/game.tsx` |
+| **Chat** | Inchangé (foyer unique des types de messages, ambiance, emotes, mots et comparaison). | `app/src/components/chat/chat.tsx` |
+| **Clip** | Inchangé. | `app/src/components/clip/clip.tsx` |
+| **Réglages** | Inchangé, sauf **replier `Elles ont raidé tes chaînes` (`RaidSuggestions`) dans le bloc « Chaînes suivies »**. | `app/src/components/settings/settings.tsx`, `raid-suggestions.tsx` |
+
 ## Écartées
 
 | Idée | Raison | Décision ou donnée citée |

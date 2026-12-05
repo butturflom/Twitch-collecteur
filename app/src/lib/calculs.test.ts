@@ -1,0 +1,212 @@
+import { describe, it } from "node:test"
+import assert from "node:assert/strict"
+import { barMax, overlapDays, personDayPairs, type ActiveRow, type SharedRow } from "./overlap-days.ts"
+import { rhythmOf } from "./rhythm.ts"
+import { chanSizes, readByLots } from "./reach.ts"
+import { moderationRange, moderationRows } from "./moderation.ts"
+import { estimatedDup, pct, signedPct } from "./format.ts"
+
+describe("overlapDays (chevauchement sur la durée)", () => {
+  const days7 = ["2026-11-24", "2026-11-25", "2026-11-26", "2026-11-27", "2026-11-28", "2026-11-29", "2026-11-30"]
+
+  it("renvoie une liste vide sous le seuil de journées", () => {
+    const actives: ActiveRow[] = days7.slice(0, 6).flatMap((d) => [
+      { d, c: "alice", unique_chatters: 100 },
+      { d, c: "bob", unique_chatters: 100 },
+    ])
+    const res = overlapDays(["alice", "bob"], actives, [])
+    assert.equal(res.days, 6)
+    assert.deepEqual(res.pairs, [])
+    assert.equal(res.excluded, 0)
+  })
+
+  it("calcule la médiane (impaire) et classe les paires fragiles après les non fragiles", () => {
+    const actives: ActiveRow[] = [
+      ...days7.flatMap((d) => [
+        { d, c: "alice", unique_chatters: 100 },
+        { d, c: "bob", unique_chatters: 200 },
+        { d, c: "carol", unique_chatters: 30 },
+      ]),
+    ]
+    // alice+bob : 30 communs sur 100 => 0.30, non fragile (>= 20)
+    // alice+carol : 15 communs sur 30 => 0.50, mais fragile (< 20 communs)
+    const shared: SharedRow[] = days7.flatMap((d) => [
+      { d, a: "alice", b: "bob", shared_viewers: 30 },
+      { d, a: "carol", b: "alice", shared_viewers: 15 },
+    ])
+    const res = overlapDays(["alice", "bob", "carol"], actives, shared)
+    assert.equal(res.days, 7)
+    assert.equal(res.excluded, 0)
+    assert.equal(res.pairs[0].a, "alice")
+    assert.equal(res.pairs[0].b, "bob")
+    assert.equal(res.pairs[0].fragile, false)
+    assert.equal(res.pairs[1].a, "alice")
+    assert.equal(res.pairs[1].b, "carol")
+    assert.equal(res.pairs[1].fragile, true)
+    assert.ok(Math.abs(res.pairs[1].median - 0.5) < 1e-9)
+  })
+
+  it("exclut les paires avec moins de 7 jours >= 20 actifs", () => {
+    const actives: ActiveRow[] = days7.flatMap((d, i) => [
+      { d, c: "alice", unique_chatters: 100 },
+      { d, c: "bob", unique_chatters: 200 },
+      { d, c: "carol", unique_chatters: i === 0 ? 10 : 25 },
+    ])
+    // carol n'a que 6 jours >= 20 -> alice+carol et bob+carol sont exclues (2 paires exclues)
+    const shared: SharedRow[] = days7.flatMap((d) => [
+      { d, a: "alice", b: "bob", shared_viewers: 25 },
+    ])
+    const res = overlapDays(["alice", "bob", "carol"], actives, shared)
+    assert.equal(res.excluded, 2)
+    assert.equal(res.pairs.length, 1)
+    assert.equal(res.pairs[0].shared, 25)
+    assert.equal(res.pairs[0].fragile, false)
+    assert.ok(Math.abs(res.pairs[0].median - 0.25) < 1e-9)
+  })
+
+  it("calcule la médiane vraie (nombre pair de jours) et barMax", () => {
+    const days8 = [...days7, "2026-12-01"]
+    const actives: ActiveRow[] = days8.flatMap((d) => [
+      { d, c: "alice", unique_chatters: 100 },
+      { d, c: "bob", unique_chatters: 100 },
+      { d, c: "carol", unique_chatters: 100 },
+    ])
+    // alice+bob : 4 jours à 20, 4 jours à 40 -> médiane 30 (0.30)
+    // alice+carol : 8 jours à 10 -> médiane 10 (0.10, fragile)
+    const shared: SharedRow[] = days8.flatMap((d, i) => [
+      { d, a: "alice", b: "bob", shared_viewers: i < 4 ? 20 : 40 },
+      { d, a: "alice", b: "carol", shared_viewers: 10 },
+    ])
+    const res = overlapDays(["alice", "bob", "carol"], actives, shared)
+    assert.equal(res.pairs[0].a, "alice")
+    assert.equal(res.pairs[0].b, "bob")
+    assert.equal(res.pairs[0].shared, 30)
+    assert.ok(Math.abs(res.pairs[0].median - 0.3) < 1e-9)
+    assert.equal(res.pairs[2].fragile, true)
+    assert.equal(barMax(res.pairs), res.pairs[0].median)
+    assert.equal(barMax(res.pairs.slice(0, 1)), null)
+  })
+})
+
+describe("personDayPairs (recoupements en personnes-jours)", () => {
+  it("exige au moins un jour à minDay communs et oriente a <= b", () => {
+    const actives: ActiveRow[] = [
+      { d: "2026-12-01", c: "grande", unique_chatters: 500 },
+      { d: "2026-12-01", c: "petite", unique_chatters: 100 },
+      { d: "2026-12-02", c: "grande", unique_chatters: 500 },
+      { d: "2026-12-02", c: "petite", unique_chatters: 100 },
+    ]
+    const shared: SharedRow[] = [
+      { d: "2026-12-01", a: "grande", b: "petite", shared_viewers: 12 },
+      { d: "2026-12-02", a: "grande", b: "petite", shared_viewers: 8 },
+    ]
+    const res = personDayPairs(["grande", "petite"], actives, shared, 10)
+    assert.equal(res.length, 1)
+    assert.equal(res[0].a, "petite")
+    assert.equal(res[0].b, "grande")
+    assert.equal(res[0].n, 20)
+    assert.equal(res[0].days, 2)
+    assert.ok(Math.abs(res[0].share - 20 / 200) < 1e-9)
+    assert.ok(Math.abs(res[0].j - 20 / (200 + 1000 - 20)) < 1e-9)
+
+    // Avec minDay = 15, le pic est 12 -> rien de retenu
+    assert.deepEqual(personDayPairs(["grande", "petite"], actives, shared, 15), [])
+  })
+})
+
+describe("rhythmOf (alertes de rythme)", () => {
+  it("ignore les petites chaînes (< 30) ou trop peu de jours (< 2)", () => {
+    assert.equal(rhythmOf({ nr: 7, recent: 60, base: 29, sd: 5 }), null)
+    assert.equal(rhythmOf({ nr: 1, recent: 100, base: 50, sd: 5 }), null)
+  })
+
+  it("ignore les écarts < 15 % ou non significatifs (|z| < 2)", () => {
+    assert.equal(rhythmOf({ nr: 7, recent: 110, base: 100, sd: 5 }), null) // +10 %
+    assert.equal(rhythmOf({ nr: 4, recent: 120, base: 100, sd: 30 }), null) // z = 20 / (30/2) = 1.33 < 2
+  })
+
+  it("détecte les hausses et baisses nettes", () => {
+    const up = rhythmOf({ nr: 7, recent: 130, base: 100, sd: 10 })
+    assert.ok(up)
+    assert.equal(up.kind, "up")
+    assert.ok(Math.abs(up.rel - 0.3) < 1e-9)
+
+    const down = rhythmOf({ nr: 7, recent: 70, base: 100, sd: 0 })
+    assert.ok(down)
+    assert.equal(down.kind, "down")
+    assert.equal(down.z, -Infinity)
+  })
+})
+
+describe("reach (lots de 30 chaînes)", () => {
+  it("découpe par lots de 30 et fusionne les tailles", async () => {
+    const chans = Array.from({ length: 65 }, (_, i) => `c${String(i).padStart(2, "0")}`)
+    const calls: number[] = []
+    const res = await chanSizes(async (lot) => {
+      calls.push(lot.length)
+      return { days: 7, from: "2026-11-28", to: "2026-12-04", net: 0, chans: lot.map((c, idx) => ({ c, n: idx + 1 })) }
+    }, chans, 7)
+    assert.deepEqual(calls, [30, 30, 5])
+    assert.ok(res)
+    assert.equal(res.chans.length, 65)
+    assert.equal(res.chans[0].n, 30)
+  })
+
+  it("renvoie null si un lot renvoie null", async () => {
+    const chans = Array.from({ length: 40 }, (_, i) => `c${i}`)
+    const res = await readByLots(chans, async (lot) => (lot.length < 30 ? null : { days: 7, from: "", to: "", net: 0, chans: [] }))
+    assert.equal(res, null)
+  })
+})
+
+describe("moderation (seuils et plage)", () => {
+  it("calcule les taux uniquement à partir de 200 messages et trie par taux décroissant", () => {
+    const { rows, noDel } = moderationRows(
+      {
+        from: "2026-12-01",
+        to: "2026-12-04",
+        days: 4,
+        delFrom: "2026-12-01",
+        delTo: "2026-12-04",
+        delDays: 4,
+        chans: [
+          { c: "petite", ban: 2, timeout: 4, clear: 0, del: 1, msgs: 150, delMsgs: 150 },
+          { c: "grande", ban: 5, timeout: 15, clear: 1, del: 10, msgs: 1000, delMsgs: 1000 },
+          { c: "retiree", ban: 50, timeout: 0, clear: 0, del: 0, msgs: 1000, delMsgs: 1000 },
+        ],
+      },
+      [
+        { c: "petite", color: "#fff", img: "" },
+        { c: "grande", color: "#000", img: "" },
+      ],
+    )
+    assert.equal(noDel, false)
+    assert.equal(rows.length, 2)
+    assert.equal(rows[0].c, "grande")
+    assert.equal(rows[0].rate, 20)
+    assert.equal(rows[1].c, "petite")
+    assert.equal(rows[1].rate, null)
+  })
+
+  it("formate la plage de modération et signale les jours manquants", () => {
+    const text = moderationRange(
+      { from: "2026-12-02", to: "2026-12-04", days: 2, delFrom: null, delTo: null, delDays: 0, chans: [] },
+      "2026-12-01",
+    )
+    assert.ok(text)
+    assert.match(text, /Du 02\/12 au 04\/12 \(2 journées comptées sur 3\)/)
+    assert.match(text, /Rien avant le 02\/12/)
+    assert.match(text, /messages supprimés ne sont pas encore résumés/i)
+  })
+})
+
+describe("format (pourcentages et estimations)", () => {
+  it("formate pct, signedPct et estimatedDup", () => {
+    assert.equal(pct(null), "—")
+    assert.equal(pct(0.042), "4,2 %")
+    assert.equal(pct(0.254), "25 %")
+    assert.equal(signedPct(0.15), "+15 %")
+    assert.equal(estimatedDup(0.025), "moins de 3 %")
+    assert.match(estimatedDup(0.123), /^≈ 12,3 %$/)
+  })
+})
