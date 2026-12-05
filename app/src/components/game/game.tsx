@@ -24,14 +24,14 @@ function AvatarStack({ list, max = 5 }: { list: GameRow["chans"]; max?: number }
 function Games({ rows }: { rows: GameRow[] }) {
   const cols: Col<GameRow>[] = [
     { head: "Jeu / catégorie", left: true, cell: (r) => <span className="block max-w-[280px] truncate font-medium" title={r.g}>{r.g}</span> },
-    { head: "Chaînes", cell: (r) => <AvatarStack list={r.chans} /> },
+    { head: "Chaînes", list: "wide", cell: (r) => <AvatarStack list={r.chans} /> },
     { head: "Temps de stream", cell: (r) => r.air },
     { head: "Viewers moyens", cell: (r) => (r.avgV != null ? fmt(r.avgV) : "—") },
     { head: "Viewers actifs", cell: (r) => fmt(r.users) },
     { head: "Messages", cell: (r) => fmt(r.msgs) },
     { head: "Msg / viewer actif", cell: (r) => (r.perUser != null ? fmt1(r.perUser) : "—") },
   ]
-  return <DataTable cols={cols} rows={rows} rowKey={(r) => r.g} />
+  return <DataTable phoneList cols={cols} rows={rows} rowKey={(r) => r.g} />
 }
 
 function Switches({ rows }: { rows: SwitchGame[] }) {
@@ -42,7 +42,7 @@ function Switches({ rows }: { rows: SwitchGame[] }) {
     { head: "Effet médian sur les viewers", cell: (r) => eff(r.dv) },
     { head: "Effet médian sur le chat", cell: (r) => eff(r.dm) },
   ]
-  return <DataTable cols={cols} rows={rows} rowKey={(r) => r.g} />
+  return <DataTable phoneList cols={cols} rows={rows} rowKey={(r) => r.g} />
 }
 
 export function Game() {

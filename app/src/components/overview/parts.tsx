@@ -8,7 +8,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { ChannelAvatar } from "@/components/channel-avatar"
 import { cn } from "@/lib/utils"
 import { pct } from "@/lib/format"
-import { usePhone } from "@/lib/use-phone"
+import { useNarrow, usePhone } from "@/lib/use-phone"
 import type { Who } from "@/legacy/bridge"
 
 /** Section repliable sur téléphone : « summary » décrit le contenu sous le titre ; « jump » : titre visé par « Aller à » s'il diffère ;
@@ -183,6 +183,10 @@ export interface Col<R> {
   cell: (r: R) => ReactNode
   style?: (r: R) => React.CSSProperties | undefined
   left?: boolean
+  /** En liste seulement. « wide » : toute la ligne sur téléphone, deux colonnes au-delà ; « full » : toute la ligne sur téléphone,
+   *  quatre colonnes sur six au-delà (à côté de la chaîne) ;
+   *  « action » : lien de la ligne, en bas du bloc et sans libellé (rien si la cellule est vide). */
+  list?: "wide" | "full" | "action"
 }
 
 /** bare : sans panneau, pour un tableau posé dans un panneau existant (pas de carte dans une carte). */
@@ -219,12 +223,16 @@ export function ShowMore({ hidden, open, onToggle, noun, className }: { hidden: 
 }
 const fmtInt = (n: number) => n.toLocaleString("fr-FR")
 
+/** Nom ou titre tronqué dans le tableau : en liste, le bloc a la place, il s'écrit en entier. */
+const unclip = "[&_.truncate]:overflow-visible [&_.truncate]:whitespace-normal [&_.truncate]:[overflow-wrap:anywhere] [&_.truncate]:max-w-full"
+
 /** limit : nombre de lignes visibles avant le bouton « Afficher les N autres » (noun : singulier, pluriel).
  *  phoneList : sur téléphone, une liste classée à la place du tableau (la première colonne en titre de bloc, les autres en dessous
- *  avec leur libellé). */
-export function DataTable<R>({ cols, rows, rowKey, bare, limit, noun = ["chaîne", "chaînes"], phoneList }: { cols: Col<R>[]; rows: R[]; rowKey: (r: R) => string; bare?: boolean; limit?: number; noun?: [string, string]; phoneList?: boolean }) {
+ *  avec leur libellé). narrowList : la même liste sous 1200 px, sur six colonnes à partir de 640 px. unranked : l'ordre des lignes
+ *  n'est pas un classement, pas de numéro. */
+export function DataTable<R>({ cols, rows, rowKey, bare, limit, noun = ["chaîne", "chaînes"], phoneList, narrowList, unranked }: { cols: Col<R>[]; rows: R[]; rowKey: (r: R) => string; bare?: boolean; limit?: number; noun?: [string, string]; phoneList?: boolean; narrowList?: boolean; unranked?: boolean }) {
   const [open, setOpen] = useState(false)
-  const phone = usePhone()
+  const phone = usePhone(), narrow = useNarrow()
   // une seule ligne cachée ne vaut pas un bouton : on la montre
   const cut = limit != null && rows.length > limit + 1 && !open
   const shown = cut ? rows.slice(0, limit) : rows
@@ -233,25 +241,25 @@ export function DataTable<R>({ cols, rows, rowKey, bare, limit, noun = ["chaîne
       <ShowMore hidden={rows.length - limit} open={open} onToggle={() => setOpen((o) => !o)} noun={noun} />
     </div>
   )
-  if (phoneList && phone)
+  if ((phoneList && phone) || (narrowList && narrow))
     return (
       <div className={cn(panel, "overflow-hidden")}>
         <ol className="divide-y divide-nebula-border">
           {shown.map((r, i) => (
-            <li key={rowKey(r)} className="grid grid-cols-[20px_minmax(0,1fr)] gap-x-3 px-3.5 py-3.5">
+            <li key={rowKey(r)} className={cn("grid", unranked ? "grid-cols-[minmax(0,1fr)]" : "grid-cols-[20px_minmax(0,1fr)]", "gap-x-3 px-3.5 py-3.5")}>
               {/* la liste ordonnée donne déjà le rang aux lecteurs d'écran */}
-              <span aria-hidden className="pt-0.5 text-right font-mono text-xs text-dusk tabular-nums">{i + 1}</span>
+              {!unranked && <span aria-hidden className="pt-0.5 text-right font-mono text-xs text-dusk tabular-nums">{i + 1}</span>}
               <div className="min-w-0">
                 {/* le bloc a toute la largeur : les noms s'écrivent en entier */}
-                <div className="min-w-0 text-[13px] [&_.truncate]:overflow-visible [&_.truncate]:whitespace-normal [&_.truncate]:[overflow-wrap:anywhere] [&_.truncate]:max-w-full">{cols[0].cell(r)}</div>
-                <dl className="mt-2.5 grid grid-cols-3 gap-x-2 gap-y-1">
+                <div className={cn("min-w-0 text-[13px]", unclip)}>{cols[0].cell(r)}</div>
+                <dl className={cn("mt-2.5 grid grid-cols-3 gap-x-2 gap-y-1", narrowList && "sm:grid-cols-6")}>
                   {/* libellés d'une part, valeurs de l'autre : elles restent alignées quand un libellé passe à la ligne */}
-                  {cols.slice(1).map((c) => {
+                  {cols.slice(1).filter((c) => c.list !== "action").map((c) => {
                     const bar = c.style?.(r)
                     return (
-                      <div key={c.key ?? c.head} className="row-span-2 grid min-w-0 grid-rows-subgrid items-start">
-                        <dt className="text-[11px] leading-snug text-dusk">{c.head}</dt>
-                        <dd className="font-mono text-[12.5px] font-medium tabular-nums">
+                      <div key={c.key ?? c.head} className={cn("row-span-2 grid min-w-0 grid-rows-subgrid items-start", c.list === "wide" && "max-sm:col-span-full sm:col-span-2", c.list === "full" && "max-sm:col-span-full sm:col-span-4")}>
+                        <dt className="text-[11px] leading-snug text-dusk">{c.title ? <HeadWithHint head={c.head} title={c.title} /> : c.head}</dt>
+                        <dd className={cn("font-mono text-[12.5px] font-medium tabular-nums", (c.left || c.list) && ["min-w-0", unclip], c.left && "font-sans text-[13px]")}>
                           {/* la barre de repère part de la gauche, comme la valeur */}
                           <span className="block pb-1.5" style={bar && { ...bar, backgroundPosition: "left bottom -5px, left bottom -5px" }}>{c.cell(r)}</span>
                         </dd>
@@ -259,6 +267,11 @@ export function DataTable<R>({ cols, rows, rowKey, bare, limit, noun = ["chaîne
                     )
                   })}
                 </dl>
+                {cols.filter((c) => c.list === "action").map((c) => {
+                  const link = c.cell(r)
+                  // cible de 48 px sur téléphone, 36 px au-delà
+                  return link && <div key={c.key ?? c.head} className="-mb-2 flex [&_a]:min-h-9 [&_a]:min-w-12 max-sm:[&_a]:min-h-12">{link}</div>
+                })}
               </div>
             </li>
           ))}
@@ -307,8 +320,10 @@ export function Delta({ after, before }: { after: number | null; before: number 
 
 /** Liste de barres horizontales (meterRows dans l'ancien code) : libellé, barre relative au maximum, valeur. */
 /** wide : colonne des libellés plus large (libellés à deux chaînes, par exemple). */
-/** ranked : liste classée (lot D3, « Par chaîne ») : numéro de rang, barre de 6 px ; sur téléphone, la valeur passe sous la barre. */
-export function MeterList({ rows, wide, max, thick, ranked }: { rows: { key: string; label: ReactNode; v: number; right: ReactNode; color?: string; sub?: ReactNode }[]; wide?: boolean; max?: number; thick?: boolean; ranked?: boolean }) {
+/** ranked : liste classée (lot D3, « Par chaîne ») : numéro de rang, barre de 6 px ; sur téléphone, la valeur passe sous la barre.
+ *  start : premier numéro (la suite d'un podium). byWidth : la valeur passe sous la barre selon la largeur du bloc (moins de 440 px)
+ *  et non de la fenêtre, pour une liste posée dans une colonne étroite. */
+export function MeterList({ rows, wide, max, thick, ranked, start = 1, byWidth }: { rows: { key: string; label: ReactNode; v: number; right: ReactNode; color?: string; sub?: ReactNode }[]; wide?: boolean; max?: number; thick?: boolean; ranked?: boolean; start?: number; byWidth?: boolean }) {
   // max : valeur de la barre pleine (échelle fixe, avec un repère au bout) ; sans elle, la plus grande valeur remplit la barre
   const mx = max ?? (Math.max(0, ...rows.map((r) => r.v)) || 1)
   // thick : barres progressivement plus épaisses selon la valeur (comme les traits de la carte)
@@ -324,23 +339,29 @@ export function MeterList({ rows, wide, max, thick, ranked }: { rows: { key: str
     : rows.map(() => 1.5)
   const fill = (r: (typeof rows)[number]) => ({ width: `${Math.min(Math.max((r.v / mx) * 100, 1), 100).toFixed(1)}%`, background: r.color ?? `linear-gradient(90deg,rgba(${ACCENT},.45),rgb(${ACCENT}))` })
   const end = max != null && "after:absolute after:inset-y-0 after:right-0 after:w-px after:bg-white/30"
-  if (ranked)
-    return (
-      <ol className="grid grid-cols-[20px_minmax(0,1fr)] gap-x-3 text-[13px] sm:grid-cols-[20px_minmax(140px,1.4fr)_3fr_auto]">
+  if (ranked) {
+    // classes écrites en entier : Tailwind ne les devine pas à partir d'un préfixe
+    const cls = byWidth
+      ? { grid: "@min-[440px]:grid-cols-[20px_minmax(90px,1.4fr)_3fr_auto]", bar: "@max-[439px]:col-start-2", val: "@max-[439px]:col-start-2 @min-[440px]:text-right" }
+      : { grid: "sm:grid-cols-[20px_minmax(140px,1.4fr)_3fr_auto]", bar: "max-sm:col-start-2", val: "max-sm:col-start-2 sm:text-right" }
+    const list = (
+      <ol start={start} className={cn("grid grid-cols-[20px_minmax(0,1fr)] gap-x-3 text-[13px]", cls.grid)}>
         {rows.map((r, i) => (
           <li key={r.key} className={cn("col-span-full grid grid-cols-subgrid items-center gap-y-1.5 py-2.5", i > 0 && "border-t border-nebula-border")}>
             {/* la liste ordonnée donne déjà le rang aux lecteurs d'écran */}
-            <span aria-hidden className="text-right font-mono text-xs text-dusk tabular-nums">{i + 1}</span>
+            <span aria-hidden className="text-right font-mono text-xs text-dusk tabular-nums">{start + i}</span>
             <div className="min-w-0 truncate">{r.label}</div>
-            <div className={cn("relative h-1.5 overflow-hidden rounded-full bg-white/[.07] max-sm:col-start-2", end)}>
+            <div className={cn("relative h-1.5 overflow-hidden rounded-full bg-white/[.07]", cls.bar, end)}>
               <div className="h-full min-w-1 rounded-full" style={fill(r)} />
             </div>
-            <div className="font-mono text-xs text-muted-foreground tabular-nums max-sm:col-start-2 sm:text-right">{r.right}</div>
+            <div className={cn("font-mono text-xs text-muted-foreground tabular-nums", cls.val)}>{r.right}</div>
             {r.sub ? <div className="col-start-2 -col-end-1 text-[11px] text-dusk">{r.sub}</div> : null}
           </li>
         ))}
       </ol>
     )
+    return byWidth ? <div className="@container">{list}</div> : list
+  }
   // une seule grille pour toutes les lignes (subgrid) : les barres commencent et finissent au même endroit
   return (
     // sur téléphone : le libellé sur toute la largeur, puis la barre et la valeur en dessous ; la barre garde au moins 80 px,

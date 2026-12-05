@@ -2,11 +2,15 @@
 // (sections repliables, nombre de cartes visibles, « Aller à » en un seul bouton).
 import { useSyncExternalStore } from "react"
 
-const QUERY = "(width < 640px)"
-const subscribe = (f: () => void) => {
-  const m = matchMedia(QUERY)
-  m.addEventListener("change", f)
-  return () => m.removeEventListener("change", f)
+function media(query: string) {
+  const subscribe = (f: () => void) => {
+    const m = matchMedia(query)
+    m.addEventListener("change", f)
+    return () => m.removeEventListener("change", f)
+  }
+  return () => useSyncExternalStore(subscribe, () => matchMedia(query).matches)
 }
 
-export const usePhone = () => useSyncExternalStore(subscribe, () => matchMedia(QUERY).matches)
+export const usePhone = media("(width < 640px)")
+/** Vrai sous 1200 px : les tableaux larges de « Clip » n'y tiennent pas sans défiler, ils passent en liste (lot D6). */
+export const useNarrow = media("(width < 1200px)")

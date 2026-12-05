@@ -1,12 +1,11 @@
 // Réglages : chaînes non suivies qui ont raidé des chaînes suivies (table raid_events, lue par raidSuggestions() dans legacy.js).
 // Une aide pour choisir quoi suivre : on montre des faits (raids, viewers annoncés, vers qui), sans note ni prédiction.
 import { useEffect, useState } from "react"
-import { Check, Radio } from "lucide-react"
+import { Check } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { ChannelAvatar } from "@/components/channel-avatar"
-import { panel } from "@/components/overview/parts"
+import { Card } from "@/components/settings/card"
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/state"
-import { cn } from "@/lib/utils"
 import type { RaidSuggestions as Data, SettingsData } from "@/legacy/bridge"
 
 const nf = new Intl.NumberFormat("fr-FR")
@@ -40,17 +39,8 @@ export function RaidSuggestions({ d }: { d: SettingsData }) {
   }, [d.mode, d.sbUrl, d.sbCode, tries])
 
   return (
-    <div role="region" aria-label="Elles ont raidé tes chaînes" className={cn(panel, "overflow-hidden")}>
-      <div className="flex items-start gap-3 border-b border-nebula-border px-5 py-4">
-        <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-lg border border-border bg-secondary text-primary-soft [&>svg]:size-4"><Radio /></span>
-        <div className="min-w-0">
-          <h2 className="text-[15px] font-semibold tracking-[-0.015em]">Elles ont raidé tes chaînes</h2>
-          <p className="mt-0.5 text-[12.5px] leading-relaxed text-muted-foreground">
-            Chaînes que tu ne suis pas, classées par viewers envoyés à tes chaînes en raid{data?.since ? ` (depuis le ${day.format(data.since)})` : ""}. Les viewers sont ceux que Twitch annonce au moment du raid.
-          </p>
-        </div>
-      </div>
-      <div className="space-y-3 px-5 py-4">
+    <Card title="Elles ont raidé tes chaînes" desc={<>Chaînes que tu ne suis pas, classées par viewers envoyés à tes chaînes en raid{data?.since ? ` (depuis le ${day.format(data.since)})` : ""}. Les viewers sont ceux que Twitch annonce au moment du raid.</>}>
+      <div className="space-y-3">
         {error ? (
           <ErrorState compact title="Lecture impossible" action={<Button size="sm" variant="secondary" onClick={() => setTries(tries + 1)}>Réessayer</Button>}>{error}</ErrorState>
         ) : data === undefined ? (
@@ -62,9 +52,11 @@ export function RaidSuggestions({ d }: { d: SettingsData }) {
         ) : (
           <>
             {full && <p role="status" className="text-[12.5px] text-muted-foreground">Tu suis déjà {d.chanLimit} chaînes, le maximum : retire-en une avant d'ajouter.</p>}
-            <ul className="divide-y divide-nebula-border rounded-lg border border-nebula-border">
-              {data.items.slice(0, shown).map((x) => (
-                <li key={x.c} className="flex items-center gap-3 px-3 py-2">
+            <ol className="divide-y divide-nebula-border rounded-lg border border-nebula-border">
+              {data.items.slice(0, shown).map((x, i) => (
+                // sur téléphone, le bouton passe sous le texte : rang, planète et texte gardent la largeur
+                <li key={x.c} className="flex items-center gap-3 px-3 py-2 max-sm:grid max-sm:grid-cols-[20px_20px_minmax(0,1fr)] max-sm:gap-y-2 max-sm:py-3">
+                  <span aria-hidden className="w-5 shrink-0 text-right font-mono text-xs text-dusk tabular-nums">{i + 1}</span>
                   <ChannelAvatar c={x.c} color="#8b7cff" />
                   <div className="min-w-0 flex-1">
                     <a href={`https://www.twitch.tv/${x.c}`} target="_blank" rel="noreferrer" className="text-sm underline-offset-2 hover:underline">{x.c}</a>
@@ -72,12 +64,12 @@ export function RaidSuggestions({ d }: { d: SettingsData }) {
                       {x.raids} raid(s), {nf.format(x.viewers)} viewers · vers {targets(x.to)} · dernier le {day.format(x.last)}
                     </p>
                   </div>
-                  <Button size="sm" variant="secondary" disabled={full || followed.has(x.c)} aria-label={followed.has(x.c) ? undefined : `Ajouter ${x.c}`} onClick={() => window.addFromSearch?.(x.c, "")}>
+                  <Button size="sm" variant="secondary" className="max-sm:col-start-3 max-sm:justify-self-start max-sm:px-5" disabled={full || followed.has(x.c)} aria-label={followed.has(x.c) ? undefined : `Ajouter ${x.c}`} onClick={() => window.addFromSearch?.(x.c, "")}>
                     {followed.has(x.c) ? <><Check />Suivie</> : "Ajouter"}
                   </Button>
                 </li>
               ))}
-            </ul>
+            </ol>
             <div className="flex flex-wrap items-center gap-3">
               {shown < data.items.length && <Button size="sm" variant="ghost" onClick={() => setShown(shown + PAGE)}>Voir plus</Button>}
               <p className="text-xs text-muted-foreground">
@@ -87,6 +79,6 @@ export function RaidSuggestions({ d }: { d: SettingsData }) {
           </>
         )}
       </div>
-    </div>
+    </Card>
   )
 }
