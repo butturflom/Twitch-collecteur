@@ -1,0 +1,37 @@
+# Historique Control Center
+
+## 0.4.0 — 6 décembre 2026
+
+- Ajout d'une bibliothèque visuelle dans Références pour les captures actuelles, maquettes et inspirations PNG.
+- Ajout de l'import multiple par sélection ou glisser-déposer, de l'aperçu, du contexte et du téléchargement individuel.
+- Stockage des images dans IndexedDB du navigateur, sans écriture sur le dépôt ou sur un serveur.
+- Limite de 20 Mo par fichier et contrôle de la signature PNG.
+- Mise à jour du numéro d'édition affiché dans l'application.
+
+## 0.3.0 — 6 décembre 2026
+
+- Ajout d'une liste de recommandations dans Décisions, avec filtre par niveau d'urgence.
+- Chaque recommandation indique son fondement, sa prochaine étape suggérée et les identifiants du registre liés.
+- L'urgence est qualifiée selon les dépendances et risques documentés; aucune échéance n'est déduite.
+
+## 0.2.0 — 6 décembre 2026
+
+- Ajout du référentiel de neuf disciplines, de leurs périmètres, spécialités techniques, routages suggérés et preuves utiles.
+- Ajout du formulaire de triage local pour les idées, corrections, améliorations et demandes d'analyse.
+- Ajout des domaines associés et des statuts d'analyse modifiables dans la file locale.
+- Précision que les propositions restent dans le stockage du navigateur et ne se synchronisent pas entre appareils.
+
+## 0.1.0 — 6 décembre 2026
+
+- Première application indépendante Overlap Control Center.
+- Tableau de bord synthétique avec métriques du registre et alertes.
+- Registre de 50 tâches, filtres, recherche et détails par ligne.
+- Vues Décisions, Références et Synchronisation GitHub.
+- Synchronisation GitHub strictement en lecture seule.
+- Export CSV local du registre.
+- Données embarquées dans data/registry.csv; aucune dépendance à Overlap, Supabase ou sources/.
+- Vue « Avancement des chantiers » avec regroupement réalisé / en cours ou à confirmer / à réaliser.
+- Statuts et validations modifiables localement, avec historique append-only dans le navigateur.
+- Responsables et dépendances affichés par chantier.
+- Chronologie des jalons documentés.
+- Comparaison du dernier instantané GitHub avec le précédent.
