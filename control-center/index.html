@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Overlap Control Center — pilotage auditable du projet Overlap" />
+    <title>Overlap Control Center</title>
+    <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="progress.css" />
+    <link rel="stylesheet" href="enhancements.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="#overview" aria-label="Retour au tableau de bord">
+        <span class="brand-mark" aria-hidden="true"><i></i><i></i></span>
+        <span><b>OVERLAP</b><small>CONTROL CENTER</small></span>
+      </a>
+      <div class="topbar-meta"><span class="status-dot"></span><span>Control Center v0.4</span><span class="muted">06.12.2026</span></div>
+    </header>
+    <div class="shell">
+      <aside class="sidebar">
+        <p class="eyebrow">Pilotage central</p>
+        <nav id="primary-nav" aria-label="Navigation principale">
+          <a class="nav-link active" href="#overview" data-view="overview"><span>◈</span> Vue générale</a>
+          <a class="nav-link" href="#progress" data-view="progress"><span>▤</span> Avancement</a>
+          <a class="nav-link" href="#disciplines" data-view="disciplines"><span>⌘</span> Disciplines</a>
+          <a class="nav-link" href="#registry" data-view="registry"><span>▦</span> Registre <em id="nav-count">—</em></a>
+          <a class="nav-link" href="#decisions" data-view="decisions"><span>⌁</span> Décisions</a>
+          <a class="nav-link" href="#references" data-view="references"><span>◌</span> Références</a>
+          <a class="nav-link" href="#sync" data-view="sync"><span>↻</span> Synchronisation</a>
+        </nav>
+        <div class="sidebar-note"><strong>Règle d'or</strong><p>Un état rapporté n'est pas une validation. Chaque preuve et chaque accord restent séparés.</p></div>
+        <div class="sidebar-foot">Application indépendante<br />Lecture seule · locale</div>
+      </aside>
+      <main class="content">
+        <section class="view active" id="view-overview" data-panel="overview">
+          <div class="page-head"><div><p class="eyebrow">État du projet</p><h1>Overlap <span>Control Center</span></h1><p class="lede">Une mémoire de projet vérifiable pour suivre les chantiers, les preuves et les validations.</p></div><div class="head-actions"><a class="button secondary" href="#registry">Ouvrir le registre <span>→</span></a></div></div>
+          <div class="callout"><span class="callout-icon">✓</span><div><strong>Phase 5 autorisée</strong><p>Les spécifications v0.1 et le stockage versionné proposé ont été validés. Cette application reste séparée du code Overlap et de Supabase.</p></div></div>
+          <div class="metric-grid" id="metrics"></div>
+          <div class="overview-grid">
+            <article class="card"><div class="card-head"><div><p class="eyebrow">À surveiller</p><h2>Points qui demandent une décision</h2></div><a href="#decisions">Voir tout →</a></div><div id="attention-list" class="attention-list"></div></article>
+            <article class="card"><div class="card-head"><div><p class="eyebrow">Répartition</p><h2>État des tâches</h2></div><a href="#registry">Registre →</a></div><div id="status-bars" class="status-bars"></div></article>
+          </div>
+          <article class="card source-card"><div class="card-head"><div><p class="eyebrow">Périmètre observé</p><h2>Ce que le centre sait réellement</h2></div><span class="tag cyan">Lecture seule</span></div><div class="source-grid"><div><b>GitHub</b><span>Branche <code>main</code> · arbre inventorié · preuves versionnées</span></div><div><b>Local Claude Code</b><span class="tag amber">Non accessible</span><span>Worktrees, hooks et changements non poussés non certifiés</span></div><div><b>Supabase</b><span class="tag amber">Non connecté</span><span>Aucune écriture ni vérification directe dans cette phase</span></div></div></article>
+        </section>
+        <section class="view" id="view-progress" data-panel="progress">
+          <div class="page-head compact"><div><p class="eyebrow">Lecture projet</p><h1>Avancement des chantiers</h1><p class="lede">Une vue de synthèse pour distinguer ce qui est réalisé selon les preuves, ce qui avance ou doit être confirmé, et ce qui reste à faire.</p></div></div>
+          <div class="progress-legend"><span><i class="legend-dot done"></i> Réalisé selon les sources</span><span><i class="legend-dot active"></i> En cours / à confirmer</span><span><i class="legend-dot todo"></i> À réaliser / planifié</span></div>
+          <div class="metric-grid" id="progress-metrics"></div>
+          <div class="workstream-board" id="workstream-board"></div>
+          <article class="card timeline-card"><div class="card-head"><div><p class="eyebrow">Jalons documentés</p><h2>Chronologie du projet</h2></div><span class="tag cyan">Sources datées</span></div><div class="timeline" id="timeline"></div></article>
+        </section>
+        <section class="view" id="view-disciplines" data-panel="disciplines">
+          <div class="page-head compact"><div><p class="eyebrow">Organisation des expertises</p><h1>Disciplines & triage</h1><p class="lede">Les disciplines décrivent les compétences, les domaines techniques précisent la zone touchée, et l’orchestrateur garde la responsabilité du parcours complet.</p></div></div>
+          <div class="discipline-summary"><div><b>1. Qualifier</b><span>Type de demande, problème observé et résultat attendu.</span></div><div><b>2. Router</b><span>Une discipline principale et les domaines secondaires utiles.</span></div><div><b>3. Analyser</b><span>Sources, impacts, dépendances, risques et critères d’acceptation.</span></div><div><b>4. Décider</b><span>Proposition au propriétaire avant planification ou réalisation.</span></div></div>
+          <div class="discipline-grid" id="discipline-grid"></div>
+          <div class="idea-layout">
+            <article class="card">
+              <div class="card-head"><div><p class="eyebrow">Nouvelle proposition</p><h2>Analyser une idée ou une correction</h2></div></div>
+              <form id="idea-form" class="idea-form">
+                <label>Titre<input name="title" required maxlength="120" placeholder="Ex. Corriger le calcul du chevauchement" /></label>
+                <label>Type<select name="kind"><option>Correction</option><option>Nouvelle fonctionnalité</option><option>Amélioration</option><option>Question / analyse</option></select></label>
+                <label>Problème observé et résultat attendu<textarea name="description" rows="4" required placeholder="Que se passe-t-il ? Que devrait-il se passer ? Où l'avez-vous observé ?"></textarea></label>
+                <div class="discipline-pick"><span class="field-label">Discipline principale</span><select name="primary" id="idea-primary" required></select></div>
+                <fieldset><legend>Domaines concernés (un ou plusieurs)</legend><div class="domain-checks" id="idea-domains"></div></fieldset>
+                <label>Contexte, lien ou preuve<input name="evidence" placeholder="Fichier, capture, version ou exemple reproductible" /></label>
+                <button class="button primary" type="submit">Enregistrer pour analyse <span>→</span></button>
+                <p class="form-note">Enregistrement local à ce navigateur. Aucune modification du registre Overlap ou de GitHub.</p>
+              </form>
+            </article>
+            <article class="card">
+              <div class="card-head"><div><p class="eyebrow">File de triage locale</p><h2>Propositions enregistrées</h2></div><span class="tag cyan" id="idea-count">0</span></div>
+              <div id="idea-inbox" class="idea-inbox"></div>
+            </article>
+          </div>
+        </section>
+        <section class="view" id="view-registry" data-panel="registry">
+          <div class="page-head compact"><div><p class="eyebrow">50 entrées auditées</p><h1>Registre des chantiers</h1><p class="lede">Chaque ligne garde son identifiant, son état prudent, sa preuve et son prochain geste.</p></div><div class="head-actions"><button class="button secondary" id="export-csv">Exporter CSV <span>↓</span></button></div></div>
+          <div class="toolbar"><label class="search"><span>⌕</span><input id="registry-search" type="search" placeholder="Rechercher une tâche, un ID, une preuve…" /></label><select id="type-filter" aria-label="Filtrer par type"><option value="">Tous les types</option></select><select id="status-filter" aria-label="Filtrer par statut"><option value="">Tous les statuts</option></select><select id="priority-filter" aria-label="Filtrer par priorité"><option value="">Toutes les priorités</option><option>P0</option><option>P1</option><option>P2</option><option>P3</option></select></div>
+          <div class="registry-summary" id="registry-summary"></div><div class="table-wrap"><table class="registry-table"><thead><tr><th>ID</th><th>Chantier / tâche</th><th>État prudent</th><th>Priorité</th><th>Responsable</th><th>Validation produit</th><th></th></tr></thead><tbody id="registry-body"></tbody></table></div><div id="empty-registry" class="empty-state hidden">Aucune entrée ne correspond à ces filtres.</div>
+        </section>
+        <section class="view" id="view-decisions" data-panel="decisions">
+          <div class="page-head compact"><div><p class="eyebrow">Arbitrages et garde-fous</p><h1>Décisions & validations</h1><p class="lede">Les décisions prises, les contradictions et les points qui attendent encore une confirmation explicite.</p></div></div>
+          <div class="decision-layout"><article class="card"><div class="card-head"><div><p class="eyebrow">À confirmer</p><h2>Portes d'approbation</h2></div><span class="tag amber">5 points</span></div><div class="decision-list" id="decision-list"></div></article><article class="card"><div class="card-head"><div><p class="eyebrow">Contradictions</p><h2>À réconcilier</h2></div><span class="tag red">6 écarts</span></div><div class="decision-list" id="contradiction-list"></div></article></div>
+          <article class="card recommendation-card"><div class="card-head recommendation-head"><div><p class="eyebrow">Prochaines actions suggérées</p><h2>Recommandations</h2><p class="recommendation-note">L'urgence reflète les dépendances et risques documentés, pas une échéance calendrier. Ce sont des propositions, pas des décisions validées.</p></div><label class="urgency-control">Filtrer par urgence<select id="urgency-filter"><option value="">Toutes</option><option value="Bloquante">Bloquante</option><option value="Haute">Haute</option><option value="Normale">Normale</option><option value="Basse">Basse</option></select></label></div><div class="recommendation-count" id="recommendation-count"></div><div class="recommendation-list" id="recommendation-list"></div></article>
+          <article class="card protocol-card"><div class="card-head"><div><p class="eyebrow">Protocole</p><h2>Deux validations distinctes</h2></div></div><div class="protocol"><div><span class="protocol-number">01</span><b>Technique</b><p>Le critère d'acceptation est rempli et une preuve est liée : commit, PR, test, capture ou vérification.</p></div><div><span class="protocol-number">02</span><b>Produit</b><p>Le propriétaire a regardé le résultat et l'a accepté explicitement, avec une date et des réserves éventuelles.</p></div></div></article>
+        </section>
+        <section class="view" id="view-references" data-panel="references">
+          <div class="page-head compact"><div><p class="eyebrow">Sources canoniques</p><h1>Références</h1><p class="lede">Les documents restent l'autorité de leur domaine. Control Center les relie et expose leurs limites.</p></div></div><div class="reference-grid" id="reference-grid"></div>
+          <article class="card visual-vault"><div class="card-head"><div><p class="eyebrow">Bibliothèque visuelle</p><h2>Captures & maquettes</h2><p class="vault-intro">Dépose ici l'état actuel de l'application, les prochaines maquettes et les exemples d'inspiration. Chaque image reste accompagnée de son contexte.</p></div><span class="tag cyan" id="visual-reference-count">0 image</span></div>
+            <form id="visual-reference-form" class="visual-upload-form"><label class="upload-dropzone" id="visual-dropzone"><span class="upload-icon">＋</span><strong>Choisir ou déposer des PNG ici</strong><span>Plusieurs images acceptées · 20 Mo maximum par image</span><input id="visual-files" name="files" type="file" accept="image/png,.png" multiple required /></label><div class="upload-fields"><label>Catégorie<select name="category"><option value="current">État actuel</option><option value="mockup">Maquette à venir</option><option value="inspiration">Inspiration / référence</option></select></label><label>Contexte commun<textarea name="note" rows="2" placeholder="Écran, parcours, ce qu'il faut observer ou reprendre…"></textarea></label><button class="button primary" type="submit">Ajouter à la bibliothèque <span>＋</span></button></div><p class="form-note" id="visual-reference-status" aria-live="polite">Stockage local à ce navigateur. Pour transmettre une image, télécharge-la depuis sa fiche puis joins-la à la conversation.</p></form>
+            <div class="visual-reference-grid" id="visual-reference-grid"></div>
+          </article>
+          <article class="card access-card"><div class="card-head"><div><p class="eyebrow">Limites d'accès</p><h2>Ce qui n'est pas certifié</h2></div></div><div class="limit-grid"><div><span class="tag amber">U-01</span><p>Branches locales, worktrees, hooks et changements Claude Code non poussés.</p></div><div><span class="tag amber">U-04</span><p>Valeurs actives de <code>config.json</code> et hôte réel du collecteur.</p></div><div><span class="tag amber">U-05</span><p>Configuration, données et journaux Supabase en production.</p></div></div></article>
+        </section>
+        <section class="view" id="view-sync" data-panel="sync">
+          <div class="page-head compact"><div><p class="eyebrow">Preuves versionnées</p><h1>Synchronisation GitHub</h1><p class="lede">Le MVP consulte les métadonnées publiques en lecture seule. Il ne pousse rien et ne modifie aucun dépôt.</p></div></div>
+          <article class="card sync-card"><div class="sync-repo"><span class="repo-mark">⌘</span><div><p class="eyebrow">Dépôt observé</p><h2>butturflom/Twitch-collecteur</h2><p id="sync-state">Instantané documenté : arbre <code>main</code> · 844 entrées · SHA <code>11805ef5…</code></p></div><button class="button primary" id="sync-github">Lire GitHub <span>↗</span></button></div><div class="sync-result" id="sync-result"><div class="sync-placeholder"><span>↻</span><p>La dernière lecture apparaîtra ici, avec l'horodatage et les métadonnées retournées par GitHub.</p></div></div><div id="sync-diff" class="sync-diff"></div></article>
+          <article class="card"><div class="card-head"><div><p class="eyebrow">Politique</p><h2>Synchronisation sûre</h2></div></div><div class="policy-grid"><div><b>Lecture uniquement</b><span>Le bouton utilise l'API publique GitHub et ne demande aucune écriture.</span></div><div><b>SHA conservé</b><span>Chaque import doit garder la branche, le SHA et la date observés.</span></div><div><b>Local séparé</b><span>Un état non poussé reste marqué inconnu jusqu'à preuve fournie.</span></div></div></article>
+        </section>
+      </main>
+    </div>
+    <footer class="footer">Overlap Control Center · édition 0.4 · <a href="../audit/README.md">Dossier d'audit</a></footer>
+    <script src="app.js" defer></script>
+  </body>
+</html>
