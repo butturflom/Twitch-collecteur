@@ -44,7 +44,7 @@
 | U-03 | Dernier commit, PR fusionnées après l'instantané du texte, version exacte réellement déployée/localement utilisée. | Pas de comparaison complète de l'arbre et du journal de commits pour cette édition. |
 | U-04 | Valeurs effectives de collecteur/config.json et état du collecteur sur son hôte. | Fichier sensible/local déclaré non lisible par l'audit historique; pas d'accès à l'hôte. |
 | U-05 | État actuel de Supabase, configuration, données, journaux et déploiement. | Aucun contrôle direct effectué. Les nombres dans SUIVI sont des affirmations sourcées, pas des observations de ce travail. |
-| U-06 | Validation utilisateur sur des données réelles de D0–D9 et autres pages; verdict explicite de D6. | Le suivi liste encore des contrôles en attente et les messages disponibles ne contiennent pas le verdict. |
+| U-06 | Validation utilisateur sur des données réelles de D0–D9 et autres pages. Le verdict utilisateur D6 est désormais « validé » (07/12/2026). | Décision utilisateur explicite; les contrôles sur données réelles et appareils restent en attente dans SUIVI.md §0. |
 | U-07 | Choix final de stockage/synchronisation de Control Center, accès multi-utilisateur, authentification, hébergement, import du dépôt, automatisation et politique de conflits. | À décider sur les spécifications; toute écriture GitHub/Supabase requiert un accord distinct. |
 
 ## Sources principales
