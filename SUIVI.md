@@ -38,7 +38,7 @@ Ordre : audit → propositions et validation → tokens/thèmes → assets → c
 
 **Attend l'utilisateur**
 - **Regarder sur ses vraies données** : 2.0.43 à 2.0.49 (planètes hors ligne endormies avec de vraies photos, Par jeu, Chat, Clip, Réglages sur téléphone, cartes, badge « En direct », « Par chaîne » et tables du direct aussi sur un vrai téléphone, graphique de chevauchement, un PDF de roster par la vraie boîte d'impression, un rapport mensuel), « Modération du chat » sur 7 jours, Flux et carte des migrations, Vue d'ensemble sur 7 et 30 jours.
-- **D7, D8 et D9** : prototypes validés et intégrés en 2.0.50 le 06/12.
+- **Revoir les prototypes D7, D8 et D9** (logo, intro, planète Y2K) : intégrés en 2.0.50 ; validation de l'utilisateur non consignée.
 - **Rendez-vous** avec 3 à 5 agences (`VALIDATION-AGENCES.md`) ; projet Supabase d'un premier client (coût, RGPD).
 - Confirmer dans `config.json` (lecture refusée à l'agent) la rétention 7, 1, 3, 3 : minutes, présences, événements, relevés (§4).
 
