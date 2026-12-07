@@ -1143,8 +1143,8 @@ function renderMap(q){
   // orbites, de la plus proche (la plus grande part de ses viewers actifs vue aussi chez l'étoile) à la plus lointaine.
   // Des anneaux (autant de planètes que la circonférence en laisse passer) donnent la place que prend le système.
   // Les planètes tournent sur des cercles (KE = 0) : la distance à l'étoile ne varie pas, c'est elle qui dit la part
-  // partagée. Le tour dure d'autant moins que l'orbite est petite (durée ∝ rayon^1,5 : 2 min pour 60 px, loi de Képler)
-  // et que l'étoile a de viewers actifs (sa masse, comparée aux autres étoiles de la carte), jamais moins de 45 s. La
+  // partagée. Le tour dure d'autant moins que l'orbite est petite (durée ∝ rayon^1,5 : 4 min pour 60 px, loi de Képler)
+  // et que l'étoile a de viewers actifs (sa masse, comparée aux autres étoiles de la carte), jamais moins de 90 s. La
   // régularité du partage d'un jour à l'autre (KI) n'allonge plus l'orbite : la fiche la dit en mots. Les chaînes sans
   // groupe restent seules. (KE, KW et kepE restent en place : une ellipse se remettrait en changeant KE.)
   // sysOf[i] : numéro du système de la chaîne i (−1 : seule) ; RR : demi-grand axe de son ellipse, TH : angle de
@@ -1186,8 +1186,10 @@ function renderMap(q){
     // départ : la plus liée là où la disposition l'avait mise, les suivantes décalées de l'angle d'or (137,5°), pour que
     // deux planètes de distances voisines partent loin l'une de l'autre
     const a0=Math.atan2(B[pl[0]].y-B[s].y,B[pl[0]].x-B[s].x);let ext=0;
-    pl.forEach((i,k)=>{const a=r0+span*(N>1?k/(N-1):0);sysOf[i]=si;RR[i]=a;TH[i]=a0+k*2.39996;
-      NM[i]=2*Math.PI/Math.max(45,120*Math.pow(a/60,1.5)/mf);
+    pl.forEach((i,k)=>{const rank=N>1?k/(N-1):0,shareMin=pl[pl.length-1]?.share??0,shareMax=pl[0]?.share??1,shareRank=shareMax-shareMin>1e-6?(shareMax-pl[k].share)/(shareMax-shareMin):rank;
+      // Le partage réel rapproche la planète de l'étoile ; le rang garde un espacement minimum lisible.
+      const a=r0+span*(.6*rank+.4*shareRank);sysOf[i]=si;RR[i]=a;TH[i]=a0+k*2.39996;
+      NM[i]=2*Math.PI/Math.max(90,240*Math.pow(a/60,1.5)/mf);
       KI[i]=irregular(i,s);KW[i]=hash(ids[i]+'~')/4294967296*2*Math.PI;
       // orbite circulaire : une ellipse faisait varier la distance à l'étoile d'un instant à l'autre, et c'est cette
       // distance qui dit la part partagée ; la régularité du partage (KI) est dite dans la fiche, plus dans la forme
@@ -1246,10 +1248,10 @@ function renderMap(q){
   // angle parcouru autour de Twitch par un système ou une chaîne seule (une nouvelle venue part de sa place)
   const angOf=i=>{const a=mapAng.get(ids[i]);return a==null?0:a};
   // Vitesse de rotation autour de Twitch, selon la distance r au centre (repère normalisé) : celle d'une galaxie dont la
-  // vitesse en pixels par seconde monte vite au cœur puis reste presque la même jusqu'au bord ; un tour en 8 min à mi-chemin
-  // du bord (r = 0,6), environ 4 min tout près du centre et 12 min au bord. Le cœur (RCORE) est large : les écarts de
+  // vitesse en pixels par seconde monte vite au cœur puis reste presque la même jusqu'au bord ; un tour en 16 min à mi-chemin
+  // du bord (r = 0,6), environ 8 min tout près du centre et 24 min au bord. Le cœur (RCORE) est large : les écarts de
   // vitesse restent doux, les systèmes se doublent lentement.
-  const RCORE=.25,vfl=r=>r/Math.sqrt(r*r+RCORE*RCORE),omegaOf=r=>{r=Math.max(r,.05);return 2*Math.PI/480*(vfl(r)/r)/(vfl(.6)/.6)};
+  const RCORE=.25,vfl=r=>r/Math.sqrt(r*r+RCORE*RCORE),omegaOf=r=>{r=Math.max(r,.05);return 2*Math.PI/960*(vfl(r)/r)/(vfl(.6)/.6)};
   // Plan de la galaxie : incliné de TILT autour de l'axe horizontal (le bas vient vers soi). Un point (u, v) du plan est en
   // (u, v·cos, v·sin) dans le repère normalisé.
   const TILT=16*Math.PI/180,cT=Math.cos(TILT),sT=Math.sin(TILT);
