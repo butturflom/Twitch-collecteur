@@ -9,3 +9,8 @@
 - Aucun changement apporté au dépôt Overlap, à Supabase ou au ZIP original.
 - Ce miroir local ne contient pas de métadonnées Git accessibles; l'édition est identifiée, mais aucun commit local n'a été créé.
 - Après validation explicite des spécifications v0.1, le MVP indépendant a été construit dans control-center/.
+
+## 0.2 — 7 décembre 2026
+
+- Verdict utilisateur D6 enregistré comme « validé » le 07/12 dans le suivi et les registres.
+- Les contrôles sur données réelles et appareils restent distincts du verdict produit.

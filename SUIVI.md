@@ -1,6 +1,6 @@
 # Suivi du projet Overlap
 
-État au **05/12/2026**. Ce fichier est la référence de suivi : la mémoire de Claude y renvoie. À mettre à jour à chaque PR fusionnée ou décision prise.
+État au **07/12/2026**. Ce fichier est la référence de suivi : la mémoire de Claude y renvoie. À mettre à jour à chaque PR fusionnée ou décision prise.
 
 
 ## Décision du 30/11/2026 — refonte visuelle Y2K DREAMSCAPE
@@ -11,34 +11,34 @@ Plan de travail détaillé : `PLAN-REFONTE-V2.md`. **Statut : plan validé, pas 
 
 Ordre : audit → propositions et validation → tokens/thèmes → assets → composants communs → refonte page par page → responsive/motion → tests et documentation. Aucun changement fonctionnel ou de données ne doit être introduit pour des raisons esthétiques.
 
-## 0. Pour reprendre (mis à jour le 05/12)
+## 0. Pour reprendre (mis à jour le 07/12)
 
-### ▶ Reprise (état au 06/12)
+### ▶ Reprise (état au 07/12)
 
 **État**
-- Tableau de bord **2.0.50** (retouches D6, lots D7 à D9 livrés), collecteur **1.6.14**. Rien n'est déployé ailleurs.
-- **Campagne design : D0 à D9 livrés** (D1 2.0.43 à D6 2.0.49 ; retouches D6 + D7 logo A3 plat + D8 intro 4 s + D9 planète Y1 Soft 3D Glossy avec photo fusionnée en 2.0.50). **D7, D8 et D9 validés sur prototypes et intégrés le 06/12.** Prochain chantier interface : réorganisation des onglets (`IDEES.md`, « Clarification et réorganisation des onglets »), puis audit complet et étude statistique S1 à S5 (`IDEES.md`).
+- Tableau de bord **2.0.51** (PR #185 versionnée par #187 et fusionnée le 07/12), collecteur **1.6.14**. État de déploiement non revérifié.
+- **Campagne design : D0 à D9 livrés** (D1 2.0.43 à D6 2.0.49 ; retouches D6 + D7 logo A3 plat + D8 intro 4 s + D9 planète Y1 Soft 3D Glossy avec photo fusionnée en 2.0.50). **D6 validé par l'utilisateur le 07/12 ; D7, D8 et D9 validés sur prototypes et intégrés le 06/12.** Prochain chantier interface : réorganisation des onglets (`IDEES.md`, « Clarification et réorganisation des onglets »), puis audit complet et étude statistique S1 à S5 (`IDEES.md`).
 - **Ménage & tests (05–06/12)** : anciens dossiers (`DOSSIER-*`, `UI_REDESIGN_*`, `BACKUP-*`, anciens `.html`) rangés dans `archives/` ; suite de tests unitaires sur les calculs ajoutée (`app/src/lib/calculs.test.ts`, 13/13 passés via `npm test`).
 - **Base : lot B (2.0.36) en production depuis le 05/12** (script lancé par l'utilisateur dans le SQL Editor, `apply_migration` refusé à l'agent). Contrôlé en lecture seule : fonctions identiques au script, sécurité du code inchangée, modération des 03 et 04/12 sans écart avec le détail. 283 Mo sur 500. Retour arrière : `scripts/retour-arriere-moderation.sql`, non essayé.
 - **Contrôle de nuit du 05/12 réussi** (calculs de 03:30, 03:40 et 04:00 UTC ; 04/12 agrégé).
 - **Journaux Supabase** : le compteur dépassé est celui des journaux **lus** (142,67 Go sur 100 ; limites pas encore appliquées d'après la documentation). Aucun code du dépôt ne les lit ; les appels `query_logs` des sessions de ce PC n'expliquent pas les pics. Accès de Perplexity et ChatGPT révoqués par l'utilisateur le 05/12, leur part non établie. Test : Studio fermé, graphique des 06 et 07/12.
 - **Dépôt GitHub public : voulu.** Système OSOS écarté.
 
-**Demain (06/12)**
+**Actions prévues au 06/12 (repère historique)**
 1. **Contrôle de nuit**, après 04:40 (heure de Paris), lecture seule, accord requis (N2) : premier passage en production de la fonction de nuit du lot B ; 05/12 agrégé, `mod_*` remplis, crons réussis.
 2. **Graphique des journaux** (page d'usage Supabase seulement) : sous 1 Go environ, la cause venait du Studio ou des accès révoqués ; sinon, chercher un autre lecteur. Pas de `query_logs` sans accord.
-3. **Verdict sur D6** à l'écran : validé, validé sous conditions ou refusé.
-4. **Prochain lot** : D7 (logo, piste A, prototype isolé), sur « lance D7 ».
+3. **Verdict sur D6** à l'écran : validé par l'utilisateur le 07/12.
+4. **D7 à D9** : validés sur prototypes et intégrés en 2.0.50 le 06/12 (voir campagne ci-dessus).
 
 **Échéances**
-- **8/12** : alertes de rythme sur 14 journées (`app/src/lib/rhythm.ts`) ; carte des migrations à garder ou retirer (§6 ; D4 livré sans y toucher ; si elle reste, ramener son titre au rang de sous-bloc).
+- **8/12** : carte des migrations à garder ou retirer (§6 ; D4 livré sans y toucher ; si elle reste, ramener son titre au rang de sous-bloc). Les alertes de rythme sur 14 journées sont présentes dans `main` (interface et `channels_rhythm` dans `schema.sql`) ; déploiement en production non vérifié.
 - **20/12** : butoir de la campagne design (D9 puis D8 coupés en premier).
 - **23/12** : trajectoire à 30 jours (pente, écart à la moyenne, jamais une prédiction), aussi dans le rapport mensuel.
 - **Fin décembre à janvier** : analyses récentes dans le rapport mensuel, essai sur une vraie base (jamais fait), puis prospection.
 
 **Attend l'utilisateur**
 - **Regarder sur ses vraies données** : 2.0.43 à 2.0.49 (planètes hors ligne endormies avec de vraies photos, Par jeu, Chat, Clip, Réglages sur téléphone, cartes, badge « En direct », « Par chaîne » et tables du direct aussi sur un vrai téléphone, graphique de chevauchement, un PDF de roster par la vraie boîte d'impression, un rapport mensuel), « Modération du chat » sur 7 jours, Flux et carte des migrations, Vue d'ensemble sur 7 et 30 jours.
-- **Logo « Overlap »**, **intro** et **planète Y2K** : prototypes à D7, D8, D9.
+- **Revoir les prototypes D7, D8 et D9** (logo, intro, planète Y2K) : intégrés en 2.0.50 ; validation de l'utilisateur non consignée.
 - **Rendez-vous** avec 3 à 5 agences (`VALIDATION-AGENCES.md`) ; projet Supabase d'un premier client (coût, RGPD).
 - Confirmer dans `config.json` (lecture refusée à l'agent) la rétention 7, 1, 3, 3 : minutes, présences, événements, relevés (§4).
 
@@ -51,7 +51,7 @@ Ordre : audit → propositions et validation → tokens/thèmes → assets → c
 - Reporté : « Réessayer » sur les erreurs qui n'en ont pas. Écart assumé : sélecteurs, puces et « i » sous 48 px sur mobile.
 - **D5** : « — » quand rien n'est relevé ; sans l'API, une écoute sans aucun message affiche aussi « — », et une chaîne seule sans donnée, quand d'autres en ont, garde « 0 ».
 - **D4** : à 320 px, les boutons du filtre « Viewers » passent à 46 px de haut. Rapports avec graphique (données fictives) : roster exact de 6 à 8 chaînes 2 → 3 pages, mensuel à 16 chaînes 4 → 5. Défauts antérieurs vus au PDF : pied de page seul en page 2 (roster à 2 chaînes), tableau « Détail par chaîne » du mensuel coupé à 16 chaînes, pas de marge haute à partir de la page 2, note parfois séparée de son tableau.
-- **D6, restes non traités** : « Types de messages » du Chat défile encore de 640 à 1024 px ; Par jeu à 640 px juste ; Clip dès 1200 px avec des titres très longs. Pages plus longues sur téléphone et tablette (listes). P6 (petites chaînes) : livraison non tracée. Erreur 401 en console non identifiée ; petits défauts anciens non revérifiés.
+- **D6, validé le 07/12 ; restes suivis séparément** : « Types de messages » du Chat défile encore de 640 à 1024 px ; Par jeu à 640 px juste ; Clip dès 1200 px avec des titres très longs. Pages plus longues sur téléphone et tablette (listes). P6 (petites chaînes) : livraison non tracée. Erreur 401 en console non identifiée ; petits défauts anciens non revérifiés.
 - `daily_processing_status` après `recover_daily_processing(1)` : contrôle non tracé (statuts des 01 au 04/12 complets). Historique 30 jours à juger ; début et fin d'un vrai live à confirmer.
 - **Ménage** : `/audit` n'est pas propre (11 chemins cités introuvables, des worktrees non commités, de nombreuses branches fusionnées). Les suppressions en masse sont à lancer par l'utilisateur.
 
@@ -167,7 +167,7 @@ Le 25/11, l'utilisateur a demandé de fusionner dans l'ordre #20, #21, #22, #24,
 
 ## 4. Décisions en vigueur au 02/12/2026 (ne pas reposer)
 
-Revue du 02/12/2026, sur mandat de l'utilisateur : toutes les décisions d'avant le 28/11 ont été relues et ramenées à cette date (détail : `captures-c0/decisions/DECISIONS-02-12.md`). « Origine » = date de la première décision ; « Confirmée » = 02/12/2026 pour toutes. Les remplacées et obsolètes sont au §5. Les renvois « §0 » antérieurs au 04/12 se lisent dans `archives/suivi-historique.md`. Les critiques peuvent toujours remettre en cause ces choix (« [ton choix] »).
+Revue du 02/12/2026, sur mandat de l'utilisateur : toutes les décisions d'avant le 28/11 ont été relues et ramenées à cette date (détail : `captures-c0/decisions/DECISIONS-02-12.md`). « Origine » = date de la première décision ; « Confirmée » = 02/12/2026 pour toutes. Les remplacées et obsolètes sont au §5. Les renvois « §0 » antérieurs au 04/12 se lisent dans `archives/suivi-historique.md`. La décision D6 du 07/12 est ajoutée ci-dessous après la revue du 02/12. Les critiques peuvent toujours remettre en cause ces choix (« [ton choix] »).
 
 | Thème | Décision | Origine | Confirmée | Source |
 |---|---|---|---|---|
@@ -183,6 +183,7 @@ Revue du 02/12/2026, sur mandat de l'utilisateur : toutes les décisions d'avant
 | Design | **« Par chaîne » (D3)** : sur téléphone, blocs secondaires repliés avec une description sans chiffre, « Changements de jeu » en liste ; sur ordinateur, page dépliée avec liens « Aller à » seuls | 05/12 | 05/12 | `CHANGELOG.md` 2.0.45 |
 | Design | **D3 à D5, choix faits sur « avec tes recommandations »** : ordre des blocs de « Par chaîne » gardé, bloc de raid en erreur ouvert d'office ; tables du direct en liste sur téléphone, empilées sous 1200 px ; « — » quand rien n'est relevé ; barres de chevauchement à l'écran, au PDF et au rapport mensuel, avec les pages en plus ; carte des migrations intacte jusqu'au 8/12 ; lots enchaînés sans validation entre deux | 05/12 | 05/12 | `CHANGELOG.md` 2.0.46 à 2.0.48 |
 | Design | **D4 et D5 validés** par l'utilisateur. **Planète endormie (D6)** : « comme la Carte », grisée, assombrie, sans halo, fixe ; seulement sur les chaînes hors ligne de la Vue d'ensemble, jamais si le statut est inconnu. Tables de Par jeu et Chat en liste sur téléphone, de Clip sous 1200 px ; boutons et champs de Réglages à 48 px sur téléphone (choix de l'orchestrateur) | 05/12 | 05/12 | `CHANGELOG.md` 2.0.49 |
+| Design | **D6 validé par l'utilisateur le 07/12** ; les contrôles sur vraies données et appareils restent distincts et listés au §0 | 07/12 | 07/12 | décision utilisateur dans cette conversation |
 | Outils | Journaux Supabase : pas d'appel `query_logs` sans accord tant que le compteur des journaux lus est dépassé | 05/12 | 05/12 | §0 |
 | Produit | **Dépôt GitHub public : voulu** par l'utilisateur, `SUIVI.md` §6 bis (faiblesses de la base) compris. Ne jamais y mettre de secret ; la lecture repose sur la solidité du code du tableau | 05/12 | 05/12 | cette ligne |
 | Produit | **Système d'orchestration OSOS écarté** : un seul orchestrateur, un seul suivi. Ordre : campagne design, puis audit complet, puis étude statistique (S1 à S5). Aucun indice communautaire composite avant une étude de robustesse et la validation de l'utilisateur (proposé par l'orchestrateur) | 05/12 | 05/12 | `IDEES.md` (« OSOS écarté ») |
