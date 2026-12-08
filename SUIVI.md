@@ -16,7 +16,7 @@ Ordre : audit → propositions et validation → tokens/thèmes → assets → c
 ### ▶ Reprise (état au 08/12)
 
 **État**
-- Tableau de bord **2.0.52** (réorganisation des onglets, 08/12 ; la 2.0.51 du 07/12 porte les orbites de la Carte, PR #185 et #187), collecteur **1.6.14**. Rien n'est déployé ailleurs.
+- Tableau de bord **2.0.53** (correctif des planètes de la Carte, 08/12 ; 2.0.52 : réorganisation des onglets ; la 2.0.51 du 07/12 porte les orbites de la Carte, PR #185 et #187), collecteur **1.6.14**. Rien n'est déployé ailleurs.
 - **Campagne design : D0 à D9 livrés** (D1 2.0.43 à D6 2.0.49 ; retouches D6 + D7 logo A3 plat + D8 intro 4 s + D9 planète Y1 Soft 3D Glossy avec photo fusionnée en 2.0.50). **D6 validé par l'utilisateur le 07/12 ; D7, D8 et D9 validés sur prototypes et intégrés le 06/12.** **Réorganisation des onglets livrée le 08/12 (2.0.52, branche `onglets`, PR #189)** : début écrit par l'utilisateur le 06/12 sur `main` sans commit (copie gardée dans un stash « reorg-onglets-06-12 »), terminé par 3 agents Sonnet (T1 high, T2 medium, T3 high). Carte des migrations **gardée** (échéance du 8/12 tranchée par la réorganisation). Ensuite : audit complet, puis étude statistique S1 à S5 (`IDEES.md`).
 - **Ménage & tests (05–06/12)** : anciens dossiers (`DOSSIER-*`, `UI_REDESIGN_*`, `BACKUP-*`, anciens `.html`) rangés dans `archives/` ; suite de tests unitaires sur les calculs ajoutée (`app/src/lib/calculs.test.ts`, 13/13 passés via `npm test`).
 - **Base : lot B (2.0.36) en production depuis le 05/12** (script lancé par l'utilisateur dans le SQL Editor, `apply_migration` refusé à l'agent). Contrôlé en lecture seule : fonctions identiques au script, sécurité du code inchangée, modération des 03 et 04/12 sans écart avec le détail. 283 Mo sur 500. Retour arrière : `scripts/retour-arriere-moderation.sql`, non essayé.
@@ -30,7 +30,8 @@ Ordre : audit → propositions et validation → tokens/thèmes → assets → c
 3. **Alertes de rythme sur 14 journées** (`rhythm.ts`) à regarder sur les vraies données.
 4. Toujours ouverts depuis le 06/12 : contrôle de nuit du lot B (N2), graphique des journaux Supabase.
 5. **Fragilité notée pour l'audit** : dans *Audiences*, le bandeau des raids et les paires en personnes-jours lisent les données de la Vue d'ensemble ; ils n'apparaissent que si elle a été rendue une fois (toujours vrai au démarrage).
-6. **Travail du 07/12 hors session** (PR #185 à #188, faites avec Codex) : orbites de la Carte, `control-center/` et `audit/` (Overlap Control Center), verdict D6. Non relus en détail par l'orchestrateur.
+6. **Carte sans planètes (08/12) corrigée en 2.0.53** : défaut introduit par la PR #185 (fusionnée sans test), distance des planètes en `NaN` ; reproduit et corrigé en démo, à revoir sur les vraies données.
+7. **Travail du 07/12 hors session** (PR #185 à #188, faites avec Codex) : orbites de la Carte, `control-center/` et `audit/` (Overlap Control Center), verdict D6. Non relus en détail par l'orchestrateur.
 
 **Échéances**
 - **8/12** : carte des migrations à garder ou retirer (§6 ; D4 livré sans y toucher ; si elle reste, ramener son titre au rang de sous-bloc). Les alertes de rythme sur 14 journées sont présentes dans `main` (interface et `channels_rhythm` dans `schema.sql`) ; déploiement en production non vérifié.
