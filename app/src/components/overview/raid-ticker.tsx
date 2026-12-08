@@ -1,4 +1,4 @@
-// Raids reçus par les chaînes suivies, sous le bloc d'activité de la Vue d'ensemble. Liste fixe, sans défilement ni animation :
+// Derniers raids reçus par les chaînes suivies, en tête de la partie Raids d'Audiences (le tableau de la période suit, titré « Raids reçus »). Liste fixe, sans défilement ni animation :
 // deux colonnes sur grand écran ; sur mobile, les trois derniers raids et un bouton pour afficher les autres (replié par défaut).
 import { useState } from "react"
 import { ArrowRight, ChevronDown } from "lucide-react"
@@ -15,10 +15,10 @@ export function RaidTicker({ d, embedded }: { d: RaidTickerData; embedded?: bool
   const rest = d.rows.length - FOLDED
   // embedded : posé dans le haut de page (hero), qui fournit déjà le cadre
   return (
-    <div role="region" aria-label="Raids reçus" className={embedded ? "min-w-0 px-5 py-4" : cn(panel, "mt-9 px-4 py-3")}>
+    <div role="region" aria-label="Derniers raids" className={embedded ? "min-w-0 px-5 py-4" : cn(panel, "mt-9 px-4 py-3")}>
       <h2 className={embedded ? "text-[15px] font-semibold" : "text-[13px] font-semibold"}>
-        Raids reçus
-        {d.older && <span className="ml-2 text-[11px] font-normal text-dusk max-sm:ml-0 max-sm:block">les derniers, aucun aujourd'hui</span>}
+        Derniers raids
+        {d.older && <span className="ml-2 text-[11px] font-normal text-dusk max-sm:ml-0 max-sm:block">aucun aujourd'hui</span>}
       </h2>
       <ul id="raids-recus-liste" className="mt-2 grid gap-x-8 sm:grid-cols-2">
         {d.rows.map((r, i) => (

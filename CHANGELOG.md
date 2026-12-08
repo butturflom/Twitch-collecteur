@@ -811,3 +811,8 @@ Correctif d'Audiences et précision de l'en-tête (audit du 08/12, AC-05 et AC-0
 - **Vue d'ensemble, sur 7 jours, 30 jours et Tout** : la note sous le titre de l'activité dit que « Viewers actifs uniques » et « Messages » portent sur tout le réseau collecté, sans filtre de langue, chaînes retirées comprises (seuls les messages d'aujourd'hui se limitent aux chaînes suivies). Le calcul reste le même ; `CALCULS.md` le consigne.
 - **Mode démo** : les données d'Audiences passent par la même source (`ctx`) ; `&raidsbande=…` pilote le bandeau d'Audiences, `&recouproll=…` les paires en personnes-jours. `&recoup=vide` n'a plus d'effet visible depuis le retrait du bloc Recoupements (2.0.52).
 - Vérifié : `npm run build` et `npm test` (13 tests) ; en démo (Playwright, 1440 et 390 px, sans débordement) arrivée directe sur `?demo=audiences` (bandeau des raids, puis paires en personnes-jours sur 7 jours et 30 jours), `&recouproll=non` (retour au détail brut) et `&raidsbande=0` ; avec le vrai code d'Audiences (mode local, sans démo), `legacy:overlap` est réémis à chaque rendu avec les nouvelles chaînes (changement de langue), le nouveau raid et sans aucun événement `legacy:overview` ; note de la Vue d'ensemble sur 7 jours. Non vérifié sur les vraies données Supabase (paires en personnes-jours lues dans la base).
+## Tableau de bord 2.0.55 (09/12/2026)
+
+Retouche de texte. `schema.sql` : pas à rejouer. Collecteur inchangé.
+
+- **Audiences, partie Raids** : le bandeau du haut s'appelle « Derniers raids » (il montre les plus récents, même hors période) ; le tableau de la période garde « Raids reçus ». Plus de double titre « Raids reçus » d'affilée, introduit par la réorganisation 2.0.52.
