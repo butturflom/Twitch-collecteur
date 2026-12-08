@@ -4,6 +4,7 @@ Dépose ici tes idées en vrac, sans te censurer : une ligne chacune. L'orchestr
 
 ## En vrac
 
+- 2026-12-08 · « Je vais suivre les recommandations sauf pour control-center, j'aimerai que cet outil me sert de tableau de bord pour suivre l'état du projet » → Garder `control-center/` (Overlap Control Center, PR #186 du 07/12) comme tableau de bord de pilotage, au lieu de l'archiver. Évaluée plus bas (« Control Center gardé »).
 - 2026-12-05 · « Pourras-tu regarder comment optimiser les rêquetes de journals car je dépasse les limites supabase » → Réduire les journaux Supabase (produits par chaque requête, ou lus). Analyse statique : tableau de bord ouvert, 14 requêtes au moins par minute (environ 20 000 par jour) ; collecteur, environ 4 400 par jour au moins. Valeur 3, cohérence 4, faisabilité 5, risque 3 (synchro de `legacy.js`, collecteur) : **18/25, coût S à M**. **Compteur connu le 05/12 (capture) : journaux lus, 142,67 Go sur 100** : alléger la synchro n'y changerait presque rien, donc **pas de chantier de code**. Aucun code du dépôt ne lit les journaux ; les lectures par les sessions Claude de ce PC n'expliquent pas les pics (0 appel `query_logs` les 23/11, 02/12 et 05/12). Hypothèse : pages du Studio Supabase ou autre accès ; test en cours (Studio fermé 24 h). Ne pas appeler `query_logs` sans accord. **05/12 : accès de Perplexity et ChatGPT à Supabase révoqués par l'utilisateur** ; leur part dans les pics n'est pas établie, à juger sur le graphique des 06 et 07/12.
 - 2026-12-05 · D2, sur les erreurs sans bouton : « plus tard » → Ajouter « Réessayer » aux erreurs qui n'en ont pas (historique, comparaison, rythme, lives, fidélité, jour par jour, rosters) ; c'est un changement de comportement, hors liste de la campagne design (coût S, à évaluer après elle).
 - 2026-12-05 · « Ecarte cette l'idée du système OSOS mais si tu peux garder des idées intéressantes et pertinentes pour le projet, garde les et construit un nouveau plan qui priorise le chantier design et qui continuera sur l'étude statistique ensuite » (document OSOS, supprimé du dépôt le 05/12 sur demande ; il reste dans l'historique git, commit `6324a85`) → Système d'orchestration écarté ; ses idées utiles reprises dans un plan design puis étude statistique. Évaluée plus bas (« OSOS écarté »).
@@ -70,6 +71,19 @@ Dépose ici tes idées en vrac, sans te censurer : une ligne chacune. L'orchestr
 - **Tranché par l'utilisateur le 05/12** (« Piste de logo A, et ok pour les 5 réponses ») : logo piste A ; dossier surtout pour le logo, vidéo « Cosmos » pour l'intro ; logo centré en haut de l'accueil et des pages, sauf la Carte ; symbole et mot, symbole seul en petit ; capitales espacées pour le logo seulement ; intro de 4 secondes, moment fort à la rencontre des deux orbes. **Critère du prototype D7** : lisible à 22 px en version plate, chevauchement reconnaissable en une seconde, contraste sur #090914, `file://`, sans police non libre ni dépendance ajoutée.
 
 ## Évaluées
+
+### Control Center gardé (08/12)
+
+**Remet en cause [ton choix]** : la règle « il n'y a plus de second suivi » (`orchestrateur.md`). Tu l'acceptes en gardant `control-center/` ; il devient une **vue dérivée** de `SUIVI.md` et `IDEES.md`, pas une seconde source.
+
+| Critère | Note | Raison |
+|---|---|---|
+| Valeur | 3 | Sert ton pilotage (le 07/12, le travail fait avec Codex n'était visible nulle part côté Claude) ; ne sert pas directement les agences. |
+| Cohérence | 3 | Acceptable seulement comme vue dérivée ; l'audit a trouvé 2 lignes fausses sur 6 contrôlées (onglets « à planifier », carte des migrations « à arbitrer »). |
+| Faisabilité | 4 | Application et registre existent (`app.js`, `data/registry.csv`, 52 lignes). |
+| Risque | 4 | Local, sans accès à la base ; la commande de lancement qui exposait `config.json` est corrigée le 08/12. |
+
+**Plus-value 17/25, coût S. Verdict : Faire** (lot CC1 du plan de l'audit) : registre resynchronisé, mis à jour par l'orchestrateur dans la même PR que `SUIVI.md`, contrôle de cohérence (date et version) dans `scripts/audit-projet.mjs`. Un générateur automatique du registre (coût M) seulement si la tenue à la main dérive. **Dossier `audit/`** (édition 0.1 du 06/12, réconciliation documentaire) : dépassé par l'audit complet ; recommandation : le ranger dans `archives/` (déplacement de fichiers versionnés, à confirmer).
 
 ### OSOS écarté, idées gardées (05/12)
 
@@ -194,6 +208,23 @@ Contexte : 2.0.29 (Activité) et 2.0.30 (Participation) lisent les rollups ; res
 - Les pastilles de moins de 20 px de `ChannelAvatar` (légende de `line-chart.tsx`, menu de la Carte) : sans relief ni halo par choix de lisibilité. Ce choix peut rester, avec un relief léger sans halo.
 
 ## Plan en cours
+
+### Corrections de l'audit complet (08/12 ; décisions D1 à D8 au `SUIVI.md` §4)
+
+Audit du 08/12 : 28 constats (0 critique, 5 hautes, 17 moyennes, 6 basses). Synthèse et rapports hors dépôt : `C:/Users/User/Documents/overlap-archives/audit-2026-12-08/AUDIT-COMPLET.md` (détail de chaque lot, vérification, critère de fin et d'abandon). Un lot à la fois, chacun sur « lance ».
+
+| Ordre | Lot | Contenu | Modèle, effort | Autorisation |
+|---|---|---|---|---|
+| 1 | L1 | Régression d'Audiences de la 2.0.52 (lit les données de la Vue d'ensemble, périmées après un changement de période ou de langue) ; note « tout le réseau, sans filtre de langue » sur les en-têtes 7 j, 30 j, Tout (2.0.54) | Sonnet high | N3 code |
+| 2 | D8 | Séance de lecture seule sur la production : droits, politiques, fonctions, cron, tailles des tables (préalable de D1 et L7) | orchestrateur, skill `overlap-supabase-auditor` | N2 (accordé le 08/12) |
+| 3 | L2 | Test de fumée Playwright de la Carte et d'Audiences en démo ; doit échouer sur le défaut de la #185 | Sonnet medium | N3 |
+| 4 | L3 | Collecteur 1.6.15 (deux copies) : lot refusé mis de côté, `en-attente.json` plafonné, seconde instance qui s'arrête, texte de l'alerte | Sonnet high | N3 ; redémarrage par l'utilisateur |
+| 5 | L7 | Rétention et stockage selon D1 (défauts 7, 1, 3, 3 partout ; stockage choisi après D8) | Sonnet high | N3, base sur « oui » |
+| 6 | CC1 | Control Center : registre resynchronisé, règle de mise à jour, contrôle de cohérence dans `scripts/audit-projet.mjs` | Sonnet medium | N3 |
+| 7 | L9 | CI GitHub Actions et protection de `main` (D6) | Sonnet medium | N3 |
+| 8+ | L4, L8, L5, L6, L10, L11, L12 | Documentation (`SUIVI.md` sous 50 Ko) ; confidentialité D2 à D4 ; synchro et code mort ; accessibilité ; script de ménage git (D7) ; calculs et libellés (médiane, personnes-jours) ; complétude des journées (avec S2) | voir la synthèse | voir la synthèse |
+
+**Coût estimé** : 12 à 14 sessions d'agent, presque tout en Sonnet, Opus en recours seulement. **On ne fait pas** : sel quotidien (§4), proxy du code, `@ts-check` de `legacy.js`, minification, correctifs Docker (rien n'est déployé).
 
 ### Design d'abord, étude statistique ensuite (05/12 ; ordre validé, D0 à D6 livrés)
 

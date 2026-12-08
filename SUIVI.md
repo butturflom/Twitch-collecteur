@@ -11,7 +11,7 @@ Plan de travail détaillé : `PLAN-REFONTE-V2.md`. **Statut : plan validé, pas 
 
 Ordre : audit → propositions et validation → tokens/thèmes → assets → composants communs → refonte page par page → responsive/motion → tests et documentation. Aucun changement fonctionnel ou de données ne doit être introduit pour des raisons esthétiques.
 
-## 0. Pour reprendre (mis à jour le 07/12)
+## 0. Pour reprendre (mis à jour le 08/12)
 
 ### ▶ Reprise (état au 08/12)
 
@@ -30,7 +30,8 @@ Ordre : audit → propositions et validation → tokens/thèmes → assets → c
 3. **Alertes de rythme sur 14 journées** (`rhythm.ts`) à regarder sur les vraies données.
 4. Toujours ouverts depuis le 06/12 : contrôle de nuit du lot B (N2), graphique des journaux Supabase.
 5. **Fragilité notée pour l'audit** : dans *Audiences*, le bandeau des raids et les paires en personnes-jours lisent les données de la Vue d'ensemble ; ils n'apparaissent que si elle a été rendue une fois (toujours vrai au démarrage).
-6. **Carte sans planètes (08/12) corrigée en 2.0.53** : défaut introduit par la PR #185 (fusionnée sans test), distance des planètes en `NaN` ; reproduit et corrigé en démo, à revoir sur les vraies données.
+6. **Carte sans planètes (08/12) corrigée en 2.0.53** : défaut introduit par la PR #185 (fusionnée sans test), distance des planètes en `NaN` ; reproduit et corrigé, confirmé par l'utilisateur sur ses vraies données.
+8. **Audit complet fait le 08/12** : décisions D1 à D8 au §4, plan de correction L1 à L12 dans `IDEES.md` (« Corrections de l'audit complet »). Prochaine action : L1 (régression d'Audiences de la 2.0.52), sur « lance ».
 7. **Travail du 07/12 hors session** (PR #185 à #188, faites avec Codex) : orbites de la Carte, `control-center/` et `audit/` (Overlap Control Center), verdict D6. Non relus en détail par l'orchestrateur.
 
 **Échéances**
@@ -241,6 +242,21 @@ Revue du 02/12/2026, sur mandat de l'utilisateur : toutes les décisions d'avant
 | Données | **Tranché le 04/12 (transmis par la session coordinatrice)** : recoupements de la Vue d'ensemble sur une période = **« personnes-jours »** lus dans `daily_overlap_matrix`, libellé sans « distinctes » ; **pas d'estimation HyperLogLog, §4 n'est pas rouvert** ; prototype HyperLogLog **non lancé** ; trajets : passages par jour, jamais « personnes distinctes » ; modération : **rollup quotidien décidé, planifié en lot B, pas encore exécuté** | 04/12 | 04/12 | `IDEES.md` (« Chantier Vue d'ensemble sur les rollups ») |
 
 **À trancher (utilisateur)** : courbes par minute au-delà de 7 jours (écartées par moi, à confirmer si le besoin revient) ; confirmation de la rétention dans `config.json`. Les recoupements et la modération sont tranchés (ligne ci-dessus). Avant le 04/12 : rien. Q1 (calendrier), Q2 (intro refaite en Bubble 3D) et Q3 (planètes R5 gardées, Y2K prototypée ensuite) sont tranchées le 02/12 par l'utilisateur ; Q4 (convention des lueurs) et Q5 (barres mobiles lues comme des corrections de défauts) le sont aussi, et inscrites dans `DESIGN.md` §7 et §10.
+
+### Décisions du 08/12/2026 (audit complet)
+
+Audit complet du 08/12 (5 domaines en lecture seule, synthèse : 28 constats, 0 critique, 5 hautes). Rapports hors dépôt (dépôt public) : `C:/Users/User/Documents/overlap-archives/audit-2026-12-08/`. L'utilisateur suit les recommandations, sauf D5.
+
+| Réf. | Décision |
+|---|---|
+| D1 | Rétention : aligner partout les défauts sur 7, 1, 3, 3 jours (minutes, présences, événements, relevés) et corriger le texte de l'alerte de stockage. Le choix du stockage (palier, compactage des rollups, durées de `words` et `ecoute`) se fait après la mesure des tables (D8). |
+| D2 | Horaires de présence : arrondis à la minute à l'ingestion, après vérification en lecture seule que `build_lives` n'a pas besoin de la milliseconde. Le sel quotidien reste écarté. |
+| D3 | Table `words` : filtrée à l'ingestion (adresses, mélanges lettres-chiffres, mots rares) et citée dans `CONFORMITE.md` §1. |
+| D4 | Code du tableau : 16 caractères au moins, après vérification que le code en service les a. |
+| D5 | **`control-center/` gardé** comme tableau de bord de suivi du projet (choix de l'utilisateur, contre la recommandation d'archiver). C'est une **vue dérivée** : `SUIVI.md` et `IDEES.md` font foi ; l'orchestrateur met le registre à jour dans la même PR que `SUIVI.md`. Lancement réservé à la machine (`--bind 127.0.0.1`, dossier `control-center/` seul). Le sort du dossier `audit/` (édition 0.1 du 06/12) suit l'évaluation dans `IDEES.md`. |
+| D6 | CI GitHub Actions (`npm ci`, `tsc`, `npm test`, test de fumée de la Carte, numéro de version) et protection de `main` (PR et CI verte exigées), compatible avec l'autorisation permanente de fusion. |
+| D7 | Ménage des branches et worktrees par un script que l'utilisateur lance (`b3d-9` et `lot4a-hero` gardés). |
+| D8 | Accord pour une séance de lecture seule sur la base de production (transaction `read only`, `statement_timeout`, sans `query_logs`) : droits, politiques, fonctions, cron, tailles des tables, `daily_processing_status`. Le test d'en-têtes par RPC demande un accord à part. |
 
 ## 5. Décisions remplacées ou obsolètes (historique)
 
