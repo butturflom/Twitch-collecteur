@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react"
 import { personDayPairs } from "@/lib/overlap-days"
 import { ROLLUP_SPAN, addDays, daysBetween, memo, once } from "@/lib/rollup-memo"
-import type { ChannelInfo, Who } from "@/legacy/bridge"
+import type { Who } from "@/legacy/bridge"
 
 export interface RollPairs {
   /** les 3 paires les plus proches ; n en personnes-jours, days : journées où les deux chaînes ont des viewers actifs */
@@ -21,7 +21,7 @@ export interface RollPairs {
 
 /** Recoupements sur une fenêtre rollup (journées terminées), en personnes-jours. null : pas de base, base pas à jour ou aucune journée
  *  résumée. Les paires portent sur les « max » chaînes qui ont le plus de personnes-jours de viewers actifs sur la fenêtre. */
-async function rollupPairs(channels: ChannelInfo[], todayD: string, span: number, max: number, minDay: number): Promise<RollPairs | null> {
+async function rollupPairs(channels: Who[], todayD: string, span: number, max: number, minDay: number): Promise<RollPairs | null> {
   const fo = window.overlapRows
   if (!fo) return null
   const days = span === 366 ? 366 : span - 1
@@ -44,7 +44,7 @@ async function rollupPairs(channels: ChannelInfo[], todayD: string, span: number
 }
 
 /** Recoupements de la fenêtre choisie : undefined pendant le chargement, null hors des fenêtres rollup ou sans résumé (on garde le brut). */
-export function useRollupPairs(key: string | undefined, channels: ChannelInfo[] | undefined, todayD: string | undefined, max = 0, minDay = 0): RollPairs | null | undefined {
+export function useRollupPairs(key: string | undefined, channels: Who[] | undefined, todayD: string | undefined, max = 0, minDay = 0): RollPairs | null | undefined {
   const span = key ? ROLLUP_SPAN[key] : undefined
   // noms triés : l'ordre des chaînes change avec le direct, il ne doit pas relancer la lecture
   const ready = !!span && !!todayD && !!channels && channels.length > 1

@@ -303,6 +303,9 @@ export interface OverlapData {
   chans: number
   /** les paires les plus proches, rangées sur le pourcentage affiché (share) */
   pairs: { a: Who; b: Who; n: number; share: number; j: number }[]
+  /** ce que la page lit en plus, recalculé à chaque rendu d'Audiences (elle ne dépend pas de la Vue d'ensemble) : chaînes affichées,
+   *  jour en cours (clé du cache des paires), seuils des paires en personnes-jours et bandeau des raids de la période */
+  ctx: { channels: Who[]; todayD: string; pairMax: number; pairMin: number; raids: RaidTickerData }
 }
 
 export interface FlowRoute {
