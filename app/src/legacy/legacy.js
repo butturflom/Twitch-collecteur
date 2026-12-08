@@ -2650,7 +2650,7 @@ document.body.addEventListener('click',e=>{
   const g=e.target.closest('[data-goto]');if(g){e.preventDefault();showTab(g.dataset.goto);
     if(g.dataset.part)window.dispatchEvent(new CustomEvent('legacy:goto-part',{detail:g.dataset.part})); // partie de la page à montrer (Audiences)
     return}
-  const ch=e.target.closest('[data-chat]');if(ch){selChat=ch.dataset.chat;buildChanSel();render();return}
+  const ch=e.target.closest('[data-chat]');if(ch){selChat=ch.dataset.chat;buildChanSel();if(tab!=='chat'){showTab('chat');window.scrollTo(0,0)}else render();return}
   const cl=e.target.closest('[data-clip]');if(cl){selClip=cl.dataset.clip;if(tab==='clip')render();else{showTab('clip');window.scrollTo(0,0)}return}
 });
 /* ---------- Réglages : actions appelées par React (app/src/components/settings/) ---------- */

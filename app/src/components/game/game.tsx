@@ -1,10 +1,12 @@
 // Onglet « Par jeu », en React. Les chiffres viennent de l'ancien code (événement legacy:game).
+import { useEffect } from "react"
 import { ChannelAvatar } from "@/components/channel-avatar"
 import { ChannelCell, DataTable, Delta, Empty, Section, panel, muted, type Col, Pending } from "@/components/overview/parts"
 import { Matrix } from "@/components/shared/matrix"
 import { fmt, fmt1 } from "@/lib/format"
 import { cn } from "@/lib/utils"
-import { useGameData, type GameData } from "@/legacy/bridge"
+import { regionOf, scrollUnderHeader } from "@/components/shared/jump-nav"
+import { onGotoPart, useGameData, type GameData } from "@/legacy/bridge"
 
 type GameRow = GameData["games"][number]
 type SwitchGame = GameData["switchGames"][number]
@@ -45,8 +47,19 @@ function Switches({ rows }: { rows: SwitchGame[] }) {
   return <DataTable narrowList cols={cols} rows={rows} rowKey={(r) => r.g} />
 }
 
+const SWITCHES_TITLE = "Quand une chaîne passe sur ce jeu"
+
 export function Game() {
   const d = useGameData()
+  const ready = !!d?.hasApi
+  // lien venu d'une autre page (Par chaîne) : data-goto="game" data-part="switches" mène au tableau des changements de jeu
+  useEffect(() => {
+    if (!ready) return
+    return onGotoPart((part) => {
+      if (part !== "switches") return
+      requestAnimationFrame(() => { const r = regionOf(SWITCHES_TITLE); if (r) scrollUnderHeader(r, false) })
+    })
+  }, [ready])
   if (!d) return <Pending />
   return (
     <div className="animate-in fade-in-0 slide-in-from-bottom-1 duration-300">
@@ -60,7 +73,7 @@ export function Game() {
           <Section title="Catégories">
             {d.games.length ? <Games rows={d.games} /> : <Empty>Pas encore de données sur cette période. Lance l'écoute pendant que les chaînes sont en live.</Empty>}
           </Section>
-          <Section className="mt-9" title="Quand une chaîne passe sur ce jeu" note={d.switchGames.length ? "Compare les 20 minutes après le changement aux 20 minutes avant (moins si le live a commencé ou s'est arrêté entre-temps), toutes chaînes suivies confondues. Fiable à partir de quelques dizaines de passages." : undefined}>
+          <Section className="mt-9" title={SWITCHES_TITLE} note={d.switchGames.length ? "Compare les 20 minutes après le changement aux 20 minutes avant (moins si le live a commencé ou s'est arrêté entre-temps), toutes chaînes suivies confondues. Fiable à partir de quelques dizaines de passages." : undefined}>
             {d.switchGames.length ? <Switches rows={d.switchGames} /> : <Empty>Aucun changement de jeu repéré sur cette période.</Empty>}
           </Section>
           <Section className="mt-9" title="Chevauchement entre jeux" note={d.matrix ? "% des viewers actifs d'un jeu (toutes chaînes confondues) qu'on a aussi vus écrire pendant un stream de l'autre jeu. Limité aux 8 jeux les plus suivis." : undefined}>

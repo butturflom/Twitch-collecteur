@@ -1,39 +1,26 @@
 // Onglet « Par chaîne », en React. Les chiffres viennent de l'ancien code (événement legacy:channel).
-import React from "react"
 import { ChannelAvatar } from "@/components/channel-avatar"
 import { BarChart } from "@/components/charts/bar-chart"
 import { LineChart } from "@/components/charts/line-chart"
-import { Button } from "@/components/ui/button"
-import { LiveBadge } from "@/components/ui/live-badge"
-import { DataTable, Delta, Empty, MeterList, Section, panel, type Col } from "@/components/overview/parts"
-import { API_NOTE, ChannelPicker, ClipLink, Hero, KindBar, Kpis, Two } from "@/components/shared/blocks"
+import { Empty, MeterList, Section, panel } from "@/components/overview/parts"
+import { API_NOTE, ChannelPicker, ClipLink, Hero, Two } from "@/components/shared/blocks"
 import { JumpPills, regionOf, scrollUnderHeader } from "@/components/shared/jump-nav"
 import { fmt, fmt1, pct } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import { usePhone } from "@/lib/use-phone"
+import { ArrowRight } from "lucide-react"
 import { History } from "./history"
 import { LiveDay } from "./live"
-import { MoreKpis } from "./more"
-import { RaidBilanBlock } from "./raid-bilan"
-import { RaidExchangesBlock } from "./raids"
+import { ChannelKpis } from "./more"
+import { RaidsBlock } from "./raid-group"
 import { ALSO_BASE_MIN, Universe } from "./universe"
-import { useChannelData, type ChannelData, type SwitchRow } from "@/legacy/bridge"
-
-// Copy raid command to clipboard and show feedback
-function copyRaidCommand(channelName: string) {
-  const cmd = `/raid ${channelName}`
-  navigator.clipboard.writeText(cmd).then(() => {
-    // Show a temporary toast-like feedback
-    const event = new CustomEvent('raid-copied', { detail: { channel: channelName } })
-    window.dispatchEvent(event)
-  })
-}
+import { useChannelData, type ChannelData } from "@/legacy/bridge"
 
 /** « Aller à », sur ordinateur seulement (sur téléphone, la page est repliée). Un second titre sert de repli : « Son univers » n'existe pas sans voisines ni tailles. */
 const JUMPS: [string, string][] = [
-  ["Messages par minute", "Audience et chat"],
-  ["Recommandations de raid", "Raids"],
   ["Son univers", "Voisinage"],
+  ["Messages par minute", "Audience et chat"],
+  ["Raids", "Raids"],
   ["Historique", "Historique"],
 ]
 const ALSO_TITLE = "Ses viewers actifs écrivent aussi chez"
@@ -42,83 +29,30 @@ function jumpTo(title: string) {
   if (region) scrollUnderHeader(region)
 }
 
-function Switches({ rows }: { rows: SwitchRow[] }) {
-  const phone = usePhone()
-  const cols: Col<SwitchRow>[] = [
-    { head: "Quand", left: true, cell: (r) => <span className="whitespace-nowrap">{r.when}</span> },
-    { head: "De → vers", left: true, cell: (r) => <span className="block max-w-[300px] truncate" title={`${r.from} → ${r.to}`}>{r.from} <span className="text-dusk">→</span> {r.to}</span> },
-    { head: "Viewers avant", cell: (r) => (r.vB != null ? fmt(r.vB) : "—") },
-    { head: "Viewers après", cell: (r) => <Delta after={r.vA} before={r.vB} /> },
-    { head: "Chat avant", cell: (r) => (r.mB != null ? fmt1(r.mB) + " msg/min" : "—") },
-    { head: "Chat après", cell: (r) => <Delta after={r.mA} before={r.mB} /> },
-  ]
-  // sur téléphone, six colonnes ne tiennent pas : un bloc par changement, chaque valeur sous le titre de sa colonne
-  if (phone)
-    return (
-      <ol className={cn(panel, "divide-y divide-nebula-border px-4")}>
-        {rows.map((r) => (
-          <li key={r.when + r.to} className="py-3.5">
-            <p className="font-mono text-xs text-dusk tabular-nums">{r.when}</p>
-            <p className="mt-0.5 text-[13.5px] leading-snug font-semibold [overflow-wrap:anywhere]">{r.from} <span className="font-normal text-dusk">→</span> {r.to}</p>
-            <dl className="mt-2.5 grid grid-cols-2 gap-x-3 gap-y-2">
-              {cols.slice(2).map((c) => (
-                <div key={c.head} className="min-w-0">
-                  <dt className="text-[11px] text-dusk">{c.head}</dt>
-                  <dd className="font-mono text-[12.5px] font-medium tabular-nums">{c.cell(r)}</dd>
-                </div>
-              ))}
-            </dl>
-          </li>
-        ))}
-      </ol>
-    )
-  return <DataTable cols={cols} rows={rows} rowKey={(r) => r.when + r.to} />
-}
+const goLink = "group flex min-h-16 min-w-0 items-center gap-3 rounded-2xl border border-nebula-border bg-deep-space px-4 py-3 text-left transition-colors hover:border-input hover:bg-white/[.03] focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none [&>*]:pointer-events-none"
 
-// Retour visuel après « Copier la commande de raid ». Composant à part : ses hooks ne doivent jamais suivre les
-// « return » anticipés de Channel (sinon React plante avec l'erreur #310 quand les données arrivent).
-function RaidCopiedToast() {
-  const [channel, setChannel] = React.useState<string | null>(null)
-  React.useEffect(() => {
-    let timer = 0
-    const handle = (e: CustomEvent<{ channel: string }>) => {
-      setChannel(e.detail.channel)
-      window.clearTimeout(timer)
-      timer = window.setTimeout(() => setChannel(null), 2000)
-    }
-    window.addEventListener("raid-copied", handle as EventListener)
-    return () => { window.removeEventListener("raid-copied", handle as EventListener); window.clearTimeout(timer) }
-  }, [])
-  if (!channel) return null
+/** data : l'attribut lu par l'ancien code pour le clic (data-chat, data-goto…). */
+function GoCard({ title, text, data }: { title: string; text: string; data: Record<string, string> }) {
   return (
-    <div className="fixed bottom-24 left-1/2 -translate-x-1/2 rounded-full bg-green-600 px-4 py-2 text-sm font-medium text-white shadow-lg animate-in fade-in-0" role="status" aria-live="polite">
-      Commande copiée : <code className="rounded bg-white/20 px-1 font-mono">/raid {channel}</code>
-    </div>
+    <button type="button" className={goLink} {...data}>
+      <span className="min-w-0 flex-1">
+        <span className="block text-[13.5px] font-semibold">{title}</span>
+        <span className="mt-0.5 block text-xs leading-snug text-muted-foreground">{text}</span>
+      </span>
+      <ArrowRight aria-hidden className="size-4 shrink-0 text-dusk transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none" />
+    </button>
   )
 }
 
-/** Types de messages et ambiance de la chaîne. La comparaison entre chaînes est dans l'onglet Chat. */
-function Talk({ t, ch }: { t: ChannelData["talk"]; ch: string }) {
+/** Ce qui n'est plus détaillé ici : types de messages et ambiance (onglet Chat, déjà sur cette chaîne), changements de jeu (Par jeu), clips. */
+function SeeAlso({ ch }: { ch: string }) {
   return (
-    <Section className="mt-9" title="Types de messages et ambiance" note="Part des messages de la période. La comparaison entre chaînes est dans l'onglet Chat."
-      fold={{ summary: "Répartition des messages, ambiance du chat, moments à clipper" }} after={<ClipLink chan={ch} className="mt-4" />}>
-      {!t.parts && !t.analysed ? (
-        <Empty>Pas encore de messages triés sur cette période.</Empty>
-      ) : (
-        <div className={cn(panel, "space-y-4 p-[18px]")}>
-          {t.parts && <KindBar parts={t.parts} />}
-          {t.analysed > 0 && (
-            <dl className={cn("flex flex-wrap gap-x-8 gap-y-2", t.parts && "border-t border-nebula-border pt-4")}>
-              {t.moods.map((m) => (
-                <div key={m.key}>
-                  <dt className="text-xs text-muted-foreground">{m.label}</dt>
-                  <dd className="font-mono text-[15px] font-medium tabular-nums">{pct(m.share)}</dd>
-                </div>
-              ))}
-            </dl>
-          )}
-        </div>
-      )}
+    <Section className="mt-9" title="Voir aussi" fold={{ summary: "Messages et ambiance, changements de jeu, clips" }}>
+      <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
+        <GoCard data={{ "data-chat": ch }} title="Types de messages et ambiance" text={`Dans l'onglet Chat, sur ${ch} : répartition des messages et ambiance du chat.`} />
+        <GoCard data={{ "data-goto": "game", "data-part": "switches" }} title="Changements de jeu" text="Dans l'onglet Par jeu : l'effet d'un changement de jeu sur les viewers et le chat, toutes chaînes confondues." />
+        <div className={cn(panel, "flex min-h-16 items-center px-4 py-3 md:col-span-2 lg:col-span-1")}><ClipLink chan={ch} /></div>
+      </div>
     </Section>
   )
 }
@@ -167,7 +101,11 @@ export function Channel() {
       note={d.alsoBase < ALSO_BASE_MIN ? `Échantillon trop petit (${fmt(d.alsoBase)} viewer${d.alsoBase > 1 ? "s" : ""} actif${d.alsoBase > 1 ? "s" : ""}, ${ALSO_BASE_MIN} minimum) : nombres de viewers seulement, sans pourcentage.` : undefined}
     >
       {d.also.length ? (
-        <div className={cn(panel, "px-4 py-2")}>
+        <div className={cn(panel, "px-4 py-3")}>
+          <p className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 border-b border-nebula-border pb-2.5 text-xs text-dusk">
+            <span>Part de ses viewers actifs qui écrivent aussi dans l'autre chat</span>
+            <span className="font-mono tabular-nums">{fmt(d.alsoBase)} viewer{d.alsoBase > 1 ? "s" : ""} actif{d.alsoBase > 1 ? "s" : ""} · {fmt(d.also.length)} chaîne{d.also.length > 1 ? "s" : ""}</span>
+          </p>
           <MeterList
             ranked
             rows={d.also.map((a) => ({
@@ -188,10 +126,11 @@ export function Channel() {
       {/* live en cours dans le bloc du dessous : l'heure annoncée par Twitch y est, le bandeau ne la répète pas */}
       <Hero ch={d.live?.twitchStart ? { ...d.ch, since: "" } : d.ch} />
       {d.live && <LiveDay ch={d.ch.c} live={d.live} />}
-      <Kpis items={d.main} />
+      <ChannelKpis main={d.main} more={d.more} />
+      {!phone && <JumpPills jumps={JUMPS} onJump={jumpTo} className="mt-5" />}
 
-      <MoreKpis items={d.more} />
-      {!phone && <JumpPills jumps={JUMPS} onJump={jumpTo} className="mt-6" />}
+      {/* « Son univers » et « Écrivent aussi chez » remontés juste sous les indicateurs : c'est ce qui situe la chaîne dans le réseau */}
+      {phone ? [also, universe] : [universe, also]}
 
       <Two>
         <Section title="Messages par minute"><LineChart spec={d.msgChart} label="Messages par minute" /></Section>
@@ -214,65 +153,9 @@ export function Channel() {
         </Two>
       )}
 
-      <Talk t={d.talk} ch={d.ch.c} />
+      <SeeAlso ch={d.ch.c} />
 
-      <Section className="mt-9" title="Changements de jeu" fold={{ summary: "Viewers et chat avant et après chaque changement" }} note={d.switches?.length ? "Moyenne des 20 minutes avant le changement, comparée aux 20 minutes après. Si le live a commencé ou s'est arrêté entre-temps, seules ses minutes comptent." : undefined}>
-        {!d.switches ? <Empty>{API_NOTE} pour repérer les changements de jeu.</Empty> : d.switches.length ? <Switches rows={d.switches} /> : <Empty>Aucun changement de jeu repéré sur cette période.</Empty>}
-      </Section>
-
-      <Section className="mt-9" title="Recommandations de raid" note="Classées par les personnes passées de cette chaîne vers la cible, avec un bonus quand elles reviennent. La barre est relative : la première a toujours la plus longue. Les passages qui suivent un raid sont comptés.">
-        {/* raids vaut null sans API, hors direct, ou sans viewers actifs : trois messages différents */}
-        {!d.hasApi ? (
-          <Empty>{API_NOTE} pour recommander des raids.</Empty>
-        ) : d.ch.live !== true ? (
-          <Empty>Calculées seulement pendant un direct de la chaîne.</Empty>
-        ) : !d.raids ? (
-          <Empty>Pas assez de données pour recommander des raids pour l'instant.</Empty>
-        ) : d.raids.length ? (
-          <div className={cn(panel, "px-4 py-2")}>
-            <MeterList
-              ranked
-              rows={d.raids.map((r) => ({
-                key: r.to.c,
-                v: r.score,
-                max: 100,
-                color: r.to.color,
-                right: (
-                  <span className="inline-flex items-center gap-3 max-sm:flex-wrap max-sm:gap-y-1">
-                    {/* sur téléphone, la ligne ne se coupe qu'entre ces trois morceaux */}
-                    <span>
-                      <span className="whitespace-nowrap">{fmt(r.organicAB)} passés ·</span>{" "}
-                      <span className="whitespace-nowrap">{fmt(r.viewers)} en commun</span>{" "}
-                      <span className="whitespace-nowrap">({fmt1(r.share)}%)</span>
-                    </span>
-                  </span>
-                ),
-                label: (
-                  <button type="button" data-open={r.to.c} className="inline-flex items-center gap-2 hover:text-primary-soft">
-                    <ChannelAvatar {...r.to} className="pointer-events-none" />
-                    <span className="pointer-events-none font-medium">{r.name}</span>
-                    {r.live && <LiveBadge className="pointer-events-none" />}
-                  </button>
-                ),
-                sub: (
-                  <Button size="xs" variant="outline" aria-label={`Copier la commande de raid vers ${r.name}`} onClick={(e) => { e.stopPropagation(); copyRaidCommand(r.name) }} className="text-muted-foreground">
-                    Copier la commande de raid
-                  </Button>
-                ),
-              }))}
-            />
-          </div>
-        ) : (
-          <Empty>Aucune recommandation pour l'instant.</Empty>
-        )}
-      </Section>
-
-      <RaidCopiedToast />
-
-      <RaidExchangesBlock ch={d.ch.c} refresh={d.raidsKey} />
-      <RaidBilanBlock ch={d.ch.c} refresh={d.raidsKey} />
-
-      {phone ? [also, universe] : [universe, also]}
+      <RaidsBlock d={d} />
 
       <History ch={d.ch.c} color={d.ch.color} chans={d.list.map((x) => x.c)} />
     </div>
