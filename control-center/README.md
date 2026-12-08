@@ -2,7 +2,7 @@
 
 Tableau de bord de suivi du projet Overlap. C'est une **vue dérivée** : `SUIVI.md` et `IDEES.md` font foi (décision D5 du 08/12/2026, `SUIVI.md` §4). En cas de désaccord, le registre se corrige, jamais l'inverse. Les spécifications validées le 06/12 sont dans `SPECIFICATIONS.md`.
 
-Registre au 09/12/2026, tableau de bord Overlap 2.0.53, collecteur 1.6.14 (la première ligne du registre, `META-001`, le dit aussi).
+Registre au 09/12/2026, tableau de bord Overlap 2.0.54, collecteur 1.6.14 (la première ligne du registre, `META-001`, le dit aussi).
 
 ## Lancer par double-clic
 

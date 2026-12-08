@@ -83,7 +83,7 @@ Dépose ici tes idées en vrac, sans te censurer : une ligne chacune. L'orchestr
 | Faisabilité | 4 | Application et registre existent (`app.js`, `data/registry.csv`, 52 lignes). |
 | Risque | 4 | Local, sans accès à la base ; la commande de lancement qui exposait `config.json` est corrigée le 08/12. |
 
-**Plus-value 17/25, coût S. Verdict : Faire** (lot CC1 du plan de l'audit) : registre resynchronisé, mis à jour par l'orchestrateur dans la même PR que `SUIVI.md`, contrôle de cohérence (date et version) dans `scripts/audit-projet.mjs`. Un générateur automatique du registre (coût M) seulement si la tenue à la main dérive. **Dossier `audit/`** (édition 0.1 du 06/12, réconciliation documentaire) : dépassé par l'audit complet ; recommandation : le ranger dans `archives/` (déplacement de fichiers versionnés, à confirmer).
+**Plus-value 17/25, coût S. Verdict : Faire** (lot CC1 du plan de l'audit) : registre resynchronisé, mis à jour par l'orchestrateur dans la même PR que `SUIVI.md`, contrôle de cohérence (date et version) dans `scripts/audit-projet.mjs`. Un générateur automatique du registre (coût M) seulement si la tenue à la main dérive. **Dossier `audit/`** (édition 0.1 du 06/12, réconciliation documentaire) : dépassé par l'audit complet ; recommandation : le ranger dans `archives/`. **Fait le 09/12 (CC1, accord de l'utilisateur)** : spécification gardée dans `control-center/SPECIFICATIONS.md`, reste dans `archives/audit-control-center-2026-12-06/`.
 
 ### OSOS écarté, idées gardées (05/12)
 
@@ -220,7 +220,7 @@ Audit du 08/12 : 28 constats (0 critique, 5 hautes, 17 moyennes, 6 basses). Synt
 | 3 | L2 | Test de fumée Playwright de la Carte et d'Audiences en démo ; doit échouer sur le défaut de la #185 | Sonnet medium | N3 |
 | 4 | L3 | Collecteur 1.6.15 (deux copies) : lot refusé mis de côté, `en-attente.json` plafonné, seconde instance qui s'arrête, texte de l'alerte | Sonnet high | N3 ; redémarrage par l'utilisateur |
 | 5 | L7 | Rétention et stockage selon D1 (défauts 7, 1, 3, 3 partout ; stockage choisi après D8) | Sonnet high | N3, base sur « oui » |
-| 6 | CC1 | Control Center : registre resynchronisé, règle de mise à jour, contrôle de cohérence dans `scripts/audit-projet.mjs` | Sonnet medium | N3 |
+| 6 | CC1 (**fait le 09/12**) | Control Center : registre resynchronisé, règle de mise à jour, contrôle de cohérence dans `scripts/audit-projet.mjs` | Sonnet medium | N3 |
 | 7 | L9 | CI GitHub Actions et protection de `main` (D6) | Sonnet medium | N3 |
 | 8+ | L4, L8, L5, L6, L10, L11, L12 | Documentation (`SUIVI.md` sous 50 Ko) ; confidentialité D2 à D4 ; synchro et code mort ; accessibilité ; script de ménage git (D7) ; calculs et libellés (médiane, personnes-jours) ; complétude des journées (avec S2) | voir la synthèse | voir la synthèse |
 
