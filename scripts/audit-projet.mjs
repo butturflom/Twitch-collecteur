@@ -115,6 +115,34 @@ try {
 const crochet = path.resolve(root, git(['rev-parse', '--git-path', 'hooks/post-merge'], root)); // chemin absolu dans un worktree
 if (!fs.existsSync(crochet)) rapport.autres.push('crochet .git/hooks/post-merge absent : copier scripts/hooks/post-merge');
 
+// 6. Control Center : le registre (vue dérivée de SUIVI.md) doit suivre SUIVI.md et la version du tableau de bord
+{
+  const registre = 'control-center/data/registry.csv';
+  const readme = 'control-center/README.md';
+  // date du dernier commit ; si le fichier a des modifications non commitées, c'est sa date de modification
+  const quand = (f) => {
+    if (!fs.existsSync(path.join(root, f))) return null;
+    try {
+      if (git(['status', '--porcelain', '--', f], root)) return Math.floor(fs.statSync(path.join(root, f)).mtimeMs / 1000);
+      return Number(git(['log', '-1', '--format=%ct', '--', f], root)) || null;
+    } catch { return null; }
+  };
+  if (!fs.existsSync(path.join(root, registre))) {
+    rapport.autres.push(registre + ' absent : le Control Center n’a plus de registre');
+  } else {
+    const tSuivi = quand('SUIVI.md'), tReg = quand(registre);
+    if (tSuivi && tReg && tSuivi > tReg) {
+      const jours = ((tSuivi - tReg) / 86400).toFixed(1);
+      rapport.autres.push('SUIVI.md a été modifié par un commit plus récent que ' + registre + ' (' + jours + ' j) : resynchroniser le registre (vue dérivée, SUIVI.md fait foi)');
+    }
+    try {
+      const version = JSON.parse(fs.readFileSync(path.join(root, 'app/package.json'), 'utf8')).version;
+      const texte = fs.readFileSync(path.join(root, registre), 'utf8') + (fs.existsSync(path.join(root, readme)) ? fs.readFileSync(path.join(root, readme), 'utf8') : '');
+      if (version && !texte.includes(version)) rapport.autres.push('la version ' + version + ' de app/package.json n’apparaît ni dans' + registre + ' ni dans ' + readme + ' : mettre le registre à jour');
+    } catch (e) { rapport.autres.push('contrôle de version du registre impossible (' + e.message + ')'); }
+  }
+}
+
 // Restitution
 rapport.reglages = [...rapport.reglages];
 const total = Object.values(rapport).reduce((n, l) => n + l.length, 0);
