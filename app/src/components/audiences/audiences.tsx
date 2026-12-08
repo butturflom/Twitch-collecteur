@@ -9,6 +9,8 @@ import { fmt } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import { onGotoPart, useFlowsData, useOverlapData, useOverviewData, usePeriodInfo, type OverlapData } from "@/legacy/bridge"
 import { RaidTicker } from "@/components/overview/raid-ticker"
+import { ROLLUP_SPAN } from "@/lib/rollup-memo"
+import { useRollupPairs } from "@/lib/rollup-pairs"
 import { Commun } from "./commun"
 import { Note } from "./parts"
 import { Raids, Trajets } from "./trajets"
@@ -81,7 +83,11 @@ export function Audiences() {
   const o = useOverlapData()
   const f = useFlowsData()
   const ov = useOverviewData()
-  const period = usePeriodInfo()?.key ?? "today"
+  const info = usePeriodInfo()
+  const period = info?.key ?? "today"
+  // 7 jours, 30 jours, Tout : les paires en personnes-jours se lisent dans les résumés quotidiens (mêmes sources que la Vue d'ensemble l'avait)
+  const rollKey = ROLLUP_SPAN[period] ? period : undefined
+  const roll = useRollupPairs(rollKey, ov?.channels, ov?.today.d, ov?.recoup.pairMax, ov?.recoup.pairMin)
   const ready = !!o && !!f
 
   // lien venu d'une autre page vers une partie précise (data-goto="audiences" data-part="…")
@@ -120,7 +126,13 @@ export function Audiences() {
       {/* 3 & 4. Carte des migrations horizontale + trajets dessous */}
       <Trajets d={f} period={period} />
       {/* 5. En commun en fin de page */}
-      <Commun d={o} />
+      <Commun
+        d={o}
+        rp={{
+          roll, rolled: !!rollKey, pairMin: ov?.recoup.pairMin ?? 0, pairMax: ov?.recoup.pairMax ?? 0, detail: info?.range ?? "",
+          detailOnly: !!rollKey && roll === null && !!info?.rollups && (ov?.channels.length ?? 0) > 1,
+        }}
+      />
     </div>
   )
 }

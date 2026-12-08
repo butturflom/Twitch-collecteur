@@ -38,6 +38,8 @@ export function RaidSuggestions({ d, embedded }: { d: SettingsData; embedded?: b
     return () => { gone = true }
   }, [d.mode, d.sbUrl, d.sbCode, tries])
 
+  const desc = <>Chaînes que tu ne suis pas, classées par viewers envoyés à tes chaînes en raid{data?.since ? ` (depuis le ${day.format(data.since)})` : ""}. Les viewers sont ceux que Twitch annonce au moment du raid.</>
+
   const content = (
     <div className="space-y-3">
         {error ? (
@@ -77,7 +79,19 @@ export function RaidSuggestions({ d, embedded }: { d: SettingsData; embedded?: b
             </div>
           </>
         )}
-      </div>
-    </Card>
+    </div>
   )
+
+  if (embedded) {
+    return (
+      <div className="space-y-3">
+        <div>
+          <h4 className="text-sm font-medium">Elles ont raidé tes chaînes</h4>
+          <p className="mt-0.5 text-xs text-muted-foreground">{desc}</p>
+        </div>
+        {content}
+      </div>
+    )
+  }
+  return <Card title="Elles ont raidé tes chaînes" desc={desc}>{content}</Card>
 }

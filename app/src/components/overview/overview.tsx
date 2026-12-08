@@ -8,6 +8,8 @@ import { cn } from "@/lib/utils"
 import { usePhone } from "@/lib/use-phone"
 import { useOverviewData, usePeriodInfo, type BrandRow, type ChannelInfo, type ChannelModeration, type FollowerRow, type Kpi, type ModRow, type OverviewData, type PartRow, type TodayData } from "@/legacy/bridge"
 import { moderationRange, moderationRows } from "@/lib/moderation"
+import { ROLLUP_SPAN, addDays, daysBetween, memo, once } from "@/lib/rollup-memo"
+import { readByLots } from "@/lib/reach"
 import { longDay, span as plage } from "./dates"
 import { Phase3Analysis } from "./phase3-analysis"
 import { ChannelCard, ChannelRow } from "./channel-card"
@@ -316,15 +318,7 @@ function Extra({ children, count, pulse }: { children: ReactNode; count: number;
 
 // Fenêtres 7 jours, 30 jours et Tout : les totaux du haut lisent les rollups quotidiens (jamais purgés), pas le détail brut, qui ne
 // garde que quelques jours. Pour les messages, aujourd'hui s'ajoute (détail du jour) ; pour les viewers uniques, aujourd'hui est exclu.
-const ROLLUP_SPAN: Record<string, number> = { "7d": 7, "30d": 30, all: 366 }
 interface Rollup { from: string; uniqTo: string; msgs: number; uniq: number | null; /** journées terminées lues dans la fenêtre */ days: number }
-const memo = new Map<string, Promise<unknown>>()
-const once = <T,>(k: string, f: () => Promise<T>): Promise<T> => {
-  let p = memo.get(k) as Promise<T> | undefined
-  if (!p) { p = f(); memo.set(k, p); p.catch(() => memo.delete(k)) }
-  return p
-}
-const addDays = (d: string, n: number) => new Date(Date.parse(d + "T12:00:00Z") + n * 86400000).toISOString().slice(0, 10)
 
 /** Totaux de la fenêtre lus dans les rollups ; null : pas de base Supabase (mode local), base pas à jour, ou aucune journée agrégée. */
 async function rollupTotals(todayD: string, span: number): Promise<Rollup | null> {
@@ -358,7 +352,6 @@ function useRollupTotals(key: string | undefined, todayD: string | undefined): R
 }
 
 interface RollPart { rows: PartRow[]; from: string; to: string }
-const daysBetween = (a: string, b: string) => Math.round((Date.parse(b + "T12:00:00Z") - Date.parse(a + "T12:00:00Z")) / 86400000)
 
 /** Participation sur une fenêtre rollup : mêmes formules que participation() (legacy.js), sur les journées terminées de la fenêtre qui
  *  ont une participation (de « from » à « to »). null : pas de base, base pas à jour, plage illisible ou actifs impossibles à aligner. */
@@ -453,48 +446,6 @@ function useRollupMod(key: string | undefined, todayD: string | undefined): Roll
     return () => { live = false }
   }, [span, todayD, want])
   if (!span || !todayD) return null
-  return st?.k === want ? st.v : undefined
-}
-
-/** Recoupements sur une fenêtre rollup (journées terminées), en personnes-jours. null : pas de base, base pas à jour ou aucune journée
- *  résumée. Les paires portent sur les « max » chaînes qui ont le plus de personnes-jours de viewers actifs sur la fenêtre. */
-async function rollupPairs(channels: ChannelInfo[], todayD: string, span: number, max: number, minDay: number): Promise<RollPairs | null> {
-  const fo = window.overlapRows
-  if (!fo) return null
-  const days = span === 366 ? 366 : span - 1
-  const names = channels.map((c) => c.c).sort()
-  const key = `pairs|${todayD}|${days}|${max}|${names.join(",")}`
-  const read = await once(key, () => fo(names, days, max))
-  // une lecture vide n'est pas gardée : elle sera retentée
-  if (!read || !read.actives.length) { memo.delete(key); return null }
-  const dates = [...new Set(read.actives.map((r) => r.d))].sort()
-  const byC = new Map(channels.map((ch) => [ch.c, ch]))
-  const who = (c: string) => { const w = byC.get(c)!; return { c, color: w.color, img: w.img } }
-  return {
-    pairs: personDayPairs(read.kept, read.actives, read.shared, minDay).slice(0, 3).map((p) => ({ ...p, a: who(p.a), b: who(p.b) })),
-    channels: new Set(read.actives.map((r) => r.c)).size,
-    from: dates[0], to: dates[dates.length - 1], days: dates.length,
-    // 7 et 30 jours : les journées demandées ; Tout : de la première journée résumée à hier
-    asked: span === 366 ? daysBetween(dates[0], todayD) : days,
-    all: span === 366,
-  }
-}
-
-/** Recoupements de la fenêtre choisie : undefined pendant le chargement, null hors des fenêtres rollup ou sans résumé (on garde le brut). */
-function useRollupPairs(key: string | undefined, channels: ChannelInfo[] | undefined, todayD: string | undefined, max = 0, minDay = 0): RollPairs | null | undefined {
-  const span = key ? ROLLUP_SPAN[key] : undefined
-  // noms triés : l'ordre des chaînes change avec le direct, il ne doit pas relancer la lecture
-  const ready = !!span && !!todayD && !!channels && channels.length > 1
-  const want = ready ? `${span}|${todayD}|${channels.map((c) => c.c).sort().join(",")}` : ""
-  const [st, setSt] = useState<{ k: string; v: RollPairs | null } | null>(null)
-  useEffect(() => {
-    if (!ready) return
-    let live = true
-    const done = (v: RollPairs | null) => { if (live) setSt({ k: want, v }) }
-    rollupPairs(channels!, todayD!, span!, max, minDay).then(done, () => done(null))
-    return () => { live = false }
-  }, [want, max, minDay])
-  if (!ready) return null
   return st?.k === want ? st.v : undefined
 }
 
