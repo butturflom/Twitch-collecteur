@@ -12,7 +12,7 @@ import { ROLLUP_SPAN, addDays, daysBetween, memo, once } from "@/lib/rollup-memo
 import { readByLots } from "@/lib/reach"
 import { longDay, span as plage } from "./dates"
 import { Phase3Analysis } from "./phase3-analysis"
-import { ChannelCard, ChannelRow } from "./channel-card"
+import { ChannelMini, ChannelRow } from "./channel-card"
 import { Activity } from "./activity"
 import { DayByDay } from "./day-by-day"
 import { LiveNow } from "./live-now"
@@ -190,89 +190,40 @@ function Moderation({ rows, noDel }: { rows: ModRow[]; noDel: boolean }) {
 }
 
 /**
- * Les chaînes : une carte entière pour chaque chaîne en live (ou dont l'état est inconnu, sans API Twitch), une ligne compacte
- * pour les chaînes hors ligne, qui n'ont rien « maintenant » à montrer. 8 cartes et 5 lignes visibles, le reste derrière un bouton.
- * Option « 2 premières hors ligne en cartes » : les 2 premières chaînes hors ligne s'affichent aussi en carte.
- * Sur téléphone, 3 cartes en live visibles au lieu de 8.
+ * Les chaînes : une mini-carte pour chaque chaîne en live (ou dont l'état est inconnu, sans API Twitch), une ligne simple avec la
+ * petite planète endormie pour les chaînes hors ligne. Le détail complet est dans « Par chaîne » (chaque mini-carte y mène).
+ * 12 mini-cartes (6 sur téléphone) et 5 lignes visibles, le reste derrière un bouton.
  */
-const CARDS = 8
-const CARDS_PHONE = 3
+const MINIS = 12
+const MINIS_PHONE = 6
 const ROWS = 5
-const ROWS_AS_CARDS_KEY = "to2-ov-rows-as-cards"
 function ChannelGrid({ channels, noData }: { channels: ChannelInfo[]; /** aucun relevé sur la période */ noData: boolean }) {
   const [openCards, setOpenCards] = useState(false)
   const [openRows, setOpenRows] = useState(false)
-  const limit = usePhone() ? CARDS_PHONE : CARDS
+  const limit = usePhone() ? MINIS_PHONE : MINIS
   const more = "mt-3 max-sm:min-h-12 max-sm:w-full max-sm:justify-center max-sm:border max-sm:border-border"
-  const [rowsAsCards, setRowsAsCards] = useState(() => {
-    try { return localStorage.getItem(ROWS_AS_CARDS_KEY) === "1" }
-    catch { return false }
-  })
   const cards = channels.filter((c) => c.live !== false)
   const rows = channels.filter((c) => c.live === false)
-  // Les 2 premières chaînes hors ligne peuvent être affichées en carte si l'option est activée
-  const rowsAsCardsCount = rowsAsCards ? 2 : 0
-  const rowCards = rows.slice(0, rowsAsCardsCount)
-  const rowLines = rows.slice(rowsAsCardsCount)
   const cutCards = cards.length > limit + 1 && !openCards
-  const rowLinesCut = rowLines.length > ROWS + 1 && !openRows
-  // réglage de présentation, rare : une petite commande à droite du titre, pas un bouton posé dans le contenu
-  const rowsToggle = (
-    <button
-      type="button"
-      aria-pressed={rowsAsCards}
-      onClick={() => {
-        const next = !rowsAsCards
-        setRowsAsCards(next)
-        try { localStorage.setItem(ROWS_AS_CARDS_KEY, next ? "1" : "0") } catch { /* stockage indisponible */ }
-      }}
-      className={cn("inline-flex min-h-6 items-center rounded-md px-2 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
-        rowsAsCards ? "bg-primary-soft/10 text-primary-soft" : "text-muted-foreground hover:text-foreground")}
-      title="Afficher les 2 premières chaînes hors ligne sous forme de carte, au lieu d'une ligne compacte">
-      2 premières hors ligne en cartes
-    </button>
-  )
+  const rowsCut = rows.length > ROWS + 1 && !openRows
   return (
     <>
       {cards.length > 0 && (
         <>
-          <div className="mb-1.5 flex items-center justify-between gap-3">
-            <h3 className="text-xs font-medium text-dusk">Chaînes en live ({cards.length})</h3>
-            {rows.length > 0 && rowsToggle}
-          </div>
-          <div className="grid grid-cols-[repeat(auto-fill,minmax(272px,1fr))] gap-3">
-            {(cutCards ? cards.slice(0, limit) : cards).map((ch) => <ChannelCard key={ch.c} ch={ch} noData={noData} />)}
+          <h3 className="mb-1.5 text-xs font-medium text-dusk">Chaînes en live ({cards.length})</h3>
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(250px,1fr))] gap-2.5">
+            {(cutCards ? cards.slice(0, limit) : cards).map((ch) => <ChannelMini key={ch.c} ch={ch} noData={noData} />)}
           </div>
           {cards.length > limit + 1 && (
             <ShowMore className={more} hidden={cards.length - limit} open={openCards} onToggle={() => setOpenCards((o) => !o)} noun={["chaîne en live", "chaînes en live"]} />
           )}
         </>
       )}
-      {rowsAsCardsCount > 0 && (
-        <>
-          <div className={cn("mb-1.5 flex items-center justify-between gap-3", cards.length > 0 ? "mt-5" : "")}>
-            <h3 className="text-xs font-medium text-dusk">Hors ligne ({rows.length})</h3>
-            {cards.length === 0 && rowsToggle}
-          </div>
-          <div className="grid grid-cols-[repeat(auto-fill,minmax(272px,1fr))] gap-3">
-            {rowCards.map((ch) => <ChannelCard key={ch.c} ch={ch} noData={noData} />)}
-          </div>
-          <div className={cn(panel, "divide-y divide-nebula-border overflow-hidden", rowCards.length > 0 ? "mt-3" : "")}>
-            {(rowLinesCut ? rowLines.slice(0, ROWS) : rowLines).map((ch) => <ChannelRow key={ch.c} ch={ch} noData={noData} />)}
-          </div>
-          {rowLines.length > ROWS + 1 && (
-            <ShowMore className={more} hidden={rowLines.length - ROWS} open={openRows} onToggle={() => setOpenRows((o) => !o)} noun={["chaîne hors ligne", "chaînes hors ligne"]} />
-          )}
-        </>
-      )}
-      {rowsAsCardsCount === 0 && rows.length > 0 && (
+      {rows.length > 0 && (
         <div className={cards.length > 0 ? "mt-5" : undefined}>
-          <div className="mb-1.5 flex items-center justify-between gap-3">
-            <h3 className="text-xs font-medium text-dusk">Hors ligne ({rows.length})</h3>
-            {cards.length === 0 && rowsToggle}
-          </div>
+          <h3 className="mb-1.5 text-xs font-medium text-dusk">Hors ligne ({rows.length})</h3>
           <div className={cn(panel, "divide-y divide-nebula-border overflow-hidden")}>
-            {(rowLinesCut ? rows.slice(0, ROWS) : rows).map((ch) => <ChannelRow key={ch.c} ch={ch} noData={noData} />)}
+            {(rowsCut ? rows.slice(0, ROWS) : rows).map((ch) => <ChannelRow key={ch.c} ch={ch} noData={noData} />)}
           </div>
           {rows.length > ROWS + 1 && (
             <ShowMore className={more} hidden={rows.length - ROWS} open={openRows} onToggle={() => setOpenRows((o) => !o)} noun={["chaîne hors ligne", "chaînes hors ligne"]} />

@@ -1,5 +1,5 @@
 // Carte d'une chaîne suivie : état du live, jeu, quatre mesures et part des viewers qui écrivent pendant le live.
-import { ArrowRight, Gamepad2 } from "lucide-react"
+import { ArrowRight, Eye, Gamepad2 } from "lucide-react"
 import { LangBadge } from "@/components/lang-badge"
 import { ChannelAvatar } from "@/components/channel-avatar"
 import { Hint } from "@/components/ui/hint"
@@ -107,6 +107,72 @@ export function ChannelCard({ ch, noData }: { ch: ChannelInfo; noData: boolean }
         Voir le détail <ArrowRight className="pointer-events-none size-3.5" />
       </button>
     </article>
+  )
+}
+
+/** Petit chiffre d'une mini-carte : libellé discret au-dessus, valeur en chiffres tabulaires. */
+function Mini({ label, value, title }: { label: string; value: string; title?: string }) {
+  return (
+    <div className="min-w-0" title={title}>
+      <dt className="truncate text-[11px] text-muted-foreground">{label}</dt>
+      <dd className="font-mono text-[13px] font-medium text-foreground tabular-nums">{value}</dd>
+    </div>
+  )
+}
+
+/**
+ * Mini-carte d'une chaîne en direct (ou d'état inconnu) de la Vue d'ensemble : planète, nom, jeu, viewers en direct, puis les
+ * chiffres de la période. Toute la carte mène à « Par chaîne » (data-open, géré par le pont legacy) ; le détail complet y est.
+ */
+export function ChannelMini({ ch, noData }: { ch: ChannelInfo; noData: boolean }) {
+  const color = useAvatarColor(ch.img, ch.color)
+  return (
+    <button
+      type="button"
+      data-open={ch.c}
+      aria-label={`${ch.c} : voir le détail dans Par chaîne`}
+      className={cn(panel, "relative flex min-w-0 flex-col gap-2 overflow-hidden p-3 text-left transition-colors hover:border-white/20 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none [&>*]:pointer-events-none")}
+      style={{ "--c": color } as React.CSSProperties}
+    >
+      <span aria-hidden className="absolute inset-x-0 top-0 h-0.5 bg-linear-to-r from-(--c) to-transparent to-80%" />
+      <div className="flex min-w-0 items-center gap-2.5">
+        <ChannelAvatar {...ch} color={color} size={32} asleep={ch.live === false} />
+        <div className="min-w-0 flex-1">
+          <div className="flex min-w-0 items-center gap-1.5">
+            <span className="truncate text-[13.5px] font-semibold tracking-[-0.015em]">{ch.c}</span>
+            <LangBadge langs={ch.langs} className="h-[18px]" />
+          </div>
+          <div className="mt-0.5 flex min-w-0 items-center gap-1 text-xs text-muted-foreground">
+            {ch.live === true ? (
+              ch.game ? <><Gamepad2 className="size-3.5 shrink-0" /><span className="truncate">{ch.game}</span></> : <LiveBadge />
+            ) : <span>État inconnu</span>}
+          </div>
+        </div>
+        {ch.live === true && ch.viewers != null && (
+          <span className="flex shrink-0 items-center gap-1 font-mono text-[15px] font-semibold text-foreground tabular-nums" title="Viewers en direct">
+            <Eye aria-hidden className="size-3.5 text-muted-foreground" />{fmt(ch.viewers)}
+          </span>
+        )}
+      </div>
+      {ch.live === true && ch.game && <LiveBadge className="self-start" />}
+      <dl className="grid grid-cols-4 gap-x-2 max-[340px]:grid-cols-2 max-[340px]:gap-y-1.5">
+        <Mini label="Max" title={PEAK_HINT} value={ch.peak != null ? fmt(ch.peak) : "—"} />
+        <Mini label="Actifs" title="Viewers différents qui ont écrit au moins un message sur la période" value={count(ch.uniq, noData)} />
+        <Mini label="Msg" title="Messages sur la période" value={count(ch.msgs, noData)} />
+        <Mini label="Msg/min" title="Messages par minute sur les 5 dernières minutes" value={ch.recent != null ? fmt1(ch.recent) : "—"} />
+      </dl>
+      {ch.wrote != null && (
+        <div title="Part des viewers qui ont écrit pendant ce live">
+          <div className="mb-0.5 flex items-baseline justify-between text-[11px] text-muted-foreground">
+            <span>Ont écrit pendant ce live</span>
+            <span className="font-mono font-medium text-foreground tabular-nums">{pct(ch.wrote)}</span>
+          </div>
+          <div className="h-1 overflow-hidden rounded-full bg-white/5">
+            <div className="h-full rounded-full bg-(--c)" style={{ width: `${Math.min(100, Math.max(1, ch.wrote * 100))}%` }} />
+          </div>
+        </div>
+      )}
+    </button>
   )
 }
 
