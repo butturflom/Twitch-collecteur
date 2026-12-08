@@ -795,3 +795,10 @@ Réorganisation des onglets (plan validé le 05/12, `IDEES.md`) : une donnée, u
 - **Réglages** : « Elles ont raidé tes chaînes » est replié dans « Chaînes suivies ».
 - **Ménage** (« oui ménage » du 08/12) : `overview/recoup.tsx` supprimé (sa constellation et sa phrase de synthèse disparaissent ; les paires vivent dans *Audiences*) et ancienne carte complète `ChannelCard` retirée de `channel-card.tsx`.
 - Vérifié en démo (Chrome piloté, 1440, 390 et 320 px, sans débordement horizontal ; clics vers *Chat* et *Par jeu*) ; non vérifié sur les vraies données, un vrai téléphone, au clavier ni au lecteur d'écran.
+
+## Tableau de bord 2.0.53 (08/12/2026)
+
+Correctif de la Carte. `schema.sql` : pas à rejouer. Collecteur inchangé.
+
+- **Carte : les planètes avaient disparu depuis la 2.0.51** (PR #185). Le placement selon la part de viewers partagée lisait `share` sur des numéros de planètes au lieu des objets qui la portent : la distance à l'étoile valait `NaN` et aucune planète n'était dessinée, seule l'étoile Twitch restait. La part partagée est maintenant transmise avec chaque système (`SYS[].share`) et lue par numéro. Le placement voulu par la 2.0.51 (60 % rang, 40 % part réelle) et les orbites ralenties sont gardés.
+- Vérifié en démo (`?demo=map`, Chrome sans fenêtre, 1440 px) : sans le correctif, seule l'étoile Twitch s'affiche ; avec, toutes les planètes reviennent. Non vérifié sur les vraies données.

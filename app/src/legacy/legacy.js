@@ -1168,7 +1168,7 @@ function renderMap(q){
     const pl=I.filter(i=>i!==s).map(i=>({i,share:sharedCount(by.get(ids[i]),A)/by.get(ids[i]).size})).sort((a,b)=>b.share-a.share);
     const Rm=Math.max(...pl.map(p=>R[p.i]));let r=R[s]+14+Rm,k=0;const rings=[];
     while(k<pl.length){const cap=Math.max(1,Math.floor(2*Math.PI*r/(2*Rm+16)));rings.push({r,m:pl.slice(k,k+cap).map(p=>p.i)});k+=cap;r+=2*Rm+14}
-    SYS.push({s,Rm,rings});isStar[s]=1}
+    SYS.push({s,Rm,rings,share:new Map(pl.map(p=>[p.i,p.share]))});isStar[s]=1}
   // Trop de place au total pour le cadre : les anneaux se resserrent (les icônes gardent leur taille)
   const sysR=S=>S.rings[S.rings.length-1].r+S.Rm+8;
   const inSys=new Set(SYS.flatMap(S=>[S.s,...S.rings.flatMap(g=>g.m)]));
@@ -1186,7 +1186,7 @@ function renderMap(q){
     // départ : la plus liée là où la disposition l'avait mise, les suivantes décalées de l'angle d'or (137,5°), pour que
     // deux planètes de distances voisines partent loin l'une de l'autre
     const a0=Math.atan2(B[pl[0]].y-B[s].y,B[pl[0]].x-B[s].x);let ext=0;
-    pl.forEach((i,k)=>{const rank=N>1?k/(N-1):0,shareMin=pl[pl.length-1]?.share??0,shareMax=pl[0]?.share??1,shareRank=shareMax-shareMin>1e-6?(shareMax-pl[k].share)/(shareMax-shareMin):rank;
+    pl.forEach((i,k)=>{const sh=j=>S.share.get(j)??0,rank=N>1?k/(N-1):0,shareMin=sh(pl[N-1]),shareMax=sh(pl[0]),shareRank=shareMax-shareMin>1e-6?(shareMax-sh(i))/(shareMax-shareMin):rank;
       // Le partage réel rapproche la planète de l'étoile ; le rang garde un espacement minimum lisible.
       const a=r0+span*(.6*rank+.4*shareRank);sysOf[i]=si;RR[i]=a;TH[i]=a0+k*2.39996;
       NM[i]=2*Math.PI/Math.max(90,240*Math.pow(a/60,1.5)/mf);
