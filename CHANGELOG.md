@@ -778,7 +778,13 @@ Fin de la campagne design (retouches D6, lots D7, D8 et D9) et ajout des tests u
 - **D9 (planète Y1 Soft 3D Glossy)** : `app/src/lib/planet.ts` passe au rendu lisse Soft 3D Glossy avec photo de profil fusionnée sur la sphère, bord coloré et reflet spéculaire Y2K (poids réduit d'environ 134 Ko supplémentaires).
 - **Tests unitaires** : suite `app/src/lib/calculs.test.ts` (`npm test` dans `app/`, 13 tests via `node --test`) couvrant `overlap-days.ts`, `rhythm.ts`, `reach.ts`, `moderation.ts` et `format.ts`.
 
-## Tableau de bord 2.0.51 (08/12/2026)
+## Tableau de bord 2.0.51 (07/12/2026)
+
+Corrections de la Carte issues de la PR #185. Aucun changement de données ni de fonction SQL ; `schema.sql` n'est pas à rejouer. Collecteur inchangé.
+
+- **Carte** : orbites ralenties de moitié ; positions des planètes fondées sur leur part de viewers partagée avec l'étoile, avec un espacement minimal conservé selon le rang.
+
+## Tableau de bord 2.0.52 (08/12/2026)
 
 Réorganisation des onglets (plan validé le 05/12, `IDEES.md`) : une donnée, un seul foyer. Aucun calcul ne change. `schema.sql` : pas à rejouer. Collecteur inchangé.
 

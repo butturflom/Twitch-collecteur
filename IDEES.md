@@ -683,7 +683,7 @@ Critère de réussite : on reconnaît la chaîne sans lire son nom à 40 px, et 
 
 **Prochaine action** : cadrer le chantier E (E0), et regarder l'onglet Flux avec le bon code (`SUIVI.md` §0).
 
-### Clarification et réorganisation des onglets (05/12/2026 ; **livrée le 08/12, 2.0.51**)
+### Clarification et réorganisation des onglets (05/12/2026 ; **livrée le 08/12, 2.0.52**)
 
 **Bilan (08/12)** : estimé M (environ 2 sessions, Sonnet). Réel : une session, 3 agents Sonnet (T1 high, environ 150 000 tokens ; T2 medium, environ 90 000 ; T3 high, environ 166 000), plus le contrôle. Estimation tenue. Écarts au plan : paires en personnes-jours (7 j, 30 j, Tout) déplacées dans « En commun » au lieu d'être perdues ; note de *Par jeu* ramenée à 8 jeux (limite déjà dans `legacy.js`) ; une ligne de `legacy.js` pour ouvrir *Chat* depuis un lien ; recommandations de raid toujours affichées hors direct avec leur message, comme avant. Ménage fait le 08/12 (« oui ménage ») : `recoup.tsx` supprimé, `ChannelCard` retirée.
 
