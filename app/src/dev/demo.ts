@@ -498,6 +498,8 @@ function overlapDemo(): OverlapData {
     matrix: { rows: top.map((a) => ({ k: AUD[a][0], size: sizes[a], who: audWho(a), cells: top.map((b) => (a === b ? null : { r: share(a, b), n: shared(a, b) })) })) },
     chans: AUD.length,
     pairs,
+    // comme legacy.js (renderOverlap) : chaînes affichées, jour en cours, seuils des paires et bandeau des raids (&raidsbande=…)
+    ctx: { channels: AUD.map((_, i) => audWho(i)), todayD: dayStr(0), pairMax: 25, pairMin: 10, raids: tickerDemo() },
   }
   if (audParam() !== "vide") return d
   return { ...d, filters: d.filters.map((x) => ({ ...x, count: 0 })), spread: { ...d.spread, total: 0, one: 0, two: 0, more: 0, single: 0, talk3: 0, talk3one: 0 }, matrix: { rows: [] }, chans: 0, pairs: [] }

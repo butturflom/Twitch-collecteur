@@ -40,7 +40,7 @@ function Sources({ a }: { a: ActivityData }) {
       ) : (
         <>Le pic et les chaînes passées en live viennent des relevés détaillés : <b className={b}>{detailDays(a.from, a.to)}</b>.</>
       )}{" "}
-      Les viewers actifs uniques et les messages viennent des résumés quotidiens, aux dates écrites sous chacun.
+      Les viewers actifs uniques et les messages viennent des résumés quotidiens, aux dates écrites sous chacun. Ils portent sur <b className={b}>tout le réseau collecté, sans filtre de langue</b>, chaînes retirées comprises ; seuls les messages d’aujourd’hui se limitent aux chaînes suivies.
     </p>
   )
 }

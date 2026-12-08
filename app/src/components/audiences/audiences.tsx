@@ -7,7 +7,7 @@ import { Empty, Pending, panel } from "@/components/overview/parts"
 import { scrollUnderHeader } from "@/components/shared/jump-nav"
 import { fmt } from "@/lib/format"
 import { cn } from "@/lib/utils"
-import { onGotoPart, useFlowsData, useOverlapData, useOverviewData, usePeriodInfo, type OverlapData } from "@/legacy/bridge"
+import { onGotoPart, useFlowsData, useOverlapData, usePeriodInfo, type OverlapData } from "@/legacy/bridge"
 import { RaidTicker } from "@/components/overview/raid-ticker"
 import { ROLLUP_SPAN } from "@/lib/rollup-memo"
 import { useRollupPairs } from "@/lib/rollup-pairs"
@@ -82,12 +82,12 @@ function Spread({ s, period }: { s: OverlapData["spread"]; period: string }) {
 export function Audiences() {
   const o = useOverlapData()
   const f = useFlowsData()
-  const ov = useOverviewData()
   const info = usePeriodInfo()
   const period = info?.key ?? "today"
-  // 7 jours, 30 jours, Tout : les paires en personnes-jours se lisent dans les résumés quotidiens (mêmes sources que la Vue d'ensemble l'avait)
+  // 7 jours, 30 jours, Tout : les paires en personnes-jours se lisent dans les résumés quotidiens. Chaînes, jour en cours, seuils et raids
+  // viennent de legacy:overlap (o.ctx), recalculé à chaque rendu d'Audiences : la page ne lit plus la Vue d'ensemble.
   const rollKey = ROLLUP_SPAN[period] ? period : undefined
-  const roll = useRollupPairs(rollKey, ov?.channels, ov?.today.d, ov?.recoup.pairMax, ov?.recoup.pairMin)
+  const roll = useRollupPairs(rollKey, o?.ctx.channels, o?.ctx.todayD, o?.ctx.pairMax, o?.ctx.pairMin)
   const ready = !!o && !!f
 
   // lien venu d'une autre page vers une partie précise (data-goto="audiences" data-part="…")
@@ -120,7 +120,7 @@ export function Audiences() {
       </div>
       {/* 2. Tous les raids mis en avant (bandeau + tableau) */}
       <div id="aud-raids" tabIndex={-1} className="mt-8 space-y-4 outline-none">
-        {ov?.raids && ov.raids.rows.length > 0 && <RaidTicker d={ov.raids} />}
+        {o.ctx.raids.rows.length > 0 && <RaidTicker d={o.ctx.raids} />}
         <Raids d={f} period={period} />
       </div>
       {/* 3 & 4. Carte des migrations horizontale + trajets dessous */}
@@ -129,8 +129,8 @@ export function Audiences() {
       <Commun
         d={o}
         rp={{
-          roll, rolled: !!rollKey, pairMin: ov?.recoup.pairMin ?? 0, pairMax: ov?.recoup.pairMax ?? 0, detail: info?.range ?? "",
-          detailOnly: !!rollKey && roll === null && !!info?.rollups && (ov?.channels.length ?? 0) > 1,
+          roll, rolled: !!rollKey, pairMin: o.ctx.pairMin, pairMax: o.ctx.pairMax, detail: info?.range ?? "",
+          detailOnly: !!rollKey && roll === null && !!info?.rollups && o.ctx.channels.length > 1,
         }}
       />
     </div>

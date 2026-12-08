@@ -215,7 +215,7 @@ Audit du 08/12 : 28 constats (0 critique, 5 hautes, 17 moyennes, 6 basses). Synt
 
 | Ordre | Lot | Contenu | Modèle, effort | Autorisation |
 |---|---|---|---|---|
-| 1 | L1 | Régression d'Audiences de la 2.0.52 (lit les données de la Vue d'ensemble, périmées après un changement de période ou de langue) ; note « tout le réseau, sans filtre de langue » sur les en-têtes 7 j, 30 j, Tout (2.0.54) | Sonnet high | N3 code |
+| 1 | L1 (**fait le 09/12, 2.0.54**) | Régression d'Audiences de la 2.0.52 (lit les données de la Vue d'ensemble, périmées après un changement de période ou de langue) ; note « tout le réseau, sans filtre de langue » sur les en-têtes 7 j, 30 j, Tout (2.0.54) | Sonnet high | N3 code |
 | 2 | D8 | Séance de lecture seule sur la production : droits, politiques, fonctions, cron, tailles des tables (préalable de D1 et L7) | orchestrateur, skill `overlap-supabase-auditor` | N2 (accordé le 08/12) |
 | 3 | L2 | Test de fumée Playwright de la Carte et d'Audiences en démo ; doit échouer sur le défaut de la #185 | Sonnet medium | N3 |
 | 4 | L3 | Collecteur 1.6.15 (deux copies) : lot refusé mis de côté, `en-attente.json` plafonné, seconde instance qui s'arrête, texte de l'alerte | Sonnet high | N3 ; redémarrage par l'utilisateur |

@@ -2442,7 +2442,10 @@ function renderOverlap(q){
   window.dispatchEvent(new CustomEvent('legacy:overlap',{detail:{
     filter:f,filters:OV_FILTERS.map(([k,l])=>({key:k,label:l,tip:OV_TIPS[k],count:cnt[k]})),
     filterNote:f!=='all'?{count:cnt[f],desc:OV_NOTE[f],share:cnt[f]/(N||1),total:N}:null,
-    spread:spreadOf(q.pres,V),matrix:matrixData(top,by,true),chans:keys.length,pairs}}));
+    spread:spreadOf(q.pres,V),matrix:matrixData(top,by,true),chans:keys.length,pairs,
+    // ce que la page lit en plus : bandeau des raids de la période, chaînes affichées, jour en cours et seuils des paires en
+    // personnes-jours (mêmes fonctions et mêmes constantes que la Vue d'ensemble, mais recalculés ici à chaque rendu d'Audiences)
+    ctx:{channels:shown().map(who),todayD:dayKey(Date.now()),pairMax:PAIR_MAX,pairMin:PAIR_MIN,raids:raidTickerData(q)}}}));
 }
 const OV_TIPS={all:'Ont écrit au moins un message sur la période',multi:'Ont écrit sur au moins 2 chaînes suivies',
   move:'Ont changé de stream au moins une fois (message suivant chez une autre chaîne, moins de 3 h après)',often:`Ont changé de stream ${OV_OFTEN} fois ou plus`};

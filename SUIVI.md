@@ -31,7 +31,7 @@ Ordre : audit → propositions et validation → tokens/thèmes → assets → c
 4. Toujours ouverts depuis le 06/12 : contrôle de nuit du lot B (N2), graphique des journaux Supabase.
 5. **Fragilité notée pour l'audit** : dans *Audiences*, le bandeau des raids et les paires en personnes-jours lisent les données de la Vue d'ensemble ; ils n'apparaissent que si elle a été rendue une fois (toujours vrai au démarrage).
 6. **Carte sans planètes (08/12) corrigée en 2.0.53** : défaut introduit par la PR #185 (fusionnée sans test), distance des planètes en `NaN` ; reproduit et corrigé, confirmé par l'utilisateur sur ses vraies données.
-8. **Audit complet fait le 08/12** : décisions D1 à D8 au §4, plan de correction L1 à L12 dans `IDEES.md` (« Corrections de l'audit complet »). Prochaine action : L1 (régression d'Audiences de la 2.0.52), sur « lance ».
+8. **Audit complet fait le 08/12** : décisions D1 à D8 au §4, plan de correction L1 à L12 dans `IDEES.md` (« Corrections de l'audit complet »). **L1 livré le 09/12 (2.0.54)** : Audiences reçoit son propre contexte (`ctx` dans `legacy:overlap`) et ne dépend plus de la Vue d'ensemble ; note « tout le réseau collecté, sans filtre de langue » sur l'activité 7 j, 30 j, Tout. Prochaine action : CC1 (Control Center lançable, registre resynchronisé), puis la séance de lecture seule D8.
 7. **Travail du 07/12 hors session** (PR #185 à #188, faites avec Codex) : orbites de la Carte, `control-center/` et `audit/` (Overlap Control Center), verdict D6. Non relus en détail par l'orchestrateur.
 
 **Échéances**
