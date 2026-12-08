@@ -4,13 +4,15 @@ MVP indépendant construit après validation des spécifications v0.1.
 
 ## Utilisation
 
-Le tableau de bord charge data/registry.csv en lecture seule. Pour l'ouvrir correctement, servez le dossier projet depuis sa racine avec un serveur HTTP local, puis ouvrez control-center/ dans le navigateur.
+Le tableau de bord charge data/registry.csv en lecture seule. Servez **seulement le dossier control-center/**, et **seulement pour cette machine** : servir la racine du dépôt exposerait `config.json` (clé secrète Supabase, sel, code du tableau) à tout le réseau local.
 
-Par exemple, depuis la racine du projet :
+Depuis la racine du projet :
 
-    python -m http.server 8000
+    python -m http.server 8000 --bind 127.0.0.1 --directory control-center
 
-Puis ouvrir http://localhost:8000/control-center/.
+Puis ouvrir http://127.0.0.1:8000/. Le lien de pied de page vers `../audit/README.md` ne fonctionne pas dans ce mode.
+
+Le registre est une vue dérivée : `SUIVI.md` et `IDEES.md` font foi (décision D5 du 08/12, `SUIVI.md` §4).
 
 Le bouton « Lire GitHub » appelle uniquement les métadonnées publiques de butturflom/Twitch-collecteur. Il ne pousse aucun changement. L'export CSV crée une copie locale du registre courant.
 
