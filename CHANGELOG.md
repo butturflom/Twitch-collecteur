@@ -787,4 +787,5 @@ Réorganisation des onglets (plan validé le 05/12, `IDEES.md`) : une donnée, u
 - **Par chaîne** : indicateurs en une seule grille dense ; « Son univers » et « Écrivent aussi chez » remontés et mis en avant ; types de messages et changements de jeu remplacés par des liens vers *Chat* (chaîne pré-sélectionnée) et *Par jeu* ; recommandations, échanges et bilan des raids réunis dans un seul bloc « Raids ». Une ligne de `legacy.js` change : un lien `data-chat` ouvre l'onglet *Chat* depuis les autres onglets.
 - **Par jeu** : note du chevauchement corrigée (« Limité aux 8 jeux les plus suivis », comme le calcul).
 - **Réglages** : « Elles ont raidé tes chaînes » est replié dans « Chaînes suivies ».
+- **Ménage** (« oui ménage » du 08/12) : `overview/recoup.tsx` supprimé (sa constellation et sa phrase de synthèse disparaissent ; les paires vivent dans *Audiences*) et ancienne carte complète `ChannelCard` retirée de `channel-card.tsx`.
 - Vérifié en démo (Chrome piloté, 1440, 390 et 320 px, sans débordement horizontal ; clics vers *Chat* et *Par jeu*) ; non vérifié sur les vraies données, un vrai téléphone, au clavier ni au lecteur d'écran.

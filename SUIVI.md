@@ -26,7 +26,7 @@ Ordre : audit → propositions et validation → tokens/thèmes → assets → c
 
 **Prochaines actions (08/12)**
 1. **Verdict sur la 2.0.51** à l'écran (Vue d'ensemble, Audiences, Par chaîne, Réglages) sur les vraies données.
-2. **Ménage du code mort, sur « oui ménage »** : `recoup.tsx` (constellation et phrase de synthèse perdues) et `ChannelCard` (`channel-card.tsx`) ne sont plus utilisés ; suppression de fichiers versionnés, confirmation requise.
+2. **Ménage du code mort fait** (« oui ménage » du 08/12) : `recoup.tsx` supprimé, `ChannelCard` retirée, dans la même PR.
 3. **Alertes de rythme sur 14 journées** (`rhythm.ts`) à regarder sur les vraies données.
 4. Toujours ouverts depuis le 06/12 : contrôle de nuit du lot B (N2), graphique des journaux Supabase.
 5. **Fragilité notée pour l'audit** : dans *Audiences*, le bandeau des raids et les paires en personnes-jours lisent les données de la Vue d'ensemble ; ils n'apparaissent que si elle a été rendue une fois (toujours vrai au démarrage).
