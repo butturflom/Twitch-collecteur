@@ -7,10 +7,11 @@ import { Empty, Pending, panel } from "@/components/overview/parts"
 import { scrollUnderHeader } from "@/components/shared/jump-nav"
 import { fmt } from "@/lib/format"
 import { cn } from "@/lib/utils"
-import { onGotoPart, useFlowsData, useOverlapData, usePeriodInfo, type OverlapData } from "@/legacy/bridge"
+import { onGotoPart, useFlowsData, useOverlapData, useOverviewData, usePeriodInfo, type OverlapData } from "@/legacy/bridge"
+import { RaidTicker } from "@/components/overview/raid-ticker"
 import { Commun } from "./commun"
 import { Note } from "./parts"
-import { Trajets } from "./trajets"
+import { Raids, Trajets } from "./trajets"
 
 const pct1 = (x: number) => (x * 100).toFixed(1).replace(".", ",") + " %"
 /** Pourcentage mis en avant, sans décimale ; il n'annonce jamais « 100 % » tant qu'il reste quelqu'un à côté. */
@@ -79,6 +80,7 @@ function Spread({ s, period }: { s: OverlapData["spread"]; period: string }) {
 export function Audiences() {
   const o = useOverlapData()
   const f = useFlowsData()
+  const ov = useOverviewData()
   const period = usePeriodInfo()?.key ?? "today"
   const ready = !!o && !!f
 
@@ -99,16 +101,26 @@ export function Audiences() {
         <Spread s={o.spread} period={period} />
         <nav aria-label="Aller à une partie de la page" className="mt-3.5 flex flex-wrap items-center gap-1">
           <span className="mr-1 text-xs font-medium text-dusk">Aller à</span>
-          <button type="button" className={jump} onClick={() => goTo("commun", true)}>
-            <OverlapIcon />En commun · <span className="font-mono tabular-nums">{fmt(multi)}</span> sur 2 chaînes ou plus
+          <button type="button" className={jump} onClick={() => goTo("raids", true)}>
+            Raids · <span className="font-mono tabular-nums">{fmt(f.raidCount)}</span> reçus
           </button>
           <button type="button" className={jump} onClick={() => goTo("trajets", true)}>
             <Route strokeWidth={1.75} />Qui va où · <span className="font-mono tabular-nums">{fmt(f.move)}</span> {f.move > 1 ? "ont" : "a"} changé de stream
           </button>
+          <button type="button" className={jump} onClick={() => goTo("commun", true)}>
+            <OverlapIcon />En commun · <span className="font-mono tabular-nums">{fmt(multi)}</span> sur 2 chaînes ou plus
+          </button>
         </nav>
       </div>
-      <Commun d={o} />
+      {/* 2. Tous les raids mis en avant (bandeau + tableau) */}
+      <div id="aud-raids" tabIndex={-1} className="mt-8 space-y-4 outline-none">
+        {ov?.raids && ov.raids.rows.length > 0 && <RaidTicker d={ov.raids} />}
+        <Raids d={f} period={period} />
+      </div>
+      {/* 3 & 4. Carte des migrations horizontale + trajets dessous */}
       <Trajets d={f} period={period} />
+      {/* 5. En commun en fin de page */}
+      <Commun d={o} />
     </div>
   )
 }

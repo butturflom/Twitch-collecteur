@@ -65,7 +65,7 @@ function Migrations({ d, period }: { d: FlowsData; period: string }) {
           <Info aria-hidden className="size-[15px] shrink-0 text-primary-soft" strokeWidth={1.75} />{few}
         </p>
       )}
-      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
+      <div className="space-y-4">
         <div className={cn(panel, "min-w-0 p-4")}>
           <FlowsMap days={days} order={order} idx={idx} onMove={onMove} />
         </div>
@@ -147,7 +147,7 @@ function Channels({ rows }: { rows: Row[] }) {
   )
 }
 
-function Raids({ d, period }: { d: FlowsData; period: string }) {
+export function Raids({ d, period }: { d: FlowsData; period: string }) {
   const cols: Col<Raid>[] = [
     {
       head: "Quand",
@@ -168,7 +168,7 @@ function Raids({ d, period }: { d: FlowsData; period: string }) {
     { head: "Viewers", cell: (r) => fmt(r.n) },
   ]
   return (
-    <Block sub id="aud-raids" title="Raids reçus">
+    <Block sub title="Raids reçus">
       {d.raids.length ? <DataTable cols={cols} rows={d.raids} rowKey={(r) => r.when + r.to.c + (r.from?.c ?? "") + r.n} limit={4} noun={["raid", "raids"]} /> : <Empty>Aucun raid reçu par les chaînes suivies sur cette période.</Empty>}
       <Note>
         On ne voit que les raids qui arrivent sur une chaîne suivie (l’annonce passe dans le chat de celle qui reçoit).
@@ -253,8 +253,7 @@ export function Trajets({ d, period }: { d: FlowsData; period: string }) {
       </Note>
       <Migrations d={d} period={period} />
       <Channels rows={d.rows} />
-      <div className="mt-9 grid items-start gap-x-4 gap-y-9 lg:grid-cols-2">
-        <Raids d={d} period={period} />
+      <div className="mt-9">
         <Nomads rows={d.top} />
       </div>
     </Part>

@@ -96,8 +96,45 @@ function NoLive({ d }: { d: LiveNowData }) {
 
 const note = "mt-2.5 max-w-[72ch] px-0.5 text-xs leading-relaxed text-dusk [&_b]:font-semibold [&_b]:text-muted-foreground"
 
-export function LiveNow({ d }: { d: LiveNowData }) {
+export function LiveNow({ d, embedded }: { d: LiveNowData; embedded?: boolean }) {
   const ok = d.state === "ok"
+  const body = !ok ? (
+    <NoLive d={d} />
+  ) : d.live === 0 ? (
+    <Empty>
+      {d.followed === 0 ? "Aucune chaîne suivie à montrer." : "Aucune chaîne suivie n’est en live en ce moment. Les jeux et les streamers montants reviennent au prochain live."}
+    </Empty>
+  ) : (
+    // côte à côte seulement quand chaque tableau tient sans défiler : sous 1200 px, l'un sous l'autre
+    <div className="grid gap-x-4 gap-y-6 min-[1200px]:grid-cols-2 [&>*]:min-w-0">
+      <div>
+        <h3 className="mb-2 text-[13.5px] font-semibold tracking-[-0.01em]">Les jeux du moment</h3>
+        <Games rows={d.games} />
+        <p className={note}>
+          Classés par <b>viewers en direct</b> cumulés de tes chaînes suivies sur ce jeu : ce n’est pas l’audience du jeu sur Twitch. « Écrivent » : viewers actifs distincts qui ont écrit sur ces chaînes dans les 10 dernières minutes.
+        </p>
+      </div>
+      <div>
+        <h3 className="mb-2 text-[13.5px] font-semibold tracking-[-0.01em]">Les streamers montants</h3>
+        {d.rising.length ? (
+          <Rising rows={d.rising} />
+        ) : (
+          <Empty>
+            {d.eligible > 0
+              ? `Personne ne monte en ce moment : aucune des ${d.eligible > 1 ? `${fmt(d.eligible)} chaînes classables` : "chaînes classables"} n’a plus de viewers qu’il y a 30 min.`
+              : !d.history
+                ? "Pas encore 30 minutes de relevés : le classement apparaîtra ensuite."
+                : "Aucune chaîne ne remplit les critères pour l’instant."}
+          </Empty>
+        )}
+        <p className={note}>
+          Classés par <b>gain de viewers sur les 30 dernières minutes</b>, en part (dernier relevé de l’API Twitch contre celui d’il y a 30 min). Seulement les chaînes <b>en live depuis 30 min au moins</b>, avec <b>100 viewers ou plus</b> il y a 30 min, et qui montent. Un raid reçu fait monter d’un coup : il est signalé sous le nom.
+          {d.young > 0 && <> {fmt(d.young)} {plural(d.young, "chaîne")} en live depuis moins de 30 min {d.young > 1 ? "ne sont pas encore classées" : "n’est pas encore classée"}.</>}
+        </p>
+      </div>
+    </div>
+  )
+  if (embedded) return <div className="mt-6">{body}</div>
   return (
     <div role="region" aria-label="En ce moment" className="mt-9">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
@@ -112,43 +149,7 @@ export function LiveNow({ d }: { d: LiveNowData }) {
           </p>
         )}
       </div>
-
-      {!ok ? (
-        <NoLive d={d} />
-      ) : d.live === 0 ? (
-        <Empty>
-          {d.followed === 0 ? "Aucune chaîne suivie à montrer." : "Aucune chaîne suivie n’est en live en ce moment. Les jeux et les streamers montants reviennent au prochain live."}
-        </Empty>
-      ) : (
-        // côte à côte seulement quand chaque tableau tient sans défiler : sous 1200 px, l'un sous l'autre
-        <div className="grid gap-x-4 gap-y-6 min-[1200px]:grid-cols-2 [&>*]:min-w-0">
-          <div>
-            <h3 className="mb-2 text-[13.5px] font-semibold tracking-[-0.01em]">Les jeux du moment</h3>
-            <Games rows={d.games} />
-            <p className={note}>
-              Classés par <b>viewers en direct</b> cumulés de tes chaînes suivies sur ce jeu : ce n’est pas l’audience du jeu sur Twitch. « Écrivent » : viewers actifs distincts qui ont écrit sur ces chaînes dans les 10 dernières minutes.
-            </p>
-          </div>
-          <div>
-            <h3 className="mb-2 text-[13.5px] font-semibold tracking-[-0.01em]">Les streamers montants</h3>
-            {d.rising.length ? (
-              <Rising rows={d.rising} />
-            ) : (
-              <Empty>
-                {d.eligible > 0
-                  ? `Personne ne monte en ce moment : aucune des ${d.eligible > 1 ? `${fmt(d.eligible)} chaînes classables` : "chaînes classables"} n’a plus de viewers qu’il y a 30 min.`
-                  : !d.history
-                    ? "Pas encore 30 minutes de relevés : le classement apparaîtra ensuite."
-                    : "Aucune chaîne ne remplit les critères pour l’instant."}
-              </Empty>
-            )}
-            <p className={note}>
-              Classés par <b>gain de viewers sur les 30 dernières minutes</b>, en part (dernier relevé de l’API Twitch contre celui d’il y a 30 min). Seulement les chaînes <b>en live depuis 30 min au moins</b>, avec <b>100 viewers ou plus</b> il y a 30 min, et qui montent. Un raid reçu fait monter d’un coup : il est signalé sous le nom.
-              {d.young > 0 && <> {fmt(d.young)} {plural(d.young, "chaîne")} en live depuis moins de 30 min {d.young > 1 ? "ne sont pas encore classées" : "n’est pas encore classée"}.</>}
-            </p>
-          </div>
-        </div>
-      )}
+      {body}
     </div>
   )
 }

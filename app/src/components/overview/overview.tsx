@@ -15,9 +15,6 @@ import { Activity } from "./activity"
 import { DayByDay } from "./day-by-day"
 import { LiveNow } from "./live-now"
 import { RhythmBlock } from "./rhythm"
-import { Recoup, type RollPairs } from "./recoup"
-import { personDayPairs } from "@/lib/overlap-days"
-import { readByLots } from "@/lib/reach"
 import { HeroLive } from "./hero"
 import { LineChart } from "@/components/charts/line-chart"
 import { LoadingState } from "@/components/ui/state"
@@ -38,9 +35,7 @@ const extraCount = (followers: FollowerRow[], brand: BrandRow[] | null, mod: boo
  */
 const JUMPS: [string, string][] = [
   ["Activité", "Activité"],
-  ["En ce moment", "En ce moment"],
-  ["Les chaînes", "Les chaînes"],
-  ["Recoupements", "Recoupements"],
+  ["En direct et chaînes", "Direct & chaînes"],
   ["Messages par minute", "Courbes"],
   ["Participation du chat pendant les lives", "Participation"],
   ["Classements · audience et communautés", "Classements"],
@@ -563,7 +558,6 @@ export function Overview() {
   const roll = useRollupTotals(rollKey, d?.today.d)
   const rollPart = useRollupPart(rollKey, d?.hasApi ? d.channels : undefined, d?.today.d)
   const rollMod = useRollupMod(rollKey, d?.today.d)
-  const rollPairs = useRollupPairs(rollKey, d?.channels, d?.today.d, d?.recoup.pairMax, d?.recoup.pairMin)
   const phone = usePhone()
   // hors des fenêtres rollup, ou tant que la base n'a pas répondu : on garde le détail brut (undefined = pas encore)
   const partRows = rollKey && rollPart !== null ? rollPart?.rows : d?.part
@@ -607,17 +601,15 @@ export function Overview() {
       <Activity a={d.activity} kpis={kpis} period={period} hasApi={d.hasApi} rolled={rolled} />
       <HeroLive now={d.now} raids={d.raids} />
       <DayByDay today={d.today} />
-      <LiveNow d={d.now} />
 
-      <Section title="Les chaînes">
+      <Section title="En direct et chaînes">
         {d.channels.length ? (
           <ChannelGrid channels={d.channels} noData={noData} />
         ) : (
           <Empty>Ajoute des chaînes avec le bouton « Ajouter un streamer ».</Empty>
         )}
+        <LiveNow embedded d={d.now} />
       </Section>
-
-      <Recoup d={d.recoup} roll={rollPairs} detail={period?.range ?? ""} detailOnly={!!rollKey && rollPairs === null && !!period?.rollups && d.channels.length > 1} />
 
       {/* sur téléphone, les deux courbes tiennent dans un seul bloc repliable */}
       {phone ? (

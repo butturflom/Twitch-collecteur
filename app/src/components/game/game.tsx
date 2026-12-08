@@ -45,9 +45,19 @@ function Switches({ rows }: { rows: SwitchGame[] }) {
   return <DataTable narrowList cols={cols} rows={rows} rowKey={(r) => r.g} />
 }
 
+function top10Matrix(m: GameData["matrix"]): GameData["matrix"] {
+  if (!m || m.rows.length <= 10) return m
+  return {
+    ...m,
+    cols: m.cols.slice(0, 10),
+    rows: m.rows.slice(0, 10).map((r) => ({ ...r, cells: r.cells.slice(0, 10) })),
+  }
+}
+
 export function Game() {
   const d = useGameData()
   if (!d) return <Pending />
+  const matrix = top10Matrix(d.matrix)
   return (
     <div className="animate-in fade-in-0 slide-in-from-bottom-1 duration-300">
       {!d.hasApi ? (
@@ -63,8 +73,8 @@ export function Game() {
           <Section className="mt-9" title="Quand une chaîne passe sur ce jeu" note={d.switchGames.length ? "Compare les 20 minutes après le changement aux 20 minutes avant (moins si le live a commencé ou s'est arrêté entre-temps), toutes chaînes suivies confondues. Fiable à partir de quelques dizaines de passages." : undefined}>
             {d.switchGames.length ? <Switches rows={d.switchGames} /> : <Empty>Aucun changement de jeu repéré sur cette période.</Empty>}
           </Section>
-          <Section className="mt-9" title="Chevauchement entre jeux" note={d.matrix ? "% des viewers actifs d'un jeu (toutes chaînes confondues) qu'on a aussi vus écrire pendant un stream de l'autre jeu." : undefined}>
-            <Matrix data={d.matrix} label="Viewers actifs de" />
+          <Section className="mt-9" title="Chevauchement entre jeux" note={matrix ? "% des viewers actifs d'un jeu (toutes chaînes confondues) qu'on a aussi vus écrire pendant un stream de l'autre jeu. Limité au Top 10 des jeux." : undefined}>
+            <Matrix data={matrix} label="Viewers actifs de" />
           </Section>
         </>
       )}
