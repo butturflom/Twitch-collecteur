@@ -777,3 +777,14 @@ Fin de la campagne design (retouches D6, lots D7, D8 et D9) et ajout des tests u
 - **D8 (intro d'accueil)** : nouvelle intro de 4 s (`app/src/components/intro/intro.tsx`) avec horizon de planète et deux orbes qui se rejoignent pour former le logo Overlap (poids du fichier HTML réduit d'environ 544 Ko en retirant Three.js de l'intro).
 - **D9 (planète Y1 Soft 3D Glossy)** : `app/src/lib/planet.ts` passe au rendu lisse Soft 3D Glossy avec photo de profil fusionnée sur la sphère, bord coloré et reflet spéculaire Y2K (poids réduit d'environ 134 Ko supplémentaires).
 - **Tests unitaires** : suite `app/src/lib/calculs.test.ts` (`npm test` dans `app/`, 13 tests via `node --test`) couvrant `overlap-days.ts`, `rhythm.ts`, `reach.ts`, `moderation.ts` et `format.ts`.
+
+## Tableau de bord 2.0.51 (08/12/2026)
+
+Réorganisation des onglets (plan validé le 05/12, `IDEES.md`) : une donnée, un seul foyer. Aucun calcul ne change. `schema.sql` : pas à rejouer. Collecteur inchangé.
+
+- **Vue d'ensemble** : le bloc « En direct » ne porte plus le bandeau des raids (il renvoie vers *Audiences*). « En ce moment » et « Les chaînes » deviennent une seule section « En direct et chaînes » : mini-cartes pour les chaînes en direct (toute la carte ouvre *Par chaîne*), liste des chaînes hors ligne avec leur planète endormie, puis jeux du moment et streamers montants. « Recoupements » quitte la page. Le réglage « 2 premières hors ligne en cartes » est retiré.
+- **Audiences** : nouvel ordre (répartition, raids avec le bandeau des derniers raids, carte des migrations en pleine largeur, trajets, puis « En commun » en fin de page) et sous-titre qui cite les raids. Sur 7 jours, 30 jours et Tout, « En commun » reprend les paires en personnes-jours lues dans les résumés quotidiens (mêmes formules et seuils, code déplacé dans `app/src/lib/rollup-pairs.ts`).
+- **Par chaîne** : indicateurs en une seule grille dense ; « Son univers » et « Écrivent aussi chez » remontés et mis en avant ; types de messages et changements de jeu remplacés par des liens vers *Chat* (chaîne pré-sélectionnée) et *Par jeu* ; recommandations, échanges et bilan des raids réunis dans un seul bloc « Raids ». Une ligne de `legacy.js` change : un lien `data-chat` ouvre l'onglet *Chat* depuis les autres onglets.
+- **Par jeu** : note du chevauchement corrigée (« Limité aux 8 jeux les plus suivis », comme le calcul).
+- **Réglages** : « Elles ont raidé tes chaînes » est replié dans « Chaînes suivies ».
+- Vérifié en démo (Chrome piloté, 1440, 390 et 320 px, sans débordement horizontal ; clics vers *Chat* et *Par jeu*) ; non vérifié sur les vraies données, un vrai téléphone, au clavier ni au lecteur d'écran.

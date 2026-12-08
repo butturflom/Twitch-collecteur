@@ -13,22 +13,23 @@ Ordre : audit → propositions et validation → tokens/thèmes → assets → c
 
 ## 0. Pour reprendre (mis à jour le 05/12)
 
-### ▶ Reprise (état au 06/12)
+### ▶ Reprise (état au 08/12)
 
 **État**
-- Tableau de bord **2.0.50** (retouches D6, lots D7 à D9 livrés), collecteur **1.6.14**. Rien n'est déployé ailleurs.
-- **Campagne design : D0 à D9 livrés** (D1 2.0.43 à D6 2.0.49 ; retouches D6 + D7 logo A3 plat + D8 intro 4 s + D9 planète Y1 Soft 3D Glossy avec photo fusionnée en 2.0.50). **D7, D8 et D9 validés sur prototypes et intégrés le 06/12.** Prochain chantier interface : réorganisation des onglets (`IDEES.md`, « Clarification et réorganisation des onglets »), puis audit complet et étude statistique S1 à S5 (`IDEES.md`).
+- Tableau de bord **2.0.51** (réorganisation des onglets, 08/12), collecteur **1.6.14**. Rien n'est déployé ailleurs.
+- **Campagne design : D0 à D9 livrés** (D1 2.0.43 à D6 2.0.49 ; retouches D6 + D7 logo A3 plat + D8 intro 4 s + D9 planète Y1 Soft 3D Glossy avec photo fusionnée en 2.0.50). **D7, D8 et D9 validés sur prototypes et intégrés le 06/12.** **Réorganisation des onglets livrée le 08/12 (2.0.51, branche `onglets`)** : début écrit par l'utilisateur le 06/12 sur `main` sans commit (copie gardée dans un stash « reorg-onglets-06-12 »), terminé par 3 agents Sonnet (T1 high, T2 medium, T3 high). Carte des migrations **gardée** (échéance du 8/12 tranchée par la réorganisation). Ensuite : audit complet, puis étude statistique S1 à S5 (`IDEES.md`).
 - **Ménage & tests (05–06/12)** : anciens dossiers (`DOSSIER-*`, `UI_REDESIGN_*`, `BACKUP-*`, anciens `.html`) rangés dans `archives/` ; suite de tests unitaires sur les calculs ajoutée (`app/src/lib/calculs.test.ts`, 13/13 passés via `npm test`).
 - **Base : lot B (2.0.36) en production depuis le 05/12** (script lancé par l'utilisateur dans le SQL Editor, `apply_migration` refusé à l'agent). Contrôlé en lecture seule : fonctions identiques au script, sécurité du code inchangée, modération des 03 et 04/12 sans écart avec le détail. 283 Mo sur 500. Retour arrière : `scripts/retour-arriere-moderation.sql`, non essayé.
 - **Contrôle de nuit du 05/12 réussi** (calculs de 03:30, 03:40 et 04:00 UTC ; 04/12 agrégé).
 - **Journaux Supabase** : le compteur dépassé est celui des journaux **lus** (142,67 Go sur 100 ; limites pas encore appliquées d'après la documentation). Aucun code du dépôt ne les lit ; les appels `query_logs` des sessions de ce PC n'expliquent pas les pics. Accès de Perplexity et ChatGPT révoqués par l'utilisateur le 05/12, leur part non établie. Test : Studio fermé, graphique des 06 et 07/12.
 - **Dépôt GitHub public : voulu.** Système OSOS écarté.
 
-**Demain (06/12)**
-1. **Contrôle de nuit**, après 04:40 (heure de Paris), lecture seule, accord requis (N2) : premier passage en production de la fonction de nuit du lot B ; 05/12 agrégé, `mod_*` remplis, crons réussis.
-2. **Graphique des journaux** (page d'usage Supabase seulement) : sous 1 Go environ, la cause venait du Studio ou des accès révoqués ; sinon, chercher un autre lecteur. Pas de `query_logs` sans accord.
-3. **Verdict sur D6** à l'écran : validé, validé sous conditions ou refusé.
-4. **Prochain lot** : D7 (logo, piste A, prototype isolé), sur « lance D7 ».
+**Prochaines actions (08/12)**
+1. **Verdict sur la 2.0.51** à l'écran (Vue d'ensemble, Audiences, Par chaîne, Réglages) sur les vraies données.
+2. **Ménage du code mort, sur « oui ménage »** : `recoup.tsx` (constellation et phrase de synthèse perdues) et `ChannelCard` (`channel-card.tsx`) ne sont plus utilisés ; suppression de fichiers versionnés, confirmation requise.
+3. **Alertes de rythme sur 14 journées** (`rhythm.ts`) à regarder sur les vraies données.
+4. Toujours ouverts depuis le 06/12 : contrôle de nuit du lot B (N2), graphique des journaux Supabase.
+5. **Fragilité notée pour l'audit** : dans *Audiences*, le bandeau des raids et les paires en personnes-jours lisent les données de la Vue d'ensemble ; ils n'apparaissent que si elle a été rendue une fois (toujours vrai au démarrage).
 
 **Échéances**
 - **8/12** : alertes de rythme sur 14 journées (`app/src/lib/rhythm.ts`) ; carte des migrations à garder ou retirer (§6 ; D4 livré sans y toucher ; si elle reste, ramener son titre au rang de sous-bloc).
