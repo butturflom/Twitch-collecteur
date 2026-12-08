@@ -1,7 +1,7 @@
 // Page « Réglages », en React. L'état vient de l'ancien code (événement legacy:settings) ;
 // chaque bouton appelle une action de l'ancien code (window.saveSupabase, window.genToken…), qui renvoie le nouvel état.
 import { useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode } from "react"
-import { Check, Download, KeyRound, ListPlus, Plus, Trash2, Upload, X } from "lucide-react"
+import { Check, ChevronDown, Download, KeyRound, ListPlus, Plus, Trash2, Upload, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
@@ -102,7 +102,6 @@ export function Settings() {
     <div className={cn("animate-in fade-in-0 slide-in-from-bottom-1 grid max-w-[920px] grid-cols-[minmax(0,1fr)] gap-9 duration-300", phoneTargets)}>
       <Source d={d} />
       <Channels d={d} />
-      <RaidSuggestions d={d} />
       <Api d={d} />
       <Data d={d} />
       <Card title="Rapports" desc="Exporter les données affichées dans un rapport PDF ou CSV.">
@@ -267,8 +266,28 @@ function Channels({ d }: { d: SettingsData }) {
         )}
         {panelOpen === "many" && <BulkAdd limit={d.chanLimit} />}
         <Followed chans={d.chans} />
+        <RaidFold d={d} />
       </div>
     </Card>
+  )
+}
+
+/** « Elles ont raidé tes chaînes » : replié par défaut, la lecture des raids ne part qu'à l'ouverture. */
+function RaidFold({ d }: { d: SettingsData }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <div className="border-t border-nebula-border pt-3">
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen((o) => !o)}
+        className="inline-flex items-center gap-1.5 rounded-md text-[12.5px] font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none max-sm:min-h-12"
+      >
+        <ChevronDown aria-hidden className={cn("size-3.5 transition-transform duration-200 motion-reduce:transition-none", open && "rotate-180")} />
+        {open ? "Masquer les suggestions d'après les raids" : "Suggestions d'après les raids : chaînes qui ont raidé les tiennes"}
+      </button>
+      {open && <div className="mt-3"><RaidSuggestions embedded d={d} /></div>}
+    </div>
   )
 }
 

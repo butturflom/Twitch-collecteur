@@ -1,10 +1,11 @@
-// « Par chaîne » → Bilan des viewers après les raids reçus (raidBilans dans legacy.js, table raid_bilan, calculée chaque nuit).
+// « Par chaîne » → Raids → Bilan des viewers après les raids reçus (raidBilans dans legacy.js, table raid_bilan, calculée chaque nuit).
 // Un constat sur des raids passés, jamais « rentable » ni « grâce au raid ». Règles du verdict : CALCULS.md.
 import { Component, useEffect, useState, type ReactNode } from "react"
 import { ExternalLink } from "lucide-react"
 import { ChannelAvatar } from "@/components/channel-avatar"
 import { Button } from "@/components/ui/button"
-import { Empty, Section, ShowMore, panel } from "@/components/overview/parts"
+import { Empty, ShowMore, panel } from "@/components/overview/parts"
+import { RaidPart } from "./raid-part"
 import { ErrorState, LoadingState } from "@/components/ui/state"
 import { fmt, fmt1 } from "@/lib/format"
 import { cn } from "@/lib/utils"
@@ -16,7 +17,6 @@ const LIMIT = 5
 const when = new Intl.DateTimeFormat("fr-FR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" })
 const link = "inline-flex min-h-6 min-w-0 items-center gap-1 rounded-sm font-medium hover:text-primary-soft focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
 const TITLE = "Bilan des viewers après les raids reçus"
-const FOLD = { summary: "Les viewers avant et après chaque raid reçu" }
 
 /** Causes d'un bilan incomplet (colonne etat), dans l'ordre d'affichage. */
 const CAUSES: Record<string, string> = {
@@ -150,10 +150,8 @@ function Block({ ch, refresh }: { ch: string; refresh: string }) {
   const rows = d?.state === "ok" ? d.rows : []
 
   return (
-    <Section
-      className="mt-9"
+    <RaidPart
       title={TITLE}
-      fold={{ ...FOLD, error: st.s === "error" || d?.state === "denied" }}
       note={rows.length ? <>Constat sur des raids passés, quels que soient la période et le filtre de langue. Relevés environ toutes les 2 min ; bilans calculés chaque nuit, depuis fin novembre. <b>Le pic comprend les viewers du raid</b>, et rien n'est dit sur ce qu'ils font les jours suivants. « Plus forte que d'habitude » : de la moyenne d'avant au pic, la hausse dépasse celle de 9 moments sur 10 sans raid reçu sur la même chaîne.</> : undefined}
     >
       {st.s === "loading" ? (
@@ -171,7 +169,7 @@ function Block({ ch, refresh }: { ch: string; refresh: string }) {
       ) : (
         <List rows={rows} truncated={d?.state === "ok" && d.truncated} />
       )}
-    </Section>
+    </RaidPart>
   )
 }
 
@@ -184,9 +182,9 @@ class Guard extends Component<{ children: ReactNode }, { failed: boolean }> {
   render() {
     if (!this.state.failed) return this.props.children
     return (
-      <Section className="mt-9" title={TITLE} fold={{ ...FOLD, error: true }}>
+      <RaidPart title={TITLE}>
         <ErrorState title="Ce bloc n'a pas pu s'afficher">Le reste de la page n'est pas touché.</ErrorState>
-      </Section>
+      </RaidPart>
     )
   }
 }

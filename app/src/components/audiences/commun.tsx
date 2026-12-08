@@ -3,9 +3,11 @@
 import { OverlapIcon } from "@/components/app-sidebar"
 import { ChannelAvatar } from "@/components/channel-avatar"
 import { Empty, heatFill, panel } from "@/components/overview/parts"
+import { LoadingState } from "@/components/ui/state"
 import { fmt, pct } from "@/lib/format"
 import { useScrollCue } from "@/lib/scroll-cue"
 import { cn } from "@/lib/utils"
+import type { RollPairs } from "@/lib/rollup-pairs"
 import type { MatrixData, OverlapData } from "@/legacy/bridge"
 import { Block, Note, Part, RankList, TwoChans } from "./parts"
 
@@ -101,12 +103,78 @@ function Matrix({ data }: { data: MatrixData }) {
   )
 }
 
-export function Commun({ d }: { d: OverlapData }) {
+/** La plage réellement couverte par les paires, journées manquantes comprises. */
+function coverage(r: RollPairs) {
+  const jm = (d: string) => `${d.slice(8)}/${d.slice(5, 7)}`
+  const range = r.from === r.to ? `le ${jm(r.from)}` : `du ${jm(r.from)} au ${jm(r.to)}`
+  const missing = r.asked - r.days
+  const count = `${r.days} journée${r.days > 1 ? "s" : ""} résumée${r.days > 1 ? "s" : ""}`
+  const gap = missing > 0 ? `${count} sur ${r.asked}, ${missing} ${missing > 1 ? "manquent" : "manque"}` : count
+  return `Paires : jours terminés, ${range} (aujourd’hui exclu${r.all ? ", 366 jours au plus" : ""}) ; ${gap}.`
+}
+
+/** « Du 2 déc. au 4 déc. (3 jours) » → la même plage, au milieu d'une phrase. */
+const inline = (range: string) => range.charAt(0).toLowerCase() + range.slice(1)
+
+const personDays = (n: number) => (n > 1 ? "personnes-jours" : "personne-jour")
+
+/** Ce que « En commun » sait de la période choisie quand elle est lue dans les résumés quotidiens (7 jours, 30 jours, Tout). */
+export interface RollPairsInfo {
+  /** undefined pendant la lecture des résumés quotidiens, null : détail brut seul (pas de base, base pas à jour) */
+  roll: RollPairs | null | undefined
+  /** la période est une fenêtre à résumés quotidiens */
+  rolled: boolean
+  /** seuil par chaîne et par jour, et nombre de chaînes retenues (viewers actifs) : mêmes valeurs que dans le calcul */
+  pairMin: number
+  pairMax: number
+  /** plage du détail brut, et : une période longue est demandée à une base qui n'a pas ces résumés */
+  detail: string
+  detailOnly: boolean
+}
+
+/** Paires les plus proches de la période, en personnes-jours (résumés quotidiens). Remplace, sur 7 jours, 30 jours et Tout, le bloc
+ *  « Recoupements » de la Vue d'ensemble ; formules : lib/overlap-days.ts (personDayPairs), voir CALCULS.md. */
+function RolledPairs({ info }: { info: RollPairsInfo }) {
+  const { roll, pairMin, pairMax, detail } = info
+  return (
+    <Block sub title="Paires les plus proches, en personnes-jours" className="mb-9">
+      {roll === undefined ? (
+        <LoadingState compact title="Lecture des résumés quotidiens…" />
+      ) : roll && roll.pairs.length ? (
+        <>
+          <RankList
+            rows={roll.pairs.map((p) => ({
+              key: p.a.c + "+" + p.b.c,
+              v: p.share,
+              right: <><b className="font-medium text-foreground">{pct(p.share)}</b> · {fmt(p.n)} {personDays(p.n)}</>,
+              label: (
+                <>
+                  <TwoChans a={p.a} b={p.b} sign={<span role="img" aria-label="et" className="inline-flex shrink-0 text-dusk"><OverlapIcon className="size-3.5" /></span>} />
+                  {p.days < roll.days && <span className="mt-0.5 block text-xs text-dusk">sur {p.days} des {roll.days} journées résumées</span>}
+                </>
+              ),
+            }))}
+          />
+          <Note>
+            {coverage(roll)} <b>Personne-jour</b> : une personne commune à deux chaînes le même jour compte 1 ; commune 3 jours différents, elle compte 3. Ce n’est pas un nombre de personnes.
+            Pourcentage : personnes-jours communs ÷ personnes-jours de viewers actifs de la première chaîne (la plus petite des deux), sur les journées où les deux en ont. Classement : communs ÷ les deux réunies, avec au moins une journée à {pairMin} personnes en commun
+            {roll.channels > pairMax && <>, parmi les {pairMax} chaînes affichées qui ont le plus de personnes-jours (sur {roll.channels})</>}. Les trajets (A puis B moins de 3 h après, délai médian), les raids et les paires du bloc suivant viennent des relevés détaillés. Plage de ces relevés : {inline(detail)}.
+          </Note>
+        </>
+      ) : (
+        <Empty>Aucune paire avec une journée résumée à au moins {pairMin} personnes en commun.</Empty>
+      )}
+    </Block>
+  )
+}
+
+export function Commun({ d, rp }: { d: OverlapData; rp: RollPairsInfo }) {
   return (
     <Part id="aud-commun" title="En commun" sub="Qui écrit chez plusieurs de tes chaînes, sans ordre ni sens : deux chaînes partagent des viewers actifs, c’est tout ce que ces chiffres disent.">
       <FilterBar d={d} />
+      {rp.rolled && rp.roll !== null && <RolledPairs info={rp} />}
       <div className="grid items-start gap-x-4 gap-y-9 lg:grid-cols-2">
-        <Block sub title="Paires les plus proches">
+        <Block sub title={rp.rolled && rp.roll !== null ? "Paires les plus proches, relevés détaillés" : "Paires les plus proches"}>
           {d.pairs.length ? (
             <>
               <RankList
@@ -121,6 +189,11 @@ export function Commun({ d }: { d: OverlapData }) {
               <Note>
                 Part des viewers actifs de la première chaîne (la plus petite des deux) qu’on voit aussi écrire chez la seconde, puis le nombre de personnes en commun. Les paires qui se ressemblent le plus (communs ÷ viewers des deux réunies), rangées sur ce pourcentage. Le signe entre les deux noms n’a pas de sens de lecture : ce n’est pas un trajet.
               </Note>
+              {rp.detailOnly && (
+                <Note>
+                  Faute de résumé quotidien des recoupements, ces chiffres viennent des relevés détaillés, gardés quelques jours : ils peuvent ne pas couvrir toute la période. Plage de ces relevés : {inline(rp.detail)}.
+                </Note>
+              )}
             </>
           ) : (
             <Empty>Aucune paire : il faut au moins un viewer actif en commun entre deux chaînes sur cette période.</Empty>

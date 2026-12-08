@@ -8,16 +8,15 @@ import { cn } from "@/lib/utils"
 import { usePhone } from "@/lib/use-phone"
 import { useOverviewData, usePeriodInfo, type BrandRow, type ChannelInfo, type ChannelModeration, type FollowerRow, type Kpi, type ModRow, type OverviewData, type PartRow, type TodayData } from "@/legacy/bridge"
 import { moderationRange, moderationRows } from "@/lib/moderation"
+import { ROLLUP_SPAN, addDays, daysBetween, memo, once } from "@/lib/rollup-memo"
+import { readByLots } from "@/lib/reach"
 import { longDay, span as plage } from "./dates"
 import { Phase3Analysis } from "./phase3-analysis"
-import { ChannelCard, ChannelRow } from "./channel-card"
+import { ChannelMini, ChannelRow } from "./channel-card"
 import { Activity } from "./activity"
 import { DayByDay } from "./day-by-day"
 import { LiveNow } from "./live-now"
 import { RhythmBlock } from "./rhythm"
-import { Recoup, type RollPairs } from "./recoup"
-import { personDayPairs } from "@/lib/overlap-days"
-import { readByLots } from "@/lib/reach"
 import { HeroLive } from "./hero"
 import { LineChart } from "@/components/charts/line-chart"
 import { LoadingState } from "@/components/ui/state"
@@ -38,9 +37,7 @@ const extraCount = (followers: FollowerRow[], brand: BrandRow[] | null, mod: boo
  */
 const JUMPS: [string, string][] = [
   ["Activité", "Activité"],
-  ["En ce moment", "En ce moment"],
-  ["Les chaînes", "Les chaînes"],
-  ["Recoupements", "Recoupements"],
+  ["En direct et chaînes", "Direct & chaînes"],
   ["Messages par minute", "Courbes"],
   ["Participation du chat pendant les lives", "Participation"],
   ["Classements · audience et communautés", "Classements"],
@@ -193,89 +190,40 @@ function Moderation({ rows, noDel }: { rows: ModRow[]; noDel: boolean }) {
 }
 
 /**
- * Les chaînes : une carte entière pour chaque chaîne en live (ou dont l'état est inconnu, sans API Twitch), une ligne compacte
- * pour les chaînes hors ligne, qui n'ont rien « maintenant » à montrer. 8 cartes et 5 lignes visibles, le reste derrière un bouton.
- * Option « 2 premières hors ligne en cartes » : les 2 premières chaînes hors ligne s'affichent aussi en carte.
- * Sur téléphone, 3 cartes en live visibles au lieu de 8.
+ * Les chaînes : une mini-carte pour chaque chaîne en live (ou dont l'état est inconnu, sans API Twitch), une ligne simple avec la
+ * petite planète endormie pour les chaînes hors ligne. Le détail complet est dans « Par chaîne » (chaque mini-carte y mène).
+ * 12 mini-cartes (6 sur téléphone) et 5 lignes visibles, le reste derrière un bouton.
  */
-const CARDS = 8
-const CARDS_PHONE = 3
+const MINIS = 12
+const MINIS_PHONE = 6
 const ROWS = 5
-const ROWS_AS_CARDS_KEY = "to2-ov-rows-as-cards"
 function ChannelGrid({ channels, noData }: { channels: ChannelInfo[]; /** aucun relevé sur la période */ noData: boolean }) {
   const [openCards, setOpenCards] = useState(false)
   const [openRows, setOpenRows] = useState(false)
-  const limit = usePhone() ? CARDS_PHONE : CARDS
+  const limit = usePhone() ? MINIS_PHONE : MINIS
   const more = "mt-3 max-sm:min-h-12 max-sm:w-full max-sm:justify-center max-sm:border max-sm:border-border"
-  const [rowsAsCards, setRowsAsCards] = useState(() => {
-    try { return localStorage.getItem(ROWS_AS_CARDS_KEY) === "1" }
-    catch { return false }
-  })
   const cards = channels.filter((c) => c.live !== false)
   const rows = channels.filter((c) => c.live === false)
-  // Les 2 premières chaînes hors ligne peuvent être affichées en carte si l'option est activée
-  const rowsAsCardsCount = rowsAsCards ? 2 : 0
-  const rowCards = rows.slice(0, rowsAsCardsCount)
-  const rowLines = rows.slice(rowsAsCardsCount)
   const cutCards = cards.length > limit + 1 && !openCards
-  const rowLinesCut = rowLines.length > ROWS + 1 && !openRows
-  // réglage de présentation, rare : une petite commande à droite du titre, pas un bouton posé dans le contenu
-  const rowsToggle = (
-    <button
-      type="button"
-      aria-pressed={rowsAsCards}
-      onClick={() => {
-        const next = !rowsAsCards
-        setRowsAsCards(next)
-        try { localStorage.setItem(ROWS_AS_CARDS_KEY, next ? "1" : "0") } catch { /* stockage indisponible */ }
-      }}
-      className={cn("inline-flex min-h-6 items-center rounded-md px-2 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
-        rowsAsCards ? "bg-primary-soft/10 text-primary-soft" : "text-muted-foreground hover:text-foreground")}
-      title="Afficher les 2 premières chaînes hors ligne sous forme de carte, au lieu d'une ligne compacte">
-      2 premières hors ligne en cartes
-    </button>
-  )
+  const rowsCut = rows.length > ROWS + 1 && !openRows
   return (
     <>
       {cards.length > 0 && (
         <>
-          <div className="mb-1.5 flex items-center justify-between gap-3">
-            <h3 className="text-xs font-medium text-dusk">Chaînes en live ({cards.length})</h3>
-            {rows.length > 0 && rowsToggle}
-          </div>
-          <div className="grid grid-cols-[repeat(auto-fill,minmax(272px,1fr))] gap-3">
-            {(cutCards ? cards.slice(0, limit) : cards).map((ch) => <ChannelCard key={ch.c} ch={ch} noData={noData} />)}
+          <h3 className="mb-1.5 text-xs font-medium text-dusk">Chaînes en live ({cards.length})</h3>
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(250px,1fr))] gap-2.5">
+            {(cutCards ? cards.slice(0, limit) : cards).map((ch) => <ChannelMini key={ch.c} ch={ch} noData={noData} />)}
           </div>
           {cards.length > limit + 1 && (
             <ShowMore className={more} hidden={cards.length - limit} open={openCards} onToggle={() => setOpenCards((o) => !o)} noun={["chaîne en live", "chaînes en live"]} />
           )}
         </>
       )}
-      {rowsAsCardsCount > 0 && (
-        <>
-          <div className={cn("mb-1.5 flex items-center justify-between gap-3", cards.length > 0 ? "mt-5" : "")}>
-            <h3 className="text-xs font-medium text-dusk">Hors ligne ({rows.length})</h3>
-            {cards.length === 0 && rowsToggle}
-          </div>
-          <div className="grid grid-cols-[repeat(auto-fill,minmax(272px,1fr))] gap-3">
-            {rowCards.map((ch) => <ChannelCard key={ch.c} ch={ch} noData={noData} />)}
-          </div>
-          <div className={cn(panel, "divide-y divide-nebula-border overflow-hidden", rowCards.length > 0 ? "mt-3" : "")}>
-            {(rowLinesCut ? rowLines.slice(0, ROWS) : rowLines).map((ch) => <ChannelRow key={ch.c} ch={ch} noData={noData} />)}
-          </div>
-          {rowLines.length > ROWS + 1 && (
-            <ShowMore className={more} hidden={rowLines.length - ROWS} open={openRows} onToggle={() => setOpenRows((o) => !o)} noun={["chaîne hors ligne", "chaînes hors ligne"]} />
-          )}
-        </>
-      )}
-      {rowsAsCardsCount === 0 && rows.length > 0 && (
+      {rows.length > 0 && (
         <div className={cards.length > 0 ? "mt-5" : undefined}>
-          <div className="mb-1.5 flex items-center justify-between gap-3">
-            <h3 className="text-xs font-medium text-dusk">Hors ligne ({rows.length})</h3>
-            {cards.length === 0 && rowsToggle}
-          </div>
+          <h3 className="mb-1.5 text-xs font-medium text-dusk">Hors ligne ({rows.length})</h3>
           <div className={cn(panel, "divide-y divide-nebula-border overflow-hidden")}>
-            {(rowLinesCut ? rows.slice(0, ROWS) : rows).map((ch) => <ChannelRow key={ch.c} ch={ch} noData={noData} />)}
+            {(rowsCut ? rows.slice(0, ROWS) : rows).map((ch) => <ChannelRow key={ch.c} ch={ch} noData={noData} />)}
           </div>
           {rows.length > ROWS + 1 && (
             <ShowMore className={more} hidden={rows.length - ROWS} open={openRows} onToggle={() => setOpenRows((o) => !o)} noun={["chaîne hors ligne", "chaînes hors ligne"]} />
@@ -321,15 +269,7 @@ function Extra({ children, count, pulse }: { children: ReactNode; count: number;
 
 // Fenêtres 7 jours, 30 jours et Tout : les totaux du haut lisent les rollups quotidiens (jamais purgés), pas le détail brut, qui ne
 // garde que quelques jours. Pour les messages, aujourd'hui s'ajoute (détail du jour) ; pour les viewers uniques, aujourd'hui est exclu.
-const ROLLUP_SPAN: Record<string, number> = { "7d": 7, "30d": 30, all: 366 }
 interface Rollup { from: string; uniqTo: string; msgs: number; uniq: number | null; /** journées terminées lues dans la fenêtre */ days: number }
-const memo = new Map<string, Promise<unknown>>()
-const once = <T,>(k: string, f: () => Promise<T>): Promise<T> => {
-  let p = memo.get(k) as Promise<T> | undefined
-  if (!p) { p = f(); memo.set(k, p); p.catch(() => memo.delete(k)) }
-  return p
-}
-const addDays = (d: string, n: number) => new Date(Date.parse(d + "T12:00:00Z") + n * 86400000).toISOString().slice(0, 10)
 
 /** Totaux de la fenêtre lus dans les rollups ; null : pas de base Supabase (mode local), base pas à jour, ou aucune journée agrégée. */
 async function rollupTotals(todayD: string, span: number): Promise<Rollup | null> {
@@ -363,7 +303,6 @@ function useRollupTotals(key: string | undefined, todayD: string | undefined): R
 }
 
 interface RollPart { rows: PartRow[]; from: string; to: string }
-const daysBetween = (a: string, b: string) => Math.round((Date.parse(b + "T12:00:00Z") - Date.parse(a + "T12:00:00Z")) / 86400000)
 
 /** Participation sur une fenêtre rollup : mêmes formules que participation() (legacy.js), sur les journées terminées de la fenêtre qui
  *  ont une participation (de « from » à « to »). null : pas de base, base pas à jour, plage illisible ou actifs impossibles à aligner. */
@@ -461,48 +400,6 @@ function useRollupMod(key: string | undefined, todayD: string | undefined): Roll
   return st?.k === want ? st.v : undefined
 }
 
-/** Recoupements sur une fenêtre rollup (journées terminées), en personnes-jours. null : pas de base, base pas à jour ou aucune journée
- *  résumée. Les paires portent sur les « max » chaînes qui ont le plus de personnes-jours de viewers actifs sur la fenêtre. */
-async function rollupPairs(channels: ChannelInfo[], todayD: string, span: number, max: number, minDay: number): Promise<RollPairs | null> {
-  const fo = window.overlapRows
-  if (!fo) return null
-  const days = span === 366 ? 366 : span - 1
-  const names = channels.map((c) => c.c).sort()
-  const key = `pairs|${todayD}|${days}|${max}|${names.join(",")}`
-  const read = await once(key, () => fo(names, days, max))
-  // une lecture vide n'est pas gardée : elle sera retentée
-  if (!read || !read.actives.length) { memo.delete(key); return null }
-  const dates = [...new Set(read.actives.map((r) => r.d))].sort()
-  const byC = new Map(channels.map((ch) => [ch.c, ch]))
-  const who = (c: string) => { const w = byC.get(c)!; return { c, color: w.color, img: w.img } }
-  return {
-    pairs: personDayPairs(read.kept, read.actives, read.shared, minDay).slice(0, 3).map((p) => ({ ...p, a: who(p.a), b: who(p.b) })),
-    channels: new Set(read.actives.map((r) => r.c)).size,
-    from: dates[0], to: dates[dates.length - 1], days: dates.length,
-    // 7 et 30 jours : les journées demandées ; Tout : de la première journée résumée à hier
-    asked: span === 366 ? daysBetween(dates[0], todayD) : days,
-    all: span === 366,
-  }
-}
-
-/** Recoupements de la fenêtre choisie : undefined pendant le chargement, null hors des fenêtres rollup ou sans résumé (on garde le brut). */
-function useRollupPairs(key: string | undefined, channels: ChannelInfo[] | undefined, todayD: string | undefined, max = 0, minDay = 0): RollPairs | null | undefined {
-  const span = key ? ROLLUP_SPAN[key] : undefined
-  // noms triés : l'ordre des chaînes change avec le direct, il ne doit pas relancer la lecture
-  const ready = !!span && !!todayD && !!channels && channels.length > 1
-  const want = ready ? `${span}|${todayD}|${channels.map((c) => c.c).sort().join(",")}` : ""
-  const [st, setSt] = useState<{ k: string; v: RollPairs | null } | null>(null)
-  useEffect(() => {
-    if (!ready) return
-    let live = true
-    const done = (v: RollPairs | null) => { if (live) setSt({ k: want, v }) }
-    rollupPairs(channels!, todayD!, span!, max, minDay).then(done, () => done(null))
-    return () => { live = false }
-  }, [want, max, minDay])
-  if (!ready) return null
-  return st?.k === want ? st.v : undefined
-}
-
 const MOD_METHOD = "Compté à partir des annonces de Twitch dans le chat, quel que soit l'auteur (modérateur, bot ou AutoMod). Un message bloqué par AutoMod avant d'être affiché n'est pas annoncé, donc pas compté. Ni les pseudos, ni le modérateur, ni le texte des messages supprimés ne sont gardés. Les rapports aux messages ne sont calculés qu'à partir de 200 messages, et seulement depuis le début du relevé (collecteur 1.6 pour les sanctions, 1.6.1 pour les messages supprimés), pour ne pas les diluer avec les jours d'avant."
 
 /**
@@ -563,7 +460,6 @@ export function Overview() {
   const roll = useRollupTotals(rollKey, d?.today.d)
   const rollPart = useRollupPart(rollKey, d?.hasApi ? d.channels : undefined, d?.today.d)
   const rollMod = useRollupMod(rollKey, d?.today.d)
-  const rollPairs = useRollupPairs(rollKey, d?.channels, d?.today.d, d?.recoup.pairMax, d?.recoup.pairMin)
   const phone = usePhone()
   // hors des fenêtres rollup, ou tant que la base n'a pas répondu : on garde le détail brut (undefined = pas encore)
   const partRows = rollKey && rollPart !== null ? rollPart?.rows : d?.part
@@ -607,17 +503,15 @@ export function Overview() {
       <Activity a={d.activity} kpis={kpis} period={period} hasApi={d.hasApi} rolled={rolled} />
       <HeroLive now={d.now} raids={d.raids} />
       <DayByDay today={d.today} />
-      <LiveNow d={d.now} />
 
-      <Section title="Les chaînes">
+      <Section title="En direct et chaînes">
         {d.channels.length ? (
           <ChannelGrid channels={d.channels} noData={noData} />
         ) : (
           <Empty>Ajoute des chaînes avec le bouton « Ajouter un streamer ».</Empty>
         )}
+        <LiveNow embedded d={d.now} />
       </Section>
-
-      <Recoup d={d.recoup} roll={rollPairs} detail={period?.range ?? ""} detailOnly={!!rollKey && rollPairs === null && !!period?.rollups && d.channels.length > 1} />
 
       {/* sur téléphone, les deux courbes tiennent dans un seul bloc repliable */}
       {phone ? (

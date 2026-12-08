@@ -86,12 +86,13 @@ Verdict : ✅ juste ; ⚠️ juste mais à libeller mieux ; ❌ faux.
 | « En ce moment » : direct refusé | pas d'API ; collecteur hors ligne ou écoute arrêtée ; API en erreur ; dernier relevé de plus de 6 min alors que des chaînes sont en live | état du collecteur, `snaps` | ✅ un vieux relevé n'est pas montré comme le direct |
 
 **Limites des recoupements en personnes-jours** (7 jours, 30 jours, Tout ; `personDayPairs`, `app/src/lib/overlap-days.ts`) :
+- affichage : onglet Audiences, partie « En commun », bloc « Paires les plus proches, en personnes-jours » (lecture : `app/src/lib/rollup-pairs.ts`). Ces paires ne figurent plus dans la Vue d'ensemble, dont le bloc « Recoupements » a été retiré ; les formules et les seuils ne changent pas ;
 - une personne commune à deux chaînes 3 jours différents compte 3 ; écrire chez A un jour et chez B un autre jour ne compte pas. Le chiffre grandit avec la durée et n'est pas comparable à celui d'« Aujourd'hui » ou de l'onglet Audiences ;
 - fenêtre demandée : les jours terminés (7 jours : 6 ; 30 jours : 29 ; Tout : 366 au plus), aujourd'hui exclu. La note écrit la première et la dernière journée résumée, leur nombre, et les journées manquantes (7 et 30 jours : sur celles demandées ; Tout : entre la première résumée et hier). Une journée est « résumée » dès qu'une chaîne affichée a une ligne ;
 - une paire ne porte que sur les journées où ses deux chaînes ont des viewers actifs ; quand il y en a moins que de journées résumées, leur nombre est écrit sous la paire ;
 - le seuil d'une journée à 10 personnes en commun garantit au moins 10 personnes différentes, ce que la somme sur les jours ne garantirait pas ; il est plus strict que celui du détail brut (10 sur la période) ;
 - lecture : 25 chaînes sur 366 jours font au plus 109 800 lignes de matrice, sous la borne de lecture (200 000, par pages de 1 000) ; au-delà, la lecture échoue et le bloc revient au détail brut ;
-- aucune base, base sans ces tables, aucune journée résumée ou lecture en échec : le bloc garde le détail brut et, avec une base, le dit.
+- aucune base, base sans ces tables, aucune journée résumée ou lecture en échec : le bloc en personnes-jours n'est pas affiché ; « En commun » garde le détail brut et, avec une base, le dit.
 
 **Limites de la participation sur les rollups** (7 jours, 30 jours, Tout) :
 - fenêtre demandée : les jours terminés (7 jours : 6 ; 30 jours : 29 ; Tout : 366 au plus), aujourd'hui exclu. La plage réellement couverte va de la première à la dernière journée de la fenêtre qui a une participation, toutes chaînes confondues ; elle est écrite dans la note du bloc ;

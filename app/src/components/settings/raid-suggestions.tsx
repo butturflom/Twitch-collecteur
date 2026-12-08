@@ -14,7 +14,7 @@ const PAGE = 10
 
 const targets = (to: string[]) => (to.length > 3 ? `${to.slice(0, 3).join(", ")} et ${to.length - 3} autre(s)` : to.join(", "))
 
-export function RaidSuggestions({ d }: { d: SettingsData }) {
+export function RaidSuggestions({ d, embedded }: { d: SettingsData; embedded?: boolean }) {
   const [data, setData] = useState<Data | null>()
   const [error, setError] = useState("")
   const [shown, setShown] = useState(PAGE)
@@ -38,9 +38,10 @@ export function RaidSuggestions({ d }: { d: SettingsData }) {
     return () => { gone = true }
   }, [d.mode, d.sbUrl, d.sbCode, tries])
 
-  return (
-    <Card title="Elles ont raidé tes chaînes" desc={<>Chaînes que tu ne suis pas, classées par viewers envoyés à tes chaînes en raid{data?.since ? ` (depuis le ${day.format(data.since)})` : ""}. Les viewers sont ceux que Twitch annonce au moment du raid.</>}>
-      <div className="space-y-3">
+  const desc = <>Chaînes que tu ne suis pas, classées par viewers envoyés à tes chaînes en raid{data?.since ? ` (depuis le ${day.format(data.since)})` : ""}. Les viewers sont ceux que Twitch annonce au moment du raid.</>
+
+  const content = (
+    <div className="space-y-3">
         {error ? (
           <ErrorState compact title="Lecture impossible" action={<Button size="sm" variant="secondary" onClick={() => setTries(tries + 1)}>Réessayer</Button>}>{error}</ErrorState>
         ) : data === undefined ? (
@@ -78,7 +79,19 @@ export function RaidSuggestions({ d }: { d: SettingsData }) {
             </div>
           </>
         )}
-      </div>
-    </Card>
+    </div>
   )
+
+  if (embedded) {
+    return (
+      <div className="space-y-3">
+        <div>
+          <h4 className="text-sm font-medium">Elles ont raidé tes chaînes</h4>
+          <p className="mt-0.5 text-xs text-muted-foreground">{desc}</p>
+        </div>
+        {content}
+      </div>
+    )
+  }
+  return <Card title="Elles ont raidé tes chaînes" desc={desc}>{content}</Card>
 }

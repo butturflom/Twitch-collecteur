@@ -9,6 +9,7 @@ import { fmt, pct } from "@/lib/format"
 import { chanSizes, type ChanSizes } from "@/lib/reach"
 import { bySize, rankOf } from "@/lib/universe"
 import { cn } from "@/lib/utils"
+import { usePhone } from "@/lib/use-phone"
 import type { ChannelData } from "@/legacy/bridge"
 
 const MAX_NEAR = 6
@@ -17,7 +18,8 @@ const C0 = 180
  *  Sous ce seuil on montre seulement le nombre de viewers. */
 export const ALSO_BASE_MIN = 30
 
-function System({ ch, near, sizes }: { ch: ChannelData["ch"]; near: ChannelData["also"]; sizes: Map<string, number> | null }) {
+function System({ ch, near, sizes, showShare }: { ch: ChannelData["ch"]; near: ChannelData["also"]; sizes: Map<string, number> | null; showShare: boolean }) {
+  const phone = usePhone() // sur téléphone le dessin est réduit : noms plus gros, sans les pourcentages (ils sont dans « Écrivent aussi chez »)
   const maxShare = Math.max(...near.map((a) => a.share), 0.0001)
   const mine = sizes?.get(ch.c) ?? null
   const big = Math.max(mine ?? 0, ...near.map((a) => sizes?.get(a.c) ?? 0), 1)
@@ -28,20 +30,21 @@ function System({ ch, near, sizes }: { ch: ChannelData["ch"]; near: ChannelData[
     return { a, x: C0 + dist * Math.cos(ang), y: C0 + dist * Math.sin(ang), ang, rad: r(sizes?.get(a.c) ?? null) }
   })
   return (
-    <svg viewBox="-30 -10 420 390" role="img" aria-label={`${ch.c} au centre, entourée de ${near.map((a) => a.c).join(", ")} : plus une chaîne est proche, plus elles ont de viewers actifs en commun.`} className="mx-auto w-full max-w-[340px]">
+    <svg viewBox="-40 -10 440 390" role="img" aria-label={`${ch.c} au centre, entourée de ${near.map((a) => a.c).join(", ")} : plus une chaîne est proche, plus elles ont de viewers actifs en commun.`} className="mx-auto w-full max-w-[440px]">
       {[64, 104, 134].map((d) => <circle key={d} cx={C0} cy={C0} r={d} fill="none" strokeWidth={1} style={{ stroke: "var(--map-link)", strokeOpacity: 0.1 }} />)}
       {nodes.map(({ a, x, y }) => (
         <line key={a.c} x1={C0} y1={C0} x2={x} y2={y} strokeLinecap="round" strokeWidth={1 + 2.5 * (a.share / maxShare)} style={{ stroke: "var(--map-link)", strokeOpacity: 0.18 + 0.3 * (a.share / maxShare) }} />
       ))}
       <circle cx={C0} cy={C0} r={r(mine) + 6} style={{ fill: ch.color, opacity: 0.14 }} />
       <circle cx={C0} cy={C0} r={r(mine)} style={{ fill: ch.color }} />
-      <text x={C0} y={C0 + r(mine) + 20} textAnchor="middle" className="fill-foreground text-[12px] font-semibold">{ch.c}</text>
+      <text x={C0} y={C0 + r(mine) + 20} textAnchor="middle" className="fill-foreground text-[15px] font-semibold max-sm:text-[21px]">{ch.c}</text>
       {nodes.map(({ a, x, y, ang, rad }) => (
         <g key={a.c}>
           <circle cx={x} cy={y} r={rad + 4} style={{ fill: a.color, opacity: 0.12 }} />
           <circle cx={x} cy={y} r={rad} style={{ fill: a.color }} />
-          <text x={x + (rad + 7) * Math.cos(ang)} y={y + (rad + 7) * Math.sin(ang) + 4} textAnchor={Math.cos(ang) > 0.3 ? "start" : Math.cos(ang) < -0.3 ? "end" : "middle"} className="fill-muted-foreground text-[11px]">
+          <text x={x + (rad + 7) * Math.cos(ang)} y={y + (rad + 7) * Math.sin(ang) + 4} textAnchor={Math.cos(ang) > 0.3 ? "start" : Math.cos(ang) < -0.3 ? "end" : "middle"} className="fill-foreground text-[13px] font-medium max-sm:text-[19px]">
             {a.c.length > 13 ? a.c.slice(0, 12) + "…" : a.c}
+            {showShare && !phone && <tspan className="fill-muted-foreground font-normal" dx="5">{pct(a.share)}</tspan>}
           </text>
         </g>
       ))}
@@ -82,11 +85,12 @@ export function Universe({ ch, also, base, list }: { ch: ChannelData["ch"]; also
       note="À gauche, les voisines : plus une chaîne est proche, plus elle a de viewers actifs en commun avec celle-ci ; la taille des astres suit les viewers actifs uniques sur 30 jours. À droite, les chaînes suivies juste au-dessus : la distance à franchir."
     >
       <div className="grid gap-4 lg:grid-cols-2">
-        <div className={cn(panel, "px-4 py-4")}>
-          {near.length ? <System ch={ch} near={near} sizes={sizes} /> : <Empty>Pas encore de voisines mesurées.</Empty>}
+        <div className={cn(panel, "px-4 py-3")}>
+          <h3 className="py-1 text-[13px] font-semibold">Ses voisines</h3>
+          {near.length ? <System ch={ch} near={near} sizes={sizes} showShare={base >= ALSO_BASE_MIN} /> : <Empty>Pas encore de voisines mesurées.</Empty>}
         </div>
         <div className={cn(panel, "px-4 py-3")}>
-          <p className="py-1 text-[11px] font-medium text-dusk">Chemin de croissance</p>
+          <h3 className="py-1 text-[13px] font-semibold">Chemin de croissance</h3>
           {!sizes || rank < 0 ? (
             <p role="status" className="py-3 text-[13px] text-muted-foreground">
               {st.s === "loading" ? "Lecture des tailles des chaînes…"
@@ -95,8 +99,9 @@ export function Universe({ ch, also, base, list }: { ch: ChannelData["ch"]; also
             </p>
           ) : (
             <>
-              <p className="py-2 text-[13.5px]">
-                <span className="font-mono font-semibold tabular-nums">n° {rank + 1}</span> sur {sized.length} chaînes suivies, avec ≈ <span className="font-mono tabular-nums">{fmt(mine)}</span> viewers actifs uniques sur 30 jours.
+              <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1 py-2">
+                <span className="font-mono text-[2rem] leading-none font-semibold tracking-[-0.03em] tabular-nums">n° {rank + 1}</span>
+                <span className="min-w-0 text-[13.5px] text-muted-foreground">sur {sized.length} chaînes suivies, avec ≈ <span className="font-mono text-foreground tabular-nums">{fmt(mine)}</span> viewers actifs uniques sur 30 jours.</span>
               </p>
               {above.length === 0 ? (
                 <p className="border-t border-nebula-border py-3 text-[13px] text-muted-foreground">C'est la plus grande des chaînes suivies : personne au-dessus à rattraper.</p>

@@ -23,7 +23,7 @@ const PAGES: Record<TabId, [string, string]> = {
   game: ["Par jeu", "Les catégories streamées, leur audience et l'effet d'un changement de jeu."],
   chat: ["Chat", "Ambiance, types de messages, emotes et mots du chat."],
   clip: ["Clip", "Les moments forts du chat à clipper, et les clips déjà faits."],
-  audiences: ["Audiences", "Ce que tes chaînes ont en commun, et qui va de l’une à l’autre. Viewers actifs seulement : ceux qui écrivent dans le chat."],
+  audiences: ["Audiences", "Raids reçus, déplacements entre chaînes et audience en commun. Viewers actifs seulement : ceux qui écrivent dans le chat."],
   map: ["Carte", ""],
   settings: ["Réglages", "Source des données, chaînes suivies, API Twitch et sauvegardes."],
   rosters: ["Rosters", "Regroupe des chaînes pour mesurer leur audience cumulée sans doublons (Net Reach)."],

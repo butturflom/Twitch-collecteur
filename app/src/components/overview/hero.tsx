@@ -4,7 +4,6 @@ import { ArrowRight } from "lucide-react"
 import { LiveDot } from "@/components/ui/live-badge"
 import { regionOf, scrollUnderHeader } from "@/components/shared/jump-nav"
 import { panel } from "./parts"
-import { RaidTicker } from "./raid-ticker"
 import { fmt } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import { atTime, dayOnly, dayTime } from "./dates"
@@ -55,32 +54,41 @@ function noLive(d: LiveNowData) {
   return "Aucune chaîne suivie à montrer."
 }
 
-/** « En direct » : décompte déjà calculé pour « En ce moment » (chaînes en live sur suivies, relevé), puis les raids reçus. */
+/** « En direct » : décompte déjà calculé pour « En ce moment » (chaînes en live sur suivies, relevé), avec renvoi des raids vers Audiences. */
 export function HeroLive({ now, raids }: { now: LiveNowData; raids: RaidTickerData }) {
   const ok = now.state === "ok" && now.followed > 0
   const hasRaids = raids.rows.length > 0
   return (
-    <div className={cn(panel, "mt-4 grid overflow-hidden", hasRaids && "lg:grid-cols-[250px_minmax(0,1fr)]")}>
-      <div className={cn("px-5 py-4", hasRaids && "border-nebula-border max-lg:border-b lg:border-r")}>
-        <h2 className="flex items-center gap-2 text-[15px] font-semibold">
-          {ok && now.live > 0 && <LiveDot className="to2-beat" />}
-          En direct
-        </h2>
-        {ok ? (
-          <p className="mt-2 text-[15px] text-muted-foreground">
-            <b className="mr-1.5 text-[32px] font-bold tracking-[-0.02em] text-foreground tabular-nums">{fmt(now.live)}</b>
-            {plural(now.live, "chaîne")} en live sur {fmt(now.followed)}
-            {now.at != null && <span className="mt-0.5 block text-[13px] text-dusk">relevé de {when(now.at)}</span>}
-          </p>
-        ) : (
-          <p role={now.state === "loading" ? "status" : undefined} className="mt-2 text-[13px] leading-relaxed text-muted-foreground">{noLive(now)}</p>
-        )}
-        <button type="button" onClick={() => toSection("En ce moment")}
-          className="mt-2.5 inline-flex min-h-9 items-center gap-1.5 rounded-md text-[13px] font-semibold text-primary-soft hover:text-foreground focus-visible:ring-2 focus-visible:ring-primary/60 focus-visible:outline-none">
-          Voir « En ce moment » <ArrowRight aria-hidden className="size-3.5" />
-        </button>
+    <div className={cn(panel, "mt-4 px-5 py-4")}>
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+        <div>
+          <h2 className="flex items-center gap-2 text-[15px] font-semibold">
+            {ok && now.live > 0 && <LiveDot className="to2-beat" />}
+            En direct
+          </h2>
+          {ok ? (
+            <p className="mt-1.5 text-[15px] text-muted-foreground">
+              <b className="mr-1.5 text-[32px] font-bold tracking-[-0.02em] text-foreground tabular-nums">{fmt(now.live)}</b>
+              {plural(now.live, "chaîne")} en live sur {fmt(now.followed)}
+              {now.at != null && <span className="mt-0.5 block text-[13px] text-dusk">relevé de {when(now.at)}</span>}
+            </p>
+          ) : (
+            <p role={now.state === "loading" ? "status" : undefined} className="mt-1.5 text-[13px] leading-relaxed text-muted-foreground">{noLive(now)}</p>
+          )}
+        </div>
+        <div className="flex flex-wrap items-center gap-4">
+          <button type="button" onClick={() => toSection("En direct et chaînes")}
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-md text-[13px] font-semibold text-primary-soft hover:text-foreground focus-visible:ring-2 focus-visible:ring-primary/60 focus-visible:outline-none">
+            Voir « En direct et chaînes » <ArrowRight aria-hidden className="size-3.5" />
+          </button>
+          {hasRaids && (
+            <a href="#" data-goto="audiences" data-part="raids"
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-md text-[13px] font-semibold text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-primary/60 focus-visible:outline-none">
+              Voir les {fmt(raids.rows.length)} derniers raids dans Audiences <ArrowRight aria-hidden className="size-3.5" />
+            </a>
+          )}
+        </div>
       </div>
-      {hasRaids && <RaidTicker d={raids} embedded />}
     </div>
   )
 }

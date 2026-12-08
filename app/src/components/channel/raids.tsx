@@ -1,11 +1,12 @@
-// « Par chaîne » → Échanges de raids : qui a raidé la chaîne, qui elle a raidé (raidExchanges dans legacy.js, table raid_events,
+// « Par chaîne » → Raids → Échanges de raids : qui a raidé la chaîne, qui elle a raidé (raidExchanges dans legacy.js, table raid_events,
 // 30 jours, sans la période). Une liste de faits, sans bilan ni conseil : en base, très peu de paires sont réciproques.
 import { useEffect, useState } from "react"
 import { ArrowLeftRight, ExternalLink } from "lucide-react"
 import { ChannelAvatar } from "@/components/channel-avatar"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Empty, Section, ShowMore, panel } from "@/components/overview/parts"
+import { Empty, ShowMore, panel } from "@/components/overview/parts"
+import { RaidPart } from "./raid-part"
 import { ErrorState, LoadingState } from "@/components/ui/state"
 import { fmt } from "@/lib/format"
 import { cn } from "@/lib/utils"
@@ -55,10 +56,10 @@ function Side({ title, rows, empty }: { title: string; rows: RaidPartner[]; empt
   const folds = rows.length > LIMIT + 1
   return (
     <div className={cn(panel, "min-w-0 self-start px-4 py-3")}>
-      <h3 className="flex items-baseline justify-between gap-3 text-[13px] font-semibold">
+      <h4 className="flex items-baseline justify-between gap-3 text-[13px] font-semibold">
         {title}
         {rows.length > 0 && <span className="font-mono text-xs font-normal text-dusk tabular-nums">{fmt(rows.length)} chaîne{rows.length > 1 ? "s" : ""}</span>}
-      </h3>
+      </h4>
       {rows.length ? (
         <ul className="mt-1 divide-y divide-nebula-border">
           {(folds && !open ? rows.slice(0, LIMIT) : rows).map((p) => <Row key={p.c} p={p} />)}
@@ -97,10 +98,8 @@ export function RaidExchangesBlock({ ch, refresh }: { ch: string; refresh: strin
   const since = d?.since ? ddmm.format(d.since) : ""
 
   return (
-    <Section
-      className="mt-9"
+    <RaidPart
       title="Échanges de raids"
-      fold={{ summary: "Qui l'a raidée, qui elle a raidé", error: cur.s === "error" }}
       note={since ? <>Raids relevés depuis le {since} (30 derniers jours au plus), quels que soient la période et le filtre de langue. <b>Seuls les raids reçus par une chaîne suivie sont relevés</b> : un raid vers une chaîne non suivie est invisible. Viewers : le nombre annoncé par Twitch au moment du raid.</> : undefined}
     >
       {cur.s === "loading" ? (
@@ -119,6 +118,6 @@ export function RaidExchangesBlock({ ch, refresh }: { ch: string; refresh: strin
           <Side title="Elle a raidé" rows={d.sent} empty="Aucun raid vers une chaîne suivie relevé." />
         </div>
       )}
-    </Section>
+    </RaidPart>
   )
 }
