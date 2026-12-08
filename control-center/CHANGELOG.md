@@ -1,5 +1,16 @@
 # Historique Control Center
 
+## 0.5.0 — 9 décembre 2026
+
+- Lancement par double-clic : `lancer-control-center.bat` (racine du dépôt) et `serveur.mjs`, serveur Node sans dépendance qui écoute seulement 127.0.0.1 (port 8787 ou le suivant libre), ne sert que `control-center/`, refuse toute traversée de dossier et ouvre le navigateur. Fin de la commande `python -m http.server`.
+- Message clair si le registre ne se charge pas (ouverture en `file://`) : « Lance lancer-control-center.bat à la racine du projet ».
+- Registre resynchronisé depuis `SUIVI.md` et `IDEES.md` : 69 lignes (chantiers, lots, décisions D1 à D8, échéances, attentes de l'utilisateur, vérifications). Les lignes de réconciliation CC-xxx, sans objet, sortent du registre (elles restent dans l'archive).
+- Règle d'état écrite dans le README : exécution et validation produit séparées, état « rapporté » tant qu'il n'est pas recoupé. Les statuts de l'écran suivent cette règle ; pastille « rapporté » dans le registre.
+- Regroupements de l'avancement, décisions, contradictions, recommandations et chronologie réécrits sur le nouveau registre.
+- Le dossier `audit/` (édition 0.1) est archivé dans `archives/audit-control-center-2026-12-06/` ; ses spécifications deviennent `SPECIFICATIONS.md`.
+- Contrôle de cohérence dans `scripts/audit-projet.mjs` : registre plus ancien que `SUIVI.md`, version de `app/package.json` absente du registre et du README.
+
+
 ## 0.4.0 — 6 décembre 2026
 
 - Ajout d'une bibliothèque visuelle dans Références pour les captures actuelles, maquettes et inspirations PNG.

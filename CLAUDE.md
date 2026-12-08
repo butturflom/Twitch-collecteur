@@ -36,6 +36,9 @@ node scripts/rapport-mensuel.mjs clients/<agence> [jours]
 # Audit du dépôt : liens, réglages, worktrees, branches (lecture seule ; skill /audit)
 node scripts/audit-projet.mjs
 
+# Control Center (suivi du projet, vue dérivée de SUIVI.md et IDEES.md) : double-clic sur lancer-control-center.bat,
+# ou node control-center/serveur.mjs (127.0.0.1:8787 seulement, sert control-center/ seul)
+
 # Docker (app sur le port 9500 via app/server.js + collecteur, config.json monté en lecture seule)
 docker compose up -d
 ```
@@ -97,13 +100,14 @@ Le plan global d'audit et de préparation des chantiers est `PLAN-AUDIT-OVERLAP.
 Un fichier, un rôle. Quand un fait change, mets à jour le fichier qui le porte, et un seul.
 
 - `LISEZMOI.md` : guide utilisateur (installer, tableau de bord, mise à jour, conservation).
-- `CHANGELOG.md` : notes de version, de la plus ancienne à la plus récente. Une entrée par version du collecteur (`VERSION` dans `collecteur.mjs`, 1.6.14) ou du tableau de bord (`version` dans `app/package.json`, 2.0.45 depuis le 05/12). Toute entrée porte son numéro ; une entrée datée sans numéro n'est pas acceptée. Une modification du tableau de bord donne lieu à un nouveau numéro dans `app/package.json` et à une entrée numérotée. Dire si `schema.sql` doit être rejoué.
+- `CHANGELOG.md` : notes de version, de la plus ancienne à la plus récente. Une entrée par version du collecteur (`VERSION` dans `collecteur.mjs`, 1.6.14) ou du tableau de bord (`version` dans `app/package.json`, 2.0.54 au 09/12). Toute entrée porte son numéro ; une entrée datée sans numéro n'est pas acceptée. Une modification du tableau de bord donne lieu à un nouveau numéro dans `app/package.json` et à une entrée numérotée. Dire si `schema.sql` doit être rejoué.
 - `SUIVI.md` : état des chantiers, PR, décisions. À mettre à jour à chaque PR fusionnée ou décision prise.
 - `CLAUDE.md` (ce fichier) et `.claude/CLAUDE.md` : repères pour Claude Code.
 - `app/CLAUDE.md` et `app/LISEZMOI.md` : tableau de bord (code, ponts, mode démo).
 - `DOCKER.md` : conteneurs. La copie `collecteur/` est alignée sur la 1.6.14 depuis le 30/11 ; la racine fait foi, à reporter à chaque version.
 - `DESIGN.md` et `PRODUCT.md` (racine) : design et produit, ils font foi. `.impeccable/` garde les anciens rapports de l'outil Impeccable (retiré le 26/11) : historique seulement, ne pas s'y fier sans comparaison.
 - `IDEES.md` : boîte à idées et plans, tenue par l'orchestrateur.
+- `control-center/` et `lancer-control-center.bat` : tableau de bord de suivi du projet, **vue dérivée** de `SUIVI.md` et `IDEES.md` (décision D5 du 08/12), lancé en local par double-clic. Le registre `control-center/data/registry.csv` est mis à jour dans la même PR que `SUIVI.md` ; la règle d'état est dans `control-center/README.md`, les spécifications dans `control-center/SPECIFICATIONS.md`.
 - `CALCULS.md` : chaque chiffre du tableau de bord (formule, source, limite) et la hiérarchie des données. À mettre à jour quand un calcul change.
 - `CONFORMITE.md`, `COUTS-CLIENTS.md`, `VALIDATION-AGENCES.md` : vie privée et conditions Twitch, coûts par client, kit de validation des agences.
 - `ROADMAP-COMPLET.txt` : analyses prévues. Les sections 4 et 5 ne sont pas commencées.

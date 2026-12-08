@@ -20,55 +20,58 @@ const disciplines = [
   { id: "governance", title: "Gouvernance & agents", scope: "Instructions, responsabilités, skills, autorisations et cohérence documentaire.", technical: "Claude Code, agents, hooks, MCP, hiérarchie des sources et suivi.", routes: "Orchestrateur; mainteneur des règles pour les changements de politique.", evidence: "Fichier de règle, agent concerné, conflit observé et proposition." }
 ];
 const timeline = [
-  ["06/12/2026", "Control Center v0.1 construit", "Les spécifications et le stockage/synchronisation proposés ont été validés; le MVP indépendant est disponible.", "done"],
-  ["06/12/2026", "D0 à D9 rapportés comme livrés", "Le suivi annonce les lots de campagne design intégrés; les validations sur données réelles restent séparées.", "active"],
-  ["05/12/2026", "Lot B Supabase rapporté en production", "État documenté dans SUIVI.md; cette application ne certifie pas directement la production.", "active"],
-  ["02/12/2026", "Décisions et baseline C0 consolidées", "Les décisions de design, la hiérarchie des sources et les captures de référence ont été versionnées.", "done"],
+  ["09/12/2026", "Control Center 0.5.0 : lancement par double-clic, registre resynchronisé", "serveur.mjs et lancer-control-center.bat ; registre réécrit depuis SUIVI.md et IDEES.md ; le dossier audit/ est archivé.", "active"],
+  ["08/12/2026", "Audit complet : décisions D1 à D8 et plan L1 à L12", "28 constats (0 critique, 5 hautes) ; PR #191 ; Control Center gardé comme vue dérivée (D5).", "done"],
+  ["08/12/2026", "Onglets réorganisés (2.0.52) et correctif de la Carte (2.0.53)", "PR #189 et #190 ; la Carte est validée par l'utilisateur sur ses vraies données, la réorganisation attend son verdict.", "active"],
+  ["07/12/2026", "Orbites de la Carte (2.0.51), Control Center 0.4 et verdict D6", "PR #185 à #188, travail hors session avec Codex ; D6 validé par l'utilisateur.", "done"],
+  ["05/12/2026", "Lot B Supabase en production ; campagne design D0 à D6", "Lot B lancé par l'utilisateur dans le SQL Editor ; D0 à D5 fusionnés (PR #173 à #184).", "done"],
   ["30/11/2026", "Y2K DREAMSCAPE devient la direction officielle", "DESIGN.md v1.1 est la référence visuelle selon la hiérarchie documentaire.", "done"]
 ];
 const references = [
   ["CLAUDE.md", "Règles, hiérarchie, architecture", "d81142850d6a3f48bdcc5903e098e4c80d207c1"],
-  ["SUIVI.md", "État, décisions, PR et prochaines étapes", "94aebd995c27e255b9eedb00fdedefee511b9974"],
-  ["DESIGN.md", "Direction artistique Y2K DREAMSCAPE v1.1", "2918e177da3cb630624f0dfcf7ace34e8eb29b26"],
-  ["PRODUCT.md", "Positionnement et périmètre produit", "88012a90c9004b29ebf60a2377fac95eff967131"],
-  ["PLAN-AUDIT-OVERLAP.md", "Dossiers d'audit et état", "c4404af971c8476b9a49ce8079a2f8ddf4007d06"],
-  ["PLAN-REFONTE-V2.md", "Lots réversibles de refonte", "529a176345ba8f43f24113d640f7f632eac20b56"],
-  ["CALCULS.md", "Formules, données et limites", "b023d9e19963e2282bdaa0469d63f525c0eaf4ab"],
-  [".claude/agents/orchestrateur.md", "Routage, contrôle et autorisations", "04ebe4516b9353e1631ee3461ae740b2c4640329"],
-  ["CONFORMITE.md", "Vie privée et conditions Twitch", "b7e3745b8f57cb7f8d4f8661bf9d24561b8f5b19"],
-  ["captures-c0/decisions/DECISIONS-02-12.md", "Décisions consolidées et écarts", "25ee0a933edafb8fc709b6ba521304b88e6397a6"]
+  ["SUIVI.md", "État, décisions, PR et prochaines étapes", ""],
+  ["DESIGN.md", "Direction artistique Y2K DREAMSCAPE v1.1", ""],
+  ["PRODUCT.md", "Positionnement et périmètre produit", ""],
+  ["PLAN-AUDIT-OVERLAP.md", "Dossiers d'audit et état", ""],
+  ["PLAN-REFONTE-V2.md", "Lots réversibles de refonte", ""],
+  ["CALCULS.md", "Formules, données et limites", ""],
+  [".claude/agents/orchestrateur.md", "Routage, contrôle et autorisations", ""],
+  ["CONFORMITE.md", "Vie privée et conditions Twitch", ""],
+  ["captures-c0/decisions/DECISIONS-02-12.md", "Décisions consolidées et écarts", ""]
 ];
 const decisions = [
-  ["D-01", "Valider le verdict produit D6", "Le suivi demande encore de choisir : validé, validé sous conditions ou refusé."],
-  ["D-02", "Réconcilier la chronologie D6–D9", "Deux temporalités coexistent dans SUIVI.md; l'état documentaire doit être remis à une date de référence."],
-  ["D-03", "Confirmer la rétention active", "Les valeurs documentées 7/1/3/3 ne remplacent pas la lecture de config.json."],
-  ["D-04", "Arbitrer la carte des migrations", "D4 est livré sans la retirer; le suivi attend une décision sur sa place."],
-  ["D-05", "Définir S5", "S1 à S5 est annoncé, mais les passages consultés d'IDEES détaillent S1 à S4."]
+  ["D1", "Rétention alignée sur 7, 1, 3, 3 jours", "Défauts du code et texte de l'alerte de stockage ; exécutée par L7, après la séance de lecture seule D8."],
+  ["D2", "Horaires de présence arrondis à la minute", "À l'ingestion, après vérification que build_lives n'a pas besoin de la milliseconde ; le sel quotidien reste écarté."],
+  ["D3", "Table words filtrée à l'ingestion", "Adresses, mélanges lettres-chiffres, mots rares ; citée dans CONFORMITE.md §1."],
+  ["D4", "Code du tableau de 16 caractères au moins", "Après vérification que le code en service les a."],
+  ["D5", "control-center/ gardé comme vue dérivée", "SUIVI.md et IDEES.md font foi ; lancement local seulement (127.0.0.1)."],
+  ["D6", "CI GitHub Actions et protection de main", "npm ci, tsc, npm test, test de fumée de la Carte, numéro de version."],
+  ["D7", "Ménage des branches et worktrees par un script", "Lancé par l'utilisateur ; b3d-9 et lot4a-hero gardés."],
+  ["D8", "Séance de lecture seule sur la production", "Transaction read only, statement_timeout, sans query_logs ; le test d'en-têtes par RPC demande un accord à part."]
 ];
 const contradictions = [
-  ["C-01", "Suivi daté du 05/12 qui rapporte aussi le 06/12", "SUIVI.md contient une section actuelle et une liste Demain qui ne sont pas alignées."],
-  ["C-02", "Y2K v1.0 contre v1.1 officielle", "La hiérarchie de CLAUDE.md donne priorité à DESIGN.md v1.1."],
-  ["C-03", "OSOS étudié puis écarté", "Les idées S1–S4 restent, mais l'architecture OSOS complète ne doit pas revenir par défaut."],
-  ["C-04", "Versions 2.0.49 et 2.0.50", "Le CHANGELOG indique 2.0.50; plusieurs passages historiques gardent 2.0.49."],
-  ["C-05", "Rétention 7/14 contre 7/1/3/3", "La configuration active reste inconnue."],
-  ["C-06", "Plan de refonte trois thèmes contre thèmes suspendus", "DESIGN.md v1.1 et CLAUDE.md priment sur l'historique."]
+  ["C-01", "En-tête de SUIVI.md encore daté du 07/12", "La section « Reprise » est à jour au 08/12 ; le registre suit la section la plus récente."],
+  ["C-02", "Rétention : 7 et 14 jours contre 7, 1, 3, 3", "CLAUDE.md garde la formule du 02/12 ; D1 (08/12) tranche 7, 1, 3, 3. Valeurs de config.json à confirmer par l'utilisateur."],
+  ["C-03", "Version du tableau de bord dans CLAUDE.md", "Le fichier dit « 2.0.45 depuis le 05/12 » ; app/package.json porte 2.0.53."]
 ];
 const recommendations = [
-  { id: "REC-01", urgency: "Haute", title: "Obtenir le verdict utilisateur sur D6", why: "Le suivi demande encore une validation explicite; ne pas traiter le résultat comme accepté tant qu'elle n'est pas consignée.", next: "Examiner D6 sur le résultat concerné, puis enregistrer : validé, validé sous conditions ou refusé, avec les réserves éventuelles.", refs: ["OV-001", "OV-002"] },
-  { id: "REC-02", urgency: "Haute", title: "Vérifier la rétention réellement active", why: "Les valeurs annoncées dans les documents ne remplacent pas la configuration active, qui demeure inaccessible dans l'audit.", next: "Depuis la machine propriétaire, relever config.json et l'hôte du collecteur; consigner les valeurs et leur preuve avant toute décision liée à la rétention.", refs: ["CC-005", "OV-011"] },
-  { id: "REC-03", urgency: "Normale", title: "Réconcilier la chronologie D6–D9", why: "Deux temporalités coexistent dans SUIVI.md et peuvent fausser les prochains jalons.", next: "Choisir la date de référence, séparer dates de rédaction et dates d'exécution, puis mettre à jour le suivi avec une preuve source.", refs: ["CC-002"] },
-  { id: "REC-04", urgency: "Normale", title: "Clarifier le périmètre de S5", why: "S1 à S5 est annoncé, mais les passages consultés détaillent uniquement S1 à S4.", next: "Décider si S5 existe, préciser son objectif et ses critères, ou corriger la référence qui annonce cinq lots.", refs: ["OV-010"] },
-  { id: "REC-05", urgency: "Basse", title: "Arbitrer la place de la carte des migrations", why: "D4 est rapporté comme livré sans retrait de la carte; le suivi attend encore un arbitrage.", next: "Choisir de la conserver, la déplacer ou la retirer, puis documenter la décision avant une modification de l'interface.", refs: ["OV-006"] },
-  { id: "REC-06", urgency: "Haute", title: "Faire la validation D0–D9 sur données et appareils réels", why: "Le suivi rapporte l'intégration, mais la vérification réelle et l'acceptation utilisateur restent distinctes.", next: "Exécuter les scénarios prévus sur les données et appareils cibles, joindre les résultats, puis consigner séparément la validation produit.", refs: ["OV-001", "OV-003"] }
+  { id: "REC-01", urgency: "Haute", title: "Donner le verdict sur la réorganisation des onglets (2.0.52)", why: "Livrée le 08/12 ; la validation produit n'est pas consignée.", next: "Regarder Vue d'ensemble, Audiences, Par chaîne et Réglages sur les vraies données, puis consigner : validé, validé sous conditions ou refusé.", refs: ["CH-02", "ATT-01", "DEC-CARTE"] },
+  { id: "REC-02", urgency: "Haute", title: "Relire et fusionner L1 (PR #192)", why: "Régression d'Audiences de la 2.0.52 : la page lit les données de la Vue d'ensemble, périmées après un changement de période.", next: "Vérifier à l'écran, fusionner, puis lancer L2 (test de fumée).", refs: ["L1", "L2"] },
+  { id: "REC-03", urgency: "Haute", title: "Autoriser la séance de lecture seule sur la production", why: "Elle précède D1 (rétention) et L7 ; l'accord de principe est donné (D8), la séance reste à faire.", next: "Lancer AUD-D8 avec le skill overlap-supabase-auditor ; consigner les tailles de tables et les droits.", refs: ["AUD-D8", "DEC-D8", "L7"] },
+  { id: "REC-04", urgency: "Haute", title: "Faire la validation D0 à D9 sur données et appareils réels", why: "Le suivi rapporte l'intégration ; la vérification réelle et l'acceptation utilisateur restent distinctes (butoir du 20/12).", next: "Regarder les versions 2.0.43 à 2.0.50, joindre les résultats, consigner séparément la validation produit ; couper D9 puis D8 si le temps manque.", refs: ["CH-01", "ATT-02", "ATT-03", "ECH-01"] },
+  { id: "REC-05", urgency: "Normale", title: "Confirmer la rétention réelle dans config.json", why: "Les valeurs documentées (7, 1, 3, 3) ne remplacent pas la configuration active, que l'agent ne peut pas lire.", next: "Relever les valeurs sur le PC du collecteur et les consigner.", refs: ["DEC-RETENTION", "DEC-D1"] },
+  { id: "REC-06", urgency: "Normale", title: "Planifier l'échéance du 23/12 (trajectoire à 30 jours)", why: "Premier calcul statistique de l'étude ; jamais une prédiction.", next: "Lancer S1 pour cadrer les métriques, puis prévoir la trajectoire dans le rapport mensuel.", refs: ["ECH-02", "S1"] },
+  { id: "REC-07", urgency: "Basse", title: "Écrire puis lancer le script de ménage git", why: "L'audit du dépôt signale des branches fusionnées et des worktrees non commités.", next: "L10 écrit le script ; l'utilisateur le lance.", refs: ["L10", "ATT-10"] }
 ];
 const workstreams = [
-  { id: "W-01", title: "Control Center", description: "Spécifications validées et MVP indépendant construit.", ids: ["CC-010", "CC-011", "CC-012"] },
-  { id: "W-02", title: "Réconciliation documentaire", description: "Sources, chronologie, accès locaux et preuves à consolider.", ids: ["CC-001", "CC-002", "CC-003", "CC-004", "CC-005", "CC-006", "CC-007", "CC-008", "CC-009"] },
-  { id: "W-03", title: "Audit Overlap", description: "Dossiers techniques, données, UX et gouvernance déjà documentés avec réserves.", ids: ["OV-017", "OV-019", "OV-020", "OV-021", "OV-022", "OV-023", "OV-024", "OV-025", "OV-026", "OV-027", "OV-028", "OV-029", "OV-030", "OV-031", "OV-032", "OV-033"] },
-  { id: "W-04", title: "Campagne design D0–D9", description: "Lots rapportés comme livrés; validations sur données réelles et appareils encore à distinguer.", ids: ["OV-001", "OV-002", "OV-003", "OV-018"] },
-  { id: "W-05", title: "Données et études S1–S5", description: "Rythme, définitions, robustesse et arbitrages de données à planifier.", ids: ["OV-005", "OV-006", "OV-007", "OV-008", "OV-009", "OV-010", "OV-011", "OV-012", "OV-013"] },
-  { id: "W-06", title: "Produit, agences et conformité", description: "Rapport réel, validation juridique, coûts et entretiens à préparer.", ids: ["OV-014", "OV-015", "OV-034", "OV-035", "OV-036", "OV-037"] },
-  { id: "W-07", title: "Idées conservées d'OSOS", description: "Garder les idées utiles sans réintroduire l'architecture OSOS écartée.", ids: ["OV-016", "OV-038"] }
+  { id: "W-01", title: "Campagne design D0 à D9", description: "Lots livrés ; verdicts sur données réelles et appareils à consigner, butoir du 20/12.", ids: ["CH-01", "D0", "D1", "D2", "D3", "D5", "D4", "D6", "D7", "D8", "D9", "ATT-02", "ATT-03", "ECH-01"] },
+  { id: "W-02", title: "Onglets et Carte (2.0.51 à 2.0.53)", description: "Réorganisation livrée le 08/12, Carte corrigée ; verdict de la réorganisation en attente.", ids: ["CH-02", "CH-03", "CH-04", "DEC-CARTE", "ATT-01"] },
+  { id: "W-03", title: "Audit complet : corrections L1 à L12", description: "Un lot à la fois sur « lance » ; L1 en revue (PR #192).", ids: ["CH-06", "L1", "AUD-D8", "L2", "L3", "L7", "CC1", "L9", "L4", "L8", "L5", "L6", "L10", "L11", "L12"] },
+  { id: "W-04", title: "Décisions du 08/12 et règles en vigueur", description: "D1 à D8 validées par l'utilisateur ; exécution portée par les lots L.", ids: ["DEC-D1", "DEC-D2", "DEC-D3", "DEC-D4", "DEC-D5", "DEC-D6", "DEC-D7", "DEC-D8", "DEC-RETENTION", "DEC-OSOS", "DEC-PUBLIC"] },
+  { id: "W-05", title: "Étude statistique S1 à S5", description: "Après la campagne design et l'audit ; trajectoire à 30 jours le 23/12.", ids: ["CH-07", "S1", "S2", "S3", "S4", "S5", "ECH-02"] },
+  { id: "W-06", title: "Agences, rapport mensuel et prospection", description: "Fin décembre à janvier ; rendez-vous et premier client.", ids: ["CH-08", "ECH-03", "ATT-04"] },
+  { id: "W-07", title: "Control Center", description: "Vue dérivée de SUIVI.md et IDEES.md ; lancement par double-clic.", ids: ["CH-05", "META-001"] },
+  { id: "W-08", title: "À regarder et à vérifier", description: "Contrôles, alertes et vérifications qui attendent l'utilisateur ou une séance de lecture.", ids: ["ECH-04", "ATT-05", "ATT-06", "ATT-07", "ATT-08", "ATT-09", "ATT-10", "VER-01", "VER-02", "VER-03", "VER-04", "VER-05"] }
 ];
 const $ = function(selector) { return document.querySelector(selector); };
 const esc = function(value) { return String(value == null ? "" : value).replace(/[&<>"']/g, function(c) { return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); };
@@ -112,7 +115,7 @@ function saveLocalOverride(id, status, validation, note) {
   localStorage.setItem(STORAGE_HISTORY, JSON.stringify(state.history));
 }
 function statusOptions(current) {
-  const options = ["à définir", "à faire", "en cours", "en revue", "bloqué", "abandonné", "terminé techniquement", "validé par utilisateur", "construit MVP 0.1"];
+  const options = ["à faire", "en cours", "en revue", "bloqué", "abandonné", "terminé techniquement"];
   return options.map(function(option) { return '<option' + (option === current ? " selected" : "") + '>' + option + '</option>'; }).join("");
 }
 function validationOptions(current) {
@@ -121,32 +124,32 @@ function validationOptions(current) {
 }
 function stateClass(value) {
   const s = norm(value);
-  if (s.includes("contradic") || s.includes("inconnu") || s.includes("non accessible") || s.includes("arbitr")) return "red";
+  if (s.includes("bloqué") || s.includes("contradic") || s.includes("inconnu") || s.includes("non accessible") || s.includes("arbitr")) return "red";
   if (s.includes("livré") || s.includes("terminé") || s.includes("documenté")) return "green";
-  if (s.includes("proposé") || s.includes("planif") || s.includes("confirmer") || s.includes("attend") || s.includes("partiel") || s.includes("faire")) return "amber";
+  if (s.includes("en revue") || s.includes("proposé") || s.includes("planif") || s.includes("confirmer") || s.includes("attend") || s.includes("partiel") || s.includes("faire")) return "amber";
   return "cyan";
 }
-function isAttention(row) { const s = norm(row.statut_prudent); return s.includes("contradic") || s.includes("inconnu") || s.includes("à confirmer") || s.includes("arbitr") || s.includes("non accessible"); }
+function isAttention(row) { const s = norm(row.statut_prudent); return s.includes("bloqué") || s.includes("contradic") || s.includes("inconnu") || s.includes("à confirmer") || s.includes("arbitr") || s.includes("non accessible") || norm(row.validation_utilisateur) === "en attente"; }
 function needsValidation(row) { const value = norm(row.validation_utilisateur); return value && !value.startsWith("non") && !value.includes("validée"); }
 function renderMetrics() {
   const total = state.rows.length, attention = state.rows.filter(isAttention).length, p0 = state.rows.filter(function(r) { return r.priorite === "P0"; }).length, validation = state.rows.filter(needsValidation).length;
-  const values = [["Tâches suivies", total, "registre audité"], ["Points à clarifier", attention, "contradictions et inconnues"], ["Priorité immédiate", p0, "entrées P0"], ["Validation attendue", validation, "accord produit non établi"]];
+  const values = [["Tâches suivies", total, "vue dérivée de SUIVI.md et IDEES.md"], ["Points en attente", attention, "bloqués ou validation attendue"], ["Priorité immédiate", p0, "entrées P0"], ["Validation attendue", validation, "accord produit non établi"]];
   $("#metrics").innerHTML = values.map(function(item) { return '<div class="metric"><span class="metric-label">' + item[0] + '</span><strong class="metric-value">' + item[1] + '</strong><span class="metric-note">' + item[2] + '</span></div>'; }).join("");
   $("#nav-count").textContent = total;
 }
 function renderAttention() {
-  const rows = state.rows.filter(isAttention).slice(0, 5);
+  const rows = state.rows.filter(isAttention).sort(function(x, y) { return String(x.priorite).localeCompare(String(y.priorite)); }).slice(0, 5);
   $("#attention-list").innerHTML = rows.map(function(r) { return '<div class="attention"><span class="attention-id">' + esc(r.id) + '</span><span class="attention-title">' + esc(r.chantier_ou_tache) + '</span><span class="attention-state">' + esc(r.statut_prudent) + '</span></div>'; }).join("") || '<p class="muted">Aucun point signalé.</p>';
 }
 function renderBars() {
-  const groups = [["À clarifier", isAttention, "red"], ["Rapporté / livré", function(r) { return ["livré", "documenté", "terminé"].some(function(x) { return norm(r.statut_prudent).includes(x); }); }, "green"], ["À faire / planifié", function(r) { return !isAttention(r) && !["livré", "documenté", "terminé"].some(function(x) { return norm(r.statut_prudent).includes(x); }); }, "cyan"]];
+  const groups = [["En attente / bloqué", isAttention, "red"], ["Terminé techniquement", function(r) { return ["livré", "documenté", "terminé"].some(function(x) { return norm(r.statut_prudent).includes(x); }); }, "green"], ["À faire / planifié", function(r) { return !isAttention(r) && !["livré", "documenté", "terminé"].some(function(x) { return norm(r.statut_prudent).includes(x); }); }, "cyan"]];
   const max = Math.max.apply(null, groups.map(function(g) { return state.rows.filter(g[1]).length; }).concat([1]));
   $("#status-bars").innerHTML = groups.map(function(g) { const count = state.rows.filter(g[1]).length; return '<div class="bar-row"><span>' + g[0] + '</span><div class="bar-track"><div class="bar-fill" style="width:' + count / max * 100 + '%;background:var(--' + g[2] + ')"></div></div><b>' + count + '</b></div>'; }).join("");
 }
 function taskBucket(row) {
   const s = norm(row.statut_prudent);
-  if (s.includes("construit") || s.includes("validé par") || s.includes("livré") || s.includes("terminé") || s.includes("clos") || s.includes("consolidé") || s.includes("évaluation terminée") || s.includes("appliqué selon")) return "done";
-  if (s.includes("contradic") || s.includes("inconnu") || s.includes("à confirmer") || s.includes("arbitr") || s.includes("partiel") || s.includes("attend") || s.includes("non accessible") || s.includes("en attente") || s.includes("documenté avec réserves")) return "active";
+  if (s.includes("construit") || s.includes("validé par") || s.includes("livré") || s.includes("terminé") || s.includes("abandonné") || s.includes("clos") || s.includes("consolidé") || s.includes("évaluation terminée") || s.includes("appliqué selon")) return "done";
+  if (s.includes("en cours") || s.includes("en revue") || s.includes("bloqué") || s.includes("contradic") || s.includes("inconnu") || s.includes("à confirmer") || s.includes("arbitr") || s.includes("partiel") || s.includes("attend") || s.includes("non accessible") || s.includes("en attente") || s.includes("documenté avec réserves")) return "active";
   if (s.includes("à faire") || s.includes("planif") || s.includes("proposé") || s.includes("non lancé") || s.includes("à préparer") || s.includes("à clarifier")) return "todo";
   return "active";
 }
@@ -216,7 +219,7 @@ function renderRegistry() {
   $("#empty-registry").classList.toggle("hidden", filtered.length > 0);
   $("#registry-body").innerHTML = filtered.map(function(r) {
     const open = state.openRow === r.id, local = state.overrides[r.id], detail = open ? '<tr class="detail-row"><td colspan="7"><div class="detail"><div><b>Dépendances</b><p>' + esc(r.dependances || "Aucune indiquée") + '</p></div><div><b>Preuve disponible</b><p>' + esc(r.preuve_disponible) + '</p></div><div><b>Prochaine action</b><p>' + esc(r.prochaine_action) + '</p></div><div><b>Responsable</b><p>' + esc(r.responsable || "À attribuer") + '</p></div><div class="detail-edit"><b>État local</b><select data-edit-status="' + esc(r.id) + '">' + statusOptions(r.statut_prudent) + '</select><b>Validation produit</b><select data-edit-validation="' + esc(r.id) + '">' + validationOptions(r.validation_utilisateur) + '</select><input data-edit-note="' + esc(r.id) + '" placeholder="Note ou prochaine action" value="' + esc(local && local.note ? local.note : "") + '" /><button class="button secondary save-edit" data-save-edit="' + esc(r.id) + '">Enregistrer localement</button><small>Conservé dans ce navigateur uniquement</small></div></div></td></tr>' : "";
-    return '<tr><td>' + esc(r.id) + '</td><td>' + esc(r.chantier_ou_tache) + (r.local_override ? ' <span class="tag cyan">local</span>' : '') + '</td><td><span class="tag ' + stateClass(r.statut_prudent) + '">' + esc(r.statut_prudent) + '</span></td><td><span class="tag ' + (r.priorite === "P0" ? "red" : r.priorite === "P1" ? "amber" : "cyan") + '">' + esc(r.priorite) + '</span></td><td>' + esc(r.responsable) + '</td><td>' + esc(r.validation_utilisateur) + '</td><td><button class="row-toggle" data-row="' + esc(r.id) + '" aria-label="Afficher les détails">' + (open ? "−" : "+") + '</button></td></tr>' + detail;
+    return '<tr><td>' + esc(r.id) + '</td><td>' + esc(r.chantier_ou_tache) + (r.local_override ? ' <span class="tag cyan">local</span>' : '') + '</td><td><span class="tag ' + stateClass(r.statut_prudent) + '">' + esc(r.statut_prudent) + '</span>' + (norm(r.preuve_disponible).startsWith("rapporté") ? ' <span class="tag amber" title="État tiré d un document, pas encore recoupé">rapporté</span>' : '') + '</td><td><span class="tag ' + (r.priorite === "P0" ? "red" : r.priorite === "P1" ? "amber" : "cyan") + '">' + esc(r.priorite) + '</span></td><td>' + esc(r.responsable) + '</td><td>' + esc(r.validation_utilisateur) + '</td><td><button class="row-toggle" data-row="' + esc(r.id) + '" aria-label="Afficher les détails">' + (open ? "−" : "+") + '</button></td></tr>' + detail;
   }).join("");
 }
 function populateFilters() {
@@ -239,7 +242,7 @@ function renderRecommendations() {
   }).join("") || '<p class="muted">Aucune recommandation à ce niveau.</p>';
 }
 function renderReferences() {
-  $("#reference-grid").innerHTML = references.map(function(r) { return '<article class="reference"><h3>' + esc(r[0]) + '</h3><p>' + esc(r[1]) + '</p><small>main · ' + esc(r[2]) + '</small></article>'; }).join("");
+  $("#reference-grid").innerHTML = references.map(function(r) { return '<article class="reference"><h3>' + esc(r[0]) + '</h3><p>' + esc(r[1]) + '</p><small>main' + (r[2] ? ' · ' + esc(r[2]) : '') + '</small></article>'; }).join("");
 }
 function openVisualDatabase() {
   if (!window.indexedDB) return Promise.reject(new Error("Le stockage de fichiers de ce navigateur n'est pas disponible."));
@@ -340,10 +343,13 @@ function navigate() {
 }
 async function init() {
   loadLocalState();
+  let loadError = "";
   try {
     const response = await fetch("data/registry.csv"); if (!response.ok) throw new Error("data/registry.csv introuvable"); state.rows = parseCsv(await response.text()); applyLocalState();
-  } catch (error) { state.rows = []; $("#registry-summary").textContent = "Le registre n'a pas pu être chargé. Ouvrez l'application via un serveur local."; }
-  renderMetrics(); renderAttention(); renderBars(); renderProgress(); renderTimeline(); renderDisciplines(); populateFilters(); renderRegistry(); renderDecisions(); renderReferences(); await initVisualReferences(); navigate();
+  } catch (error) { state.rows = []; loadError = "Le registre n'a pas pu être chargé. Lance lancer-control-center.bat à la racine du projet (ouvrir index.html par double-clic ne suffit pas : le navigateur refuse de lire data/registry.csv en file://)."; }
+  renderMetrics(); renderAttention(); renderBars(); renderProgress(); renderTimeline(); renderDisciplines(); populateFilters(); renderRegistry(); renderDecisions(); renderReferences();
+  if (loadError) { const banner = document.createElement("div"); banner.setAttribute("role", "alert"); banner.textContent = loadError; banner.style.cssText = "position:sticky;top:0;z-index:50;padding:14px 20px;background:#7a1f2b;color:#fff;font:600 15px/1.4 system-ui,sans-serif;text-align:center"; document.body.insertBefore(banner, document.body.firstChild); }
+  await initVisualReferences(); navigate();
 }
 document.addEventListener("submit", function(event) {
   if (event.target.id === "idea-form") submitIdea(event);

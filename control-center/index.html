@@ -15,7 +15,7 @@
         <span class="brand-mark" aria-hidden="true"><i></i><i></i></span>
         <span><b>OVERLAP</b><small>CONTROL CENTER</small></span>
       </a>
-      <div class="topbar-meta"><span class="status-dot"></span><span>Control Center v0.4</span><span class="muted">06.12.2026</span></div>
+      <div class="topbar-meta"><span class="status-dot"></span><span>Control Center v0.5</span><span class="muted">09.12.2026</span></div>
     </header>
     <div class="shell">
       <aside class="sidebar">
@@ -30,12 +30,12 @@
           <a class="nav-link" href="#sync" data-view="sync"><span>↻</span> Synchronisation</a>
         </nav>
         <div class="sidebar-note"><strong>Règle d'or</strong><p>Un état rapporté n'est pas une validation. Chaque preuve et chaque accord restent séparés.</p></div>
-        <div class="sidebar-foot">Application indépendante<br />Lecture seule · locale</div>
+        <div class="sidebar-foot">Vue dérivée de SUIVI.md<br />Lecture seule · 127.0.0.1</div>
       </aside>
       <main class="content">
         <section class="view active" id="view-overview" data-panel="overview">
           <div class="page-head"><div><p class="eyebrow">État du projet</p><h1>Overlap <span>Control Center</span></h1><p class="lede">Une mémoire de projet vérifiable pour suivre les chantiers, les preuves et les validations.</p></div><div class="head-actions"><a class="button secondary" href="#registry">Ouvrir le registre <span>→</span></a></div></div>
-          <div class="callout"><span class="callout-icon">✓</span><div><strong>Phase 5 autorisée</strong><p>Les spécifications v0.1 et le stockage versionné proposé ont été validés. Cette application reste séparée du code Overlap et de Supabase.</p></div></div>
+          <div class="callout"><span class="callout-icon">✓</span><div><strong>Vue dérivée</strong><p>SUIVI.md et IDEES.md font foi (décision D5 du 08/12). Ce registre est resynchronisé à la main avec eux ; la règle d'état est dans README.md. Aucun accès à Supabase.</p></div></div>
           <div class="metric-grid" id="metrics"></div>
           <div class="overview-grid">
             <article class="card"><div class="card-head"><div><p class="eyebrow">À surveiller</p><h2>Points qui demandent une décision</h2></div><a href="#decisions">Voir tout →</a></div><div id="attention-list" class="attention-list"></div></article>
@@ -75,7 +75,7 @@
           </div>
         </section>
         <section class="view" id="view-registry" data-panel="registry">
-          <div class="page-head compact"><div><p class="eyebrow">50 entrées auditées</p><h1>Registre des chantiers</h1><p class="lede">Chaque ligne garde son identifiant, son état prudent, sa preuve et son prochain geste.</p></div><div class="head-actions"><button class="button secondary" id="export-csv">Exporter CSV <span>↓</span></button></div></div>
+          <div class="page-head compact"><div><p class="eyebrow">Vue dérivée de SUIVI.md et IDEES.md</p><h1>Registre des chantiers</h1><p class="lede">Chaque ligne garde son identifiant, son état prudent, sa preuve et son prochain geste.</p></div><div class="head-actions"><button class="button secondary" id="export-csv">Exporter CSV <span>↓</span></button></div></div>
           <div class="toolbar"><label class="search"><span>⌕</span><input id="registry-search" type="search" placeholder="Rechercher une tâche, un ID, une preuve…" /></label><select id="type-filter" aria-label="Filtrer par type"><option value="">Tous les types</option></select><select id="status-filter" aria-label="Filtrer par statut"><option value="">Tous les statuts</option></select><select id="priority-filter" aria-label="Filtrer par priorité"><option value="">Toutes les priorités</option><option>P0</option><option>P1</option><option>P2</option><option>P3</option></select></div>
           <div class="registry-summary" id="registry-summary"></div><div class="table-wrap"><table class="registry-table"><thead><tr><th>ID</th><th>Chantier / tâche</th><th>État prudent</th><th>Priorité</th><th>Responsable</th><th>Validation produit</th><th></th></tr></thead><tbody id="registry-body"></tbody></table></div><div id="empty-registry" class="empty-state hidden">Aucune entrée ne correspond à ces filtres.</div>
         </section>
@@ -100,7 +100,7 @@
         </section>
       </main>
     </div>
-    <footer class="footer">Overlap Control Center · édition 0.4 · <a href="../audit/README.md">Dossier d'audit</a></footer>
+    <footer class="footer">Overlap Control Center · édition 0.5 · <a href="SPECIFICATIONS.md">Spécifications</a></footer>
     <script src="app.js" defer></script>
   </body>
 </html>

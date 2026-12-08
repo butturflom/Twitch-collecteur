@@ -1,4 +1,6 @@
-# Overlap Control Center — spécifications proposées
+# Overlap Control Center — spécifications
+
+> **Note du 09/12/2026.** Spécification validée par l'utilisateur le 06/12/2026. Depuis la décision D5 du 08/12 (`SUIVI.md` §4), l'outil vit dans le dépôt Overlap, dans `control-center/`, comme **vue dérivée** de `SUIVI.md` et `IDEES.md` : le « dépôt dédié » de la §7 est remplacé, et l'application se lance en local par `lancer-control-center.bat` (voir `README.md`). Le reste du texte est conservé tel que validé.
 
 Version 0.1 — 6 décembre 2026 — **à valider avant construction**
 

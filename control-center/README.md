@@ -1,34 +1,39 @@
 # Overlap Control Center
 
-MVP indépendant construit après validation des spécifications v0.1.
+Tableau de bord de suivi du projet Overlap. C'est une **vue dérivée** : `SUIVI.md` et `IDEES.md` font foi (décision D5 du 08/12/2026, `SUIVI.md` §4). En cas de désaccord, le registre se corrige, jamais l'inverse. Les spécifications validées le 06/12 sont dans `SPECIFICATIONS.md`.
 
-## Utilisation
+Registre au 09/12/2026, tableau de bord Overlap 2.0.54, collecteur 1.6.14 (la première ligne du registre, `META-001`, le dit aussi).
 
-Le tableau de bord charge data/registry.csv en lecture seule. Servez **seulement le dossier control-center/**, et **seulement pour cette machine** : servir la racine du dépôt exposerait `config.json` (clé secrète Supabase, sel, code du tableau) à tout le réseau local.
+## Lancer par double-clic
 
-Depuis la racine du projet :
+Double-cliquer sur `lancer-control-center.bat` à la racine du dépôt. Il vérifie que Node est installé, démarre `control-center/serveur.mjs` et ouvre le navigateur sur http://127.0.0.1:8787/ (le port suivant si 8787 est pris). Arrêt : Ctrl+C ou fermeture de la fenêtre.
 
-    python -m http.server 8000 --bind 127.0.0.1 --directory control-center
+À savoir :
 
-Puis ouvrir http://127.0.0.1:8000/. Le lien de pied de page vers `../audit/README.md` ne fonctionne pas dans ce mode.
+- Le serveur n'écoute que sur 127.0.0.1 (cette machine, jamais le réseau local) et ne sert que le contenu de `control-center/`. Les chemins `..`, encodés ou non, les chemins absolus et les hôtes étrangers sont refusés. La racine du dépôt n'est jamais servie : elle contient `config.json` (clé secrète Supabase, sel, code du tableau).
+- Ouvrir `index.html` par double-clic ne marche pas : le navigateur refuse de lire `data/registry.csv` en `file://`. L'application l'affiche alors en haut de page : « Lance lancer-control-center.bat à la racine du projet ».
+- À la main, depuis la racine : `node control-center/serveur.mjs` (ajouter `--sans-navigateur` pour ne pas ouvrir de page).
 
-Le registre est une vue dérivée : `SUIVI.md` et `IDEES.md` font foi (décision D5 du 08/12, `SUIVI.md` §4).
+## Règle d'état du registre
 
-Le bouton « Lire GitHub » appelle uniquement les métadonnées publiques de butturflom/Twitch-collecteur. Il ne pousse aucun changement. L'export CSV crée une copie locale du registre courant.
+Reprise de `SPECIFICATIONS.md` §4. Deux colonnes séparées, que personne ne confond :
 
-## Périmètre
+- `statut_prudent` : l'**état d'exécution**. Valeurs : `à faire`, `en cours`, `en revue`, `bloqué`, `abandonné`, `terminé techniquement`. « Terminé techniquement » demande un critère d'acceptation et une preuve ; « abandonné » demande une décision sourcée.
+- `validation_utilisateur` : la **validation produit**. Valeurs : `non demandée`, `en attente`, `validée`, `validée sous conditions`, `refusée`. Elle ne change que sur une action explicite de l'utilisateur, datée.
+- Un état tiré d'un document reste **rapporté** (la colonne `preuve_disponible` commence par « Rapporté : », et l'écran affiche une pastille « rapporté ») tant qu'il n'est pas **recoupé** par une preuve : commit, PR, capture ou décision datée (la preuve commence alors par « Recoupé : »).
 
-- Vue générale avec indicateurs, alertes et limites d'accès.
-- Vue Avancement avec chantiers regroupés, statuts réalisés / en cours / à réaliser, responsables et dépendances.
-- Référentiel de neuf disciplines, avec périmètre, spécialités techniques, routage suggéré et preuves utiles.
-- Triage local des idées et corrections : discipline principale, domaines associés, contexte, responsable suggéré et statut d'analyse.
-- Registre filtrable et extensible par ligne.
-- Modification locale d'un statut et d'une validation, avec historique conservé dans le navigateur.
-- Chronologie des jalons documentés et des modifications locales.
-- Décisions, contradictions et protocole de validation technique/produit.
-- Recommandations contextualisées dans Décisions, filtrables par urgence (bloquante, haute, normale, basse), avec prochaine étape et IDs du registre à l'appui. L'urgence exprime les dépendances/risques documentés, sans inventer d'échéance.
-- Références canoniques et SHA observés.
-- Bibliothèque visuelle pour déposer des PNG d'état actuel, maquettes ou inspirations, ajouter un contexte, voir les aperçus et télécharger les fichiers.
-- Synchronisation GitHub en lecture seule, avec comparaison au dernier instantané du navigateur.
+Colonnes du registre : `id`, `type` (méta, chantier, lot, décision, échéance, attente utilisateur, vérification), `chantier_ou_tache`, `statut_prudent`, `priorite` (P0 à P3), `dependances`, `responsable`, `preuve_disponible`, `validation_utilisateur`, `prochaine_action`. Les identifiants ne sont jamais réutilisés.
 
-Le registre initial est une copie versionnée de audit/registre.csv; le code et les données de l'application sont séparés du dépôt Overlap, de Supabase et de sources/. Les modifications de statut, les propositions et les PNG de la bibliothèque visuelle restent dans le stockage local du navigateur sur cet appareil et ne remplacent pas automatiquement le CSV versionné. Ils ne sont donc pas synchronisés entre deux ordinateurs. Les PNG peuvent être téléchargés depuis leur fiche pour les joindre à une conversation ou les transférer manuellement. Une proposition retenue doit être reprise explicitement dans le registre versionné après analyse et accord du propriétaire.
+## Tenir le registre à jour
+
+L'orchestrateur met `data/registry.csv` à jour **dans la même PR** que `SUIVI.md`, et change la ligne `META-001` (date, versions). `node scripts/audit-projet.mjs` avertit si `SUIVI.md` a été modifié par un commit plus récent que le registre, ou si la version de `app/package.json` n'apparaît ni dans le registre ni dans ce fichier. Un générateur automatique ne serait utile que si la tenue à la main dérivait (`IDEES.md`, « Control Center gardé »).
+
+## Ce que montre l'application
+
+- Vue générale : indicateurs, points en attente (bloqués ou validation attendue), répartition des états.
+- Avancement : les chantiers regroupés, avec leurs lots, décisions, échéances et attentes.
+- Registre filtrable, extensible ligne par ligne ; modification locale d'un statut et d'une validation, avec historique conservé dans le navigateur.
+- Disciplines, triage local des idées, décisions D1 à D8, contradictions, recommandations, références, chronologie.
+- Bibliothèque visuelle (PNG gardés dans IndexedDB), synchronisation GitHub en lecture seule (métadonnées publiques de butturflom/Twitch-collecteur, aucun envoi).
+
+Les modifications locales (statuts, propositions, PNG) restent dans le stockage du navigateur de cet appareil : elles ne remplacent pas le CSV versionné et ne se synchronisent pas entre deux ordinateurs. Une proposition retenue doit être reprise dans le registre versionné, après accord de l'utilisateur. L'export CSV crée une copie locale du registre courant.
