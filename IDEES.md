@@ -4,6 +4,7 @@ Dépose ici tes idées en vrac, sans te censurer : une ligne chacune. L'orchestr
 
 ## En vrac
 
+- 2026-12-09 · « j'aimerai que tu aies le contrôle de control center afin de relier le suivi des chantiers via cette application. Par exemple, quand on modifie quelque chose, c'est noté dans control center » → Relier le Control Center au travail réel : chaque modification (PR fusionnée, version, lot commencé ou fini, décision) y est notée automatiquement ou par l'orchestrateur. Évaluée plus bas (« CC2 »).
 - 2026-12-08 · « Je vais suivre les recommandations sauf pour control-center, j'aimerai que cet outil me sert de tableau de bord pour suivre l'état du projet » → Garder `control-center/` (Overlap Control Center, PR #186 du 07/12) comme tableau de bord de pilotage, au lieu de l'archiver. Évaluée plus bas (« Control Center gardé »).
 - 2026-12-05 · « Pourras-tu regarder comment optimiser les rêquetes de journals car je dépasse les limites supabase » → Réduire les journaux Supabase (produits par chaque requête, ou lus). Analyse statique : tableau de bord ouvert, 14 requêtes au moins par minute (environ 20 000 par jour) ; collecteur, environ 4 400 par jour au moins. Valeur 3, cohérence 4, faisabilité 5, risque 3 (synchro de `legacy.js`, collecteur) : **18/25, coût S à M**. **Compteur connu le 05/12 (capture) : journaux lus, 142,67 Go sur 100** : alléger la synchro n'y changerait presque rien, donc **pas de chantier de code**. Aucun code du dépôt ne lit les journaux ; les lectures par les sessions Claude de ce PC n'expliquent pas les pics (0 appel `query_logs` les 23/11, 02/12 et 05/12). Hypothèse : pages du Studio Supabase ou autre accès ; test en cours (Studio fermé 24 h). Ne pas appeler `query_logs` sans accord. **05/12 : accès de Perplexity et ChatGPT à Supabase révoqués par l'utilisateur** ; leur part dans les pics n'est pas établie, à juger sur le graphique des 06 et 07/12.
 - 2026-12-05 · D2, sur les erreurs sans bouton : « plus tard » → Ajouter « Réessayer » aux erreurs qui n'en ont pas (historique, comparaison, rythme, lives, fidélité, jour par jour, rosters) ; c'est un changement de comportement, hors liste de la campagne design (coût S, à évaluer après elle).
@@ -71,6 +72,19 @@ Dépose ici tes idées en vrac, sans te censurer : une ligne chacune. L'orchestr
 - **Tranché par l'utilisateur le 05/12** (« Piste de logo A, et ok pour les 5 réponses ») : logo piste A ; dossier surtout pour le logo, vidéo « Cosmos » pour l'intro ; logo centré en haut de l'accueil et des pages, sauf la Carte ; symbole et mot, symbole seul en petit ; capitales espacées pour le logo seulement ; intro de 4 secondes, moment fort à la rencontre des deux orbes. **Critère du prototype D7** : lisible à 22 px en version plate, chevauchement reconnaissable en une seconde, contraste sur #090914, `file://`, sans police non libre ni dépendance ajoutée.
 
 ## Évaluées
+
+### CC2 · Control Center relié au travail (09/12)
+
+Proposition : (1) un **journal** `control-center/data/journal.csv`, en ajout seul (date, type, ligne du registre liée, résumé, preuve, auteur) ; (2) un petit outil `scripts/cc.mjs` : `lot L2 "en cours" --preuve "PR #…"` change le statut d'une ligne du registre et écrit le journal ; `sync` lit `git log` (PR fusionnées sur `main`) et `CHANGELOG.md` (versions) et ajoute ce qui manque, sans doublon ; (3) le **hook `post-merge`** existant lance `sync` après chaque `git pull` : toute fusion est notée, même faite hors de Claude (Codex, à la main) ; (4) une vue **Journal** dans le Control Center ; (5) règle de l'orchestrateur : au début et à la fin de chaque lot, passer par `cc.mjs` (plus d'édition du CSV à la main). Limite : les changements faits dans le navigateur restent locaux (IndexedDB) ; ils seront affichés comme « notes locales », jamais réécrits dans le registre.
+
+| Critère | Note | Raison |
+|---|---|---|
+| Valeur | 3 | Ton pilotage devient fiable sans ressaisie ; le 07/12 aurait été visible tout de suite. Ne sert pas directement les agences. |
+| Cohérence | 4 | Reste une vue dérivée (D5) : le journal vient de git et de `CHANGELOG.md`, `SUIVI.md` garde les décisions. |
+| Faisabilité | 4 | Node seul, hook déjà en place, application statique déjà lancée par `lancer-control-center.bat`. |
+| Risque | 4 | Local, sans accès à la base ni écriture sur GitHub ; le hook ne doit jamais bloquer un `git pull` (échec silencieux noté). |
+
+**Plus-value 18/25, coût M (une session, Sonnet medium). Verdict : Faire**, sur « lance CC2 ».
 
 ### Control Center gardé (08/12)
 
