@@ -24,7 +24,7 @@ Ordre : audit → propositions et validation → tokens/thèmes → assets → c
 - Dépôt GitHub public : voulu. OSOS écarté. Control Center : vue dérivée, statuts changés par `node scripts/cc.mjs lot` (`control-center/README.md`).
 
 **Prochaines actions (ordre validé par l'utilisateur le 09/12, remplace celui du plan de l'audit du 08/12)**
-1. **L4 élargi** (ce lot) : documents (ce fichier sous 50 Ko, `IDEES.md` archivé), registre resynchronisé, faits faux de la documentation.
+1. **L4 élargi : fait le 09/12** (PR #200) : ce fichier sous 50 Ko, `IDEES.md` archivé, registre resynchronisé, faits faux et chemins cassés corrigés.
 2. **L10** : script de ménage git, lancé par l'utilisateur (11 worktrees périmés de 44 à 125 commits de retard ; `b3d-9` et `lot4a-hero` gardés, D7). Absorbe ATT-10 et le « Ménage » de l'ancien §0.
 3. **L9** : CI GitHub Actions et protection de `main` (D6).
 4. **L8 élargi** : confidentialité D2 à D4, garde-fous (ATT-05), code du tableau (essais par la lecture non comptés ; faiblesses a, b, c), point de conformité de L7 (l'empreinte d'un viewer reste jusqu'à environ 2 jours avec `joursPresence` = 1).

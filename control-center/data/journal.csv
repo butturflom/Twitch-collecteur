@@ -22,3 +22,4 @@ date,type,ligne_registre,resume,preuve,auteur
 2026-12-09,lot,L12,L12 fusionné dans S2 (« à faire » → « abandonné »),"Recoupé : Décision du 09/12 : L12 fusionné dans S2 (SUIVI.md §4, D9-4)",Orchestrateur
 2026-12-09,attente utilisateur,ATT-10,ATT-10 absorbé par L10 (« à faire » → « abandonné »),"Recoupé : Décision du 09/12 : ATT-10 absorbé par L10 (SUIVI.md §4, D9-4)",Orchestrateur
 2026-12-09,attente utilisateur,ATT-05,ATT-05 absorbé par L8 (« à faire » → « abandonné »),"Recoupé : Décision du 09/12 : garde-fous (ATT-05) absorbés par L8 (SUIVI.md §4, D9-4)",Orchestrateur
+2026-12-09,lot,L4,"L4 élargi livré : documents archivés, registre resynchronisé, faits faux corrigés (« en cours » → « terminé techniquement »)","Recoupé : PR #200 : SUIVI 49,7 Ko, IDEES 36,7 Ko, archives complètes ; audit-projet.mjs : plus aucun chemin cassé",Orchestrateur
