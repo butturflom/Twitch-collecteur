@@ -16,19 +16,19 @@ Ordre : audit → propositions et validation → tokens/thèmes → assets → c
 ### ▶ Reprise (état au 09/12)
 
 **État**
-- Tableau de bord **2.0.57** (09/12, L11). Collecteur **1.6.17** : **en service sur ce PC depuis le 09/12** (pull et redémarrage faits par l'utilisateur ; vérifié dans `collector_status`). Rejeu partiel de `schema.sql` (L7b et L8) appliqué en base le 09/12 et vérifié : 7 empreintes et droits conformes.
+- Tableau de bord **2.0.57** (09/12, L11). Collecteur **1.6.17** **en service sur ce PC** (vérifié dans `collector_status`). L7b et L8 **appliqués en base le 09/12** (rejeu partiel, 7 empreintes et droits vérifiés ; purge des mots rares faite ; 6 jobs `pg_cron` posés ; doublon `snaps_c_t_idx` supprimé ; index reconstruits). **Base : 342,1 Mo → 267,0 Mo** (14:04 UTC).
 - Base : **335 Mo sur 500** (09/12, séance D8), +8 à +13 Mo par jour (trois mesures seulement) : 400 Mo vers le 14 au 17/12, 500 Mo vers le 22 au 29/12 sans action. Rétention **7, 1, 3, 3** confirmée le 09/12 par ce que le collecteur déclare à la base (décision D1, §4 et §8) ; `config.json` non lu.
 - Livré : campagne design D0 à D9, onglets réorganisés (2.0.52), Carte corrigée (2.0.53), audit du 08/12 (D1 à D8, §4). Faits le 09/12 : L1 (2.0.54), D8, L2, CC1, CC2, L3, L4, L7 (code), L10, L7b (code), L9, L8 (code), L11.
-- L7, partie base non faite : `scripts/reindex-index-gonfles.sql` (option A) est à lancer par l'utilisateur, une instruction à la fois (essayé sur PGlite seulement). Son gain ne durera pas (index de `presence` : 35 Mo le 05/12, 76 Mo le 09/12) : d'où L7b. C et D en réserve (`IDEES.md`).
+- Option A faite le 09/12 (14 index reconstruits, gain 75 Mo : `presence` 75,8 → 30,2, `events` 26,0 → 12,8, `clips` 19,4 → 6,2). Le gain ne durera pas seul (35 → 76 Mo en 4 jours) : les jobs de L7b le tiennent. C et D en réserve (`IDEES.md`).
 - Journaux Supabase : le compteur dépassé est celui des journaux **lus** (142,67 Go sur 100) ; aucun code du dépôt ne les lit ; pas de `query_logs` sans accord.
 - Dépôt GitHub public : voulu. OSOS écarté. Control Center : vue dérivée, statuts par `node scripts/cc.mjs lot`.
 
 **Prochaines actions (ordre validé par l'utilisateur le 09/12, remplace celui du plan de l'audit du 08/12)**
 1. **L4 élargi : fait le 09/12** (PR #200) : ce fichier sous 50 Ko, `IDEES.md` archivé, registre resynchronisé, faits faux et chemins cassés corrigés.
 2. **L10 : fait le 09/12** (PR #201, `scripts/menage-git.mjs`) : worktrees rangés, branches non fusionnées archivées en tags `archive/*` (locaux). Gardés : `b3d-9`, `lot4a-hero` (D7), `lot4b-mobile` (futur chantier des visuels mobiles).
-3. **L7b : code livré le 09/12** (PR #202), **fonction en base** ; jobs, index et doublon restent à poser (voir Base).
+3. **L7b : fait le 09/12** (PR #202), **en base** ; reste à lire le premier passage des jobs (durée du job de `presence`).
 4. **L9 : fait le 09/12** (PR #203, job `verifier` vert sur Linux) ; protection de `main` : D9-7.
-5. **L8 : code livré le 09/12** (PR #204), **fonctions en base** ; purge des mots rares et jobs restent à lancer. Restes : lecture du code non comptée, `record_board_code_attempt` à 8, IP non salée.
+5. **L8 : fait le 09/12** (PR #204), **en base**. Restes : lecture du code non comptée, `record_board_code_attempt` à 8, IP non salée.
 6. **L11 : fait le 09/12** (PR #205, 2.0.57) : médiane alignée (décision de l'utilisateur), personnes-jours, `pct()` unique, 24 tests.
 7. **Agences** : rapport mensuel avec les analyses récentes, essai sur une vraie base (jamais fait), rendez-vous avec 3 à 5 agences (`VALIDATION-AGENCES.md`), trajectoire à 30 jours.
 8. **S1 puis S2** (S2 absorbe L12), avant la purge de `ecoute` (vers le 22/01 si l'écoute date du 23/11 : déduit, non vérifié).
@@ -37,14 +37,13 @@ Ordre : audit → propositions et validation → tokens/thèmes → assets → c
 Dormant : chantier D (hébergement), après un premier contrat. En parallèle de tout cela, une séance unique de verdict à l'écran sur les vraies données (ATT-00).
 
 **Échéances**
-- **11 ou 12/12** : remesurer la base (335 Mo le 09/12).
-- **Avant le 14/12** : lancer le script des index (option A, après la remesure) ; L7b juste après.
+- **10/12, après 05:10 UTC** : premier passage des jobs ; remesure de la base (267 Mo le 09/12).
 - **Janvier** : trajectoire à 30 jours (pente, écart à la moyenne, jamais une prédiction), dans « Agences » et dans le rapport mensuel ; glissée du 23/12 à janvier le 09/12.
 - **Avant ~22/01** : S2 (purge de `ecoute`).
 - **Fin décembre à janvier** : Agences (analyses récentes, essai sur vraie base, rendez-vous).
 
 **Attend l'utilisateur**
-- **Base, restant au 09/12 13:48 UTC** (relevé en base) : `select public.purge_rare_words(3, 1);` (1 528 lignes avec mots rares), les 6 jobs de `scripts/cron_rollup.sql` (seuls 3 anciens existent), script des index (A, `presence` : 75,7 Mo), doublon `snaps_c_t_idx`. Base : 336,4 Mo. Ordre : `IDEES.md`.
+- **Base, demain après 05:10 UTC** : lire `cron.job_run_details` (jobs `daily-index-rebuild*` et `purge-*` en `succeeded`, **durée du job de `presence` à noter**) ; remesurer la taille (267,0 Mo le 09/12). Requêtes : `IDEES.md`.
 - **Une séance unique de verdict à l'écran sur les vraies données** (ATT-00) : 2.0.52 (Vue d'ensemble, Audiences, Par chaîne, Réglages), 2.0.43 à 2.0.49 (planètes hors ligne, Par jeu, Chat, Clip, Réglages sur téléphone, graphique de chevauchement, PDF de roster, rapport mensuel), logo, intro et planète de la 2.0.50, alertes de rythme sur 14 journées, carte des migrations gardée, Control Center (CC1, CC2), Audiences de L1.
 - **Rendez-vous** avec 3 à 5 agences ; projet Supabase d'un premier client (coût, RGPD).
 - Décisions : une paire n'est retenue qu'avec au moins une journée à 10 personnes en commun (lot C) ; écriture des `kind_*` du 24 au 30/11 en base.
