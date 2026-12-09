@@ -1,0 +1,60 @@
+name: CI
+
+# Contrôles à chaque pull request et à chaque push sur main.
+# Sécurité (dépôt public) : pas de pull_request_target, aucun secret, droits en lecture seule,
+# aucune donnée venant de la PR (titre, branche, commentaire) n'est utilisée dans une commande.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verifier:
+    name: verifier
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Récupérer le dépôt
+        uses: actions/checkout@v4 # action officielle, version majeure 4
+
+      - name: Installer Node 22
+        uses: actions/setup-node@v4 # action officielle, version majeure 4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - name: Installer les dépendances (npm ci)
+        working-directory: app
+        run: npm ci
+
+      - name: Contrôle de types (tsc)
+        working-directory: app
+        run: npx tsc --noEmit
+
+      - name: Tests des calculs
+        working-directory: app
+        run: npm test
+
+      - name: Vérifier la présence de Google Chrome
+        run: google-chrome --version
+
+      - name: Test de fumée (Carte et Audiences en démo)
+        working-directory: app
+        run: npm run fumee
+
+      - name: Contrôle des numéros de version
+        run: node scripts/verifier-version.mjs
+
+      - name: Syntaxe du collecteur (racine)
+        run: node --check collecteur.mjs
+
+      - name: Syntaxe du collecteur (copie Docker)
+        run: node --check collecteur/collecteur.mjs

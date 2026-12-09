@@ -18,16 +18,16 @@ Ordre : audit → propositions et validation → tokens/thèmes → assets → c
 **État**
 - Tableau de bord **2.0.56** (09/12, L7). Collecteur **1.6.16** : **fusionnée sur GitHub** (PR #199, merge `40b88ec`, 09/12) mais **pas encore tirée ni redémarrée sur ce PC**. Le dossier principal n'a pas fait `git pull` : le processus en service est l'ancienne version ; un `git pull` change `collecteur.mjs` sur le disque, et la tâche planifiée relancerait la 1.6.16 si le processus tombe. Pull et redémarrage : à l'utilisateur. Essayée sur une fausse base seulement.
 - Base : **335 Mo sur 500** (09/12, séance D8), +8 à +13 Mo par jour (trois mesures seulement) : 400 Mo vers le 14 au 17/12, 500 Mo vers le 22 au 29/12 sans action. Rétention **7, 1, 3, 3** confirmée le 09/12 par ce que le collecteur déclare à la base (décision D1, §4 et §8) ; `config.json` non lu.
-- Livré : campagne design D0 à D9 (il ne reste que les verdicts), onglets réorganisés (2.0.52), planètes de la Carte corrigées (2.0.53), audit complet du 08/12 (D1 à D8, §4). Faits le 09/12 : L1 (2.0.54), D8, L2 (`npm run fumee`), CC1, CC2, L3, L7 (partie code).
-- L7 partie base non faite : `scripts/reindex-index-gonfles.sql` est à lancer par l'utilisateur, une instruction à la fois (essayé sur PGlite seulement). Le gain ne durera probablement pas (index de `presence` : 35 Mo le 05/12 après reconstruction, 76 Mo le 09/12). Stockage durable : A puis B choisis le 09/12 (C et D en réserve, `IDEES.md`).
-- Journaux Supabase : le compteur dépassé est celui des journaux **lus** (142,67 Go sur 100) ; aucun code du dépôt ne les lit ; pas d'appel `query_logs` sans accord.
-- Dépôt GitHub public : voulu. OSOS écarté. Control Center : vue dérivée, statuts changés par `node scripts/cc.mjs lot` (`control-center/README.md`).
+- Livré : campagne design D0 à D9 (reste les verdicts), onglets réorganisés (2.0.52), Carte corrigée (2.0.53), audit du 08/12 (D1 à D8, §4). Faits le 09/12 : L1 (2.0.54), D8, L2, CC1, CC2, L3, L4, L7 (code), L10, L7b (code), L9.
+- L7, partie base non faite : `scripts/reindex-index-gonfles.sql` (option A) est à lancer par l'utilisateur, une instruction à la fois (essayé sur PGlite seulement). Son gain ne durera pas (index de `presence` : 35 Mo le 05/12, 76 Mo le 09/12) : d'où L7b. C et D en réserve (`IDEES.md`).
+- Journaux Supabase : le compteur dépassé est celui des journaux **lus** (142,67 Go sur 100) ; aucun code du dépôt ne les lit ; pas de `query_logs` sans accord.
+- Dépôt GitHub public : voulu. OSOS écarté. Control Center : vue dérivée, statuts par `node scripts/cc.mjs lot`.
 
 **Prochaines actions (ordre validé par l'utilisateur le 09/12, remplace celui du plan de l'audit du 08/12)**
 1. **L4 élargi : fait le 09/12** (PR #200) : ce fichier sous 50 Ko, `IDEES.md` archivé, registre resynchronisé, faits faux et chemins cassés corrigés.
 2. **L10 : fait le 09/12** (PR #201, `scripts/menage-git.mjs`) : worktrees rangés, branches non fusionnées archivées en tags `archive/*` (locaux). Gardés : `b3d-9`, `lot4a-hero` (D7), `lot4b-mobile` (futur chantier des visuels mobiles).
 3. **L7b : code livré le 09/12** (PR #202, option B) : `rebuild_bloated_indexes` (`schema.sql`), 4 jobs `pg_cron` (`cron_rollup.sql`), script du doublon `snaps_c_t_idx`. **Rien n'est appliqué en production** : ordre à suivre dans `IDEES.md`.
-4. **L9** : CI GitHub Actions et protection de `main` (D6).
+4. **L9 : fait le 09/12** (PR #203, job `verifier` vert sur Linux) ; protection de `main` : D9-7.
 5. **L8 élargi** : confidentialité D2 à D4, garde-fous (ATT-05), code du tableau (essais par la lecture non comptés ; faiblesses a, b, c), point de conformité de L7 (l'empreinte d'un viewer reste jusqu'à environ 2 jours avec `joursPresence` = 1).
 6. **L11** : calculs et libellés (médiane, personnes-jours), passée de P3 à P2.
 7. **Agences** : rapport mensuel avec les analyses récentes, essai sur une vraie base (jamais fait), rendez-vous avec 3 à 5 agences (`VALIDATION-AGENCES.md`), trajectoire à 30 jours.
@@ -65,7 +65,7 @@ Dormant : chantier D (hébergement), après un premier contrat. En parallèle de
 - Données : trou de collecte du 02/12 (15:09 à 17:53) ; participation du 01/12 sans doute partielle ; 23 et 24/11 probablement gonflés.
 
 **Dossiers et pièges**
-- Le contrôle d'auto-mode a refusé le 05/12 des écritures en base, une fusion de PR, puis un push, une création de branche et un lancement d'agent : ne pas contourner. Un accord qui nomme les actions (« lance D4 : agents, branche, commit, push, PR et fusion autorisés ») a suffi ; sinon, donner la commande ou le script à l'utilisateur.
+- Le contrôle d'auto-mode a refusé le 05/12 des écritures en base, une fusion, un push, une branche et un agent : ne pas contourner. Un accord qui nomme les actions (« lance D4 : agents, branche, commit, push, PR et fusion ») a suffi ; sinon, donner la commande à l'utilisateur.
 - Worktrees `lot4a-hero`, `b3d-9` (D7) et `lot4b-mobile` gardés ; titres en service : `app/src/dev/titres-college/LISEZMOI.md`.
 - Archives hors dépôt : `C:/Users/User/Documents/overlap-archives/` (rapports de l'audit du 08/12 dans `audit-2026-12-08/`).
 - Suppressions en masse refusées ; dans l'outil Bash, un heredoc perd les doubles barres obliques inverses ; ne jamais arrêter `node` par son nom (le collecteur tourne sur ce PC).
@@ -196,6 +196,7 @@ Audit complet du 08/12 (5 domaines en lecture seule, synthèse : 28 constats, 0 
 | D9-4 | **Fusions** : L12 dans S2 ; P6 (petites chaînes, jamais livré, aucune trace au `CHANGELOG.md`) dans S4 ; L8 absorbe les garde-fous (ATT-05), « code du tableau, essais par lecture non comptés », les faiblesses a, b, c de l'ancien §6 bis et le point de conformité de L7 ; L10 absorbe ATT-10 et le « Ménage » de l'ancien §0. L5 ne répond pas au dépassement des journaux Supabase. |
 | D9-5 | **Échéances fermées** : butoir du 20/12 de la campagne design (sans objet, tout est livré) ; carte des migrations du 8/12 (gardée, tranchée par la réorganisation des onglets) ; rétention (D1, ligne « Données » ci-dessus). |
 | D9-6 | **Stockage durable : A puis B choisis par l'utilisateur le 09/12** (A : script des index, par lui, après la remesure du 11 ou 12/12 ; B : lot L7b, avant L9). C (durées de `clips`, `words`, `chan_meta`) et D (palier Pro) en réserve (`IDEES.md`, « Stockage durable (09/12) »). |
+| D9-7 | **CI et protection de `main` (D6, L9)** : job `verifier` (PR #203) requis, PR exigée, administrateurs non soumis, ni force-push ni suppression. La CI ne couvre ni SQL ni les données. |
 
 ## 5. Décisions remplacées ou obsolètes (historique)
 
