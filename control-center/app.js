@@ -70,7 +70,7 @@ const workstreams = [
   { id: "W-04", title: "Décisions du 08/12 et règles en vigueur", description: "D1 à D8 validées par l'utilisateur ; exécution portée par les lots L.", ids: ["DEC-D1", "DEC-D2", "DEC-D3", "DEC-D4", "DEC-D5", "DEC-D6", "DEC-D7", "DEC-D8", "DEC-RETENTION", "DEC-OSOS", "DEC-PUBLIC"] },
   { id: "W-05", title: "Étude statistique S1 à S5", description: "Après la campagne design et l'audit ; trajectoire à 30 jours le 23/12.", ids: ["CH-07", "S1", "S2", "S3", "S4", "S5", "ECH-02"] },
   { id: "W-06", title: "Agences, rapport mensuel et prospection", description: "Fin décembre à janvier ; rendez-vous et premier client.", ids: ["CH-08", "ECH-03", "ATT-04"] },
-  { id: "W-07", title: "Control Center", description: "Vue dérivée de SUIVI.md et IDEES.md ; lancement par double-clic.", ids: ["CH-05", "META-001"] },
+  { id: "W-07", title: "Control Center", description: "Vue dérivée de SUIVI.md et IDEES.md ; lancement par double-clic.", ids: ["CH-05", "CC2", "META-001"] },
   { id: "W-08", title: "À regarder et à vérifier", description: "Contrôles, alertes et vérifications qui attendent l'utilisateur ou une séance de lecture.", ids: ["ECH-04", "ATT-05", "ATT-06", "ATT-07", "ATT-08", "ATT-09", "ATT-10", "VER-01", "VER-02", "VER-03", "VER-04", "VER-05"] }
 ];
 const $ = function(selector) { return document.querySelector(selector); };
@@ -336,10 +336,46 @@ function renderGithubDiff(previous, current) {
   if (previous.default_branch !== current.default_branch) changes.push("branche par défaut");
   $("#sync-diff").innerHTML = changes.length ? '<div class="diff-note changed"><span class="tag amber">Changement détecté</span><p>' + esc(changes.join(", ")) + ' depuis la lecture du ' + esc(previous.readAt) + '.</p></div>' : '<div class="diff-note"><span class="tag green">Aucun changement</span><p>Le dépôt correspond au dernier instantané conservé dans ce navigateur.</p></div>';
 }
+async function readJournal(file, origin) {
+  const response = await fetch(file);
+  if (!response.ok) throw new Error(String(response.status));
+  return parseCsv((await response.text()).replace(/^\uFEFF/, "")).map(function(row) { return Object.assign({ origin: origin }, row); });
+}
+function frenchDate(iso) { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || ""); return m ? m[3] + "/" + m[2] + "/" + m[1] : "sans date"; }
+function journalItem(date, tags, text, details) {
+  return '<li class="journal-item"><span class="journal-date">' + esc(date) + '</span><div><div class="journal-tags">' + tags + '</div><p>' + esc(text) + '</p>' + (details ? '<small>' + esc(details) + '</small>' : '') + '</div></li>';
+}
+function journalTag(color, text) { return '<span class="tag ' + color + '">' + esc(text) + '</span>'; }
+// Fusion des deux journaux. Les valeurs viennent de messages de commit : tout passe par esc().
+async function initJournal() {
+  const results = await Promise.allSettled([readJournal("data/journal.csv", "note"), readJournal("data/journal-auto.csv", "git")]);
+  const messages = [];
+  if (results[0].status === "rejected") messages.push("Notes de lot illisibles : data/journal.csv n'a pas pu être chargé.");
+  if (results[1].status === "rejected") messages.push("Journal automatique absent : les PR et les versions ne sont pas listées. Relance lancer-control-center.bat, ou node scripts/cc.mjs sync à la racine du projet.");
+  const notes = results[0].status === "fulfilled" ? results[0].value.reverse() : [];
+  const auto = results[1].status === "fulfilled" ? results[1].value : [];
+  const entries = notes.concat(auto).sort(function(a, b) { return String(b.date).localeCompare(String(a.date)); });
+  $("#journal-messages").innerHTML = messages.map(function(m) { return '<p class="journal-warning">' + esc(m) + '</p>'; }).join("");
+  $("#journal-count").textContent = entries.length + " entrée" + (entries.length > 1 ? "s" : "");
+  $("#journal-list").innerHTML = entries.map(function(e) {
+    const tags = journalTag(e.origin === "git" ? "cyan" : "green", e.origin) + journalTag("amber", e.type) + (e.ligne_registre ? journalTag("cyan", e.ligne_registre) : "");
+    return journalItem(frenchDate(e.date), tags, e.resume, [e.preuve, e.auteur].filter(Boolean).join(" · "));
+  }).join("") || '<li class="journal-info">Aucune entrée.</li>';
+}
+function renderLocalNotes() {
+  const notes = state.history.map(function(h) { return { at: h.at, id: h.id, text: h.before + " → " + h.after + " ; validation : " + h.validation, details: h.note }; })
+    .concat(state.ideas.map(function(i) { return { at: i.createdAt, id: i.id, text: "Proposition : " + i.title, details: i.status }; }))
+    .concat(state.visualReferences.map(function(v) { return { at: v.createdAt, id: "image", text: "Image ajoutée : " + v.name, details: v.note }; }))
+    .sort(function(a, b) { return String(b.at).localeCompare(String(a.at)); });
+  $("#journal-local").innerHTML = notes.map(function(n) {
+    return journalItem(new Date(n.at).toLocaleDateString("fr-FR"), journalTag("amber", "note locale") + journalTag("cyan", n.id), n.text, n.details);
+  }).join("") || '<li class="journal-info">Aucune note locale dans ce navigateur.</li>';
+}
 function navigate() {
-  const candidate = (location.hash || "#overview").slice(1), allowed = ["overview", "progress", "disciplines", "registry", "decisions", "references", "sync"], active = allowed.includes(candidate) ? candidate : "overview";
+  const candidate = (location.hash || "#overview").slice(1), allowed = ["overview", "progress", "disciplines", "registry", "journal", "decisions", "references", "sync"], active = allowed.includes(candidate) ? candidate : "overview";
   document.querySelectorAll(".view").forEach(function(el) { el.classList.toggle("active", el.dataset.panel === active); });
   document.querySelectorAll(".nav-link").forEach(function(el) { el.classList.toggle("active", el.dataset.view === active); });
+  if (active === "journal") renderLocalNotes();
 }
 async function init() {
   loadLocalState();
@@ -349,7 +385,7 @@ async function init() {
   } catch (error) { state.rows = []; loadError = "Le registre n'a pas pu être chargé. Lance lancer-control-center.bat à la racine du projet (ouvrir index.html par double-clic ne suffit pas : le navigateur refuse de lire data/registry.csv en file://)."; }
   renderMetrics(); renderAttention(); renderBars(); renderProgress(); renderTimeline(); renderDisciplines(); populateFilters(); renderRegistry(); renderDecisions(); renderReferences();
   if (loadError) { const banner = document.createElement("div"); banner.setAttribute("role", "alert"); banner.textContent = loadError; banner.style.cssText = "position:sticky;top:0;z-index:50;padding:14px 20px;background:#7a1f2b;color:#fff;font:600 15px/1.4 system-ui,sans-serif;text-align:center"; document.body.insertBefore(banner, document.body.firstChild); }
-  await initVisualReferences(); navigate();
+  await initJournal(); await initVisualReferences(); navigate();
 }
 document.addEventListener("submit", function(event) {
   if (event.target.id === "idea-form") submitIdea(event);

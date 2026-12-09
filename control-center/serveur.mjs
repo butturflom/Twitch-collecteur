@@ -1,11 +1,12 @@
 // Serveur local de l'Overlap Control Center : Node sans dépendance.
 // Écoute seulement 127.0.0.1 (jamais le réseau) et ne sert que le contenu de control-center/.
+// Au démarrage, il régénère data/journal-auto.csv (scripts/cc.mjs sync) ; un échec n'empêche pas de servir.
 // Usage : node control-center/serveur.mjs [--sans-navigateur]    (Ctrl+C pour arrêter)
 import http from 'http';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { spawn } from 'child_process';
+import { spawn, spawnSync } from 'child_process';
 
 const RACINE = path.dirname(fileURLToPath(import.meta.url));
 const HOTE = '127.0.0.1';
@@ -79,5 +80,13 @@ function ouvrirNavigateur(adresse) {
   } catch { console.log(`  Ouvre ${adresse} dans ton navigateur.`); }
 }
 
+function synchroniserJournal() {
+  const r = spawnSync(process.execPath, [path.join(RACINE, '..', 'scripts', 'cc.mjs'), 'sync'], { encoding: 'utf8', timeout: 15000 });
+  if (r.status === 0) return console.log(r.stdout.trim());
+  const raison = String(r.stderr || (r.error && r.error.message) || 'interrompu').trim().split('\n')[0];
+  console.log(`ATTENTION : journal automatique non synchronisé (${raison}).`);
+}
+
 process.on('SIGINT', () => { console.log('\nArrêt.'); serveur.close(() => process.exit(0)); setTimeout(() => process.exit(0), 500).unref(); });
+synchroniserJournal();
 ecouter(PORT_DEPART, 0);

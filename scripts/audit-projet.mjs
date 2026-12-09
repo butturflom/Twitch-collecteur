@@ -6,6 +6,7 @@
 import fs from 'fs';
 import path from 'path';
 import { execFileSync } from 'child_process';
+import { lireCsv } from './cc-csv.mjs';
 
 const COURT = process.argv.includes('--court');
 const git = (args, cwd) => execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
@@ -18,6 +19,8 @@ const LOCAUX = new Set([
   'rapport.html', 'rapport.csv', 'rapport.pdf', 'INSTALLATION.md', 'Prompt.txt', '.hallmark/run.txt',
   // propre au PC, ignoré par git (.gitignore) : jamais présent dans un clone
   '.claude/settings.local.json', 'settings.local.json',
+  // régénéré par scripts/cc.mjs sync, ignoré par git
+  'journal-auto.csv',
   // pages et manifestes générés par les scripts de prototypes et de titres, ignorés par git
   'planetes-proto.html', 'comparaison.html', 'couleurs.html', 'serie.html', 'serie-b.html', 'rendus/manifeste.json', 'rendus/serie-b/fichiers.json',
 ]);
@@ -114,6 +117,11 @@ try {
 // 5. Crochet post-fusion (rebuild automatique du tableau de bord)
 const crochet = path.resolve(root, git(['rev-parse', '--git-path', 'hooks/post-merge'], root)); // chemin absolu dans un worktree
 if (!fs.existsSync(crochet)) rapport.autres.push('crochet .git/hooks/post-merge absent : copier scripts/hooks/post-merge');
+else {
+  const texte = (p) => fs.readFileSync(p, 'utf8').replace(/\r\n/g, '\n');
+  const versionne = path.join(root, 'scripts/hooks/post-merge');
+  if (fs.existsSync(versionne) && texte(crochet) !== texte(versionne)) rapport.autres.push('crochet .git/hooks/post-merge différent de scripts/hooks/post-merge : le recopier');
+}
 
 // 6. Control Center : le registre (vue dérivée de SUIVI.md) doit suivre SUIVI.md et la version du tableau de bord
 {
@@ -142,6 +150,22 @@ if (!fs.existsSync(crochet)) rapport.autres.push('crochet .git/hooks/post-merge 
     } catch (e) { rapport.autres.push('contrôle de version du registre impossible (' + e.message + ')'); }
   }
 }
+
+// 7. Control Center : chaque note de journal.csv doit désigner une ligne du registre
+try {
+  const colonne = (f, nom) => {
+    const [entete, ...lignes] = lireCsv(fs.readFileSync(path.join(root, f), 'utf8'));
+    const i = entete.findIndex((c) => c.valeur === nom);
+    if (i < 0) throw new Error(f + ' : colonne ' + nom + ' absente');
+    return lignes.map((l) => (l[i] ? l[i].valeur : ''));
+  };
+  const journal = 'control-center/data/journal.csv';
+  if (fs.existsSync(path.join(root, journal))) {
+    const ids = new Set(colonne('control-center/data/registry.csv', 'id'));
+    const inconnus = [...new Set(colonne(journal, 'ligne_registre').filter((id) => id && !ids.has(id)))];
+    if (inconnus.length) rapport.autres.push(journal + ' cite des identifiants absents du registre : ' + inconnus.join(', '));
+  }
+} catch (e) { rapport.autres.push('contrôle du journal impossible (' + e.message + ')'); }
 
 // Restitution
 rapport.reglages = [...rapport.reglages];

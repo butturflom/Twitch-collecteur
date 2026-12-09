@@ -84,7 +84,7 @@ Proposition : (1) un **journal** `control-center/data/journal.csv`, en ajout seu
 | Faisabilité | 4 | Node seul, hook déjà en place, application statique déjà lancée par `lancer-control-center.bat`. |
 | Risque | 4 | Local, sans accès à la base ni écriture sur GitHub ; le hook ne doit jamais bloquer un `git pull` (échec silencieux noté). |
 
-**Plus-value 18/25, coût M (une session, Sonnet medium). Verdict : Faire**, sur « lance CC2 ».
+**Plus-value 18/25, coût M (une session, Sonnet medium). Verdict : Faire**, sur « lance CC2 ». **Fait le 09/12** (« lance CC2 »), avec un écart au point (3) : le hook n'écrit que `journal-auto.csv`, non versionné, car un fichier versionné modifié après un `git pull` aurait sali le dossier principal et bloqué les pulls suivants. Limite : une PR arrivée dans la branche d'une autre (cas de la #192) n'apparaît que par sa version.
 
 ### Control Center gardé (08/12)
 
@@ -768,6 +768,7 @@ Objectif : supprimer les doublons entre onglets, alléger les pages les plus lon
 
 | Chantier | Sessions estimées | Sessions réelles | Modèles | Ce que ça a apporté |
 |---|---|---|---|---|
+| CC2 · Control Center relié au travail (09/12) | 1 (M) | 1 | 1 agent Sonnet 5.5 medium, environ 180 000 tokens d'agent, environ 6 min | Journal des PR, versions et notes de lot sans ressaisie ; statuts changés par un outil qui refuse les valeurs et preuves manquantes. Estimation tenue. À juger à l'usage |
 | A · Planète partout | 1 | non relevé | | Planètes dans l'info-bulle et les légendes (#51), puis peintes (#55) |
 | B · Intro d'accueil | 3 | non relevé | | Intro de 4 s (#52), gardée comme prototype (26/11) |
 | F · Gérer les chaînes suivies | 1 | 1 (avec la réparation 2.0.1) | Sonnet 5.5 | Liste entière, retrait, ajout en bloc, résultats avec viewers et langue (#71) |
