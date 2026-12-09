@@ -915,3 +915,16 @@ Phase 1 « Deep Space » : la Carte passe à la charte (décisions D9-16 et D9-1
 - **Poids** : `twitch-overlap.html` passe de 1 252 637 à 1 248 943 octets.
 - Démo : `?demo=map&planetes=N` (jusqu'à 200 chaînes en direct) pour mesurer la Carte chargée ; relevés de viewers toutes les 4 min sur 3 h pour la micro-courbe.
 
+
+## Tableau de bord 2.1.3 (09/12/2026)
+
+Phase 1 « Deep Space », lot « Pages » : les sept pages de détail passent au socle de la 2.1.0 (verre sombre, KPI en Bento, onglets internes avec lien direct, notes de méthode dans des « ⓘ », notes qui changent la lecture d'un chiffre gardées en une ligne). Aucun calcul changé ; `schema.sql` n'est pas à rejouer ; collecteur inchangé.
+
+- **Par chaîne** : choix de la chaîne par recherche (clavier), identité et KPI en tête, 10 indicateurs secondaires repliables, onglets Voisinage, Courbes, Lives et raids (`?profil=`).
+- **Audiences** : onglets Migrations (carte en grand, trajet mis en avant au survol, au toucher et au clavier), En commun (matrice en carte de chaleur), Raids et parcours (`?audiences=`). Le test de fumée contrôle chaque onglet.
+- **Chat** : onglets Ambiance (podium des emotes en texte, sans image), Comparaison, Participation (`?chat=`). **Les tableaux Participation du chat, Avec ou sans pub déclarée et Modération quittent la Vue d'ensemble pour l'onglet Participation** ; `legacy.js` envoie leurs données avec l'événement de Chat (calculs sortis tels quels de `renderOverview`, dans `partData` et `brandOf`). L'indicateur « Interactions » de Par chaîne dit « détail dans Chat ».
+- **Clip** : KPI en tête, moments hors live masqués par défaut (une ligne les compte et les affiche), badges d'intensité sur « vs normal », clips triables (`?clip=`). Aucun seuil nouveau.
+- **Par jeu** : 3 KPI, podium, Top 10 avec recherche, onglets Classement, Changements, Chevauchement (`?jeu=`).
+- **Rosters** : onglets Mes rosters et Comparateur (`?rosters=`), état vide avec suggestions en un clic (Top de la période, duos qui partagent le plus), barre exclusifs / partagés par chaîne. PDF de roster inchangé (toutes ses sections, vérifié en démo).
+- **Réglages** : sections Chaînes, Source et API, Données (`?reglages=`), en colonne à gauche dès 1024 px ; « Tout effacer » isolé dans une zone de danger (confirmation inchangée, bouton Annuler ajouté). Pas de jauge de taille de la base.
+- Ménage : composants `Moments` et `Clips` de `shared/blocks.tsx` retirés (plus utilisés).
