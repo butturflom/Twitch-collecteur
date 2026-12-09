@@ -34,7 +34,7 @@ Jamais stocké : le texte des messages, les pseudos en clair, les adresses IP, l
 
 - Le palier gratuit de Supabase (500 Mo, 2 projets actifs) tient une base, pas plusieurs clients : 285 Mo utilisés le 25/11. Une base par client demande des projets payants.
 - Le code du tableau est un secret partagé, pas un compte : tous ceux qui le connaissent voient tout. Suffisant pour vous seul, ou pour un client unique servi à la main ; insuffisant pour plusieurs utilisateurs avec des droits différents (il faudra alors l'authentification Supabase, des rosters côté serveur et un schéma par client).
-- Pas de limitation du nombre d'essais sur le code : le code fait 96 bits, la devinette est hors de portée, mais ne le raccourcissez pas.
+- Essais sur le code : limités par adresse IP (10 essais en 15 minutes, puis blocage de 30 minutes : `record_board_code_attempt`, `schema.sql`). Limite partielle : elle ne vaut que pour l'ajout et le retrait de chaînes (`add_channels`, `remove_channels`) ; la lecture du tableau (`board_ok`, `check_board_code`) ne compte pas les essais. Le code fait 96 bits, la devinette est hors de portée, mais ne le raccourcissez pas. À confirmer en production : `schema.sql` n'a pas été rejoué (`SUIVI.md` §6 bis).
 
 ## 5. Questions à poser au juriste (étape D0 du chantier D)
 

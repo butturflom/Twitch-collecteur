@@ -13,6 +13,7 @@ twitch-overlap.vanilla.html
 
 # IDE
 .vscode/
+.vs/
 .idea/
 *.swp
 *.swo

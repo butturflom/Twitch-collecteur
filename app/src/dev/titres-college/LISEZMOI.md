@@ -21,7 +21,7 @@ TC_POLICES="$S/polices-college" TC_VARIANTES=q1 TC_TITRES=tous TC_SORTIE=$D/rend
   "/c/Program Files/Blender Foundation/Blender 5.3/blender.exe" --background --factory-startup --python $D/rendre.py
 ```
 
-Sortie : `rendus/q1/q1-<slug>-2x.webp` (à recopier tels quels dans `src/assets/titres/`) et `rendus/q1/q1.json` (`w`, `h`, `base`, `g`, `d` à reporter dans `index.ts`). Contrôle du rejeu : comparer avec `sha256sum` les fichiers rendus et ceux du dépôt. Ne pas poser `TC_APERCU` ni `TC_VERNIS`. Un titre nouveau ou renommé s'ajoute à `TITRES` dans `rendre.py`.
+Sortie : `rendus/q1/q1-<slug>-2x.webp` (à recopier tels quels dans `src/assets/titres/`) et `rendus/q1/q1.json` (généré, non versionné ; `w`, `h`, `base`, `g`, `d` à reporter dans `index.ts`). Contrôle du rejeu : comparer avec `sha256sum` les fichiers rendus et ceux du dépôt. Ne pas poser `TC_APERCU` ni `TC_VERNIS`. Un titre nouveau ou renommé s'ajoute à `TITRES` dans `rendre.py`.
 
 **Série du 04/12** (Blender 5.3) : huit WebP, 133 364 octets. Rejeu identique (SHA-256 du WebP et du PNG) sur trois titres :
 
@@ -76,7 +76,7 @@ Les images sont des documents créés avec les polices : la clause de nom réser
 | `mesurer_traits.py` | épaisseur des fûts ; Varsity : fût 0,202 de capitale, vide 0,049, liseré 0,051, petites capitales 0,80 |
 | `plat.mjs` | planches à plat (tri de onze polices, planche finale de six) |
 | `rendre.py` | géométrie (petites capitales, contour construit) et rendu ; l'aspect vient de `../titres-laques-2/serie_b.py` |
-| `page.mjs` | page `comparaison.html` et `rendus/mesures.json` |
+| `page.mjs` | page `comparaison.html` et `rendus/mesures.json` (généré, non versionné) |
 
 ## Rejouer (Git Bash, depuis la racine ; `S` = dossier hors dépôt qui contient `polices-college/` et `varsity-zip/`)
 
