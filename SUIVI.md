@@ -25,7 +25,7 @@ Ordre : audit → propositions et validation → tokens/thèmes → assets → c
 
 **Prochaines actions (ordre validé par l'utilisateur le 09/12, remplace celui du plan de l'audit du 08/12)**
 1. **L4 élargi : fait le 09/12** (PR #200) : ce fichier sous 50 Ko, `IDEES.md` archivé, registre resynchronisé, faits faux et chemins cassés corrigés.
-2. **L10** : script de ménage git, lancé par l'utilisateur (11 worktrees périmés de 44 à 125 commits de retard ; `b3d-9` et `lot4a-hero` gardés, D7). Absorbe ATT-10 et le « Ménage » de l'ancien §0.
+2. **L10 : script livré le 09/12** (PR #201, `scripts/menage-git.mjs`, simulation par défaut) ; **à lancer par l'utilisateur** (`b3d-9` et `lot4a-hero` gardés, D7). Absorbe ATT-10 et le « Ménage » de l'ancien §0.
 3. **L7b** (stockage durable, option B choisie le 09/12) : `cleanup()` reconstruit aussi les index de `presence`, `events` et `clips` ; doublon `snaps_c_t_idx` supprimé. Code d'abord, rejeu de `schema.sql` sur « oui ». À faire avant que le gain du script des index ne se reperde.
 4. **L9** : CI GitHub Actions et protection de `main` (D6).
 5. **L8 élargi** : confidentialité D2 à D4, garde-fous (ATT-05), code du tableau (essais par la lecture non comptés ; faiblesses a, b, c), point de conformité de L7 (l'empreinte d'un viewer reste jusqu'à environ 2 jours avec `joursPresence` = 1).
