@@ -393,6 +393,8 @@ export interface MapApi {
   togglePause: () => void
   /** mode Globe : glisser fait tourner l'univers en 3D au lieu de déplacer la vue */
   toggleGlobe: () => void
+  /** le HUD a changé de taille (Ma Constellation, 2.2.0) : zones relues, vue d’ensemble recadrée */
+  zonesChanged: () => void
 }
 /** Ce que le moteur signale à React : fiche de la chaîne choisie, noms masqués, chaînes déplacées, groupe mis en avant. */
 export interface MapNotice {
@@ -426,6 +428,11 @@ export interface MapData {
   find: string[]
   groups: { i: number; color: string; members: Who[]; viewers: number }[] | null
   solo: Who[]
+  /** Ma Constellation (2.2.0) : chaînes choisies (1 à 3, encore suivies), chaînes suivies pour la recherche, et jour (« AAAA-MM-JJ »)
+   *  du début des liens de la carte, fenêtre des recommandations ; vide sans données */
+  stars: string[]
+  chans: Who[]
+  sinceDay: string
   /** zones : rectangles occupés par le HUD (statut, commandes, légende, fiche), en pixels de la scène ; k = « sheet » pour la fiche (2.1.2) */
   mount: ((els: { stage: HTMLElement; radar: HTMLElement; box: HTMLElement; notify: (n: MapNotice) => void; view?: (v: MapViewState) => void; zones?: () => { x: number; y: number; w: number; h: number; k: string }[] }) => MapApi) | null
 }
@@ -485,6 +492,9 @@ declare global {
     /** lignes des rollups quotidiens (lib/overlap-days.ts) : chevauchement sur la durée et recoupements en personnes-jours ; null : pas de
      *  base ou base pas à jour. max : matrice limitée aux max chaînes les plus actives de la fenêtre, rendues dans « kept ». */
     overlapRows?: (chans: string[], days: number, max?: number) => Promise<{ actives: ActiveRow[]; shared: SharedRow[]; kept: string[] } | null>
+    /** Ma Constellation (2.2.0) : lignes de daily_overlap_matrix touchant l'une des chaînes choisies, depuis d0 (« AAAA-MM-JJ »).
+     *  null : pas de base Supabase, ou base sans la table. Une seule requête (par pages de 1 000). */
+    constellationRows?: (stars: string[], d0: string) => Promise<SharedRow[] | null>
     channelHistory?: (c: string, days: number) => Promise<ChannelHistory | null>
     /** null : fonction SQL absente (base pas à jour) ; liste vide en mode local */
     channelLives?: (c: string, days: number) => Promise<LiveRun[] | null>
@@ -518,7 +528,7 @@ declare global {
     resetDb?: () => Promise<void>
     forceFullResync?: () => Promise<boolean>
     // Carte
-    mapAction?: (a: "side" | "lang" | "game" | "view" | "live" | "pick" | "pins" | "relayout" | "min" | "reset", v?: string | string[], on?: boolean) => void
+    mapAction?: (a: "side" | "lang" | "game" | "view" | "live" | "pick" | "pins" | "relayout" | "min" | "reset" | "stars", v?: string | string[], on?: boolean) => void
     __legacyLoaded?: boolean
   }
 }

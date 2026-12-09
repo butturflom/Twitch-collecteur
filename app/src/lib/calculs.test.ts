@@ -5,6 +5,7 @@ import { rhythmOf } from "./rhythm.ts"
 import { chanSizes, readByLots } from "./reach.ts"
 import { moderationRange, moderationRows } from "./moderation.ts"
 import { estimatedDup, pct, signedPct } from "./format.ts"
+import { constellationRecs, RECO_MAX, RECO_MIN_DAY } from "./calculs.ts"
 
 describe("overlapDays (chevauchement sur la durée)", () => {
   const days7 = ["2026-11-24", "2026-11-25", "2026-11-26", "2026-11-27", "2026-11-28", "2026-11-29", "2026-11-30"]
@@ -208,5 +209,55 @@ describe("format (pourcentages et estimations)", () => {
     assert.equal(signedPct(0.15), "+15 %")
     assert.equal(estimatedDup(0.025), "moins de 3 %")
     assert.match(estimatedDup(0.123), /^≈ 12,3 %$/)
+  })
+})
+
+describe("constellationRecs (Ma Constellation, recommandations)", () => {
+  const r = (d: string, a: string, b: string, shared_viewers: number): SharedRow => ({ d, a, b, shared_viewers })
+
+  it("ne retient une paire que si une de ses journées atteint 10 en commun", () => {
+    assert.equal(RECO_MIN_DAY, 10)
+    const rows = [
+      // etoiles·xari : 9 par jour pendant 5 jours (45 personnes-jours) mais jamais 10 un même jour : écartée
+      ...["01", "02", "03", "04", "05"].map((j) => r(`2026-12-${j}`, "etoiles", "xari", 9)),
+      // etoiles·gotaga : 10 un jour, 2 l'autre : retenue, 12 personnes-jours
+      r("2026-12-01", "etoiles", "gotaga", 10),
+      r("2026-12-02", "gotaga", "etoiles", 2), // sens a/b inversé : même paire
+    ]
+    const res = constellationRecs(["etoiles"], rows)
+    assert.deepEqual(res, [{ c: "gotaga", n: 12, with: ["etoiles"], days: 2 }])
+  })
+
+  it("exclut les chaînes choisies et additionne les paires de plusieurs chaînes choisies", () => {
+    const rows = [
+      r("2026-12-01", "etoiles", "xari", 50), // deux chaînes choisies : ignorée
+      r("2026-12-01", "etoiles", "gotaga", 20),
+      r("2026-12-01", "gotaga", "xari", 15),
+      r("2026-12-01", "kamet0", "zerator", 99), // aucune chaîne choisie : ignorée
+      r("2026-12-01", "xari", "ponce", 30),
+    ]
+    const res = constellationRecs(["etoiles", "xari"], rows)
+    assert.deepEqual(res.map((x) => x.c), ["gotaga", "ponce"])
+    assert.equal(res[0].n, 35)
+    assert.deepEqual(res[0].with, ["etoiles", "xari"])
+    assert.ok(!res.some((x) => x.c === "etoiles" || x.c === "xari" || x.c === "zerator"))
+  })
+
+  it("départage les ex æquo par ordre alphabétique et s'arrête à 5", () => {
+    assert.equal(RECO_MAX, 5)
+    const rows = ["zz", "bb", "aa", "dd", "cc", "ee", "ff"].map((c) => r("2026-12-01", "etoiles", c, 40))
+    const res = constellationRecs(["etoiles"], rows)
+    assert.deepEqual(res.map((x) => x.c), ["aa", "bb", "cc", "dd", "ee"])
+  })
+
+  it("ne garde que les chaînes permises (suivies)", () => {
+    const rows = [r("2026-12-01", "etoiles", "retiree", 80), r("2026-12-01", "etoiles", "suivie", 12)]
+    assert.deepEqual(constellationRecs(["etoiles"], rows, ["etoiles", "suivie"]).map((x) => x.c), ["suivie"])
+  })
+
+  it("rend une liste vide sans chaîne choisie, sans ligne ou sous le seuil : rien n'est inventé", () => {
+    assert.deepEqual(constellationRecs([], [r("2026-12-01", "etoiles", "xari", 80)]), [])
+    assert.deepEqual(constellationRecs(["etoiles"], []), [])
+    assert.deepEqual(constellationRecs(["etoiles"], [r("2026-12-01", "etoiles", "xari", 9), r("2026-12-01", "etoiles", "gotaga", 0)]), [])
   })
 })
