@@ -16,55 +16,79 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/* Jetons shadcn/ui, réglés sur la palette d'Overlap (thème sombre uniquement). */
+/* Jetons « Deep Space + verre sombre » (DESIGN.md v2.0, §2 et §3), lus par les classes shadcn/Tailwind (thème sombre uniquement).
+   Texte : primaire #E6E8F5, secondaire #AEB4D6, discret #8189B3 (jamais plus bas). Accents verrouillés : cyan #75DFF5 (élément actif,
+   pic, valeur gagnante), indigo #3A22A8 (fonds et remplissages actifs ; jamais de texte dessus, jamais seul comme indicateur). */
 :root {
   --radius: 0.75rem;
-  --background: #09090b;
-  --foreground: #f4f4f5;
-  --card: #111113;
-  --card-foreground: #f4f4f5;
-  --popover: #18181b;
-  --popover-foreground: #f4f4f5;
-  --primary: #8b7cff;
+  --space: #080918;
+  --text-primary: #e6e8f5;
+  --text-secondary: #aeb4d6;
+  --text-muted: #8189b3;
+  --accent-cyan: #75dff5;
+  --accent-indigo: #3a22a8;
+  --alert-error: #f87171;
+  --alert-warning: #fbbf24;
+  --alert-success: #4ade80;
+  --background: var(--space);
+  --foreground: var(--text-primary);
+  --card: var(--surface-solid);
+  --card-foreground: var(--text-primary);
+  --popover: #151834;
+  --popover-foreground: var(--text-primary);
+  /* repères actifs (anneau de focus, barre de l'onglet actif, liens) : cyan */
+  --primary: var(--accent-cyan);
   --primary-foreground: #ffffff;
-  /* Fond des boutons principaux : le violet nébuleuse assombri, pour que le texte blanc atteigne 4,5:1 (#8b7cff reste la couleur des repères). */
-  --primary-strong: #6f5ff0;
-  /* Violet nébuleuse pâle : liens, icône de l'onglet actif, texte qui porte le violet. */
-  --primary-soft: #b3a9ff;
-  --secondary: #18181b;
-  --secondary-foreground: #f4f4f5;
-  --muted: #18181b;
-  --muted-foreground: #a1a1aa;
-  /* Crépuscule : notes, en-têtes de tableau, indications. Au moins 4,6:1 sur toutes les surfaces (ancien #686876 : 3,3:1). */
-  --dusk: #868693;
-  /* Carte : traits, couronne des étoiles, voile qui garde les traits lisibles sur le cœur clair de la galaxie (DESIGN.md, Map). */
+  /* fond des boutons principaux : indigo, texte blanc (10,6:1) */
+  --primary-strong: var(--accent-indigo);
+  --primary-soft: var(--accent-cyan);
+  --secondary: #1a1d3d;
+  --secondary-foreground: var(--text-primary);
+  --muted: #151834;
+  --muted-foreground: var(--text-secondary);
+  /* notes, en-têtes de tableau, indications : le texte discret de la charte */
+  --dusk: var(--text-muted);
+  /* Carte : traits, couronne des étoiles, voile (inchangés, lot suivant). */
   --map-link: #e6e1ff;
   --star-gold: #ffc46b;
   --star-core: #fff3d1;
   --map-veil: rgba(9, 9, 11, 0.34);
   --map-veil-gradient: radial-gradient(ellipse 60% 65% at 50% 50%, var(--map-veil), rgba(9, 9, 11, 0.16) 55%, rgba(9, 9, 11, 0) 85%);
-  --accent: #27272a;
-  --accent-foreground: #f4f4f5;
-  --destructive: #f2636f;
-  --border: rgba(255, 255, 255, 0.08);
-  --input: rgba(255, 255, 255, 0.1);
-  /* bord d'un champ de saisie : au moins 3:1 contre le fond et contre les panneaux (le filet --input, à 1,25:1, reste pour les pastilles et les bulles) */
-  --field-edge: #6b6b78;
-  --ring: #8b7cff;
+  --accent: #22264a;
+  --accent-foreground: var(--text-primary);
+  --destructive: var(--alert-error);
+  --border: rgba(199, 210, 254, 0.1);
+  --input: rgba(199, 210, 254, 0.14);
+  /* bord d'un champ de saisie : au moins 3:1 contre le fond et contre les surfaces */
+  --field-edge: #6b7299;
+  --ring: var(--accent-cyan);
   --chart-1: #8b7cff;
   --chart-2: #5b93ff;
   --chart-3: #3ccf86;
   --chart-4: #e0ad4a;
   --chart-5: #f2636f;
-  --sidebar: rgba(24, 24, 27, 0.7);
-  --sidebar-foreground: #a1a1aa;
-  --sidebar-primary: #8b7cff;
+  --sidebar: rgba(19, 21, 48, 0.65);
+  --sidebar-foreground: var(--text-secondary);
+  --sidebar-primary: var(--accent-cyan);
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: rgba(255, 255, 255, 0.06);
+  --sidebar-accent: rgba(199, 210, 254, 0.06);
   --sidebar-accent-foreground: #ffffff;
-  --sidebar-border: rgba(255, 255, 255, 0.1);
-  --sidebar-ring: #8b7cff;
+  --sidebar-border: rgba(199, 210, 254, 0.12);
+  --sidebar-ring: var(--accent-cyan);
 }
+
+/* Verre sombre (DESIGN.md §2). Deux variantes d'opacité à comparer à l'écran (lot 1 de la phase 1) : A = 0,65 (charte), B = 0,80.
+   B ne s'active qu'en développement, par ?verre=b (main.tsx pose data-verre sur <html>) ; en production, A.
+   --surface-solid : le repli opaque à 85 % composé sur #080918 (#11132C), pour ce qui doit rester opaque (en-têtes collants de tableau). */
+:root {
+  --glass-alpha: 0.65;
+  --glass: rgba(19, 21, 48, var(--glass-alpha));
+  --glass-dense: rgba(19, 21, 48, 0.85);
+  --glass-edge: rgba(199, 210, 254, 0.12);
+  --glass-blur: 16px;
+  --surface-solid: #11132c;
+}
+:root[data-verre="b"] { --glass-alpha: 0.8; }
 
 /* Couleurs reprises par les surfaces héritées (ancien moteur, Carte), nommées ici pour que chaque règle les référence par une
    variable : --white-N / --black-N = blanc / noir à N %, --rgb-R-G-B-N = couleur à N %, --c-XXXXXX = couleur opaque. Les valeurs
@@ -131,6 +155,7 @@
   --c-000000: #000;
   --c-2a1d5e: #2a1d5e;
   --c-0a0a14: #0a0a14;
+  --c-090914: #090914;
   --c-0f0e22: #0f0e22;
   --c-130f2c: #130f2c;
   --c-141419: #141419;
@@ -157,108 +182,53 @@
   --c-ffffff: #fff;
 }
 
-/* Surfaces et signaux de l'interface (DESIGN.md : dome-crest, dome, live-red, signal-green…), nommés pour les classes Tailwind. */
+/* Surfaces et signaux de l'interface, nommés pour les classes Tailwind. Signaux : alertes de la charte (DESIGN.md §3). */
 :root {
-  --dome-crest: #16161c;
-  --dome: #121217;
-  --well: #0c0c10;
-  --signal-green: #3ccf86;
-  --signal-amber: #e0ad4a;
-  --signal-red: #f2636f;
+  --dome-crest: #151834;
+  --dome: #11132c;
+  --well: #0b0d22;
+  --signal-green: var(--alert-success);
+  --signal-amber: var(--alert-warning);
+  --signal-red: var(--alert-error);
   --live-red: #ff4757;
   --live-ink: #ffd9dc;
   --live-wash: rgba(240, 64, 80, 0.14);
   --live-edge: rgba(240, 64, 80, 0.45);
-  --idle: #4a4a56;
-  --violet-ink: #cdc6ff;
-  --violet-hover: #d4ceff;
-  --logo-edge: #3b3468;
-  --logo-top: #2c2456;
-  --logo-bottom: #15121f;
+  --idle: #4a4f75;
+  --violet-ink: #c7d2fe;
+  --violet-hover: #e0e7ff;
   --white-5: rgba(255, 255, 255, 0.05);
   --white-12: rgba(255, 255, 255, 0.12);
 }
 
-/* Jetons Y2K DREAMSCAPE (DESIGN.md §4, lot 1). Ajoutés SANS changer les pages sombres actuelles : aucun composant existant ne les lit encore.
-   Les pastels de marque ne servent jamais de texte sur fond clair : les quatre « encres » le font (contrastes calculés, WCAG 2.x). */
+/* Anciens noms de surface, gardés parce que de nombreux composants les lisent (bg-deep-space, border-nebula-border) : ils pointent
+   désormais vers le verre sombre. La palette Y2K DREAMSCAPE (violet, rose, or, dégradés, lueurs, thème clair) est retirée (D9-13).
+   --dream-cyan, --dream-white et --lavender-gray restent pour le décor de la Carte, refait au lot suivant. */
 :root {
-  /* marque */
-  --orbit-purple: #7045ff;
-  --nebula-purple: #b65cff;
-  --bubble-pink: #f17bd7;
+  --deep-space: var(--glass);
+  --cosmic-black: rgba(8, 9, 24, 0.55);
+  --orbit-surface: #1a1d3d;
+  --nebula-border: var(--glass-edge);
+  --map-solid: #171426;
   --dream-cyan: #75dff5;
-  --stardust-gold: #ffe08a;
-  --candy-coral: #ff8dad;
-  /* encres (texte et traits sur fond clair) : 6,33:1 sur #f7f5fc, 5,69:1, 6,33:1 et 5,54:1 sur blanc */
-  --orbit-ink: #5b32e8;
-  --cyan-ink: #0a6f90;
-  --pink-ink: #a62d82;
-  --gold-ink: #8a6100;
-  /* sombre (Dark Cosmic) */
-  --cosmic-black: #090914;
-  --deep-space: #171426;
-  --orbit-surface: #261c3c;
-  --nebula-border: #393348;
-  /* clair (Light Editorial) */
-  --pure-white: #ffffff;
   --dream-white: #f7f5fc;
-  --soft-lavender: #eeeaf6;
   --lavender-gray: #e5dff2;
-  /* dégradés */
-  --grad-nebula-dream: linear-gradient(120deg, #7045ff 0%, #b65cff 52%, #f17bd7 100%);
-  --grad-cosmic-flow: linear-gradient(120deg, #75dff5 0%, #b65cff 100%);
-  --grad-candy-orbit: linear-gradient(120deg, #f17bd7 0%, #ff8dad 55%, #ffe08a 100%);
-  --grad-deep-universe: linear-gradient(160deg, #261c3c 0%, #3a238f 38%, #090914 100%);
-  /* Deux niveaux de lueur, pas un de plus (DESIGN.md §7) : --glow-action sur l'action principale « Démarrer l'écoute » seule ;
-     --glow-ambient sur l'orbe décoratif du hero seul. Jamais sur les chiffres, les tableaux, les traits de données. */
-  --glow-action: 0 0 0 1px rgba(112, 69, 255, 0.55), 0 8px 28px -6px rgba(112, 69, 255, 0.65);
-  --glow-ambient: 0 0 120px 24px rgba(182, 92, 255, 0.16);
-  /* tailles d'interaction (DESIGN.md §7) */
-  --hit: 48px;
-  --hit-compact: 36px;
 }
 
-/* Thème clair, scopé : un conteneur de page passe en clair par cette seule classe (aucune page ne l'utilise encore). Elle redéfinit les jetons
-   shadcn lus par les classes Tailwind (bg-background, text-foreground…). Texte : 16,2:1 (principal), 7,8:1 (atténué), 5,6:1 (note) sur #eeeaf6.
-   Bord de champ 4,1:1 sur #f7f5fc (3:1 exigé). Le texte coloré prend toujours une encre, jamais un pastel. La barre latérale reste sombre. */
-.theme-light {
-  color-scheme: light;
-  --background: var(--dream-white);
-  --foreground: #1b1530;
-  --card: var(--pure-white);
-  --card-foreground: #1b1530;
-  --popover: var(--pure-white);
-  --popover-foreground: #1b1530;
-  --primary: var(--orbit-purple);
-  --primary-foreground: #ffffff; /* 5,27:1 sur #7045ff */
-  --primary-strong: var(--orbit-ink);
-  --primary-soft: var(--orbit-ink);
-  --secondary: var(--soft-lavender);
-  --secondary-foreground: #1b1530;
-  --muted: var(--soft-lavender);
-  --muted-foreground: #4a4362;
-  --dusk: #5f5878;
-  --accent: var(--soft-lavender);
-  --accent-foreground: #1b1530;
-  --destructive: #b3261e;
-  --border: var(--lavender-gray);
-  --input: var(--lavender-gray);
-  --field-edge: #7a7392;
-  --ring: var(--orbit-ink);
-  --signal-green: #0f7a55;
-  --signal-amber: var(--gold-ink);
-  --signal-red: #b3261e;
-  --live-red: #c21e45;
-  --dome-crest: var(--pure-white);
-  --dome: var(--pure-white);
-  --well: var(--soft-lavender);
-  --chart-1: var(--orbit-ink);
-  --chart-2: var(--cyan-ink);
-  --chart-3: #0f7a55;
-  --chart-4: var(--gold-ink);
-  --chart-5: var(--pink-ink);
-  background-color: var(--background);
-  color: var(--foreground);
+/* Les gris neutres de Tailwind (zinc), très employés par les composants, sont teintés vers le bleu nuit de la charte : les pages
+   gardent leur mise en page et s'accordent au fond #080918. zinc-400 = texte secondaire, zinc-500 = texte discret, zinc-100 = primaire. */
+@theme {
+  --color-zinc-50: #f3f4fa;
+  --color-zinc-100: #e6e8f5;
+  --color-zinc-200: #d5d8ec;
+  --color-zinc-300: #c3c7e2;
+  --color-zinc-400: #aeb4d6;
+  --color-zinc-500: #8189b3;
+  --color-zinc-600: #555c85;
+  --color-zinc-700: #3a3f66;
+  --color-zinc-800: #22264a;
+  --color-zinc-900: #151834;
+  --color-zinc-950: #0b0d22;
 }
 
 @theme inline {
@@ -287,25 +257,29 @@
   --color-star-gold: var(--star-gold);
   --color-star-core: var(--star-core);
   /* ombres nommées (DESIGN.md, Shadow Vocabulary) : jamais de couleur écrite dans une classe */
-  --shadow-action: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 6px 16px -8px rgba(139, 124, 255, 0.75);
+  --shadow-action: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 6px 16px -8px rgba(58, 34, 168, 0.8);
   --shadow-well: inset 0 1px 2px rgba(0, 0, 0, 0.6);
-  --shadow-select: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 0 24px -8px rgba(139, 124, 255, 0.35);
+  --shadow-select: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 0 0 1px rgba(117, 223, 245, 0.35);
   --shadow-glint: 0 0 6px 2px rgba(255, 255, 255, 0.6);
   --shadow-inset-top: inset 0 1px 0 rgba(255, 255, 255, 0.04);
   --shadow-popover: 0 25px 50px -12px rgba(0, 0, 0, 0.6);
   --shadow-tooltip: 0 18px 40px -12px rgba(0, 0, 0, 0.9);
   --shadow-drawer: 0 24px 80px -10px rgba(0, 0, 0, 0.95);
-  --shadow-logo: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 6px 18px -8px rgba(139, 124, 255, 0.7);
   --shadow-nav-active: 0 0 0 1px rgba(255, 255, 255, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 8px 20px -12px rgba(0, 0, 0, 0.9);
-  --shadow-rail: 0 0 10px rgba(139, 124, 255, 0.6);
-  --shadow-pip: 0 0 10px rgba(139, 124, 255, 0.7);
+  --shadow-rail: 0 0 8px rgba(117, 223, 245, 0.45);
+  --shadow-pip: 0 0 8px rgba(117, 223, 245, 0.5);
   --shadow-field-well: inset 0 1px 2px rgba(0, 0, 0, 0.35);
   --shadow-thumb: 0 0 0 1px var(--input), 0 1px 2px rgba(0, 0, 0, 0.4);
   --shadow-panel: inset 0 1px 0 rgba(255, 255, 255, 0.035), 0 12px 32px -20px rgba(0, 0, 0, 0.9);
   /* cartes (lot D2) : une ombre portée seule, aucun reflet ni halo */
   --shadow-flat: 0 12px 32px -20px rgba(0, 0, 0, 0.9);
-  --shadow-focus-soft: 0 0 0 3px rgba(139, 124, 255, 0.08);
+  --shadow-focus-soft: 0 0 0 3px rgba(117, 223, 245, 0.1);
   --color-cosmic-black: var(--cosmic-black);
+  --color-surface-solid: var(--surface-solid);
+  --color-glass: var(--glass);
+  --color-glass-edge: var(--glass-edge);
+  --color-accent-cyan: var(--accent-cyan);
+  --color-accent-indigo: var(--accent-indigo);
   --color-deep-space: var(--deep-space);
   --color-orbit-surface: var(--orbit-surface);
   --color-nebula-border: var(--nebula-border);
@@ -327,9 +301,6 @@
   --color-idle: var(--idle);
   --color-violet-ink: var(--violet-ink);
   --color-violet-hover: var(--violet-hover);
-  --color-logo-edge: var(--logo-edge);
-  --color-logo-top: var(--logo-top);
-  --color-logo-bottom: var(--logo-bottom);
   --color-field-edge: var(--field-edge);
   --color-ring: var(--ring);
   --color-chart-1: var(--chart-1);
@@ -351,14 +322,14 @@
 :root {
   --chatcn-card: var(--deep-space);
   --chatcn-border: var(--nebula-border);
-  --chatcn-fill: #241e36;
-  --chatcn-fg: #ffffff;
-  --chatcn-fg-muted: #ececf1;
-  --chatcn-fg-subtle: #9a9aa8;
-  --chatcn-fg-faint: #868693;
-  --chatcn-chart-1: #8b7cff;
-  --chatcn-green: #3ccf86;
-  --chatcn-red: #f2636f;
+  --chatcn-fill: #1a1d3d;
+  --chatcn-fg: var(--text-primary);
+  --chatcn-fg-muted: #d5d8ec;
+  --chatcn-fg-subtle: var(--text-secondary);
+  --chatcn-fg-faint: var(--text-muted);
+  --chatcn-chart-1: var(--accent-cyan);
+  --chatcn-green: var(--alert-success);
+  --chatcn-red: var(--alert-error);
   --chatcn-radius-lg: 16px;
   --chatcn-shadow-sm: 0 0 0 1px var(--nebula-border), 0 12px 32px -20px rgba(0, 0, 0, 0.9);
 }
@@ -381,30 +352,42 @@
 /* Carte : la section de l'ancien code est vide (React affiche la carte au-dessus) ; elle ne doit pas réserver de hauteur. */
 .legacy #t-map { min-height: 0; height: auto !important; }
 
-/* ---------- Refonte « SaaS sombre » (Linear / Vercel / Raycast) ---------- */
-/* Fond global : noir profond, avec deux lueurs très diffuses fixées à l'écran pour que les surfaces en verre aient
-   quelque chose à flouter. */
-body {
-  background:
-    radial-gradient(900px 600px at 12% -10%, var(--rgb-88-28-135-16), transparent 70%),
-    radial-gradient(800px 600px at 100% 110%, var(--rgb-30-27-75-22), transparent 70%),
-    var(--background);
-  background-attachment: fixed;
-}
-/* Ciel des pages d'analyse (voir SKY_TABS dans App.tsx) : étoiles discrètes, deux mailles de tailles différentes, pour que le motif ne se répète pas à l'œil, et deux lueurs
-   très douces (violet de la palette, bleu de signal). Statique, sans flou ni animation : aucun coût à l'affichage. La Carte garde son propre ciel. */
+/* ---------- Fond « Deep Space » (DESIGN.md §2) ----------
+   Fond tranché #080918. Sur les pages (pas sur la Carte, qui a son propre ciel), un décor statique en CSS : deux nappes de nébuleuse
+   indigo très faibles, un voile cyan à peine perceptible et un champ d'étoiles discret (trois mailles de tailles différentes, pour que
+   le motif ne se répète pas à l'œil). Aucun canvas, aucune animation, aucun flou : aucun coût à l'affichage. Le point le plus clair
+   (nappe du haut à droite) reste assez sombre pour que le texte discret garde 4,5:1 sur le verre (mesure : CHANGELOG 2.1.0). */
+body { background: var(--space); }
 .to2-sky {
   position: fixed; inset: 0; z-index: -1; pointer-events: none;
   background:
-    radial-gradient(1px 1px at 23px 41px, rgba(244, 244, 245, 0.55), transparent),
-    radial-gradient(1px 1px at 131px 97px, rgba(244, 244, 245, 0.35), transparent),
-    radial-gradient(1.5px 1.5px at 187px 19px, rgba(179, 169, 255, 0.5), transparent),
-    radial-gradient(1px 1px at 71px 163px, rgba(244, 244, 245, 0.3), transparent),
-    radial-gradient(1px 1px at 241px 211px, rgba(91, 147, 255, 0.45), transparent),
-    radial-gradient(1px 1px at 311px 131px, rgba(244, 244, 245, 0.4), transparent),
-    radial-gradient(900px 600px at 12% -10%, rgba(139, 124, 255, 0.1), transparent 70%),
-    radial-gradient(800px 600px at 100% 110%, rgba(91, 147, 255, 0.07), transparent 70%);
-  background-size: 263px 233px, 263px 233px, 263px 233px, 263px 233px, 263px 233px, 337px 257px, auto, auto;
+    radial-gradient(1px 1px at 23px 41px, rgba(230, 232, 245, 0.5), transparent),
+    radial-gradient(1px 1px at 131px 97px, rgba(230, 232, 245, 0.3), transparent),
+    radial-gradient(1.5px 1.5px at 187px 19px, rgba(199, 210, 254, 0.45), transparent),
+    radial-gradient(1px 1px at 71px 163px, rgba(230, 232, 245, 0.25), transparent),
+    radial-gradient(1px 1px at 241px 211px, rgba(117, 223, 245, 0.35), transparent),
+    radial-gradient(1px 1px at 311px 131px, rgba(230, 232, 245, 0.35), transparent),
+    radial-gradient(1px 1px at 97px 287px, rgba(199, 210, 254, 0.3), transparent),
+    radial-gradient(70% 60% at 88% -8%, rgba(58, 34, 168, 0.2), transparent 70%),
+    radial-gradient(55% 50% at -5% 105%, rgba(58, 34, 168, 0.12), transparent 70%),
+    radial-gradient(40% 35% at 30% 20%, rgba(117, 223, 245, 0.035), transparent 70%);
+  background-size: 263px 233px, 263px 233px, 263px 233px, 263px 233px, 263px 233px, 337px 257px, 419px 311px, auto, auto, auto;
+}
+
+/* Surfaces en verre sombre (DESIGN.md §2). Les cartes (« to2-card » : panel de parts.tsx, ui/card.tsx, groupes de KPI) prennent le
+   fond --glass par leurs classes (bg-deep-space) ; ici, le flou. Une carte posée dans une carte ne refloute pas (coût, et le fond est
+   déjà flouté). « surface-glass » : la même surface pour un élément neuf (barre supérieure, barre latérale, bulles « ⓘ »).
+   « surface-dense » : opaque à 85 %, sans flou, pour les tableaux et les matrices (lisibilité, et rien à flouter derrière des chiffres).
+   Repli : sans backdrop-filter, toute surface passe à l'opaque 85 %. */
+.to2-card, .surface-glass {
+  -webkit-backdrop-filter: blur(var(--glass-blur));
+  backdrop-filter: blur(var(--glass-blur));
+}
+.surface-glass { background-color: var(--glass); border-color: var(--glass-edge); }
+.to2-card .to2-card { -webkit-backdrop-filter: none; backdrop-filter: none; }
+.surface-dense { background-color: var(--glass-dense); -webkit-backdrop-filter: none; backdrop-filter: none; }
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .to2-card, .surface-glass { background-color: var(--glass-dense); }
 }
 /* L'ancien code lit ses propres noms de variables : ils pointent vers les jetons de la palette (--card est déjà le même). */
 .legacy { --bg: var(--background); --card2: var(--secondary); --card3: var(--accent); --txt: var(--foreground); --mut: var(--muted-foreground); --dim: var(--dusk); --acc-strong: var(--primary-strong); }
@@ -447,7 +430,7 @@ body {
   .map-tool:focus-visible { outline: 2px solid var(--dream-cyan); outline-offset: -2px; }
   .map-tool > svg { width: 18px; height: 18px; }
   /* sous la carte, avec leur nom */
-  .map-tool-bar { display: flex; flex: 1 1 auto; flex-direction: column; align-items: center; justify-content: center; gap: 2px; width: auto; min-width: 0; height: 48px; background: var(--deep-space); font: 600 11px/1.2 var(--sans); white-space: nowrap; }
+  .map-tool-bar { display: flex; flex: 1 1 auto; flex-direction: column; align-items: center; justify-content: center; gap: 2px; width: auto; min-width: 0; height: 48px; background: var(--map-solid); font: 600 11px/1.2 var(--sans); white-space: nowrap; }
   /* boutons de la fiche */
   .map-tool-sheet { width: 36px; height: 36px; }
   .map-tool-sheet > svg { width: 16px; height: 16px; }
@@ -467,7 +450,7 @@ body {
 }
 /* statut : sur une carte étroite, « liens depuis le… » reste dans la bulle ⓘ (et la légende de l'aide) */
 @container mapframe (max-width: 599px) { .map-since { display: none; } }
-.map-state { background: radial-gradient(ellipse at 50% 40%, var(--c-2a1d5e) 0%, var(--deep-space) 55%, var(--cosmic-black) 100%); }
+.map-state { background: radial-gradient(ellipse at 50% 40%, var(--c-2a1d5e) 0%, var(--map-solid) 55%, var(--c-090914) 100%); }
 
 /* Carte : galaxie en volume dessinée par <Galaxy /> (components/map/galaxy.tsx), qui suit le globe ; couleur de secours tant qu'elle n'est pas dessinée. */
 .legacy .mapstage { background: var(--c-241d5c); }
@@ -525,7 +508,7 @@ body {
    et sur téléphone la première colonne (la chaîne, le jeu) reste en place, ombrée dès qu'on a défilé. */
 .scroll-cue[data-more-end] { mask-image: linear-gradient(to right, var(--c-000000) calc(100% - 44px), transparent); }
 @media (max-width: 639px) {
-  .scroll-cue tr > :first-child { position: sticky; left: 0; z-index: 1; background: var(--deep-space); }
+  .scroll-cue tr > :first-child { position: sticky; left: 0; z-index: 1; background: var(--surface-solid); }
   .scroll-cue[data-scrolled] tr > :first-child { box-shadow: 10px 0 14px -10px var(--black-90), inset -1px 0 0 var(--white-6); }
 }
 
@@ -562,20 +545,20 @@ body {
 .planet[data-asleep] { box-shadow: 0 0 0 1.5px var(--background); }
 .planet[data-asleep] > :is(.pn-img, .pn-ring) { filter: grayscale(1) brightness(0.55); }
 
-/* ---------- Composants communs (lot D2, variante A « sobre, mat opaque », choix de l'utilisateur du 05/12/2026) ----------
-   Cartes : surface pleine deep-space, bord nebula-border, rayon 16, aucun reflet (classes de « panel », components/overview/parts.tsx ;
+/* ---------- Composants communs (lot D2 ; surfaces passées au verre sombre en 2.1.0, DESIGN.md v2.0) ----------
+   Cartes : surface deep-space (= verre), bord nebula-border, rayon 16, aucun reflet (classes de « panel », components/overview/parts.tsx ;
    ui/card.tsx ; ui/stat-card.tsx par les jetons chatcn). États vide, erreur, chargement : components/ui/state.tsx. Badge de direct :
    components/ui/live-badge.tsx. Les sélecteurs, boutons, puces et boutons « i » gardent leur apparence d'avant. */
 :root {
-  --state-ink: #c9c2de;
-  --state-ink-icon: #cdb8ff;
-  --state-skeleton: #241e36;
-  --state-skeleton-lit: #3a3154;
-  --state-error-bg: #24121f;
-  --state-error-edge: rgba(242, 99, 111, 0.55);
-  --state-error-wash: rgba(242, 99, 111, 0.16);
+  --state-ink: var(--text-secondary);
+  --state-ink-icon: #c7d2fe;
+  --state-skeleton: #1a1d3d;
+  --state-skeleton-lit: #2a2f5a;
+  --state-error-bg: #26122a;
+  --state-error-edge: rgba(248, 113, 113, 0.55);
+  --state-error-wash: rgba(248, 113, 113, 0.16);
   --state-error-title: #ffd1d5;
-  --off-dot: #a39bb8;
+  --off-dot: var(--text-muted);
 }
 @layer components {
   .to2-state { display: flex; align-items: flex-start; gap: 14px; padding: 16px 18px; border: 1px solid var(--nebula-border); border-radius: 16px; background: var(--deep-space); color: var(--foreground); text-align: left; }

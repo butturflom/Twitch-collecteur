@@ -1,7 +1,6 @@
 // Onglet « Vue d'ensemble », en React. Les chiffres viennent de l'ancien code (événement legacy:overview).
 import { fmt, fmt1, pct } from "@/lib/format"
-import { useEffect, useRef, useState, type ReactNode } from "react"
-import { createPortal } from "react-dom"
+import { useEffect, useState, type ReactNode } from "react"
 import { ChevronDown } from "lucide-react"
 import { Two } from "@/components/shared/blocks"
 import { cn } from "@/lib/utils"
@@ -22,7 +21,8 @@ import { LineChart } from "@/components/charts/line-chart"
 import { LoadingState } from "@/components/ui/state"
 import { ChannelCell, DataTable, Delta, Empty, Section, ShowMore, heat, muted, panel, type Col, Pending } from "./parts"
 import { ShareButton } from "@/components/share"
-import { JumpPills, regionOf, scrollUnderHeader } from "@/components/shared/jump-nav"
+import { PageTabs } from "@/components/ui/page-tabs"
+import { OVERVIEW_TABS } from "./tabs-param"
 
 /** Deux graphiques côte à côte : le panneau prend toute la hauteur de la rangée, les axes restent alignés. */
 const PAIR = "flex flex-col [&>:last-child]:flex-1"
@@ -30,87 +30,6 @@ const maxOf = <T,>(a: T[], f: (x: T) => number | null) => Math.max(0, ...a.map((
 const nf = (x: number | null, f: (n: number) => string) => (x != null && isFinite(x) ? f(x) : "—")
 const extraCount = (followers: FollowerRow[], brand: BrandRow[] | null, mod: boolean) =>
   (followers.length > 0 ? 1 : 0) + (brand && brand.length > 0 ? 1 : 0) + (mod ? 1 : 0)
-
-/**
- * Barre de sauts en tête de page : la Vue d'ensemble est longue, et ce qu'on cherche (un classement, le rythme) se trouvait au bout du
- * défilement. Chaque saut vise la région dont le titre est donné ; un saut sans région sur la page (bloc vide, sans API) est omis.
- */
-const JUMPS: [string, string][] = [
-  ["Activité", "Activité"],
-  ["En direct et chaînes", "Direct & chaînes"],
-  ["Messages par minute", "Courbes"],
-  ["Participation du chat pendant les lives", "Participation"],
-  ["Classements · audience et communautés", "Classements"],
-  ["Rythme des chaînes", "Rythme"],
-]
-/** Saut sur téléphone : ouvre la section si elle est repliée, puis la place sous l'en-tête collant et lui donne le focus. */
-function jumpOnPhone(title: string) {
-  const region = regionOf(title)
-  if (!region) return
-  const head = region.querySelector<HTMLButtonElement>(":scope > h2 > button[aria-expanded]")
-  if (head?.getAttribute("aria-expanded") === "false") head.click()
-  // deux images : la liste s'est refermée et la section s'est dépliée, les positions sont les bonnes
-  requestAnimationFrame(() => requestAnimationFrame(() => {
-    if (!head) region.tabIndex = -1
-    ;(head ?? region).focus({ preventScroll: true })
-    scrollUnderHeader(region)
-  }))
-}
-
-/** Sur téléphone, les sauts tiennent derrière un seul bouton qui ouvre leur liste ; Échap ou un appui ailleurs la referme. */
-function JumpMenu({ jumps, className }: { jumps: [string, string][]; className: string }) {
-  const [open, setOpen] = useState(false)
-  const box = useRef<HTMLElement>(null)
-  const toggle = useRef<HTMLButtonElement>(null)
-  useEffect(() => {
-    if (!open) return
-    const out = (e: PointerEvent) => { if (!box.current?.contains(e.target as Node)) setOpen(false) }
-    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") { setOpen(false); toggle.current?.focus() } }
-    document.addEventListener("pointerdown", out)
-    document.addEventListener("keydown", esc)
-    return () => { document.removeEventListener("pointerdown", out); document.removeEventListener("keydown", esc) }
-  }, [open])
-  const item = "flex min-h-12 w-full items-center rounded-lg px-3 text-left text-sm font-medium text-zinc-200 hover:bg-white/[.06] focus-visible:ring-2 focus-visible:ring-primary/60 focus-visible:outline-none"
-  return (
-    <nav ref={box} aria-label="Aller à une section" className={cn("w-full", className)}>
-      <button ref={toggle} type="button" aria-expanded={open} aria-controls="ov-jumps" onClick={() => setOpen((o) => !o)}
-        className="flex min-h-12 w-full items-center justify-between gap-3 rounded-xl border border-white/15 bg-zinc-950/60 px-4 text-left text-sm font-medium text-zinc-100 focus-visible:ring-2 focus-visible:ring-primary/60 focus-visible:outline-none">
-        Aller à une section ({jumps.length})
-        <ChevronDown aria-hidden className={cn("size-4 shrink-0 transition-transform duration-200 motion-reduce:transition-none", open && "rotate-180")} />
-      </button>
-      <ul id="ov-jumps" hidden={!open} className="mt-1.5 rounded-xl border border-white/15 bg-zinc-950/90 p-1.5">
-        {jumps.map(([t, label]) => (
-          <li key={t}>
-            <button type="button" className={item} onClick={() => { setOpen(false); jumpOnPhone(t) }}>{label}</button>
-          </li>
-        ))}
-      </ul>
-    </nav>
-  )
-}
-
-function JumpNav() {
-  const phone = usePhone()
-  const [titles, setTitles] = useState<string[]>([])
-  // le bloc du rythme se monte un peu après la page : on relit la liste quand le DOM change
-  useEffect(() => {
-    const read = () => setTitles((old) => {
-      const next = JUMPS.filter(([t]) => regionOf(t)).map(([t]) => t)
-      return old.length === next.length && old.every((t, i) => t === next[i]) ? old : next
-    })
-    read()
-    const t = setInterval(read, 1500)
-    return () => clearInterval(t)
-  }, [])
-  // la barre se range sous le titre, dans l'en-tête de page (App.tsx) ; sans emplacement, elle reste en tête du contenu
-  const [slot, setSlot] = useState<HTMLElement | null>(null)
-  useEffect(() => setSlot(document.getElementById("ov-hero-slot")), [])
-  if (titles.length < 3) return null
-  const jumps = JUMPS.filter(([t]) => titles.includes(t))
-  const nav = phone ? <JumpMenu jumps={jumps} className={slot ? "mt-5" : "-mt-2 mb-6"} />
-    : <JumpPills jumps={jumps} onJump={(t) => { const r = regionOf(t); if (r) scrollUnderHeader(r) }} className={slot ? "mt-5" : "-mt-2 mb-6"} />
-  return slot ? createPortal(nav, slot) : nav
-}
 
 /** Le pouls : chat et audience au fil du temps, côte à côte (comme l'onglet Par chaîne). */
 function Pulse({ d, note }: { d: OverviewData; note?: string }) {
@@ -497,66 +416,78 @@ export function Overview() {
         </p>
       )}
 
-      <JumpNav />
-
-      {/* le haut : l'activité de la période, puis le direct avec les raids reçus ; ensuite jour par jour, le direct détaillé et les chaînes */}
+      {/* au-dessus des onglets, toujours visibles : les chiffres de la période (par source) et le direct */}
       <Activity a={d.activity} kpis={kpis} period={period} hasApi={d.hasApi} rolled={rolled} />
       <HeroLive now={d.now} raids={d.raids} />
-      <DayByDay today={d.today} />
 
-      <Section title="En direct et chaînes">
-        {d.channels.length ? (
-          <ChannelGrid channels={d.channels} noData={noData} />
-        ) : (
-          <Empty>Ajoute des chaînes avec le bouton « Ajouter un streamer ».</Empty>
-        )}
-        <LiveNow embedded d={d.now} />
-      </Section>
+      {/* le reste en trois onglets internes (DESIGN.md §5), lien direct ?ensemble=… ; aucune section n'est retirée, toutes restent montées */}
+      <PageTabs param={OVERVIEW_TABS} label="Sections de la Vue d'ensemble" className="mt-8" tabs={[
+        { id: "chaines", label: "Jours et chaînes", content: (
+          <>
+            <DayByDay today={d.today} />
 
-      {/* sur téléphone, les deux courbes tiennent dans un seul bloc repliable */}
-      {phone ? (
-        <Section title="Courbes" fold={{ summary: d.viewerChart ? "Messages par minute et viewers au fil du temps" : "Messages par minute au fil du temps", jump: "Messages par minute" }}>
-          <Pulse d={d} note={chartNote} />
-        </Section>
-      ) : (
-        <Pulse d={d} note={chartNote} />
-      )}
-
-      {partRows && (
-        <Section
-              title="Participation du chat pendant les lives"
-              fold={{ summary: "Activité du chat rapportée à l'audience, pendant les lives" }}
-              note={partRows.length ? partRange + "Rapporte l'activité du chat à la taille de l'audience, pour comparer des chaînes de tailles différentes. Calculé uniquement pendant les lives. Les très grosses chaînes ont presque toujours un taux plus bas (mode lent, chat qui défile trop vite pour suivre). « Actifs de la période ÷ viewers moyens » peut dépasser 100 %, surtout sur plusieurs jours." : undefined} action={<ShareButton title="Participation du chat pendant les lives" kpis={[ { label: "Chaînes analysées", value: String(partRows.length) }, { label: "Viewers moyens", value: fmt(partRows.reduce((a, r) => a + r.avgV, 0) / partRows.length) } ]} />}>
-              {partRows.length ? <Participation rows={partRows} /> : <Empty>Il faut au moins 10 minutes de live d'une chaîne suivie sur la période.</Empty>}
+            <Section title="En direct et chaînes">
+              {d.channels.length ? (
+                <ChannelGrid channels={d.channels} noData={noData} />
+              ) : (
+                <Empty>Ajoute des chaînes avec le bouton « Ajouter un streamer ».</Empty>
+              )}
+              <LiveNow embedded d={d.now} />
             </Section>
-      )}
-
-      {/* les classements (ex-Phase 3) : ce qu'on cherche en ouvrant la page, donc hors du repli, juste après la participation */}
-      <Phase3Analysis />
-
-      <RhythmBlock />
-
-      {(() => {
-        // le bloc Modération compte s'il a un détail brut ou un résumé quotidien (qui existe même sans sanction dans le détail)
-        const extraCnt = extraCount(d.followers, d.brand, !!d.mod || !!rollMod)
-        return (
-          <Extra count={extraCnt} pulse={pulseExtra}>
-            {d.followers.length > 0 && (
-              <Section title="Audience et followers" note="Le nombre de followers est relevé chaque heure. Un rapport viewers ÷ followers élevé veut dire que la communauté suit le live en direct plutôt que de seulement suivre la chaîne." action={<ShareButton title="Audience et followers" kpis={[ { label: "Chaînes analysées", value: String(d.followers.length) }, { label: "Followers moyens", value: fmt(d.followers.reduce((a, r) => a + r.fol, 0) / d.followers.length) } ]} />}>
-                    <Followers rows={d.followers} />
-                  </Section>
+          </>
+        ) },
+        { id: "courbes", label: "Courbes et participation", content: (
+          <>
+            {/* sur téléphone, les deux courbes tiennent dans un seul bloc repliable */}
+            {phone ? (
+              <Section title="Courbes" fold={{ summary: d.viewerChart ? "Messages par minute et viewers au fil du temps" : "Messages par minute au fil du temps", jump: "Messages par minute" }}>
+                <Pulse d={d} note={chartNote} />
+              </Section>
+            ) : (
+              <Pulse d={d} note={chartNote} />
             )}
 
-            {d.brand && (
-              <Section title="Avec ou sans pub déclarée" note={d.brand.length ? (d.brandWide ? "Rien à comparer sur aujourd'hui : calculé sur tout le détail gardé. " : "") + "Compare le chat d'une même chaîne quand le stream est déclaré « contenu de marque » (sponsorisé) et quand il ne l'est pas. Calculé sur les minutes où le chat a écrit." : undefined} action={<ShareButton title="Avec ou sans pub déclarée" kpis={[ { label: "Chaînes analysées", value: String(d.brand.length) }, { label: "Écarts pub", value: `${d.brand.length === 0 ? "-" : d.brand.map(r => r.with.msgK - r.without.msgK).filter(d => d !== 0).length}/${d.brand.length}` } ]} />}>
-                    {d.brand.length ? <Brand rows={d.brand} /> : <Empty>Pas encore de chaîne avec des lives à la fois avec et sans « contenu de marque » : la comparaison apparaît dès qu'une chaîne a eu les deux, avec au moins 15 minutes de chat de chaque côté.</Empty>}
+            {partRows && (
+              <Section
+                    title="Participation du chat pendant les lives"
+                    fold={{ summary: "Activité du chat rapportée à l'audience, pendant les lives" }}
+                    note={partRows.length ? partRange + "Rapporte l'activité du chat à la taille de l'audience, pour comparer des chaînes de tailles différentes. Calculé uniquement pendant les lives. Les très grosses chaînes ont presque toujours un taux plus bas (mode lent, chat qui défile trop vite pour suivre). « Actifs de la période ÷ viewers moyens » peut dépasser 100 %, surtout sur plusieurs jours." : undefined} action={<ShareButton title="Participation du chat pendant les lives" kpis={[ { label: "Chaînes analysées", value: String(partRows.length) }, { label: "Viewers moyens", value: fmt(partRows.reduce((a, r) => a + r.avgV, 0) / partRows.length) } ]} />}>
+                    {partRows.length ? <Participation rows={partRows} /> : <Empty>Il faut au moins 10 minutes de live d'une chaîne suivie sur la période.</Empty>}
                   </Section>
             )}
+          </>
+        ) },
+        { id: "classements", label: "Classements", content: (
+          <>
+            {/* les classements (ex-Phase 3), puis le rythme et les analyses de fond repliées */}
+            <Phase3Analysis />
 
-            <ModerationBlock raw={d.mod} roll={rollMod} channels={d.channels} detailOnly={!!rollKey && rollMod === null && !!period?.rollups} />
-          </Extra>
-        )}
-      )()}
+            <RhythmBlock />
+
+            {(() => {
+              // le bloc Modération compte s'il a un détail brut ou un résumé quotidien (qui existe même sans sanction dans le détail)
+              const extraCnt = extraCount(d.followers, d.brand, !!d.mod || !!rollMod)
+              return (
+                <Extra count={extraCnt} pulse={pulseExtra}>
+                  {d.followers.length > 0 && (
+                    <Section title="Audience et followers" note="Le nombre de followers est relevé chaque heure. Un rapport viewers ÷ followers élevé veut dire que la communauté suit le live en direct plutôt que de seulement suivre la chaîne." action={<ShareButton title="Audience et followers" kpis={[ { label: "Chaînes analysées", value: String(d.followers.length) }, { label: "Followers moyens", value: fmt(d.followers.reduce((a, r) => a + r.fol, 0) / d.followers.length) } ]} />}>
+                          <Followers rows={d.followers} />
+                        </Section>
+                  )}
+
+                  {d.brand && (
+                    <Section title="Avec ou sans pub déclarée" note={d.brand.length ? (d.brandWide ? "Rien à comparer sur aujourd'hui : calculé sur tout le détail gardé. " : "") + "Compare le chat d'une même chaîne quand le stream est déclaré « contenu de marque » (sponsorisé) et quand il ne l'est pas. Calculé sur les minutes où le chat a écrit." : undefined} action={<ShareButton title="Avec ou sans pub déclarée" kpis={[ { label: "Chaînes analysées", value: String(d.brand.length) }, { label: "Écarts pub", value: `${d.brand.length === 0 ? "-" : d.brand.map(r => r.with.msgK - r.without.msgK).filter(d => d !== 0).length}/${d.brand.length}` } ]} />}>
+                          {d.brand.length ? <Brand rows={d.brand} /> : <Empty>Pas encore de chaîne avec des lives à la fois avec et sans « contenu de marque » : la comparaison apparaît dès qu'une chaîne a eu les deux, avec au moins 15 minutes de chat de chaque côté.</Empty>}
+                        </Section>
+                  )}
+
+                  <ModerationBlock raw={d.mod} roll={rollMod} channels={d.channels} detailOnly={!!rollKey && rollMod === null && !!period?.rollups} />
+                </Extra>
+              )}
+            )()}
+          </>
+        ) },
+      ]} />
     </div>
   )
 }

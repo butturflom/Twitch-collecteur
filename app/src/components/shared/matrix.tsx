@@ -19,7 +19,7 @@ export function Matrix({ data, label }: { data: MatrixData | null; label: string
  *  La case d'un élément avec lui-même, vide dans le tableau, n'est pas reprise. */
 function MatrixList({ label, keys }: { label: string; keys: MatrixData["rows"] }) {
   return (
-    <div className={cn(panel, "overflow-hidden")}>
+    <div className={cn(panel, "surface-dense overflow-hidden")}>
       <p className="border-b border-nebula-border px-3.5 py-2.5 text-[11px] leading-snug text-dusk">{label} chaque jeu, vus aussi chez :</p>
       <ol className="divide-y divide-nebula-border">
         {keys.map((row, n) => (
@@ -52,7 +52,7 @@ function MatrixList({ label, keys }: { label: string; keys: MatrixData["rows"] }
 function MatrixTable({ data, label, keys }: { data: MatrixData; label: string; keys: MatrixData["rows"] }) {
   const cue = useScrollCue<HTMLDivElement>("Matrice de chevauchement entre jeux")
   return (
-    <div ref={cue} className={cn(panel, "scroll-cue relative overflow-x-auto p-2")}>
+    <div ref={cue} className={cn(panel, "surface-dense scroll-cue relative overflow-x-auto p-2")}>
       <table className="w-full border-separate border-spacing-[3px] font-mono text-[12.5px] tabular-nums">
         <thead>
           <tr>
