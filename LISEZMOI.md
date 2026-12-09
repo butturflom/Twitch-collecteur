@@ -38,7 +38,7 @@ Pour créer l'icône « Overlap » sur le Bureau et dans le menu Démarrer, lanc
 
 Ouvre `twitch-overlap.html` → **Réglages** → **Source des données** → **Collecteur 24h/24** → colle l'URL du projet, la clé **publique** et le **code du tableau** → **Connecter**.
 
-- **Code du tableau** : créé par le collecteur à son premier démarrage, à la ligne `codeTableau` de `config.json`. La clé publique n'est pas un secret ; c'est ce code qui empêche quelqu'un d'autre de modifier ta liste de chaînes. Pour en changer, efface la ligne `codeTableau`, relance le collecteur, puis colle le nouveau code dans la page.
+- **Code du tableau** : créé par le collecteur à son premier démarrage, à la ligne `codeTableau` de `config.json`. La clé publique n'est pas un secret ; c'est ce code qui empêche quelqu'un d'autre de modifier ta liste de chaînes. Il fait 16 caractères. Un code plus court (anciennes installations) n'est jamais changé tout seul : le collecteur l'écrit dans `collecteur.log` et envoie chaque jour une notification Windows pour te demander de le remplacer. Pour en changer, efface la ligne `codeTableau`, relance le collecteur, puis colle le nouveau code dans la page.
 - **Ajouter un streamer** : bouton **Ajouter un streamer** (barre latérale), ou **Réglages** → **Chaînes suivies**. Tape un pseudo ou colle un lien `twitch.tv/…`, puis **Ajouter**. Avec l'API Twitch renseignée dans les Réglages (Client ID + secret → **Générer un jeton**, valable environ 60 jours), la recherche trouve aussi par nom et indique qui est en direct, avec combien de viewers. **Ajouter plusieurs** prend une liste collée ; la liste des chaînes suivies, en dessous, se filtre et permet d'en retirer. Le bloc **Elles ont raidé tes chaînes** propose des chaînes non suivies d'après les raids reçus.
 - **Retirer** : clique sur **×**, puis sur **retirer ?**. Le collecteur suit 100 chaînes au maximum. Les changements sont pris en compte dans la minute.
 - **Mode « Ce navigateur »** : sans collecteur, les données sont relevées par la page elle-même, tant qu'elle reste ouverte. Les pseudos y sont aussi remplacés par une empreinte.
@@ -119,7 +119,7 @@ Les champs `sel` et `codeTableau` sont créés automatiquement. **Ne modifie jam
 | `supabaseSecretKey` | Clé secrète : reste sur ce PC |
 | `twitchClientId`, `twitchClientSecret` | API Twitch (viewers, jeux, clips, followers, VOD) |
 | `chainesParDefaut` | Liste de départ, uniquement pour le premier démarrage |
-| `codeTableau` | Créé automatiquement ; à coller dans le tableau de bord |
+| `codeTableau` | Créé automatiquement (16 caractères) ; à coller dans le tableau de bord. Un code plus court est gardé, avec un avertissement |
 | `sel` | Créé automatiquement ; ne jamais le modifier |
 | `nouveauSel` | `true` seulement si le sel est perdu et que tu acceptes d'en créer un autre (§6) ; la ligne s'efface ensuite |
 | `attenteMaxMo` | Plafond des données en attente pendant une panne, en Mo (100 par défaut, 200 au plus) |

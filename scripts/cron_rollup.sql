@@ -52,6 +52,34 @@ select cron.schedule('daily-index-rebuild-snaps',  '45 4 * * *', $$ select publi
 --  order by t.relname, pg_relation_size(i.oid) desc;
 -- Retirer un job : select cron.unschedule('daily-index-rebuild'); (idem pour -events, -clips, -snaps).
 
+-- 09/12/2026 (L8, confidentialité) : À APPLIQUER en production par l'utilisateur : pas encore appliqué. Prérequis : schema.sql rejoué en
+-- entier (il crée purge_rare_words et purge_board_code_attempts ; sans lui, les jobs échouent à chaque passage avec « function does not exist »).
+-- Deux purges, un job chacun, à 05:00 et 05:05 UTC (06:00 et 06:05 à Paris l'hiver, 07:00 et 07:05 l'été) : après les jobs de rollup
+-- (03:30 à 04:00) et la reconstruction des index (04:30 à 04:45), à un horaire où rien d'autre ne tourne.
+-- 1. purge-rare-words : retire de words.w (« Mots les plus utilisés ») les mots dont le compteur est inférieur à 3, sur les jours terminés
+--    (hier et avant, jamais le jour en cours). Ne touche ni les emotes, ni l'ambiance, ni les types de messages, ni les compteurs de messages.
+--    Elle ne réécrit que les lignes qui changent (une nuit ordinaire : quelques lignes). LE PREMIER APPEL RATTRAPE TOUT L'HISTORIQUE
+--    (jusqu'à 30 jours de lignes) : à lancer une fois à la main juste après le rejeu de schema.sql (voir plus bas), sans attendre 05:00.
+-- 2. purge-board-attempts : supprime de board_code_attempts les adresses (empreintes) dont la dernière fenêtre d'essais date de plus de
+--    24 h et qui ne sont pas bloquées ; un blocage en cours n'est jamais supprimé. Cette table n'est pas dans cleanup() : service_role n'y a
+--    aucun droit (voir schema.sql).
+-- cron.schedule avec le même nom met à jour le job existant : rejouable.
+select cron.schedule('purge-rare-words',     '0 5 * * *', $$ select public.purge_rare_words(3, 1); $$);
+select cron.schedule('purge-board-attempts', '5 5 * * *', $$ select public.purge_board_code_attempts(24); $$);
+
+-- Rattrapage unique de words (après le rejeu de schema.sql), dans le SQL Editor. Renvoie le nombre de lignes (chaîne, jour) modifiées ;
+-- un second appel de suite doit renvoyer 0 :
+-- select public.purge_rare_words(3, 1);
+-- Avant, pour savoir combien de lignes sont concernées (comptes seulement, sans afficher les mots) :
+-- select count(*) as lignes, count(*) filter (where exists (select 1 from jsonb_each(w) e where e.value::bigint < 3)) as avec_mots_rares from words;
+-- Vérification des jobs (le lendemain du premier passage) :
+-- select j.jobname, d.status, d.start_time, d.end_time - d.start_time as duree, d.return_message
+--   from cron.job_run_details d join cron.job j on j.jobid = d.jobid
+--  where j.jobname in ('purge-rare-words', 'purge-board-attempts') order by d.start_time desc limit 6;
+--   attendu : status = succeeded ; return_message = « SELECT 1 » (pg_cron ne montre pas la valeur renvoyée, seulement le succès) ;
+--   la durée se compte en millisecondes ou en secondes (non mesurée).
+-- Retirer un job : select cron.unschedule('purge-rare-words'); select cron.unschedule('purge-board-attempts');
+
 -- Exécution manuelle pour une date précise (sans effet si les présences de ce jour ont déjà été purgées)
 -- select run_daily_overlap_rollup('2026-11-23'::date);
 

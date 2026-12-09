@@ -28,7 +28,7 @@ Ordre : audit → propositions et validation → tokens/thèmes → assets → c
 2. **L10 : fait le 09/12** (PR #201, `scripts/menage-git.mjs`) : worktrees rangés, branches non fusionnées archivées en tags `archive/*` (locaux). Gardés : `b3d-9`, `lot4a-hero` (D7), `lot4b-mobile` (futur chantier des visuels mobiles).
 3. **L7b : code livré le 09/12** (PR #202, option B) : `rebuild_bloated_indexes` (`schema.sql`), 4 jobs `pg_cron` (`cron_rollup.sql`), script du doublon `snaps_c_t_idx`. **Rien n'est appliqué en production** : ordre à suivre dans `IDEES.md`.
 4. **L9 : fait le 09/12** (PR #203, job `verifier` vert sur Linux) ; protection de `main` : D9-7.
-5. **L8 élargi** : confidentialité D2 à D4, garde-fous (ATT-05), code du tableau (essais par la lecture non comptés ; faiblesses a, b, c), point de conformité de L7 (l'empreinte d'un viewer reste jusqu'à environ 2 jours avec `joursPresence` = 1).
+5. **L8 : code livré le 09/12** (PR #204, collecteur 1.6.17) : D2, D3, D4, garde-fous, conformité. **Rien n'est appliqué en base.** Restes : lecture du code non comptée, `record_board_code_attempt` à 8 caractères, IP non salée.
 6. **L11** : calculs et libellés (médiane, personnes-jours), passée de P3 à P2.
 7. **Agences** : rapport mensuel avec les analyses récentes, essai sur une vraie base (jamais fait), rendez-vous avec 3 à 5 agences (`VALIDATION-AGENCES.md`), trajectoire à 30 jours.
 8. **S1 puis S2** (S2 absorbe L12), avant la purge de `ecoute` (vers le 22/01 si l'écoute date du 23/11 : déduit, non vérifié).
@@ -45,7 +45,7 @@ Dormant : chantier D (hébergement), après un premier contrat. En parallèle de
 
 **Attend l'utilisateur**
 - **Pull et redémarrage du collecteur** (1.6.16, voir État).
-- **Base** : remesure le 11 ou 12/12 ; script des index (A) avant le 14/12 ; puis L7b en production (rejeu de `schema.sql` sur « oui », 4 jobs, script du doublon).
+- **Base** : remesure le 11 ou 12/12 ; script des index (A) avant le 14/12 ; **vérifier la longueur du code du tableau** ; puis un seul rejeu de `schema.sql` (L7b + L8, « oui »), `purge_rare_words()`, jobs, script du doublon : ordre dans `IDEES.md`.
 - **Une séance unique de verdict à l'écran sur les vraies données** (ATT-00) : 2.0.52 (Vue d'ensemble, Audiences, Par chaîne, Réglages), 2.0.43 à 2.0.49 (planètes hors ligne, Par jeu, Chat, Clip, Réglages sur téléphone, graphique de chevauchement, PDF de roster, rapport mensuel), logo, intro et planète de la 2.0.50, alertes de rythme sur 14 journées, carte des migrations gardée, Control Center (CC1, CC2), Audiences de L1.
 - **Rendez-vous** avec 3 à 5 agences ; projet Supabase d'un premier client (coût, RGPD).
 - Décisions : une paire n'est retenue qu'avec au moins une journée à 10 personnes en commun (lot C) ; écriture des `kind_*` du 24 au 30/11 en base.
@@ -191,12 +191,13 @@ Audit complet du 08/12 (5 domaines en lecture seule, synthèse : 28 constats, 0 
 | Réf. | Décision |
 |---|---|
 | D9-1 | **Ordre validé** (liste du §0, remplace celui du plan de l'audit) ; L11 passe de P3 à P2 ; chantier D dormant. En parallèle, à l'utilisateur : remesure de la base, script des index, choix du stockage durable, séance de verdict à l'écran (ATT-00). |
-| D9-2 | **L3 fusionnée** (PR #199, merge `40b88ec`, collecteur 1.6.16, `schema.sql` inchangé) après relecture du diff (`node --check` des deux copies) ; essayée sur fausse base seulement ; pull et redémarrage du collecteur à l'utilisateur. |
+| D9-2 | **L3 fusionnée** (PR #199, collecteur 1.6.16) après relecture du diff ; essayée sur fausse base seulement. |
 | D9-3 | **Trajectoire à 30 jours glissée** du 23/12 à janvier, dans le chantier « Agences » (pente, écart à la moyenne, jamais une prédiction ; aussi dans le rapport mensuel). |
-| D9-4 | **Fusions** : L12 dans S2 ; P6 (petites chaînes, jamais livré, aucune trace au `CHANGELOG.md`) dans S4 ; L8 absorbe les garde-fous (ATT-05), « code du tableau, essais par lecture non comptés », les faiblesses a, b, c de l'ancien §6 bis et le point de conformité de L7 ; L10 absorbe ATT-10 et le « Ménage » de l'ancien §0. L5 ne répond pas au dépassement des journaux Supabase. |
+| D9-4 | **Fusions** : L12 dans S2 ; P6 (petites chaînes, jamais livré) dans S4 ; L8 absorbe les garde-fous (ATT-05), « code du tableau, essais par lecture non comptés », les faiblesses a, b, c de l'ancien §6 bis et le point de conformité de L7 ; L10 absorbe ATT-10 et le « Ménage » de l'ancien §0. L5 ne répond pas au dépassement des journaux Supabase. |
 | D9-5 | **Échéances fermées** : butoir du 20/12 de la campagne design (sans objet, tout est livré) ; carte des migrations du 8/12 (gardée, tranchée par la réorganisation des onglets) ; rétention (D1, ligne « Données » ci-dessus). |
-| D9-6 | **Stockage durable : A puis B choisis par l'utilisateur le 09/12** (A : script des index, par lui, après la remesure du 11 ou 12/12 ; B : lot L7b, avant L9). C (durées de `clips`, `words`, `chan_meta`) et D (palier Pro) en réserve (`IDEES.md`, « Stockage durable (09/12) »). |
-| D9-7 | **CI et protection de `main` (D6, L9)** : job `verifier` (PR #203) requis, PR exigée, administrateurs non soumis, ni force-push ni suppression. La CI ne couvre ni SQL ni les données. |
+| D9-6 | **Stockage durable : A puis B choisis le 09/12** (A : script des index, par l'utilisateur ; B : L7b). C et D en réserve (`IDEES.md`). |
+| D9-7 | **CI et protection de `main` (D6, L9)** : job `verifier` (PR #203) requis, PR exigée, administrateurs non soumis, ni force-push ni suppression. |
+| D9-8 | **L8 (PR #204)** : D2 arrondi à la minute accepté (« délai médian » des trajets ±1 min) ; D3 filtres de forme + purge nocturne des mots rares ; D4 plancher de 16 caractères, un code court n'est jamais régénéré ; garde-fous posés. |
 
 ## 5. Décisions remplacées ou obsolètes (historique)
 

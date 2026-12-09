@@ -10,8 +10,8 @@ create table if not exists presence (      -- qui a écrit, où, quel jour, sur 
   c text not null,                          -- chaîne
   d text not null,                          -- jour (AAAA-MM-JJ, heure de Paris)
   g text not null,                          -- jeu en cours
-  f bigint not null,                        -- 1er message (ms)
-  l bigint not null,                        -- dernier message (ms)
+  f bigint not null,                        -- 1er message (ms, à la minute : arrondi par le collecteur 1.6.17 et par ingest depuis le 09/12/2026)
+  l bigint not null,                        -- dernier message (ms, à la minute, comme f)
   n int not null default 0,                 -- nombre de messages
   rev bigint not null default nextval('rev_seq'),
   primary key (u, c, d, g)
@@ -325,11 +325,14 @@ begin
     if not found then return; end if;
   end if;
 
+  -- 09/12/2026 (L8, D2) : f et l sont arrondis à la minute (floor), pour couvrir aussi un ancien collecteur, la copie Docker non mise à jour
+  -- et un en-attente.json d'avant la 1.6.17, qui envoient encore des millisecondes. La ligne déjà en base est arrondie dès qu'elle reçoit un
+  -- nouveau lot ; les lignes qui n'en reçoivent plus ne sont pas réécrites (elles sont purgées en environ deux jours). events.t ne change pas.
   insert into presence (u, c, d, g, f, l, n)
-    select x.u, x.c, x.d, x.g, x.f, x.l, x.n
+    select x.u, x.c, x.d, x.g, (floor(x.f / 60000) * 60000)::bigint, (floor(x.l / 60000) * 60000)::bigint, x.n
     from jsonb_to_recordset(coalesce(p->'presence', '[]')) as x(u text, c text, d text, g text, f bigint, l bigint, n int)
   on conflict (u, c, d, g) do update set
-    f = least(presence.f, excluded.f), l = greatest(presence.l, excluded.l),
+    f = least((floor(presence.f / 60000) * 60000)::bigint, excluded.f), l = greatest((floor(presence.l / 60000) * 60000)::bigint, excluded.l),
     n = presence.n + excluded.n, rev = nextval('rev_seq');
 
   insert into minutes (c, t, m, u, g, r, h, n, q, e, k)
@@ -560,12 +563,47 @@ language sql stable set search_path = public, pg_catalog as $$
   select (pg_database_size(current_database()) / 1048576)::int
 $$;
 
+-- 09/12/2026 (L8, D3) : purge des mots rares. Le collecteur 1.6.17 filtre déjà la FORME des mots (adresses, e-mails, identifiants) ; un mot
+--   dit une ou deux fois dans la journée sur une chaîne est celui qui peut désigner quelqu'un (pseudo écrit sans @, nom, numéro). Cette
+--   fonction retire de words.w les mots dont le compteur est inférieur à min_count (3 par défaut), SEULEMENT sur les jours terminés :
+--   d <= aujourd'hui (heure de Paris) - keep_days, avec keep_days >= 1, donc jamais le jour en cours. Pendant la journée les comptes
+--   restent exacts (un mot à 1 par envoi de 5 minutes peut atteindre 100 dans la journée : on ne peut pas filtrer à l'ingestion).
+--   Ne touche NI e (emotes), NI moods, NI k, NI n. Ne réécrit QUE les lignes qui changent (le « exists » du where) : un second appel
+--   renvoie 0, et la nuit suivante ne réécrit presque rien, ce qui évite de regonfler l'index words_rev (voir rebuild_bloated_indexes).
+--   Une ligne modifiée reçoit un nouveau rev : le tableau de bord la retélécharge et remplace sa copie.
+--   Le PREMIER appel rattrape tout l'historique (30 jours, durée de conservation de words) : c'est le « rattrapage unique ».
+--   Appelée par pg_cron (job purge-rare-words, scripts/cron_rollup.sql), JAMAIS par cleanup() : cleanup() a déjà souffert de délais
+--   dépassés (57014) et ne reçoit aucun travail supplémentaire. Renvoie le nombre de lignes modifiées.
+--   Un w qui n'est pas un objet JSON (null JSON, tableau) est ignoré. Les blocs en retard (envoi tardif après une longue panne) peuvent
+--   réintroduire des mots rares dans un jour déjà purgé : la passe de la nuit suivante les retire (elle revoit tous les jours terminés).
+create or replace function purge_rare_words(min_count int default 3, keep_days int default 1) returns int
+language plpgsql security definer set search_path = public, pg_catalog set lock_timeout = '3s' as $$
+declare n int;
+begin
+  update words x set
+    w = (select coalesce(jsonb_object_agg(e.key, e.value), '{}'::jsonb) from jsonb_each(x.w) e where e.value::bigint >= min_count),
+    rev = nextval('rev_seq')
+  where x.d <= to_char((now() at time zone 'Europe/Paris') - make_interval(days => greatest(keep_days, 1)), 'YYYY-MM-DD')
+    and case when jsonb_typeof(x.w) = 'object'
+             then exists (select 1 from jsonb_each(x.w) e where e.value::bigint < min_count)
+             else false end;
+  get diagnostics n = row_count;
+  return n;
+end $$;
+
 -- Code du tableau de bord : le collecteur l'enregistre (empreinte seulement) au démarrage
+-- 09/12/2026 (L8, D4) : un code de moins de 16 caractères est refusé (avant : aucun contrôle de longueur, le code était enregistré puis refusé
+--   en silence à la lecture). Un code généré par le collecteur en fait 16 (12 octets en base64url, 96 bits). Erreur 22023, sans écriture.
+--   check_board_code (lecture) applique le même plancher. Passage en plpgsql : un « raise » n'existe pas en SQL simple.
 create or replace function set_board_code(code text) returns void
-language sql set search_path = public, pg_catalog as $$
+language plpgsql set search_path = public, pg_catalog as $$
+begin
+  if code is null or length(code) < 16 then
+    raise exception 'code trop court : 16 caractères au moins' using errcode = '22023';
+  end if;
   insert into private_settings (k, v) values ('board_code', encode(sha256(convert_to(code, 'UTF8')), 'hex'))
-  on conflict (k) do update set v = excluded.v
-$$;
+  on conflict (k) do update set v = excluded.v;
+end $$;
 
 -- ---------- Limite des essais du code (anti force brute) ----------
 -- Posée directement en base le 30/11/2026 (docs/SECURITE-SUPABASE-2026-11-30.md), écrite ici le 04/12 d'après un relevé en lecture seule.
@@ -588,6 +626,11 @@ create or replace function record_board_code_attempt(code text) returns boolean
 language plpgsql security definer set search_path = public, pg_catalog as $$ DECLARE headers json; ip_raw text; ip_key text; n integer; blocked timestamptz; BEGIN headers:=nullif(current_setting('request.headers',true),'')::json; ip_raw:=coalesce(nullif(headers->>'cf-connecting-ip',''),nullif(headers->>'x-real-ip',''),nullif(split_part(coalesce(headers->>'x-forwarded-for',''),',',1),''),'unknown'); ip_key:=encode(sha256(convert_to(ip_raw,'UTF8')),'hex'); SELECT blocked_until INTO blocked FROM public.board_code_attempts WHERE ip_hash=ip_key; IF blocked>now() THEN RETURN false; END IF; IF code IS NOT NULL AND length(code)>=8 AND EXISTS(SELECT 1 FROM public.private_settings s WHERE s.k='board_code' AND s.v=encode(sha256(convert_to(code,'UTF8')),'hex')) THEN DELETE FROM public.board_code_attempts WHERE ip_hash=ip_key; RETURN true; END IF; INSERT INTO public.board_code_attempts(ip_hash,window_started,attempts,blocked_until) VALUES(ip_key,now(),1,NULL) ON CONFLICT(ip_hash) DO UPDATE SET window_started=CASE WHEN public.board_code_attempts.window_started<=now()-interval '15 minutes' OR public.board_code_attempts.blocked_until<=now() THEN now() ELSE public.board_code_attempts.window_started END, attempts=CASE WHEN public.board_code_attempts.window_started<=now()-interval '15 minutes' OR public.board_code_attempts.blocked_until<=now() THEN 1 ELSE public.board_code_attempts.attempts+1 END,blocked_until=CASE WHEN public.board_code_attempts.window_started<=now()-interval '15 minutes' OR public.board_code_attempts.blocked_until<=now() THEN NULL ELSE public.board_code_attempts.blocked_until END; SELECT attempts INTO n FROM public.board_code_attempts WHERE ip_hash=ip_key; IF n>=10 THEN UPDATE public.board_code_attempts SET blocked_until=now()+interval '30 minutes' WHERE ip_hash=ip_key; END IF; RETURN false; END; $$;
 revoke all on function record_board_code_attempt(text) from public, anon, authenticated, service_role; -- appel interne seulement
 
+-- 09/12/2026 (L8, D4) : check_board_code (donc board_ok, qui l'appelle) exige 16 caractères au moins (avant : 8). Seul « >=8 » devient
+--   « >=16 » : le reste du corps reste celui de la base, à l'octet près (nouvelle empreinte md5 à consigner : SUIVI.md §6 bis).
+--   record_board_code_attempt (ci-dessus) garde « >=8 » : son corps n'est pas touché (décision du lot). Conséquence : un code de 8 à 15
+--   caractères déjà enregistré avant L8 passe encore add_channels / remove_channels mais plus les lectures ; set_board_code ne peut plus
+--   en enregistrer de nouveau. Les remplacer (voir LISEZMOI.md).
 -- Avant le 30/11, check_board_code ne renvoyait rien (void) et levait une erreur. « create or replace » ne change pas un type de retour :
 -- on supprime l'ancienne fonction seulement dans ce cas (aucune donnée en jeu), ses droits sont reposés juste après.
 do $$ begin
@@ -596,8 +639,27 @@ do $$ begin
   end if;
 end $$;
 create or replace function check_board_code(code text) returns boolean
-language sql stable security definer set search_path = public, pg_catalog as $$ SELECT code IS NOT NULL AND length(code)>=8 AND EXISTS(SELECT 1 FROM public.private_settings s WHERE s.k='board_code' AND s.v=encode(sha256(convert_to(code,'UTF8')),'hex')) AND NOT EXISTS(SELECT 1 FROM public.board_code_attempts a WHERE a.ip_hash=encode(sha256(convert_to(coalesce(nullif((nullif(current_setting('request.headers',true),'')::json)->>'cf-connecting-ip',''),nullif((nullif(current_setting('request.headers',true),'')::json)->>'x-real-ip',''),split_part(coalesce((nullif(current_setting('request.headers',true),'')::json)->>'x-forwarded-for',''),',',1),'unknown'),'UTF8')),'hex') AND a.blocked_until>now()) $$;
+language sql stable security definer set search_path = public, pg_catalog as $$ SELECT code IS NOT NULL AND length(code)>=16 AND EXISTS(SELECT 1 FROM public.private_settings s WHERE s.k='board_code' AND s.v=encode(sha256(convert_to(code,'UTF8')),'hex')) AND NOT EXISTS(SELECT 1 FROM public.board_code_attempts a WHERE a.ip_hash=encode(sha256(convert_to(coalesce(nullif((nullif(current_setting('request.headers',true),'')::json)->>'cf-connecting-ip',''),nullif((nullif(current_setting('request.headers',true),'')::json)->>'x-real-ip',''),split_part(coalesce((nullif(current_setting('request.headers',true),'')::json)->>'x-forwarded-for',''),',',1),'unknown'),'UTF8')),'hex') AND a.blocked_until>now()) $$;
 revoke all on function check_board_code(text) from public, anon, authenticated, service_role; -- appel interne seulement
+
+-- 09/12/2026 (L8) : purge du limiteur d'essais. La table garde, par adresse (empreinte SHA-256 non salée), la fenêtre de 15 minutes
+--   du dernier échec : sans purge, une adresse qui échoue et ne réussit jamais y reste indéfiniment (seul un succès supprime la ligne).
+--   service_role n'a AUCUN droit sur cette table (voir plus haut) et cleanup() n'est pas security definer : un « delete » dans cleanup()
+--   la ferait échouer entière (42501). D'où une fonction à part, security definer, appelée par pg_cron (job purge-board-attempts).
+--   Supprime les lignes dont la fenêtre a commencé il y a plus de `hours` heures ET dont le blocage est fini ou absent : un blocage en
+--   cours (blocked_until dans le futur) n'est jamais supprimé. Supprimer une telle ligne ne change pas le limiteur : record_board_code_attempt
+--   repart de zéro quand la fenêtre de 15 minutes est terminée. `hours` est plafonné par le bas à 1 : une valeur plus faible effacerait des
+--   fenêtres encore actives et remettrait à zéro des compteurs d'essais en cours. Renvoie le nombre de lignes supprimées.
+create or replace function purge_board_code_attempts(hours int default 24) returns int
+language plpgsql security definer set search_path = public, pg_catalog set lock_timeout = '3s' as $$
+declare n int;
+begin
+  delete from board_code_attempts
+   where window_started < now() - make_interval(hours => greatest(hours, 1))
+     and (blocked_until is null or blocked_until <= now());
+  get diagnostics n = row_count;
+  return n;
+end $$;
 
 -- ---------- Lecture protégée par le code du tableau de bord (25/11/2026) ----------
 -- Avant : la clé publique (qui se trouve dans le navigateur) lisait toutes les tables. Maintenant : une ligne n'est lisible que si la
@@ -1571,6 +1633,10 @@ revoke all on function db_size_mb() from public, anon, authenticated;
 revoke all on function rebuild_bloated_rev_indexes() from public, anon, authenticated;
 revoke all on function rebuild_bloated_indexes(int, text, float8) from public, anon, authenticated;
 revoke all on function set_board_code(text) from public, anon, authenticated;
+-- 09/12/2026 (L8) : purges appelées par pg_cron seulement (rôle propriétaire). Aucun droit pour l'API publique ni pour service_role : le
+--   collecteur n'en a pas besoin, et service_role n'a volontairement aucun droit sur board_code_attempts.
+revoke all on function purge_rare_words(int, int) from public, anon, authenticated, service_role;
+revoke all on function purge_board_code_attempts(int) from public, anon, authenticated, service_role;
 revoke all on function add_channels(text, text[]) from public, authenticated;
 revoke all on function remove_channels(text, text[]) from public, authenticated;
 revoke all on function run_daily_overlap_rollup(date) from public, anon, authenticated;

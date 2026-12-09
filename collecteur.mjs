@@ -9,7 +9,7 @@ import crypto from 'node:crypto';
 import { execFile } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
-const VERSION = '1.6.16';
+const VERSION = '1.6.17';
 const DIR = path.dirname(fileURLToPath(import.meta.url));
 const CFG_PATH = path.join(DIR, 'config.json');
 const PENDING_PATH = path.join(DIR, 'en-attente.json');
@@ -135,7 +135,9 @@ function giveUp(message) {
     if (cfg.nouveauSel !== true) { const why = await whyNoNewSalt(); if (why) giveUp(why); }
     cfg.sel = crypto.randomBytes(16).toString('hex'); delete cfg.nouveauSel; changed = true;
   }
-  if (!cfg.codeTableau || String(cfg.codeTableau).length < 8) { cfg.codeTableau = crypto.randomBytes(12).toString('base64url'); changed = true; }
+  // 1.6.17 : le code n'est créé (12 octets en base64url = 16 caractères) que s'il est absent ou vide. Un code existant, même court,
+  // est gardé tel quel et jamais réécrit : le changer en silence fermerait tous les tableaux qui l'ont (voir warnShortCode).
+  if (!String(cfg.codeTableau || '').trim()) { cfg.codeTableau = crypto.randomBytes(12).toString('base64url'); changed = true; }
   if (changed) {
     try { fs.writeFileSync(CFG_PATH, JSON.stringify(cfg, null, 2)); }
     catch (e) { giveUp(`Collecteur arrêté : impossible d'écrire "sel" et "codeTableau" dans config.json (${e.message}). Ajoute-les à la main (voir LISEZMOI.md §7).`); }
@@ -170,11 +172,19 @@ function analyseText(text,emoteTag,c){
   const moods={rire:RX.rire.test(text),hype:RX.hype.test(text),negatif:RX.negatif.test(text),
     question:/\?\s*$/.test(text)||/(^|\s)(pourquoi|comment|c'est quoi)(\s|$)/i.test(text)};
   const words=new Set();
-  for(let w of text.split(/\s+/)){if(!w||emotes.has(w)||w[0]==='@'||/^https?:/i.test(w))continue;
+  for(let w of text.split(/\s+/)){if(!w||emotes.has(w)||w.includes('@')||/^https?:/i.test(w))continue;
+    if(w.includes('://')||/#\d/.test(w))continue; // 1.6.17 : adresse, tag « nom#1234 » (avant le retrait de la ponctuation)
     w=w.toLowerCase().replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu,'');
-    if(w.length<3||w.length>25||/^\d+$/.test(w)||STOP.has(w))continue;words.add(w)}
+    if(w.length<3||w.length>25||/^\d+$/.test(w)||STOP.has(w)||formeSensible(w))continue;words.add(w)}
   return {emotes,moods,words,text};
 }
+// 1.6.17 (L8, D3) : mots dont la forme peut désigner une personne ou un lieu précis. Sans état, donc sans effet sur les chiffres.
+// « @ » interne, « :// » et « #chiffres » sont écartés plus haut, sur le mot brut. Ici, sur le mot nettoyé : adresse web sans
+// « http » (www., mot.com), puis tout mot de plus de 5 caractères qui mêle lettres et chiffres (identifiant, pseudo à numéro :
+// marie75, fifa24). Les formes courtes restent (t1, r6, 2k, 7tv, 20h, gta6, cs2, 1v1). Les emotes (colonne e) ne passent pas ici.
+const TLD='com|fr|tv|net|org|io|gg|be|ch|ly|me|co|app|xyz|uk|de|es|it|us|ca';
+const RX_ADRESSE=new RegExp('(^|[^\\p{L}\\p{N}])www\\.|[\\p{L}\\p{N}-]\\.(?:'+TLD+')(?![\\p{L}\\p{N}])','iu');
+const formeSensible=w=>RX_ADRESSE.test(w)||(w.length>5&&/\p{L}/u.test(w)&&/\p{N}/u.test(w));
 
 /* ---------- type de message : réaction ou interaction ----------
    re  réaction (emote seule, « mdr », « GG », réaction courte)
@@ -339,10 +349,13 @@ setInterval(() => { const lim = Date.now() - SWITCH_MS; for (const [u, x] of las
 function onChat(c, login, tags, t, text) {
   if (!login || isBot(login, tags)) return;
   const u = hashUser(login), d = dayKey(t), g = curGame[c] || UNKNOWN, k = u + '|' + c + '|' + d + '|' + g;
-  let p = buf.presence.get(k); if (!p) buf.presence.set(k, p = { u, c, d, g, f: t, l: t, n: 0 });
-  p.l = t; p.n++;
+  // 1.6.17 (D2) : premier et dernier message de la présence arrondis à la minute (plancher, même fonction pour les deux) : la
+  // milliseconde exacte ne quitte plus le PC. Le jour d reste celui de t ; noteSwitch garde t exact (en mémoire seulement).
+  const mt = Math.floor(t / MIN) * MIN;
+  let p = buf.presence.get(k); if (!p) buf.presence.set(k, p = { u, c, d, g, f: mt, l: mt, n: 0 });
+  p.l = mt; p.n++;
   noteSwitch(u, c, d, t);
-  const mt = Math.floor(t / MIN) * MIN; let cm = curMin[c];
+  let cm = curMin[c];
   if (!cm || cm.mt !== mt) { if (cm) flushMinute(c, cm); cm = curMin[c] = { mt, m: 0, set: new Set(), r: 0, h: 0, n: 0, q: 0, e: {}, k: {}, g }; }
   cm.m++; cm.set.add(u);
   const A = analyseText(text || '', tags.emotes, c);
@@ -918,11 +931,27 @@ async function checkDbSize() {
 }
 // Conseille de mettre la base à jour seulement quand la fonction manque vraiment, pas lors d'une coupure réseau.
 const schemaHint = e => /Supabase 404|PGRST202/.test(e.message) ? ' (exécute la dernière version de schema.sql dans Supabase)' : '';
+// 1.6.17 : plancher du code du tableau à 16 caractères. Un code plus court n'est JAMAIS changé ni réécrit par le collecteur (le
+// remplacer en silence fermerait tous les tableaux qui l'ont ; en Docker, config.json est en lecture seule) : il le garde, l'écrit
+// au journal au démarrage et envoie une notification Windows une fois par jour au plus (en mémoire : au redémarrage, elle revient).
+const CODE_MIN = 16;
+let codeShortLogged = false, codeShortNotified = 0, codeShortRefusedLogged = 0;
+const codeTooShort = () => String(cfg.codeTableau).length < CODE_MIN;
+function warnShortCode() {
+  if (!codeTooShort()) return;
+  const n = String(cfg.codeTableau).length;
+  if (!codeShortLogged) { codeShortLogged = true; log(`Attention : le code du tableau de bord fait ${n} caractères, il en faut ${CODE_MIN} au moins. Il est gardé tel quel : le collecteur ne le change pas tout seul. Pour le remplacer : supprime la ligne "codeTableau" de config.json, relance le collecteur, puis colle le nouveau code dans le tableau (Réglages, Source des données). Voir LISEZMOI.md §2.`); }
+  if (Date.now() - codeShortNotified >= DAY) { codeShortNotified = Date.now(); notify('Overlap : code du tableau trop court', `Le code du tableau fait ${n} caractères, il en faut ${CODE_MIN} au moins. Remplace-le : supprime la ligne "codeTableau" de config.json, relance le collecteur, puis colle le nouveau code dans le tableau. Détail dans collecteur.log.`); }
+}
 let boardCodeOk = false;
 async function registerBoardCode() {
   if (boardCodeOk) return;
   try { await rpc('set_board_code', { code: cfg.codeTableau }); boardCodeOk = true; }
-  catch (e) { log('Code du tableau de bord pas encore enregistré' + schemaHint(e) + ' :', e.message); }
+  catch (e) {
+    // Une base à jour refuse un code de moins de 16 caractères : on le dit une fois par jour, pas toutes les 15 min.
+    if (codeTooShort()) { if (Date.now() - codeShortRefusedLogged < DAY) return; codeShortRefusedLogged = Date.now(); }
+    log('Code du tableau de bord pas encore enregistré' + schemaHint(e) + ' :', e.message);
+  }
 }
 
 /* ---------- arrêt propre ---------- */
@@ -951,6 +980,7 @@ process.on('unhandledRejection', e => log('Erreur inattendue :', (e && e.stack) 
 /* ---------- démarrage ---------- */
 (async () => {
   log(`Collecteur Overlap ${VERSION} — démarrage.` + (apiOn ? '' : ' API Twitch non configurée : pas de viewers ni de jeux.'));
+  warnShortCode(); setInterval(warnShortCode, HOUR);
   purgeQuarantine(); setInterval(purgeQuarantine, 10 * MIN);
   loadPending();
   if (quarFiles().length) log(`${quarFiles().length} fichier(s) dans lots-refuses/ : des données refusées par la base y attendent, 3 jours au plus (LISEZMOI.md §6).`);

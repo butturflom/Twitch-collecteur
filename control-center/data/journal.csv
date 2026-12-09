@@ -30,3 +30,5 @@ date,type,ligne_registre,resume,preuve,auteur
 2026-12-09,lot,L7b,Option B livrée en code ; mise en production par l'utilisateur (« en cours » → « terminé techniquement »),"Recoupé : PR #202 : rebuild_bloated_indexes, 4 jobs cron, script du doublon ; essai PGlite rejoué par l'orchestrateur ; rien appliqué en production",Orchestrateur
 2026-12-09,lot,L9,« à faire » → « en cours »,,Orchestrateur
 2026-12-09,lot,L9,CI livrée ; protection de main exigeant verifier (« en cours » → « terminé techniquement »),"Recoupé : PR #203 : job verifier vert sur ubuntu-latest (40 s) : npm ci, tsc, 13 tests, fumée, versions, node --check ; protection de main posée après la fusion",Orchestrateur
+2026-12-09,lot,L8,« à faire » → « en cours »,,Orchestrateur
+2026-12-09,lot,L8,L8 livré en code ; mise en production par l'utilisateur (un seul rejeu de schema.sql avec L7b) (« en cours » → « terminé techniquement »),"Recoupé : PR #204 : collecteur 1.6.17 (deux copies), schema.sql, purges pg_cron, CONFORMITE ; PGlite rejoué par l'orchestrateur : 63 vérifications OK ; rien appliqué en base",Orchestrateur
