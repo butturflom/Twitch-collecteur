@@ -464,6 +464,9 @@ function gameDemo(): GameData {
       { g: G[1], chans: [W[1], W[0], W[3], W[2]], air: "14 h 05", avgV: 7400, users: 8410, msgs: 120400, perUser: 14.3 },
       { g: G[2], chans: [W[2]], air: "6 h 10", avgV: 9800, users: 3120, msgs: 31002, perUser: 9.9 },
       { g: G[3], chans: [W[3]], air: "3 h 20", avgV: 2100, users: 980, msgs: 8210, perUser: 8.4 },
+      // petites catégories : de quoi dépasser le Top 10 de Par jeu (bouton « Afficher les N autres » et recherche)
+      ...["Minecraft", "Pokémon Écarlate et Violet", "Fortnite", "Counter-Strike 2", "Hearthstone", "Art", "Music", "Slay the Spire", "Hades II", "Chess"]
+        .map((g, i) => ({ g, chans: [W[i % 4]], air: `${50 - i * 4} min`, avgV: 400 - i * 30, users: 320 - i * 28, msgs: 2400 - i * 210, perUser: 7.5 - i * 0.3 })),
     ],
     switchGames: [{ g: G[1], n: 14, dv: -0.12, dm: 0.21 }, { g: G[0], n: 9, dv: 0.06, dm: -0.04 }, { g: G[3], n: 2, dv: null, dm: 0.1 }],
     matrix: { rows: G.map((k, i) => ({ k, size: [9120, 8410, 3120, 980][i], who: null, cells: G.map((_, j) => (i === j ? null : { r: [[0, 0.31, 0.12, 0.03], [0.34, 0, 0.09, 0.05], [0.36, 0.25, 0, 0.08], [0.28, 0.41, 0.26, 0]][i][j], n: Math.round([9120, 8410, 3120, 980][i] * [[0, 0.31, 0.12, 0.03], [0.34, 0, 0.09, 0.05], [0.36, 0.25, 0, 0.08], [0.28, 0.41, 0.26, 0]][i][j]) })) })) },
