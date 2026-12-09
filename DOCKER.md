@@ -52,8 +52,10 @@ Place `config.json` à la racine du projet, au même niveau que `docker-compose.
   "twitchClientId": "xxx",
   "twitchClientSecret": "xxx",
   "chainesParDefaut": ["etoiles", "xari"],
-  "joursDetailMinute": 14,
-  "joursPresence": 21
+  "joursDetailMinute": 7,
+  "joursPresence": 1,
+  "joursEvenements": 3,
+  "joursReleves": 3
 }
 ```
 
@@ -61,7 +63,7 @@ Place `config.json` à la racine du projet, au même niveau que `docker-compose.
 
 ## Avertissement : copie du collecteur à tenir alignée
 
-`collecteur/collecteur.mjs` est une copie de la racine, alignée le 30/11/2026 sur la 1.6.14 (numéro de version et délai de 60 s des appels Supabase). La racine fait foi. À chaque nouvelle version, avant de lancer le conteneur, reporte dans la copie les changements de la racine, puis vérifie les points propres à la copie Docker (file de relance, `/metrics`, compteur global). Le détail est dans `SUIVI.md` §5.
+`collecteur/collecteur.mjs` est une copie de la racine, alignée le 09/12/2026 sur la 1.6.15 (numéro de version, défauts de conservation 7, 1, 3 et 3 jours, texte de l'alerte de stockage). La racine fait foi. À chaque nouvelle version, avant de lancer le conteneur, reporte dans la copie les changements de la racine, puis vérifie les points propres à la copie Docker (file de relance, `/metrics`, compteur global). Le détail est dans `SUIVI.md` §5.
 
 ## Développement
 

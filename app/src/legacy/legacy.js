@@ -471,7 +471,7 @@ function applyMode(){
 }
 const DB_LIMIT_MB=500; // offre gratuite de Supabase
 function dbSizeLbl(){const s=cloud.status;if(!s||s.db_mb==null)return '';const mb=+s.db_mb;
-  return ` · base ${fmt(mb)} Mo / ${DB_LIMIT_MB}`+(mb>=400?' ⚠ bientôt pleine : baisse « joursPresence » dans config.json ou suis moins de chaînes':'')}
+  return ` · base ${fmt(mb)} Mo / ${DB_LIMIT_MB}`+(mb>=400?' ⚠ bientôt pleine : suis moins de chaînes, reconstruis les index gonflés ou passe à une offre payante (LISEZMOI.md §5)':'')}
 function isSecretKey(k){if(/^sb_secret_/.test(k))return true;try{const p=JSON.parse(atob(k.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')));return p.role==='service_role'}catch(e){return false}}
 function ago(t){const s=Math.round((Date.now()-t)/1000);return s<60?s+' s':s<3600?Math.round(s/60)+' min':dur(Date.now()-t)}
 
@@ -2171,8 +2171,8 @@ function renderChannel(q){
   const sum=t=>ev.filter(e=>e.type===t).reduce((s,e)=>s+e.n,0),cnt=t=>ev.filter(e=>e.type===t).length;
   const vs=q.snaps.filter(s=>s.c===c&&s.live),avgV=vs.length?vs.reduce((s,x)=>s+x.v,0)/vs.length:NaN,peakV=vs.length?maxOf(vs,s=>s.v):NaN;
   const perUser=new Map();for(const p of pres)perUser.set(p.u,(perUser.get(p.u)||0)+p.n);
-  // numérateur et dénominateur pris dans les présences : le détail par minute est gardé moins longtemps (14 j contre 21 ou 60),
-  // et sur « 30 jours » ou « Tout » le rapport pouvait dépasser 100 %
+  // numérateur et dénominateur pris dans les présences : le détail par minute n'est pas gardé aussi longtemps qu'elles, et le rapport
+  // entre les deux pouvait dépasser 100 % sur « 30 jours » ou « Tout »
   const counts=[...perUser.values()].sort((a,b)=>b-a),presMsgs=counts.reduce((s,x)=>s+x,0),top10=presMsgs?counts.slice(0,Math.ceil(counts.length*.1)).reduce((s,x)=>s+x,0)/presMsgs:NaN;
   const I=info[c]||{},p=participation(q,c),k=kindsOf(q,[c]),kn=ktot(k),L=metaLast(c),fol=L&&L.fol!=null?L.fol:null,tr=msgTrend(mins);
   const K=(label,value,hint='',extra={})=>({label,value,hint,...extra});
@@ -2530,7 +2530,7 @@ function renderSettings(){
     addSearch:addSearch?{msg:addSearch.msg||'',items:addSearch.items.map(x=>({login:x.login,name:x.name,img:x.img||'',live:!!x.live,viewers:x.viewers??null,lang:x.lang||'',game:x.g||'',unchecked:!!x.unchecked,followed:cfg.chans.includes(x.login)}))}:null,
     apiReady:apiReady(),pendingLocal:pendingLocal(),clientId:cfg.clientId||'',token:cfg.token||'',apiMsg:smsg.api||apiStatusLbl(),
     dbNote:c
-    ?`Les données sont dans la base Supabase du collecteur ; ce navigateur en garde une copie pour s'afficher vite. ${priv} Dans la base, le détail par minute est gardé ${nJ(+RT.minutes||14)}, les présences ${nJ(+RT.presence||21)} en plus du jour en cours, les relevés de viewers ${nJ(+RT.snaps||30)} et les événements ${nJ(+RT.events||60)} (réglables dans config.json) ; mots et emotes, VOD et clips 30 jours ; réglages des chaînes et périodes d'écoute 60 jours. « Sauvegarde complète » enregistre cette copie ; « Tout effacer » la vide puis la retélécharge depuis la base.`
+    ?`Les données sont dans la base Supabase du collecteur ; ce navigateur en garde une copie pour s'afficher vite. ${priv} Dans la base, le détail par minute est gardé ${nJ(+RT.minutes||7)}, les présences ${nJ(+RT.presence||1)} en plus du jour en cours, les relevés de viewers ${nJ(+RT.snaps||3)} et les événements ${nJ(+RT.events||3)} (réglables dans config.json) ; mots et emotes, VOD et clips 30 jours ; réglages des chaînes et périodes d'écoute 60 jours. « Sauvegarde complète » enregistre cette copie ; « Tout effacer » la vide puis la retélécharge depuis la base.`
     :`Tout reste dans ce navigateur. ${priv} Le détail par minute est gardé 14 jours ; mots et emotes, relevés de viewers, VOD et clips 30 jours ; le reste 60 jours.`,
     dbMsg:smsg.db||`${fmt(np)} lignes de présence · ${fmt(nm)} minutes · ${fmt(DB.snaps.length)} relevés de viewers · ${fmt(DB.events.length)} événements`};
   smsg.sb=smsg.api=smsg.db=''; // messages ponctuels : affichés une fois
@@ -2580,7 +2580,7 @@ function statusOf(){
       facts.push(['Dernier signal du collecteur','il y a '+ago(s.last_seen)]);
       if(s.api&&s.api!=='ok')alerts.push(explainErr('api',s.api));
       if(s.db_mb!=null){const mb=+s.db_mb;facts.push(['Base de données',`${fmt(mb)} Mo sur ${DB_LIMIT_MB}`]);
-        if(mb>=400)alerts.push(['Base presque pleine',`${fmt(mb)} Mo sur ${DB_LIMIT_MB} : baisse « joursPresence » dans config.json ou suis moins de chaînes.`])}
+        if(mb>=400)alerts.push(['Base presque pleine',`${fmt(mb)} Mo sur ${DB_LIMIT_MB} : suis moins de chaînes, reconstruis les index gonflés ou passe à une offre payante (LISEZMOI.md §5).`])}
     }
     if(cloud.err)alerts.push(explainErr('db',cloud.err,s&&s.last_seen?'Synchronisation en échec':'Connexion à la base impossible'));
   }else if(running){

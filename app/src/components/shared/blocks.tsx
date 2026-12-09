@@ -174,7 +174,7 @@ export function Clips({ d, showChan }: { d: ClipsData; showChan?: boolean }) {
       {d.rows.length ? (
         <DataTable narrowList cols={cols} rows={d.rows} rowKey={(r) => r.id} />
       ) : (
-        <Empty>Les clips sont relevés, mais le chat de cette période ne les couvre pas encore (le détail minute par minute est gardé 14 jours).</Empty>
+        <Empty>Les clips sont relevés, mais le chat de cette période ne les couvre pas encore (le détail minute par minute n'est gardé que quelques jours).</Empty>
       )}
     </>
   )

@@ -90,7 +90,7 @@ async function calculateMaxStreamers() {
 
   console.log('\n=== RECOMMANDATION FINALE ===');
   console.log(`Limite de streamers réalisable: ${maxStreamers}`);
-  console.log('Pour passer outre: réduire joursEvenements/joursReleves à 7 jours');
+  console.log('Pour passer outre: suivre moins de chaînes, reconstruire les index gonflés (LISEZMOI.md §5)');
   console.log('ou passer au plan Supabase Pro (8 GB)');
 }
 
