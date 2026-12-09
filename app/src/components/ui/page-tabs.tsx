@@ -10,9 +10,10 @@ export interface PageTab { id: string; label: string; content: ReactNode }
 
 const EVENT = "to2:page-tab"
 
-/** L'onglet demandé par l'adresse, s'il existe. */
-const fromUrl = (param: string, ids: string[]) => {
-  const v = new URLSearchParams(location.search).get(param)
+/** L'onglet demandé par l'adresse, s'il existe ; un ancien nom (alias) mène à l'onglet qui l'a remplacé, pour qu'aucun lien ne casse. */
+const fromUrl = (param: string, ids: string[], aliases: Record<string, string>) => {
+  const raw = new URLSearchParams(location.search).get(param)
+  const v = raw && (aliases[raw] ?? raw)
   return v && ids.includes(v) ? v : null
 }
 
@@ -21,16 +22,18 @@ export function selectPageTab(param: string, id: string) {
   window.dispatchEvent(new CustomEvent(EVENT, { detail: { param, id } }))
 }
 
-export function PageTabs({ param, label, tabs, className }: {
+export function PageTabs({ param, label, tabs, aliases = {}, className }: {
   /** Nom du paramètre d'adresse qui porte l'onglet ouvert. */
   param: string
+  /** Anciennes valeurs du paramètre → onglet actuel (liens d'avant un renommage). */
+  aliases?: Record<string, string>
   /** Nom accessible de la liste d'onglets. */
   label: string
   tabs: PageTab[]
   className?: string
 }) {
   const ids = tabs.map((t) => t.id)
-  const [value, setValue] = useState(() => fromUrl(param, ids) ?? ids[0])
+  const [value, setValue] = useState(() => fromUrl(param, ids, aliases) ?? ids[0])
 
   const choose = (id: string) => {
     setValue(id)
@@ -45,7 +48,8 @@ export function PageTabs({ param, label, tabs, className }: {
   useEffect(() => {
     const on = (e: Event) => {
       const d = (e as CustomEvent<{ param: string; id: string }>).detail
-      if (d.param === param && ids.includes(d.id)) choose(d.id)
+      const id = aliases[d.id] ?? d.id
+      if (d.param === param && ids.includes(id)) choose(id)
     }
     window.addEventListener(EVENT, on)
     return () => window.removeEventListener(EVENT, on)

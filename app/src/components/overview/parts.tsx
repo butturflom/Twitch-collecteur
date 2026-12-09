@@ -128,11 +128,11 @@ export function Empty({ children, action }: { children: ReactNode; action?: Reac
   return <EmptyState action={action}>{children}</EmptyState>
 }
 
-/** Teinte des repères de valeur (barres, matrices) : le violet de l'interface. */
-const ACCENT = "139,124,255"
+/** Teinte des repères de valeur (barres, matrices) : la rampe bleu nuit des données (--data-seq-rgb, index.css ; DESIGN.md §8). */
+const ACCENT = "var(--data-seq-rgb)"
 
 /**
- * Petite barre violette sous la valeur d'une cellule, proportionnelle au maximum de la colonne
+ * Petite barre bleu nuit sous la valeur d'une cellule, proportionnelle au maximum de la colonne
  * (r de 0 à 0,4, comme heat() dans l'ancien code). Remplace l'ancien fond bleu plein :
  * plus discret et compréhensible d'un coup d'œil (barre longue = valeur haute).
  */
@@ -148,7 +148,7 @@ export function heat(r: number | null | undefined): React.CSSProperties | undefi
   }
 }
 
-/** Fond de case de matrice selon la valeur (r de 0 à 1) : violet de plus en plus soutenu. */
+/** Fond de case de matrice selon la valeur (r de 0 à 1) : bleu nuit de plus en plus soutenu. */
 export function heatFill(r: number | null | undefined): React.CSSProperties | undefined {
   if (r == null || !isFinite(r) || r <= 0) return undefined
   const a = Math.min(0.05 + r * 0.9, 0.5)

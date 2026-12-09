@@ -1,6 +1,9 @@
 // Vue d'ensemble → Jour par jour : pic de viewers simultanés (nombre annoncé), viewers actifs et messages, sur trois lignes à
 // échelles propres. Les journées passées viennent des rollups (fonction SQL network_history), la journée en cours de legacy.js
-// (todayData). Sa durée (7, 30, 90 jours) est indépendante de la période en haut de page. Il remplace « Historique du réseau ».
+// (todayData). Il remplace « Historique du réseau ».
+// 2.1.0 : sa fenêtre suit la Période de la page (un seul sélecteur de période par page, DESIGN.md §5) : « Aujourd'hui » et « 7 jours »
+// → 7 journées, « 30 jours » → 30, « Tout » → tout l'historique des rollups (366 jours au plus, comme les autres blocs « Tout »,
+// ROLLUP_SPAN). L'ancien sélecteur 7 / 30 / 90 jours est retiré ; aucun calcul ne change, seule la source de la fenêtre.
 import { useEffect, useState, type ReactNode } from "react"
 import { Info } from "lucide-react"
 import { DataTable, Section, muted, panel, type Col } from "@/components/overview/parts"
@@ -10,9 +13,11 @@ import { fmt } from "@/lib/format"
 import { dayLbl, dayNum } from "@/lib/time"
 import { cn } from "@/lib/utils"
 import { atTime, longDay } from "./dates"
-import type { NetworkHistory, PeriodReach, TodayData } from "@/legacy/bridge"
+import { usePeriodInfo, type NetworkHistory, type PeriodReach, type TodayData } from "@/legacy/bridge"
 
-type Span = 7 | 30 | 90
+type Span = 7 | 30 | 366
+/** Fenêtre du bloc selon la Période choisie en haut de page. */
+const SPAN_OF: Record<string, Span> = { today: 7, "7d": 7, "30d": 30, all: 366 }
 type State = { s: "loading" } | { s: "none" } | { s: "error"; msg: string } | { s: "ok"; h: NetworkHistory }
 interface Day { d: string; today?: boolean; none?: boolean; peak: number | null; peakAt: number | null; actives: number | null; msgs: number | null; chans: number | null }
 
@@ -56,9 +61,9 @@ function columns(h: NetworkHistory | null, today: TodayData, days: Span) {
 }
 
 const ROWS: { key: "peak" | "actives" | "msgs"; label: string; sub: string; color: string }[] = [
-  { key: "peak", label: "Viewers", sub: "pic simultané · nombre annoncé par Twitch", color: "bg-chart-2" },
-  { key: "actives", label: "Viewers actifs", sub: "personnes distinctes qui ont écrit", color: "bg-primary" },
-  { key: "msgs", label: "Messages", sub: "dans le chat", color: "bg-primary/55" },
+  { key: "peak", label: "Viewers", sub: "pic simultané · nombre annoncé par Twitch", color: "bg-(--data-twitch)" },
+  { key: "actives", label: "Viewers actifs", sub: "personnes distinctes qui ont écrit", color: "bg-(--data-chat)" },
+  { key: "msgs", label: "Messages", sub: "dans le chat", color: "bg-(--data-msg)" },
 ]
 const BAR = 40 // hauteur de la plus grande barre d'une ligne, en pixels
 
@@ -205,10 +210,12 @@ function Missing({ st, info, days, today }: { st: State; info: ReturnType<typeof
         <>Aucune journée passée agrégée pour l’instant : les agrégats se calculent chaque nuit pour la veille. Seule la journée en cours est montrée.</>
       ) : done < asked ? (
         <>
-          {done} {plural(done, "journée terminée agrégée", "journées terminées agrégées")} sur les {asked} précédentes, plus aujourd’hui en cours.{" "}
+          {done} {plural(done, "journée terminée agrégée", "journées terminées agrégées")}{days !== 366 && <> sur les {asked} précédentes</>}, plus aujourd’hui en cours.{" "}
           {days === 7
             ? <>Une journée s’ajoute chaque nuit{firstDone && firstDone > addDays(today, -asked) ? <> ; rien avant le {dayNum(noon(firstDone))}</> : null}.</>
-            : <>L’échelle de {days} jours sera complète au plus tôt le {longDay(noon(addDays(today, asked - done))).replace(/^\S+ /, "")}.</>}
+            : days === 366
+              ? <>C’est tout l’historique agrégé{firstDone ? <> : depuis le {dayNum(noon(firstDone))}</> : null}.</>
+              : <>L’échelle de {days} jours sera complète au plus tôt le {longDay(noon(addDays(today, asked - done))).replace(/^\S+ /, "")}.</>}
         </>
       ) : null}
       {done > 0 && peaks < done && (
@@ -221,7 +228,8 @@ function Missing({ st, info, days, today }: { st: State; info: ReturnType<typeof
 }
 
 export function DayByDay({ today }: { today: TodayData }) {
-  const [days, setDays] = useState<Span>(7)
+  const period = usePeriodInfo()
+  const days: Span = SPAN_OF[period?.key ?? "today"] ?? 7
   const [view, setView] = useState<"chart" | "table">("chart")
   const [st, setSt] = useState<State>({ s: "loading" })
   const [uniq, setUniq] = useState<PeriodReach | null>(null)
@@ -247,13 +255,14 @@ export function DayByDay({ today }: { today: TodayData }) {
   const info = columns(st.s === "ok" ? st.h : null, today, days)
   const action = (
     <div className="flex flex-wrap items-center justify-end gap-2.5 max-sm:justify-start">
-      <Segmented value={days} onChange={setDays} label="Durée du jour par jour" options={[[7, "7 jours"], [30, "30 jours"], [90, "90 jours"]]} />
       <Segmented value={view} onChange={setView} label="Affichage du jour par jour" options={[["chart", "Graphique"], ["table", "Tableau"]]} />
     </div>
   )
 
   return (
     <Section title="Jour par jour" action={action} wrapAction>
+      {/* la fenêtre montrée, quand elle n'est pas celle de la Période (une seule journée n'a pas de « jour par jour ») */}
+      {period?.key === "today" && <p className="-mt-1 mb-3 text-[12.5px] text-muted-foreground">Sur les 7 dernières journées (6 terminées + aujourd’hui) : la période « Aujourd’hui » n’en compte qu’une.</p>}
       <Missing st={st} info={info} days={days} today={today.d} />
       {view === "table" ? <Table cols={info.cols} /> : (
         <>
@@ -264,7 +273,7 @@ export function DayByDay({ today }: { today: TodayData }) {
       <p className="mt-2.5 max-w-[92ch] px-0.5 text-xs leading-relaxed text-dusk [&_b]:font-semibold [&_b]:text-muted-foreground">
         <b>Viewers</b> : le plus haut total relevé au même moment sur toutes tes chaînes suivies (un relevé toutes les 2 min) ; quelqu’un qui regarde deux lives compte deux fois.{" "}
         <b>Viewers actifs</b> : personnes distinctes qui ont écrit au moins un message, toutes chaînes ; estimées à ± 2,3 % pour les journées passées (≈), exactes pour aujourd’hui.
-        Les deux ne mesurent pas la même chose : ne les divise pas l’un par l’autre. Hachuré : aujourd’hui, pas fini. Ce bloc a sa propre durée, et ne suit ni la période ni le filtre de langue. Les journées passées gardent les chaînes suivies ces jours-là, même retirées depuis.
+        Les deux ne mesurent pas la même chose : ne les divise pas l’un par l’autre. Hachuré : aujourd’hui, pas fini. Ce bloc suit la période (7 journées pour « Aujourd’hui », tout l’historique agrégé pour « Tout »), mais pas le filtre de langue. Les journées passées gardent les chaînes suivies ces jours-là, même retirées depuis.
         {uniq && uniq.days > 1 && (
           <> Sur {uniq.days < days ? `les ${uniq.days} journées terminées disponibles` : `les ${uniq.days} dernières journées terminées`}, <b>≈ {fmt(uniq.net)} viewers actifs uniques</b> au total : une même personne n’y compte qu’une fois, les journées ne s’additionnent pas.</>
         )}

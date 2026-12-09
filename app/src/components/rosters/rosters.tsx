@@ -272,7 +272,7 @@ export function OverlapCard({ o, max = OVERLAP_SCREEN_PAIRS, title = "Chevauchem
                     {scale !== null && (
                       // la valeur est écrite juste au-dessus : la barre ne fait que la dessiner ; en contour quand le chiffre est fragile
                       <div aria-hidden="true" className="mt-1 h-1.5 overflow-hidden rounded-full bg-white/[.07]">
-                        {p.median > 0 && <div className={cn("h-full min-w-1 rounded-full", p.fragile ? "border border-primary" : "bg-primary")} style={{ width: `${((p.median / scale) * 100).toFixed(1)}%` }} />}
+                        {p.median > 0 && <div className={cn("h-full min-w-1 rounded-full", p.fragile ? "border border-(--data-neutral)" : "bg-(--data-neutral)")} style={{ width: `${((p.median / scale) * 100).toFixed(1)}%` }} />}
                       </div>
                     )}
                     <p className="mt-1 text-[11px] text-dusk tabular-nums">

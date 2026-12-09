@@ -21,7 +21,7 @@ TC_POLICES="$S/polices-college" TC_VARIANTES=q1 TC_TITRES=tous TC_SORTIE=$D/rend
   "/c/Program Files/Blender Foundation/Blender 5.3/blender.exe" --background --factory-startup --python $D/rendre.py
 ```
 
-Sortie : `rendus/q1/q1-<slug>-2x.webp` (à recopier tels quels dans `src/assets/titres/`) et `rendus/q1/q1.json` (généré, non versionné ; `w`, `h`, `base`, `g`, `d` à reporter dans `index.ts`). Contrôle du rejeu : comparer avec `sha256sum` les fichiers rendus et ceux du dépôt. Ne pas poser `TC_APERCU` ni `TC_VERNIS`. Un titre nouveau ou renommé s'ajoute à `TITRES` dans `rendre.py`.
+Sortie : `rendus/q1/q1-<slug>-2x.webp` (à recopier tels quels dans `src/assets/titres/`) et `rendus/q1/q1.json` (généré, non versionné ; `w`, `h`, `base`, `g`, `d` à reporter dans « src/assets/titres/index.ts » (retiré en 2.1.0)). Contrôle du rejeu : comparer avec `sha256sum` les fichiers rendus et ceux du dépôt. Ne pas poser `TC_APERCU` ni `TC_VERNIS`. Un titre nouveau ou renommé s'ajoute à `TITRES` dans `rendre.py`.
 
 **Série du 04/12** (Blender 5.3) : huit WebP, 133 364 octets. Rejeu identique (SHA-256 du WebP et du PNG) sur trois titres :
 
@@ -113,7 +113,7 @@ Extrapolation : trois titres rendus ; pour les cinq autres, octets par pixel d'i
 
 Lecture (jugement visuel sur captures Chrome à un pixel par pixel CSS) : les trois se lisent à 278 px ; le « î » de Tourney et de Graduate avec contour devient une tache, celui de Quantico se lit. « Tourney Bold, fente d'origine » : la fente (0,02 de capitale) fait environ 1 px CSS dans l'application, la tranche domine ; écartée. Seul « Réglages » a été rendu pour cette variante.
 
-Mesures ci-dessus : prototype, avant la série livrée. Limites relevées alors : à l'intégration, le coefficient `0.0813vw` de `bubble-title.tsx` serait à baisser (environ 0,070 pour Quantico avec contour), ainsi que `TITLE_ASCENT` et `TITLE_DESCENT` à remesurer. Pas de crénage. Les petits contre-poinçons (R, A) se réduisent à un point. Non vérifié : vrai téléphone, écran à fort ratio de pixels, cinq des huit titres, intégration dans une page, fond clair.
+Mesures ci-dessus : prototype, avant la série livrée. Limites relevées alors : à l'intégration, le coefficient `0.0813vw` de « bubble-title.tsx » (retiré en 2.1.0) serait à baisser (environ 0,070 pour Quantico avec contour), ainsi que `TITLE_ASCENT` et `TITLE_DESCENT` à remesurer. Pas de crénage. Les petits contre-poinçons (R, A) se réduisent à un point. Non vérifié : vrai téléphone, écran à fort ratio de pixels, cinq des huit titres, intégration dans une page, fond clair.
 
 Planches (non versionnées, `rendus/planches/`) : `comparaison-application.png`, `comparaison-278px.png`, `comparaison-grand.png`, `comparaison-complete.png`, `planche-a-plat.png`.
 

@@ -7,9 +7,6 @@ import App from "./App"
 const root = createRoot(document.getElementById("root")!)
 const params = new URLSearchParams(location.search)
 
-// Verre sombre, variante B (opacité 0,80 au lieu de 0,65) : comparaison à l'écran en développement seulement (?verre=b). En production, A.
-if (import.meta.env.DEV && params.get("verre") === "b") document.documentElement.dataset.verre = "b"
-
 if (import.meta.env.DEV && params.has("artlab")) {
   // Overlap Art Lab (LOT 01, dev uniquement) : exclu du build de production.
   import("./dev/art-lab/ArtLab").then((m) => root.render(<m.ArtLab />))

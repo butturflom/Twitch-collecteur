@@ -50,22 +50,23 @@ function Sources({ a }: { a: ActivityData }) {
 // Les deux sources restent séparées et ne sont jamais mises côte à côte comme équivalentes (CALCULS.md).
 const group = "rounded-none bg-transparent shadow-none [&>[data-slot=stat-card]]:flex-[1_1_9rem] [&>[data-slot=stat-card]>div:first-child]:min-h-0 [&>[data-slot=stat-card]>div:first-child>span]:whitespace-normal"
 /** Chiffre principal : pleine largeur du groupe, 36 px sur téléphone, 46 px au-delà (40 px pour une valeur de 7 chiffres ou plus). */
-const MAIN = "basis-full !flex-[1_1_100%] px-4 pt-2 pb-3.5 sm:px-[18px] [&_[data-slot=stat-card-value]]:text-[36px]/[40px] sm:[&_[data-slot=stat-card-value]]:text-[46px]/[50px] [&_[data-slot=stat-card-value]]:tracking-[-0.035em]"
+const MAIN = "basis-full !flex-[1_1_100%] px-4 pt-1.5 pb-2.5 sm:px-[18px] sm:pt-2 sm:pb-3.5 [&_[data-slot=stat-card-value]]:text-[36px]/[40px] sm:[&_[data-slot=stat-card-value]]:text-[46px]/[50px] [&_[data-slot=stat-card-value]]:tracking-[-0.035em]"
 const MAIN_LONG = "sm:[&_[data-slot=stat-card-value]]:text-[40px]/[46px]"
-/** Sur téléphone, le groupe « Sur Twitch » n'a qu'un chiffre secondaire : il se range à côté du principal (plus petit), pour que le
- *  premier écran garde plus de place au direct. */
+/** Sur téléphone, le chiffre principal de chaque groupe partage sa ligne avec le premier secondaire (plus petit) : le premier écran
+ *  garde la place du direct. La hiérarchie tient par la taille des chiffres. */
 const MAIN_PAIR = "max-sm:!flex-[1_1_9rem]"
 /** Chiffres secondaires du groupe. */
-const SUB = "px-4 pt-2.5 pb-3.5 sm:px-[18px] [&_[data-slot=stat-card-value]]:text-[22px]/[28px] sm:[&_[data-slot=stat-card-value]]:text-[24px]/[30px]"
+const SUB = "px-4 pt-2 pb-2.5 sm:px-[18px] sm:pt-2.5 sm:pb-3.5 [&_[data-slot=stat-card-value]]:text-[22px]/[28px] sm:[&_[data-slot=stat-card-value]]:text-[24px]/[30px]"
 
-/** Rôles de couleur (CALCULS.md) : cyan = nombre annoncé par Twitch, violet = viewers actifs, rose = messages. Repère de forme, jamais de lueur. */
-const TONE = { twitch: "bg-[#75dff5]", chat: "bg-[#b65cff]", msg: "bg-[#f17bd7]" } as const
+/** Rôles de couleur (CALCULS.md, DESIGN.md §8) : azur = nombre annoncé par Twitch, sarcelle = viewers actifs comptés dans le chat,
+ *  ardoise = messages. Repère de forme, jamais de lueur ; le libellé du groupe porte la source, la couleur ne la porte jamais seule. */
+const TONE = { twitch: "bg-(--data-twitch)", chat: "bg-(--data-chat)", msg: "bg-(--data-msg)" } as const
 const Dot = ({ tone }: { tone: keyof typeof TONE }) => <span aria-hidden className={cn("mr-1.5 inline-block size-2.5 shrink-0 rounded-[3px] align-baseline", TONE[tone])} />
 
 function Cluster({ head, tone, className, children }: { head: string; tone: keyof typeof TONE; className: string; children: ReactNode }) {
   return (
     <div role="group" aria-label={head} className={cn("-mt-px -ml-px flex min-w-0 flex-col border-t border-l border-nebula-border", className)}>
-      <h3 className="flex items-center gap-2 px-4 pt-3.5 text-[13px] font-semibold text-muted-foreground sm:px-[18px]"><Dot tone={tone} />{head}</h3>
+      <h3 className="flex items-center gap-2 px-4 pt-3 text-[13px] font-semibold text-muted-foreground sm:px-[18px] sm:pt-3.5"><Dot tone={tone} />{head}</h3>
       <StatCardGroup className={cn(group, "flex-1")}>{children}</StatCardGroup>
     </div>
   )
@@ -83,7 +84,7 @@ export function Activity({ a, kpis, period, hasApi, rolled }: { a: ActivityData;
 
   return (
     <div role="region" aria-label="Activité">
-      <h2 className="mb-3 flex flex-wrap items-center gap-2.5 text-[15px] font-semibold tracking-[-0.015em] text-balance">
+      <h2 className="mb-2 flex flex-wrap items-center gap-2.5 text-[14px] font-semibold sm:mb-3 sm:text-[15px] tracking-[-0.015em] text-balance">
         {title(a, period, rolled)}
         {(!hasApi || a.from == null || a.partial) && <Badge variant="secondary" className="h-4.5 px-2 text-[11px]">Données incomplètes</Badge>}
       </h2>
@@ -102,7 +103,7 @@ export function Activity({ a, kpis, period, hasApi, rolled }: { a: ActivityData;
         </Cluster>
         <Cluster head="Dans le chat · viewers actifs" tone="chat" className="flex-[2_1_34rem]">
           {kpis.map((k, i) => (
-            <StatCard key={k.label} variant="plain" className={i === 0 ? cn(MAIN, k.value.length > 7 && MAIN_LONG) : SUB}
+            <StatCard key={k.label} variant="plain" className={i === 0 ? cn(MAIN, MAIN_PAIR, k.value.length > 7 && MAIN_LONG) : SUB}
               label={k.label === MULTI ? <a href="#" data-goto="audiences" data-part="haut" className="-my-1 inline-block py-1 underline decoration-dusk decoration-dotted underline-offset-[3px] hover:text-foreground">{k.label}</a>
                 : /^messages/i.test(k.label) ? <><Dot tone="msg" />{k.label}</> : k.label}
               value={k.value} hint={k.hint || undefined} trend={k.trend ?? undefined} trendLabel={k.trendLabel || undefined} />

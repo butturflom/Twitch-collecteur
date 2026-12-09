@@ -38,8 +38,9 @@
   --popover-foreground: var(--text-primary);
   /* repères actifs (anneau de focus, barre de l'onglet actif, liens) : cyan */
   --primary: var(--accent-cyan);
-  --primary-foreground: #ffffff;
-  /* fond des boutons principaux : indigo, texte blanc (10,6:1) */
+  /* texte posé sur le cyan (badges, sélection de texte) : le fond profond, 12,8:1 */
+  --primary-foreground: var(--space);
+  /* fond des boutons principaux : indigo, texte blanc (10,6:1 ; button.tsx l'écrit en text-white) */
   --primary-strong: var(--accent-indigo);
   --primary-soft: var(--accent-cyan);
   --secondary: #1a1d3d;
@@ -62,11 +63,11 @@
   /* bord d'un champ de saisie : au moins 3:1 contre le fond et contre les surfaces */
   --field-edge: #6b7299;
   --ring: var(--accent-cyan);
-  --chart-1: #8b7cff;
-  --chart-2: #5b93ff;
-  --chart-3: #3ccf86;
-  --chart-4: #e0ad4a;
-  --chart-5: #f2636f;
+  --chart-1: var(--data-neutral);
+  --chart-2: var(--data-twitch);
+  --chart-3: var(--data-chat);
+  --chart-4: var(--data-msg);
+  --chart-5: var(--data-3);
   --sidebar: rgba(19, 21, 48, 0.65);
   --sidebar-foreground: var(--text-secondary);
   --sidebar-primary: var(--accent-cyan);
@@ -77,18 +78,33 @@
   --sidebar-ring: var(--accent-cyan);
 }
 
-/* Verre sombre (DESIGN.md §2). Deux variantes d'opacité à comparer à l'écran (lot 1 de la phase 1) : A = 0,65 (charte), B = 0,80.
-   B ne s'active qu'en développement, par ?verre=b (main.tsx pose data-verre sur <html>) ; en production, A.
+/* Palette des données (DESIGN.md §8, choix de l'utilisateur du 09/12 : « nouvelle palette pour toutes les données »). Elle remplace
+   les violets et roses de l'ancienne charte partout où ils portent une donnée ; les couleurs propres des chaînes (PAL, planètes) n'en
+   font pas partie. Le cyan reste réservé à l'actif, au pic et à la valeur gagnante ; l'indigo ne marque jamais seul.
+   Rôles (une source = une teinte) : --data-twitch, nombre annoncé par Twitch (bleu azur) ; --data-chat, viewers actifs comptés dans
+   le chat (sarcelle) ; --data-msg, messages (ardoise claire, neutre). Rampe bleu nuit désaturée, du plus clair au plus soutenu :
+   --data-1, --data-2, --data-3 (ordres de grandeur, répartitions) ; --data-neutral : une série seule ; --data-seq-rgb : intensité
+   (barres sous les valeurs des tableaux, cases des matrices). Tous à 3:1 au moins sur le verre composé #0F1128. */
+:root {
+  --data-twitch: #6b8fea;
+  --data-chat: #2ead8e;
+  --data-msg: #b0b8de;
+  --data-1: #c3cceb;
+  --data-2: #8796c8;
+  --data-3: #5d6ca3;
+  --data-neutral: var(--data-2);
+  --data-seq-rgb: 135, 150, 200;
+}
+
+/* Verre sombre (DESIGN.md §2) : opacité 0,65 (variante A, retenue par l'utilisateur le 09/12 ; la variante B à 0,80 est retirée).
    --surface-solid : le repli opaque à 85 % composé sur #080918 (#11132C), pour ce qui doit rester opaque (en-têtes collants de tableau). */
 :root {
-  --glass-alpha: 0.65;
-  --glass: rgba(19, 21, 48, var(--glass-alpha));
+  --glass: rgba(19, 21, 48, 0.65);
   --glass-dense: rgba(19, 21, 48, 0.85);
   --glass-edge: rgba(199, 210, 254, 0.12);
   --glass-blur: 16px;
   --surface-solid: #11132c;
 }
-:root[data-verre="b"] { --glass-alpha: 0.8; }
 
 /* Couleurs reprises par les surfaces héritées (ancien moteur, Carte), nommées ici pour que chaque règle les référence par une
    variable : --white-N / --black-N = blanc / noir à N %, --rgb-R-G-B-N = couleur à N %, --c-XXXXXX = couleur opaque. Les valeurs
@@ -327,7 +343,7 @@
   --chatcn-fg-muted: #d5d8ec;
   --chatcn-fg-subtle: var(--text-secondary);
   --chatcn-fg-faint: var(--text-muted);
-  --chatcn-chart-1: var(--accent-cyan);
+  --chatcn-chart-1: var(--data-msg);
   --chatcn-green: var(--alert-success);
   --chatcn-red: var(--alert-error);
   --chatcn-radius-lg: 16px;

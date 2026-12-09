@@ -126,6 +126,26 @@ Libellés en casse de phrase. Pas de capitales espacées.
 
 Graphiques précis et lisibles : axes, légendes, étiquettes, infobulles, comparaisons. La direction artistique s'applique à leur présentation, jamais à la déformation des données. Épaisseur des flux proportionnelle à la valeur. Les notes de méthode, les limites et la provenance des mesures restent visibles (voir §5, Notes).
 
+### Palette des données
+Choisie le 09/12/2026 (« nouvelle palette pour toutes les données », lot 1 de la phase 1). Elle remplace les violets et roses de l'ancienne charte partout où ils portent une donnée. Jetons dans `app/src/index.css` (`--data-*`, repris par `--chart-1` à `--chart-5`). Ratios WCAG mesurés sur le verre composé #0F1128 et sur le repli opaque #11132C.
+
+| Jeton | Valeur | Rôle | Sur verre | Sur repli 85 % |
+|---|---|---|---|---|
+| data-twitch | #6B8FEA | nombre annoncé par Twitch (pic de viewers) | 5,96:1 | 5,85:1 |
+| data-chat | #2EAD8E | viewers actifs comptés dans le chat | 6,62:1 | 6,49:1 |
+| data-msg | #B0B8DE | messages | 9,51:1 | 9,33:1 |
+| data-1 | #C3CCEB | rampe bleu nuit, pas clair | 11,63:1 | 11,41:1 |
+| data-2 (data-neutral) | #8796C8 | rampe, pas moyen ; série seule (barres, médianes, jours) | 6,39:1 | 6,27:1 |
+| data-3 | #5D6CA3 | rampe, pas soutenu | 3,66:1 | 3,59:1 |
+| data-seq-rgb | 135, 150, 200 | intensité (barre sous la valeur d'un tableau, case de matrice : opacité proportionnelle) | | |
+
+Règles :
+- Une source, une teinte : azur pour ce que Twitch annonce, sarcelle pour ce que le chat compte, ardoise pour les messages. Les deux sources ne sont jamais distinguées par la couleur seule : le libellé du groupe ou de la ligne les nomme.
+- Une série seule ou une répartition prend la rampe bleu nuit désaturée, jamais le cyan. Le cyan reste réservé à l'actif, au pic et à la valeur gagnante (§3) ; l'indigo ne marque jamais seul.
+- Les couleurs propres des chaînes (planètes, légendes, courbes par chaîne) sont une identité de donnée (D9-15) : elles ne font pas partie de cette palette et ne changent pas.
+- Texte sur une case de matrice : blanc dès que l'opacité dépasse 0,32 (7,35:1 à 0,50 ; texte primaire 8,65:1 à 0,32).
+- Validation (skill `dataviz`, mode sombre, fond #0F1128) : séparation daltonisme et vision normale suffisantes entre les trois sources ; l'ardoise #B0B8DE sort volontairement de la bande de chroma du validateur (neutre désaturé demandé par cette charte).
+
 ## 9. Accessibilité
 
 - Contraste 4,5:1 pour le texte normal ; 3:1 pour les grands textes et les éléments graphiques.

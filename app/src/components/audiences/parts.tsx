@@ -59,7 +59,7 @@ export function RankList({ rows }: { rows: { key: string; label: ReactNode; v: n
           <li key={r.key} className={cn("col-span-full grid grid-cols-subgrid items-center py-2 @max-[440px]:gap-y-1.5", i > 0 && "border-t border-nebula-border")}>
             <div className="min-w-0 @max-[440px]:col-span-2">{r.label}</div>
             <div aria-hidden className="h-0.5 overflow-hidden rounded-full bg-white/5">
-              <div className="h-full rounded-full bg-primary" style={{ width: `${Math.max((r.v / mx) * 100, 3).toFixed(1)}%`, background: r.color }} />
+              <div className="h-full rounded-full bg-(--data-neutral)" style={{ width: `${Math.max((r.v / mx) * 100, 3).toFixed(1)}%`, background: r.color }} />
             </div>
             <div className="text-right font-mono text-xs whitespace-nowrap text-muted-foreground tabular-nums">{r.right}</div>
           </li>

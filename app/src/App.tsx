@@ -132,10 +132,12 @@ export default function App() {
           {/* tête de page : le titre est dans la barre supérieure ; ici, ce que montre la page et la plage de la période. Sous 1024 px,
               les filtres globaux viennent ici (la barre supérieure n'a plus la place). Rien sur la Carte, qui a ses filtres dans son menu. */}
           {tab !== "map" && (
-            <div className="pt-4 pb-5 sm:pt-5">
-              {sub && <p className="max-w-[72ch] text-[13px] text-muted-foreground">{sub}</p>}
-              {period?.show && <p className="mt-1 max-w-[72ch] text-[13px] text-dusk tabular-nums">{periodLine(period, tab)}</p>}
-              <GlobalFilters className="mt-3 lg:hidden" />
+            <div className={cn("pt-4 pb-5 sm:pt-5", tab === "overview" && "max-sm:pt-3 max-sm:pb-4")}>
+              {/* sur téléphone, la phrase de présentation de la Vue d'ensemble cède la place au direct (premier écran) ; la plage de période reste */}
+              {sub && <p className={cn("max-w-[72ch] text-[13px] text-muted-foreground", tab === "overview" && "max-sm:hidden")}>{sub}</p>}
+              {/* sur téléphone, « Aujourd'hui » : la Vue d'ensemble redit déjà le jour et l'heure dans le titre de son bloc d'activité */}
+              {period?.show && <p className={cn("mt-1 max-w-[72ch] text-[13px] text-dusk tabular-nums", tab === "overview" && "max-sm:mt-0", tab === "overview" && period.key === "today" && "max-sm:hidden")}>{periodLine(period, tab)}</p>}
+              <GlobalFilters className={cn("mt-3 lg:hidden", tab === "overview" && period?.key === "today" && "max-sm:mt-0")} />
             </div>
           )}
           <LegacyFilters />

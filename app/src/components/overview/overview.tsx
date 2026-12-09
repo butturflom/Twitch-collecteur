@@ -22,7 +22,7 @@ import { LoadingState } from "@/components/ui/state"
 import { ChannelCell, DataTable, Delta, Empty, Section, ShowMore, heat, muted, panel, type Col, Pending } from "./parts"
 import { ShareButton } from "@/components/share"
 import { PageTabs } from "@/components/ui/page-tabs"
-import { OVERVIEW_TABS } from "./tabs-param"
+import { OVERVIEW_ALIASES, OVERVIEW_TABS } from "./tabs-param"
 
 /** Deux graphiques côte à côte : le panneau prend toute la hauteur de la rangée, les axes restent alignés. */
 const PAIR = "flex flex-col [&>:last-child]:flex-1"
@@ -421,8 +421,8 @@ export function Overview() {
       <HeroLive now={d.now} raids={d.raids} />
 
       {/* le reste en trois onglets internes (DESIGN.md §5), lien direct ?ensemble=… ; aucune section n'est retirée, toutes restent montées */}
-      <PageTabs param={OVERVIEW_TABS} label="Sections de la Vue d'ensemble" className="mt-8" tabs={[
-        { id: "chaines", label: "Jours et chaînes", content: (
+      <PageTabs param={OVERVIEW_TABS} aliases={OVERVIEW_ALIASES} label="Sections de la Vue d'ensemble" className="mt-8" tabs={[
+        { id: "radar", label: "Radar", content: (
           <>
             <DayByDay today={d.today} />
 
@@ -436,7 +436,7 @@ export function Overview() {
             </Section>
           </>
         ) },
-        { id: "courbes", label: "Courbes et participation", content: (
+        { id: "trafic", label: "Trafic", content: (
           <>
             {/* sur téléphone, les deux courbes tiennent dans un seul bloc repliable */}
             {phone ? (
@@ -457,7 +457,7 @@ export function Overview() {
             )}
           </>
         ) },
-        { id: "classements", label: "Classements", content: (
+        { id: "hall-of-fame", label: "Hall of Fame", content: (
           <>
             {/* les classements (ex-Phase 3), puis le rythme et les analyses de fond repliées */}
             <Phase3Analysis />
