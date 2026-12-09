@@ -449,6 +449,80 @@ begin
   return n;
 end $$;
 
+-- 09/12/2026 (L7b, stockage durable, option B) : même idée que rebuild_bloated_rev_indexes(), pour TOUS les index des quatre tables qui
+--   grossissent (presence, events, clips, snaps), pas seulement ceux dont le nom finit par _rev. Mesure du 09/12 : 76 Mo d'index sur
+--   presence (35 Mo le 05/12, juste après une reconstruction), 26 Mo sur events, 19 Mo sur clips, 8 Mo sur snaps. Cause supposée, non
+--   mesurée : presence est mise à jour à chaque envoi (colonne rev : pas de mise à jour « HOT », donc une nouvelle entrée dans CHAQUE
+--   index) puis vidée chaque jour par cleanup() ; la place libérée dans les pages d'un index btree n'est pas toujours réutilisée.
+--   LISTE FERMÉE de tables, écrite dans la fonction : on ne réindexe pas au hasard toute la base (rollups, rosters, tables d'accès au
+--   tableau de bord : aucune raison d'y toucher, et la reconstruction bloque les écritures de la table).
+--   Appelée par pg_cron (job daily-index-rebuild*, scripts/cron_rollup.sql), JAMAIS par cleanup() : cleanup() a déjà souffert de délais
+--   dépassés (57014, voir plus haut) et ne reçoit aucun travail lourd.
+--   SEUIL : un index est reconstruit s'il pèse plus de min_mb Mo (8 par défaut : en dessous, le gain ne vaut pas le blocage) ET plus de
+--   ratio fois (1,5 par défaut) sa taille normale estimée. Sans l'extension pgstattuple (absente en production), la taille normale
+--   est estimée ainsi : lignes (le plus grand de pg_class.reltuples et du compteur n_live_tup de pg_stat_all_tables, plus à jour) x
+--   taille d'une entrée (8 octets d'en-tête + largeur des colonnes de la clé, arrondie à 8, + 4 octets de pointeur ; largeur = taille
+--   du type, ou largeur moyenne de pg_stats pour le texte, 32 à défaut) x 1,15 (remplissage des pages à 90 %, pages internes).
+--   Essai PGlite (09/12) : un index sain atteint 1,0 à 1,3 fois cette estimation (clé aléatoire, comme presence_pkey) et jusqu'à 2 fois
+--   quand les insertions tombent à beaucoup d'endroits (events_c_t, snaps_pkey, clips_ts) ; un index gonflé par les mises à jour de rev
+--   et les suppressions atteint 8 à 70 fois. 1,5 attrape le gonflement modéré (presence : 76 Mo mesurés contre 35 reconstruits) quitte
+--   à reconstruire de temps en temps un index sain de type (c, t) : coût faible (quelques secondes), aucun effet sur les données.
+--   LIMITE : les index à valeurs très répétées (presence_c_d, presence_c_g, presence_d) sont compactés par la déduplication de btree
+--   (PostgreSQL 13+) : leur taille réelle est très inférieure à l'estimation, un gonflement modeste y passe donc inaperçu ; ils sont
+--   petits (moins de 2 Mo dans l'essai). Sans statistiques (reltuples < 0 et aucun compteur : table jamais analysée), l'index est ignoré.
+--   Si une reconstruction nocturne ne fait pas maigrir l'index, le seuil est trop bas : taille avant et après dans un raise notice.
+--   Un seul index à la fois, chacun dans son bloc : un échec (verrou pris, lock_timeout 3 s, index invalide) est noté par raise
+--   notice, n'arrête pas les autres, et sera réessayé à la prochaine passe. EXCEPTION : « when others » n'attrape pas l'annulation par
+--   statement_timeout (57014) : elle annule l'appel entier, reconstructions déjà faites comprises (rien n'est abîmé, rien n'est gardé).
+--   Uniquement « reindex index » (pas concurrently : impossible dans une fonction) : aucun index n'est supprimé ni recréé, une
+--   contrainte d'unicité (clé primaire) reste en place pendant la reconstruction.
+--   POINT D'ATTENTION : reindex index pose un verrou qui bloque les écritures de la table (pas les lectures simples), et ce verrou
+--   n'est relâché qu'à la fin de la transaction, donc à la fin de l'appel, pas à la fin de chaque index. Un seul appel sur toute la liste
+--   garderait donc presence bloquée pendant la reconstruction de TOUS les index de l'appel. D'où only_table : le cron appelle la
+--   fonction une fois par table, à quelques minutes d'écart, et chaque table n'est bloquée que le temps de ses propres index.
+--   Effet sur le collecteur : l'envoi en cours attend, puis repart ; s'il échoue, le lot est gardé et renvoyé avec le même identifiant
+--   (idempotent, rien de perdu ni de compté deux fois). Durée réelle du blocage sur 76 Mo d'index de presence : NON VÉRIFIÉE, à mesurer
+--   en production (essai fait sur PGlite seulement : ni verrous réels ni pg_cron). Renvoie le nombre d'index reconstruits.
+create or replace function rebuild_bloated_indexes(min_mb int default 8, only_table text default null, ratio float8 default 1.5) returns int
+language plpgsql security definer set search_path = public, pg_catalog set lock_timeout = '3s' as $$
+declare r record; n int := 0; apres bigint;
+begin
+  for r in
+    select t.relname as tbl, i.relname as idx, i.oid as oid, pg_relation_size(i.oid) as sz,
+           (greatest(t.reltuples, coalesce(s.n_live_tup, 0), 0)
+            * (((8 + coalesce((
+                  select sum(case when a.attlen > 0 then a.attlen else coalesce(st.avg_width, 32) end)
+                  from unnest(x.indkey::int2[]) with ordinality as k(attnum, ord)
+                  left join pg_attribute a on a.attrelid = t.oid and a.attnum = k.attnum
+                  left join pg_stats st on st.schemaname = 'public' and st.tablename = t.relname and st.attname = a.attname
+                  where k.ord <= x.indnkeyatts), 0) + 7) / 8) * 8 + 4)
+            * 1.15)::float8 as normal
+    from pg_index x
+    join pg_class i on i.oid = x.indexrelid
+    join pg_class t on t.oid = x.indrelid
+    join pg_am am on am.oid = i.relam
+    left join pg_stat_all_tables s on s.relid = t.oid
+    where t.relnamespace = 'public'::regnamespace
+      and t.relname = any (array['presence', 'events', 'clips', 'snaps'])
+      and (only_table is null or t.relname = only_table)
+      and am.amname = 'btree' and x.indisvalid
+      and not (t.reltuples < 0 and coalesce(s.n_live_tup, 0) = 0)
+    order by t.relname, pg_relation_size(i.oid) desc
+  loop
+    if r.sz > min_mb::bigint * 1024 * 1024 and r.sz > ratio * r.normal then
+      begin
+        execute format('reindex index %I.%I', 'public', r.idx);
+        apres := pg_relation_size(r.oid);
+        n := n + 1;
+        raise notice 'reindex % (%) : % Mo -> % Mo', r.idx, r.tbl, round(r.sz / 1048576.0, 1), round(apres / 1048576.0, 1);
+      exception when others then
+        raise notice 'reindex % impossible : %', r.idx, sqlerrm; -- verrou pris, on réessaiera à la prochaine passe
+      end;
+    end if;
+  end loop;
+  return n;
+end $$;
+
 -- 09/12/2026 : durées par défaut ramenées à 7, 1, 3 et 3 jours (avant : 14, 21, 60, 30), les mêmes que celles du collecteur 1.6.15.
 --   Le collecteur passe toujours ses quatre durées : ces défauts ne servent qu'à un appel écrit à la main ou à un très ancien collecteur.
 drop function if exists cleanup(int, int);
@@ -1495,6 +1569,7 @@ revoke all on function ingest_raid(jsonb) from public, anon, authenticated;
 revoke all on function cleanup(int, int, int, int, int) from public, anon, authenticated;
 revoke all on function db_size_mb() from public, anon, authenticated;
 revoke all on function rebuild_bloated_rev_indexes() from public, anon, authenticated;
+revoke all on function rebuild_bloated_indexes(int, text, float8) from public, anon, authenticated;
 revoke all on function set_board_code(text) from public, anon, authenticated;
 revoke all on function add_channels(text, text[]) from public, authenticated;
 revoke all on function remove_channels(text, text[]) from public, authenticated;
@@ -1505,6 +1580,7 @@ grant execute on function ingest_raid(jsonb) to service_role;
 grant execute on function cleanup(int, int, int, int, int) to service_role;
 grant execute on function db_size_mb() to service_role;
 grant execute on function rebuild_bloated_rev_indexes() to service_role;
+grant execute on function rebuild_bloated_indexes(int, text, float8) to service_role;
 grant execute on function set_board_code(text) to service_role;
 grant execute on function run_daily_overlap_rollup(date) to service_role;
 grant execute on function backfill_daily_rollup(int) to service_role;

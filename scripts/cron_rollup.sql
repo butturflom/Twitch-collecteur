@@ -22,6 +22,36 @@ select cron.schedule('daily-hll', '40 3 * * *', $$ select build_daily_hll(to_cha
 -- `presence` existe encore (voir schema.sql, recover_daily_processing). cron.schedule avec le même nom met à jour le job existant.
 select cron.schedule('daily-overlap-recovery', '0 4 * * *', $$select public.recover_daily_processing(1);$$);
 
+-- 09/12/2026 (L7b, stockage durable, option B) : À APPLIQUER en production par l'utilisateur : pas encore appliqué. Prérequis : schema.sql
+-- rejoué en entier (il crée rebuild_bloated_indexes). Reconstruction nocturne des index gonflés de presence, events, clips et snaps
+-- (les index de presence passent de 35 Mo à 76 Mo en 4 jours ; voir schema.sql pour la cause supposée, le seuil et les limites).
+-- Horaire : 04:30 UTC, après les trois jobs ci-dessus (03:30, 03:40, 04:00 ; le dernier calcule la veille et lit presence) et à
+-- 05:30 ou 06:30 à Paris, quand les chats sont calmes (supposition, non mesurée). Les présences de la veille sont déjà agrégées et le
+-- ménage du collecteur les a supprimées ou va le faire : l'index est à son plus gonflé et à son plus utile à reconstruire.
+-- Le collecteur envoie toutes les 30 s : un envoi bloqué par la reconstruction attend, puis repart ; s'il échoue, le lot est gardé et
+-- renvoyé avec le même identifiant (rien de perdu, rien de compté deux fois).
+-- UN JOB PAR TABLE, à 5 minutes d'écart : reindex index bloque les écritures de la table jusqu'à la fin de la TRANSACTION, pas de
+-- l'index. Un seul job pour les quatre tables bloquerait presence pendant la reconstruction de tous les index de toutes les tables.
+-- La table la plus écrite (presence) passe en premier, seule : sa durée de blocage est celle de ses seuls cinq index, NON MESURÉE
+-- (à mesurer au premier passage, voir « Vérification » plus bas). Les autres tables sont écrites moins souvent.
+-- cron.schedule avec le même nom met à jour le job existant : rejouable.
+select cron.schedule('daily-index-rebuild',        '30 4 * * *', $$ select public.rebuild_bloated_indexes(8, 'presence'); $$);
+select cron.schedule('daily-index-rebuild-events', '35 4 * * *', $$ select public.rebuild_bloated_indexes(8, 'events'); $$);
+select cron.schedule('daily-index-rebuild-clips',  '40 4 * * *', $$ select public.rebuild_bloated_indexes(8, 'clips'); $$);
+select cron.schedule('daily-index-rebuild-snaps',  '45 4 * * *', $$ select public.rebuild_bloated_indexes(8, 'snaps'); $$);
+
+-- Vérification du job d'index (le lendemain du premier passage) :
+-- select j.jobname, d.status, d.start_time, d.end_time - d.start_time as duree, d.return_message
+--   from cron.job_run_details d join cron.job j on j.jobid = d.jobid
+--  where j.jobname like 'daily-index-rebuild%' order by d.start_time desc limit 8;
+--   attendu : status = succeeded ; duree = le blocage des écritures de la table au plus (à noter, c'est la mesure manquante).
+-- Taille des index avant/après (à lancer la veille puis le lendemain, comparer) :
+-- select t.relname as nom_table, i.relname as nom_index, round(pg_relation_size(i.oid) / 1048576.0, 1) as mo
+--   from pg_index x join pg_class i on i.oid = x.indexrelid join pg_class t on t.oid = x.indrelid
+--  where t.relnamespace = 'public'::regnamespace and t.relname in ('presence', 'events', 'clips', 'snaps')
+--  order by t.relname, pg_relation_size(i.oid) desc;
+-- Retirer un job : select cron.unschedule('daily-index-rebuild'); (idem pour -events, -clips, -snaps).
+
 -- Exécution manuelle pour une date précise (sans effet si les présences de ce jour ont déjà été purgées)
 -- select run_daily_overlap_rollup('2026-11-23'::date);
 
