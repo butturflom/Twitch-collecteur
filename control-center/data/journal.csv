@@ -39,3 +39,5 @@ date,type,ligne_registre,resume,preuve,auteur
 2026-12-09,chantier,CH-08,"Agences repoussé jusqu'au début réel de la prospection (décision de l'utilisateur, 09/12) (statut « à faire »)",,Orchestrateur
 2026-12-09,lot,L6,"L6a : structure et clavier (lien d'évitement, main, h1 de la Carte, zones défilantes) (« à faire » → « en cours »)",,Orchestrateur
 2026-12-09,lot,L6,"L6a livré (PR #209, 2.0.58) ; L6b prêt ; L6c et L6d absorbés par l'atelier design (D9-10) (statut « en cours »)",,Orchestrateur
+2026-12-09,chantier,CH-09,Référentiel maître Deep Space adopté ; Y2K retirée (« à faire » → « en cours »),"Rapporté : Phase 0 : SUIVI.md D9-13 à D9-20, DESIGN.md v2.0",Orchestrateur
+2026-12-09,attente utilisateur,ATT-03,"Logo, intro et planète Y2K retirés avec Y2K (« à faire » → « abandonné »)",Rapporté : SUIVI.md D9-15,Orchestrateur

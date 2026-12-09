@@ -6,6 +6,7 @@ Dépose ici tes idées en vrac, sans te censurer : une ligne chacune. L'orchestr
 
 ## En vrac
 
+- 2026-12-09 · « J'ai réfléchi un peu plus de mon côté et j'en ai tiré de vraies conclusions […] je souhaite qu'on [prenne] cette nouvelle direction pour la suite du projet » (PDF « Documentation Complète — Overlap », 11 pages) → Référentiel maître : cible grand public passionné, 4 piliers (Faits marquants, Ma Constellation, Partager cette vue, Time-Machine), Deep Space + verre sombre, Carte en accueil, 9 pages annotées (reprend A1). Évalué ci-dessous (R1) ; adopté (D9-13 à D9-20). Choix de l'utilisateur : le grand public **s'ajoute** aux agences ; site public **plus tard** ; **Y2K retirée en entier**, base neuve. Pièce : `overlap-archives/atelier-design-2026-12-09/entrees-utilisateur/referentiel-maitre-2026-12-09.pdf`.
 - 2026-12-09 · Vue d'ensemble, deux refontes proposées par l'utilisateur : (1) remplacer la Hero Card par une barre d'outils compacte (titre et date à gauche, Période et Langue en menus déroulants à droite, ambiance cosmique portée par le fond global) ; (2) KPI en grille Bento asymétrique (Pic de viewers simultanés et Viewers actifs uniques en grand avec sparkline ou badge `+X %`, les autres en compact ; phrases explicatives et avertissement du collecteur déplacés dans des infobulles au survol) → évaluée ci-dessous (« Évaluées », 09/12) : (1) prototype d'abord, (2) écartée telle quelle.
 - 2026-12-09 · Vue d'ensemble en « scène plein viewport » : fond cosmique et visualisation centrale (système planétaire, galaxie d'overlaps, flux) sur 100 % de l'écran ; Hero Card remplacée par une barre flottante en verre sombre (titre, badge `20/100 live`, Période et Langue en menus, bouton Zen) ; indicateurs en panneaux latéraux flottants et rétractables (chiffre, sparkline, détails en infobulles) ; Jour par jour, Graphique/Tableau et détails par chaîne dans un tiroir inférieur → évaluée ci-dessous (V2) : écartée.
 - 2026-12-09 · « J'aimerais qu'on revoie mes refus et mes décisions [de design], car je ne suis pas satisfait de l'aspect de l'interface actuelle » → **Atelier design** (choix de l'utilisateur, 09/12). Ce qui déplaît (les quatre cochés) : trop dense et trop de texte ; hiérarchie floue des chiffres ; pas assez immersif ni vivant ; rendu des cartes et des boîtes. Plan : (1) l'utilisateur annote les captures de l'état actuel (page par page) et donne 3 à 5 références ; (2) 2 ou 3 variantes de la Vue d'ensemble en prototype isolé (Opus high), choix à l'écran ; (3) une seule PR qui met à jour `SUIVI.md` §4 et `DESIGN.md` avec les refus levés ou gardés. Aucun refus n'est levé avant l'étape 3 ; V1 et V2 (« Évaluées ») y sont absorbées. L6a peut partir avant ; L6c et L6d attendent l'atelier (mêmes composants). **Étape 1 faite le 09/12 (L6a fusionné, PR #209)** : annotations des 9 pages, dossier de références et maquette de la Carte reçus ; évaluation dans « Évaluées », section A1. Pièces d'origine : `overlap-archives/atelier-design-2026-12-09/entrees-utilisateur/`.
@@ -28,6 +29,27 @@ Seules les entrées encore ouvertes sont gardées ici ; les autres sont dans l'a
 - 2026-11-29 · Créneaux : quand les chaînes voisines sont en live (évaluée le 29/11 : plus-value 19/25, coût M, « Planifier (8/12) » ; table `lives` depuis le 24/11 ; chaînes suivies seulement ; analyses de `ROADMAP-COMPLET.txt` §4 et §5 jamais évaluées). Non planifiée depuis ; à reprendre avec l'étude statistique ou les agences.
 
 ## Évaluées
+
+### R1 · Référentiel maître « Deep Space » (09/12 ; adopté, D9-13 à D9-20)
+
+Les parties II (9 pages) et III (références) reprennent l'atelier évalué en A1 ; A1 reste valable pour les pages, avec les décisions D9-15 à D9-18 à la place de ses « décisions à lever ». Nouveau : la cible, les 4 piliers, les jetons verrouillés, la Carte en accueil.
+
+**Ce que le PDF remet en cause** (choix de l'utilisateur, accepté le 09/12) : cible « agences d'abord » (complétée, pas remplacée) ; charte Y2K, titres, logo, intro (retirés) ; « Carte en Three.js maintenant » écartée (devient : prototype isolé de la sphère) ; Vue d'ensemble comme onglet d'ouverture.
+
+**Point non couvert par le PDF** : l'accès du public. Aujourd'hui l'outil est un fichier local, la base est fermée par le code du tableau, le collecteur tourne sur le PC, la base gratuite plafonne à 500 Mo. Un site public demande hébergement, collecteur 24 h/24, lecture sans code, revue de `CONFORMITE.md` (conditions de Twitch) et un coût sans revenu tant que les agences dorment. Décision : plus tard, chantier « ouverture publique » à évaluer avant la phase 3.
+
+**Réserves d'honnêteté (D9-18)** : arcs entre deux chaînes, jamais vers Twitch ; pas de « taux d'overlap » d'une chaîne seule ; « des viewers actifs du chat », pas « de l'audience » ; notes qui changent la lecture visibles sur une ligne ; seuils calés sur les données ; ni emotes 7TV/BTTV/FFZ en images, ni « Équipe Esport », ni jauge des Mo.
+
+| Élément | Valeur | Cohérence | Faisabilité | Risque | Plus-value /25 | Coût | Verdict |
+|---|---|---|---|---|---|---|---|
+| Carte en onglet d'ouverture | 4 | 5 | 5 | 4 | 22 | S | **Faire**, dans le lot du socle |
+| Socle Deep Space (fond, verre, barre compacte, onglets, ⓘ cliquable, Bento) | 4 | 4 | 4 | 3 | 19 | L | **Prototype d'abord** (Vue d'ensemble) |
+| B · Ma Constellation (1 à 3 chaînes, surbrillance, recommandations par recoupement) | 5 | 4 | 4 | 3 | 21 | M | **Faire** (phase 2) : `daily_overlap_matrix` suffit |
+| C · Partager cette vue (image HD) | 3 | 3 | 4 | 4 | 17 | M | **Faire** (phase 3), après l'évaluation de l'ouverture publique |
+| A · Faits marquants (`narrative_events`, bandeau, caméra) | 4 | 3 | 3 | 2 | 16 | L | **Prototype d'abord** : détecteur en lecture seule sur une semaine ; go si ≥ 3 vrais faits par jour et < 20 % de bruit |
+| D · Time-Machine 24 h | 4 | 4 | 2 | 2 | 16 | L | **Planifier** (phase 4) : table horaire nouvelle, place en base à mesurer ; présences gardées 1 jour |
+| Sphère de flux 3D | 4 | 3 | 2 | 1 | 14 | L | **Prototype isolé**, go/no-go (poids, 55 i/s à 100 planètes, `file://`, contraste) |
+| Tables pré-calculées et Zod en chantier à part | 3 | 4 | 3 | 2 | 15 | L | **Écarter comme chantier** : chaque table arrive avec la fonction qui la demande |
 
 ### V1 · Vue d'ensemble : barre d'outils compacte et KPI en Bento (09/12)
 
@@ -177,6 +199,22 @@ Déjà en place, rien à construire : autorisations limitées à une action et u
 **Mise à jour du 09/12, 14:04 UTC (relevé en base, lecture seule après chaque étape) :** tout est appliqué. Purge : plus aucune ligne de `words` avec mot rare (la purge a fait monter la base de 336,4 à 342,1 Mo en 11 minutes : anciennes versions de lignes, hypothèse non mesurée). Six jobs posés (neuf au total : `daily-hll`, `daily-overlap-recovery`, `daily-overlap-rollup`, quatre `daily-index-rebuild*`, `purge-rare-words`, `purge-board-attempts`). Doublon `snaps_c_t_idx` supprimé (contrôle : double la clé primaire, ni unique ni contrainte). Option A : 14 `reindex index concurrently`, un par appel, aucune erreur, aucun index invalide ni résiduel (`_ccnew`, `_ccold`). **Avant → après** : base **342,1 → 267,0 Mo** ; index de `presence` 75,8 → 30,2 Mo (`presence_pkey` 43,0 → 18,5) ; `events` 26,0 → 12,8 ; `clips` 19,4 → 6,2 ; `snaps` 4,9 après la suppression du doublon. Collecteur 1.6.17, dernière vue il y a 7 s. **Reste à lire demain après 05:10 UTC** : `select j.jobname, d.status, d.end_time - d.start_time as duree from cron.job_run_details d join cron.job j on j.jobid = d.jobid where j.jobname like 'daily-index-rebuild%' or j.jobname like 'purge-%' order by d.start_time desc limit 12;` (tout `succeeded`, durée du job de `presence` à noter : la mesure manquante) et la taille des index de `presence` (si elle repasse vers 45 Mo dans la semaine sans que le job la ramène, le seuil de 1,5 est trop haut). L'option A a été lancée par l'orchestrateur sur accord de l'utilisateur (« Tu peux le lancer »), par le connecteur, une instruction par appel.
 
 ## Plan en cours
+
+### Chantier « Deep Space » (09/12 ; D9-13 à D9-20 ; un lot à la fois, chacun sur « lance »)
+
+| Phase | Lot | Modèle, effort | Vérification | Critère de fin ou d'abandon |
+|---|---|---|---|---|
+| 0 | Décisions consignées : `SUIVI.md`, `DESIGN.md` v2.0, `PRODUCT.md`, `IDEES.md`, registre | session + Sonnet medium (`DESIGN.md`) | relecture, ratios de contraste recalculés | **fait le 09/12** (cette PR) |
+| 1 | Socle + prototype de la Vue d'ensemble ; Carte en ouverture | Opus high (direction, 2 opacités de verre), puis Sonnet high | `/verifier`, contraste mesuré au pire point, 1440×900 et 390×844 sans défilement, `prefers-reduced-motion`, coût du flou, poids du HTML | abandon du verre si le contraste ne tient pas : repli opaque 85 % |
+| 1 | Carte 2D (planètes agrandies, étiquettes, fiche à 3 infos, ouverture en deux temps) | Sonnet high (`legacy.js`, `map.tsx`) | `npm run fumee`, captures | 55 i/s à 100 planètes |
+| 1 | Pages : Par chaîne, Audiences, Chat (avec les tableaux venus de la Vue d'ensemble), Clip, Par jeu, Rosters, Réglages | Opus high pour Par chaîne et Audiences, Sonnet medium à high sinon | `/verifier` par page | PDF et rapports sortent toujours toutes les sections |
+| 2 | Ma Constellation | Sonnet high | démo + vraies données | recommandations issues des recoupements, jamais inventées |
+| 2 | Faits marquants : prototype du détecteur (lecture seule) | Sonnet high | une semaine de données (accord N2) | go/no-go ci-dessus (R1) |
+| 3 | Ouverture publique (évaluation), puis Partager cette vue | Opus high (évaluation), Sonnet medium | — | décision de l'utilisateur sur l'accès |
+| 3 bis | Sphère de flux 3D : prototype isolé | Opus high puis Sonnet high | go/no-go D9-16 | — |
+| 4 | Time-Machine 24 h | Sonnet high (`schema.sql` : N3) | mesure de la place en base | rejeu `schema.sql` sur « oui » explicite |
+
+Coût estimé : 20 à 28 sessions, dont 4 à 5 avec Opus. Ce qu'on ne fait pas : voir R1 (réserves). Les échéances de données (remesure de la base le 10/12, S2 avant ~22/01) passent avant un lot si elles tombent.
 
 ### Corrections de l'audit complet (08/12 ; décisions D1 à D8 au `SUIVI.md` §4 ; ordre validé le 09/12)
 

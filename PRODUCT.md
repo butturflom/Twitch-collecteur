@@ -8,7 +8,7 @@ web
 
 ## Users
 
-Aujourd'hui, une seule personne : le propriétaire du projet, qui prépare l'outil pour des agences et des streamers (prospection à partir de janvier 2027). Il suit une liste de chaînes Twitch qu'il choisit (100 au maximum) et ouvre le tableau de bord sur son ordinateur pour comprendre ces communautés : qui regarde quoi, comment les audiences se recoupent, comment vit chaque chat. Direction décidée le 25/11/2026 : faire évoluer l'outil vers les agences et les talent managers, et aussi vers les streamers, des petits aux gros (suivre un roster de 10 à 50 créateurs, mesurer l'audience réellement unique du groupe, produire des rapports pour leurs clients). Tant que les comptes, le partage et la vie privée ne sont pas revus (voir SUIVI.md, §12), le produit reste mono-utilisateur. En attendant, un client se sert à la main : une base Supabase et un collecteur par agence (`scripts/nouveau-client.mjs`), un rapport mensuel livré en PDF (`scripts/rapport-mensuel.mjs`).
+Aujourd'hui, une seule personne : le propriétaire du projet, qui prépare l'outil pour des agences et des streamers (prospection à partir de janvier 2027). Il suit une liste de chaînes Twitch qu'il choisit (100 au maximum) et ouvre le tableau de bord sur son ordinateur pour comprendre ces communautés : qui regarde quoi, comment les audiences se recoupent, comment vit chaque chat. Direction décidée le 25/11/2026 : faire évoluer l'outil vers les agences et les talent managers, et aussi vers les streamers, des petits aux gros (suivre un roster de 10 à 50 créateurs, mesurer l'audience réellement unique du groupe, produire des rapports pour leurs clients). **Depuis le 09/12/2026 (D9-13)**, le grand public passionné de Twitch et de statistiques s'ajoute à cette cible et guide l'interface : Overlap se veut un observatoire spatial et narratif des communautés, avec la Carte comme porte d'entrée ; les agences restent la piste de revenus, en sommeil jusqu'à la prospection. Tant que les comptes, le partage et la vie privée ne sont pas revus (voir SUIVI.md, §12), le produit reste mono-utilisateur et privé ; un site public est un chantier à part (D9-14). En attendant, un client se sert à la main : une base Supabase et un collecteur par agence (`scripts/nouveau-client.mjs`), un rapport mensuel livré en PDF (`scripts/rapport-mensuel.mjs`).
 
 ## Product Purpose
 
@@ -50,7 +50,7 @@ Contrairement aux sites de stats publics (TwitchTracker, SullyGnome…), Overlap
 - Nom : « Overlap » (décision du 29/11/2026, à cause de la marque Twitch). « Twitch » reste le nom de la plateforme dans les phrases. Icône : `twitch-overlap.ico` (les noms de fichiers ne changent pas).
 - Vie privée : les pseudos des viewers sont remplacés par une empreinte avant l'envoi, le texte des messages n'est jamais conservé, ni le pseudo des personnes qui créent les clips. Aucune fonction future ne doit revenir là-dessus.
 - Langue : français, ton direct et tutoyé, comme dans `LISEZMOI.md`.
-- Apparence : `DESIGN.md` (Y2K DREAMSCAPE) fait foi.
+- Apparence : `DESIGN.md` v2.0 (Deep Space + verre sombre, 09/12/2026) fait foi.
 
 ## Evidence on Hand
 
@@ -61,7 +61,7 @@ Contrairement aux sites de stats publics (TwitchTracker, SullyGnome…), Overlap
 
 ## Product Principles
 
-**Règle de tri (validée le 29/11)** : avant de valider une fonctionnalité, vérifier qu'elle aide une agence ou un streamer à prendre une décision à partir de ce qu'on a réellement mesuré, ou qu'elle rend la collecte et les chiffres plus fiables.
+**Règle de tri (validée le 29/11, élargie le 09/12)** : avant de valider une fonctionnalité, vérifier qu'elle aide une agence, un streamer ou un passionné à comprendre ou décider à partir de ce qu'on a réellement mesuré, ou qu'elle rend la collecte et les chiffres plus fiables.
 
 1. **Montrer ce que les sites publics ne montrent pas.** Chevauchement, flux et lecture du chat passent avant les statistiques classiques.
 2. **La Carte est le cœur.** Elle doit rester lisible : on doit pouvoir y lire les orbites, les tailles et les liens, et le spectacle ne doit pas cacher la donnée.

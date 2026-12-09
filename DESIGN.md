@@ -1,182 +1,174 @@
 ---
 name: Overlap
-description: Y2K DREAMSCAPE — identité visuelle officielle d'Overlap.
+description: Deep Space + Dark Glassmorphism — identité visuelle officielle d'Overlap.
 ---
 
-# OVERLAP — OFFICIAL ART DIRECTION
-## Y2K DREAMSCAPE
-Version 1.1 — Référence officielle à partir du 30/11/2026 ; amendée le 02/12/2026 (encres, ciel, tailles des cibles, mobile, barre latérale : voir les paragraphes datés du 02/12)
+# OVERLAP — DIRECTION ARTISTIQUE OFFICIELLE
+## Deep Space + Dark Glassmorphism
+Version 2.0 — référence officielle à partir du 09/12/2026.
 
-Ce document remplace les anciennes règles visuelles incompatibles de DESIGN.md. Il prime sur les suggestions des outils de design. Les décisions produit, les règles de confidentialité, les calculs et les invariants techniques restent définis dans PRODUCT.md, CALCULS.md, CONFORMITE.md, CLAUDE.md et SUIVI.md.
+Cette version remplace entièrement Y2K DREAMSCAPE v1.1, abandonnée le 09/12/2026 par décision de l'utilisateur. Sont abandonnés : la palette violet-rose-cyan-or, la typographie Bubble 3D, le Soft 3D et le Glossy, l'alternance Dark Cosmic / Light Editorial / Mixed, les titres laqués en Quantico, le Hero, l'intro Bubble 3D et le logo aux deux orbes irisés. L'ancien texte reste lisible dans l'historique git ; il ne fait plus foi.
 
-## 1. Vision
+Source de la décision : « Documentation Complète — Overlap » (PDF, archivé hors dépôt).
 
-Overlap adopte une identité inspirée de la nostalgie Y2K, du Soft 3D, du Glossy Design, du Cosmic Design et du minimalisme éditorial.
+Ce document prime sur les suggestions des outils de design (`ui-ux-pro-max` compris). Le produit, la confidentialité, les calculs et les invariants techniques restent dans `PRODUCT.md`, `CALCULS.md`, `CONFORMITE.md`, `CLAUDE.md` et `SUIVI.md`.
 
-**OVERLAP — Y2K DREAMSCAPE.**
+## 1. Identité
 
-Plateforme d'analyse Twitch dans un univers digital coloré, cosmique, organique et immersif. La donnée reste précise et fonctionnelle ; l'identité graphique est expressive. Overlap ne doit pas ressembler à un dashboard SaaS générique.
+Overlap est un observatoire spatial des communautés Twitch. Chaque chaîne est une planète ; les audiences partagées sont des flux entre elles.
 
-## 2. Piliers artistiques
+Public : passionnés de Twitch et de statistiques. Les agences restent un public possible, en sommeil.
 
-1. **Y2K Nostalgia** — futurisme des années 2000 revisité, graphisme digital rétro-futuriste, compositions expérimentales, dégradés lumineux, formes organiques et univers numérique ludique et premium.
-2. **Bubble 3D Typography** — lettres gonflées et arrondies, volumes généreux, reflets spéculaires, matière plastique/gel, dégradés pastel et ombres douces. Signature majeure du branding, des titres graphiques majeurs, hero sections et visuels de marque. Jamais pour les données fonctionnelles, menus, tables ou petits textes.
-3. **Soft 3D** — sphères, formes organiques, objets gonflés, capsules, planètes, volumes doux et éclairage studio.
-4. **Glossy Design** — plastique glossy, gel, reflets, transparences, effets liquides, dégradés lumineux et profondeur. Éviter le métal froid dominant.
-5. **Cosmic Design** — planètes, orbites, étoiles, halos, sphères, objets flottants et compositions cosmiques.
-6. **Editorial Minimalism** — espaces négatifs, navigation discrète, hiérarchie claire, composants simples, graphiques précis, responsive et cohérence. L'interface de travail reste aérée et lisible.
+Principe : l'immersion sert la lecture. Le spectacle ne cache jamais la donnée.
 
-## 3. Typographie
+## 2. Fond et surfaces
 
-### Brand typography
-Créer une typographie expressive Bubble / 3D pour le branding, les grands titres graphiques, les hero sections et les compositions illustratives. Elle doit être volumétrique et glossy. La police ou la technique exacte reste à sélectionner pendant la phase de prototypes ; ne pas imposer une dépendance ou un fichier de police avant validation.
+**Fond principal : #080918.** Espace profond, nébuleuse subtile, champ d'étoiles discret. Sur les pages, le fond est statique (image ou CSS). Jamais de canvas 3D hors de la Carte.
 
-**Titres de pages (décision de l'utilisateur du 04/12/2026, remplace Leckerli One du 03/12)** : lettres laquées en Quantico Bold (images rendues), grande initiale et petites capitales, sans contour, à face cyan unie #75DFF5 et bords indigo #3A22A8, reflets discrets, alignées à gauche, jamais sur la Carte. Pour ces titres, cette note prime sur les « dégradés pastel ».
+**Surfaces (cartes, HUD, panneaux) : verre sombre.**
+- fond `rgba(19, 21, 48, 0.65)` ;
+- `backdrop-filter: blur(16px)` ;
+- bordure `1px solid rgba(199, 210, 254, 0.12)`.
 
-### Functional typography
-Inter, Manrope ou Plus Jakarta Sans pour navigation, tables, graphiques, KPI, labels, textes, tooltips et formulaires. Préserver la typographie de données existante (JetBrains Mono et chiffres tabulaires) lorsqu'elle améliore la comparaison et la lecture. Ne jamais sacrifier la lisibilité à la direction artistique.
+**Repli obligatoire.** Si le contraste ne tient pas (nébuleuse claire sous un tableau, par exemple) ou si le navigateur ne gère pas le flou : fond opaque à 85 % (`rgba(19, 21, 48, 0.85)`), sans flou. Le repli passe par `@supports not (backdrop-filter: blur(1px))` et par une classe de surface dense pour les tableaux et matrices.
 
-## 4. Palette officielle
+## 3. Jetons de couleur
 
-### Brand colors
-| Token | Nom | Valeur |
+### Accents (verrouillés)
+| Jeton | Valeur | Usage |
 |---|---|---|
-| orbit-purple | Orbit Purple | #7045FF |
-| nebula-purple | Nebula Purple | #B65CFF |
-| bubble-pink | Bubble Pink | #F17BD7 |
-| dream-cyan | Dream Cyan | #75DFF5 |
-| stardust-gold | Stardust Gold | #FFE08A |
-| candy-coral | Candy Coral | #FF8DAD |
+| accent-cyan | #75DFF5 | élément actif, pic d'activité, flux sélectionné, valeur gagnante d'un comparatif |
+| accent-indigo | #3A22A8 | fonds, bords et remplissages des éléments actifs |
 
-### Dark palette
-| Token | Nom | Valeur |
-|---|---|---|
-| cosmic-black | Cosmic Black | #090914 |
-| deep-space | Deep Space | #171426 |
-| orbit-surface | Orbit Surface | #261C3C |
-| nebula-border | Nebula Border | #393348 |
+Les accents sont rares. Partout ailleurs, des fonds neutres désaturés.
 
-### Light palette
-| Token | Nom | Valeur |
-|---|---|---|
-| pure-white | Pure White | #FFFFFF |
-| dream-white | Dream White | #F7F5FC |
-| soft-lavender | Soft Lavender | #EEEAF6 |
-| lavender-gray | Lavender Gray | #E5DFF2 |
+`#3A22A8` ne porte jamais de texte (1,75:1 sur le verre). Il n'est pas non plus un indicateur graphique seul (sous 3:1) : un état actif l'associe toujours au cyan, à un texte clair ou à une bordure visible.
 
-### Ink colors (ajout du 02/12/2026)
-Trois des six couleurs de marque sont illisibles en texte sur fond clair (Dream Cyan 1,6:1, Stardust Gold 1,3:1, Bubble Pink 2,4:1 sur Dream White). Sur les surfaces claires, le texte, les traits et les séries de données utilisent ces quatre encres ; les pastels de marque restent pour les fonds, le décor et les surfaces sombres. Ratios calculés (formule WCAG 2.x) sur Dream White #F7F5FC.
+### Texte
+Valeurs choisies le 09/12/2026. Ratios WCAG 2.x calculés sur trois fonds : le fond #080918, le verre composé sur ce fond (`rgba(19,21,48,0.65)` sur #080918 = #0F1128) et le repli opaque à 85 % (#11132C).
 
-| Token | Nom | Valeur | Ratio sur Dream White |
+| Jeton | Valeur | Sur #080918 | Sur verre | Sur repli 85 % |
+|---|---|---|---|---|
+| text-primary | #E6E8F5 | 16,2:1 | 15,2:1 | 14,9:1 |
+| text-secondary | #AEB4D6 | 9,7:1 | 9,1:1 | 8,9:1 |
+| text-muted (discret) | #8189B3 | 5,8:1 | 5,5:1 | 5,3:1 |
+| accent-cyan (texte) | #75DFF5 | 12,8:1 | 12,1:1 | 11,8:1 |
+| accent-indigo | #3A22A8 | 1,9:1 | 1,75:1 | 1,7:1 |
+
+Le texte discret ne descend pas plus bas que #8189B3. Ces ratios supposent le verre posé sur #080918 : sur une zone de nébuleuse plus claire, vérifier ou passer au repli opaque.
+
+### Alertes
+Sobres, jamais décoratives, toujours accompagnées d'un libellé ou d'une icône (la couleur seule ne porte pas le sens).
+
+| Jeton | Valeur | Sur #080918 | Sur verre |
 |---|---|---|---|
-| ink-purple | Ink Purple | #5B32E8 | 6,3:1 |
-| ink-cyan | Ink Cyan | #0A6F90 | 5,3:1 |
-| ink-pink | Ink Pink | #A62D82 | 5,9:1 |
-| ink-gold | Ink Gold | #8A6100 | 5,1:1 |
+| alert-error | #F87171 | 7,1:1 | 6,7:1 |
+| alert-warning | #FBBF24 | 11,8:1 | 11,1:1 |
+| alert-success | #4ADE80 | 11,3:1 | 10,7:1 |
 
-Règle : jamais un pastel de marque en texte ou en trait de donnée sur fond clair. Rôles des séries conservés d'un thème à l'autre : cyan = nombre annoncé par Twitch, violet = viewers actifs, rose = messages.
+### Couleur des chaînes
+Chaque chaîne garde sa couleur propre. C'est une donnée, pas un accent : une chaîne est toujours sa planète, et sa couleur la suit dans les légendes, les graphiques et les fiches. Ces couleurs tiennent 3:1 sur le fond comme éléments graphiques ; un nom de chaîne en texte reste en couleur de texte, avec une pastille de sa couleur.
 
-### Gradients
-- **Nebula Dream:** #7045FF → #B65CFF → #F17BD7
-- **Cosmic Flow:** #75DFF5 → #B65CFF
-- **Candy Orbit:** #F17BD7 → #FF8DAD → #FFE08A
-- **Deep Universe:** #261C3C → #7045FF → #090914
+## 4. Typographie
 
-Ces couleurs remplacent l'ancienne palette violet nébuleuse/zinc comme palette de marque. Les couleurs sémantiques nécessaires aux états et aux données peuvent être conservées ou adaptées, à condition de rester distinctes et accessibles.
+**Interface : Inter**, déjà embarquée dans le fichier HTML (`app/src/index.css`). Aucune police téléchargée en plus. Repli : `ui-sans-serif, system-ui, "Segoe UI", sans-serif`.
 
-## 5. Mixed Background System
+JetBrains Mono, déjà présente, reste permise pour les identifiants techniques. Elle n'est pas la police des chiffres : Inter en chiffres tabulaires suffit.
 
-**Décision du 02/12/2026 : tout en sombre.** L'utilisateur a vu Audiences en Light Editorial, l'a refusée (« on garde en sombre ») puis a choisi de garder **toutes les pages en Dark Cosmic**. Light Editorial et Mixed sont **suspendus** : plus aucune page n'est prévue en thème clair, et rouvrir cette porte demande une nouvelle décision de l'utilisateur. La palette claire (§4) et la classe `.theme-light` d'`index.css` restent en place comme référence, sans page qui les utilise. Le reste de la charte (Bubble 3D, Soft 3D, Glossy, Cosmic, palette de marque, dégradés) s'applique sur fond sombre.
+**`font-variant-numeric: tabular-nums` est obligatoire sur toutes les métriques** : KPI, tableaux, axes, infobulles, compteurs.
 
-Intention d'origine du 30/11, **suspendue** (gardée pour mémoire) :
-- **Dark Cosmic:** hero, présentation, sections immersives, visualisations majeures, marque, découverte et compositions graphiques.
-- **Light Editorial:** analyses détaillées, tables, historique, profils viewers, paramètres et listes.
-- **Mixed:** overview et dashboard principal qui combinent présentation, KPI et analyses.
+Libellés en casse de phrase. Pas de capitales espacées.
 
-**Ciel étoilé et barre latérale (décision du 02/12/2026).** Le ciel étoilé est présent sur toutes les pages d'Overlap, Carte comprise (elle garde le fond de son moteur). Aucune étoile sous les tableaux, matrices ni textes denses : ils vont sur des cartes opaques ou assez sombres pour garder le contraste 4,5:1. La barre latérale est toujours sombre.
+## 5. Composants et mise en page
 
-## 6. Asset Library
+**Barre supérieure (GlobalTopBar).** Une seule par page, compacte : titre à gauche, filtres globaux (Période, Langue) à droite. Un seul sélecteur de période par page.
 
-Bibliothèque cohérente et réutilisable : Orb, Planet, Bubble, Orbit Ring, Star, Liquid Blob, Crystal Shape, Floating Capsule, Cosmic Cloud, Inflated Letter.
+**KPI.** Grille Bento, tailles hiérarchisées (le chiffre principal domine). Chaque tuile : valeur, badge de variation, sparkline.
 
-Tous les assets partagent une direction de lumière, une cohérence de matières, une palette, des proportions et un style de rendu. Prévoir des formats web optimisés. Éviter la multiplication d'illustrations sans utilité.
+**Onglets internes.** Trois au plus par page. Composant accessible (rôles ARIA, flèches au clavier). Chaque onglet a un lien direct.
 
-## 7. Design System
+**Hauteur.** Une page analytique ne dépasse pas deux hauteurs d'écran.
 
-Créer ou adapter des composants réutilisables et documentés : Buttons, Cards, Stat cards, Navigation, Sidebar, Header, Tabs, Modals, Dropdowns, Tooltips, Tables, Graphiques, Badges, Notifications, Loading states, Empty states, Error states, Skeletons et Viewer components.
+**Notes.** Une note qui change la lecture d'un chiffre reste visible, sur une ligne. Le reste va dans un « ⓘ » qui s'ouvre au clic, au toucher et au clavier. Jamais au survol seul.
 
-Principes :
-- grille de 4 px ;
-- espacements cohérents ;
-- radius de 8 à 24 px ;
-- cibles (décision du 02/12/2026) : 48 px de hauteur pour l'action principale et pour tous les contrôles sur mobile ; 36 à 40 px pour les contrôles desktop (segments, filtres, commandes de la Carte) ;
-- cards de 16 à 24 px de radius ;
-- bordures discrètes, ombres douces et glow maîtrisé ;
-- responsive et accessible ;
-- variantes Dark Cosmic et Light Editorial, avec composition Mixed quand nécessaire.
+**Matrices.** Heatmap : l'intensité est proportionnelle à la valeur.
 
-**Convention de mise en œuvre des lueurs (02/12/2026).** C'est la précision de « glow maîtrisé » : deux niveaux seulement. `--glow-action` (lueur vive) uniquement sur l'action principale « Démarrer l'écoute » ; `--glow-ambient` uniquement sur l'orbe décoratif du hero. Aucune lueur sur les chiffres, les tableaux ni les traits de données. Un bouton pressé, une sélection de navigation et un focus n'ont pas de lueur : un fond et un liseré suffisent.
+**Comparatifs.** Versus Grid : la valeur gagnante est en cyan.
 
-Ne pas appliquer mécaniquement les anciennes dimensions du système précédent : les confirmer sur les prototypes et selon la densité de chaque écran.
+**États vides actifs.** Un état vide dit pourquoi et propose l'action suivante.
 
-## 8. Data Visualization
+**Navigation sans silo.** Tout pseudo, planète ou chaîne est cliquable : vers Par chaîne, ou pour recentrer la Carte.
 
-Les graphiques restent précis, lisibles et en 2D : axes, légendes, labels, tooltips, couleurs sémantiques, comparaisons, annotations et adaptation responsive. La direction artistique s'applique à leur présentation, jamais à la déformation des données. Préserver les notes de méthode, limites et provenance des mesures.
+## 6. La Carte (accueil)
 
-## 9. Motion Design
+- Plein écran, fond deep space.
+- Planètes des streamers agrandies, sans anneaux. La planète centrale Twitch aussi.
+- Étiquettes décalées, sans chevauchement.
+- Fiche au clic limitée à trois informations : nom, viewers en direct, chaîne la plus proche avec la part en commun. Plus une micro-courbe.
+- Chorégraphie d'ouverture : la carte d'abord, le HUD ensuite.
+- Les arcs relient toujours deux chaînes. Jamais d'arc « vers Twitch » : Twitch est un repère, pas une destination.
+- Sphère de flux 3D : direction retenue, soumise à un prototype isolé avec go/no-go. Critères : poids ajouté au HTML unique, 55 images/s à 100 planètes, fonctionnement en `file://`, contraste des étiquettes.
 
-Système de mouvement cohérent : Floating, Orbit, Fade, Scale, Soft Glow, Micro Bounce, Gradient Shift et Liquid Transition.
+## 7. Mouvement et lueurs
 
-Contraintes : animations légères, pas d'excès, respect de prefers-reduced-motion, performances maîtrisées, aucune interférence avec les interactions ou la lecture.
+**Mouvement.**
+- Odomètre (roulement des chiffres) au changement de filtre.
+- Compteur en ease-out : `cubic-bezier(0.16, 1, 0.3, 1)`.
+- Impulsion de 600 ms sur un badge de variation en direct.
+- Sparkline interactive au survol, au clavier et au toucher.
+- Bordure de surface qui s'éclaire sous le curseur.
 
-## 10. Responsive
+**Lueurs.** Permises sur l'élément actif et sur les pics. Jamais un halo qui baisse la lisibilité d'une donnée.
 
-Concevoir des compositions adaptées à Desktop, Tablet et Mobile. Ne pas réduire simplement le dashboard desktop : repenser la composition, les assets, les titres et les interactions selon les dimensions.
+**`prefers-reduced-motion`** coupe tout cela : les valeurs sont posées directement, sans roulement, impulsion ni éclairage animé.
 
-**Périmètre mobile (décision du 02/12/2026).** Corriger les défauts mobiles : pages lisibles à 320 et 390 px, plus rien de rogné ni qui se chevauche. Ne pas construire de fonctions propres au téléphone (feuilles, barres dédiées) tant que l'usage mobile n'est pas décidé. La barre d'état mobile de l'en-tête et les commandes de la Carte sous la scène sont des corrections de défauts (pastille sur 3 lignes, recouvrements), donc permises par cette règle.
+## 8. Visualisation des données
 
-## 11. Objectif
+Graphiques précis et lisibles : axes, légendes, étiquettes, infobulles, comparaisons. La direction artistique s'applique à leur présentation, jamais à la déformation des données. Épaisseur des flux proportionnelle à la valeur. Les notes de méthode, les limites et la provenance des mesures restent visibles (voir §5, Notes).
 
-L'interface doit être expressive, Y2K, glossy, bubble, cosmic, minimaliste, moderne, lisible, responsive et cohérente. Overlap doit être reconnaissable sans dépendre uniquement de son logo.
+## 9. Accessibilité
 
-## 12. Contraintes non négociables
+- Contraste 4,5:1 pour le texte normal ; 3:1 pour les grands textes et les éléments graphiques.
+- Cibles : 48 px pour l'action principale et pour tous les contrôles sur mobile ; 36 à 40 px pour les contrôles desktop.
+- Focus visible sur tout élément interactif (fond et liseré, sans lueur).
+- Tout ce qui s'ouvre au survol s'ouvre aussi au clavier et au toucher.
 
-Préserver les fonctionnalités, la collecte Twitch, les systèmes de données, les API, les analyses et les modèles existants. Toute modification fonctionnelle doit être identifiée et justifiée. Ne pas réécrire une fonctionnalité pour une préférence esthétique. Ne pas introduire de dépendance lourde sans justification et validation.
+## 10. Mobile
 
-Les principes produit et de confidentialité restent prioritaires : ne pas inventer de métriques, ne pas dégrader la précision, ne pas stocker de pseudos ou de texte de chat qui sont exclus par les règles de confidentialité.
+Pages lisibles à 320 et 390 px : rien de rogné, rien qui se chevauche. Pas de fonctions propres au téléphone (feuilles, barres dédiées) tant que l'usage mobile n'est pas décidé. Les corrections de défauts restent permises.
 
-## 13. Mise en œuvre
+## 11. Non négociables
 
-Avant toute implémentation :
-1. auditer l'application ;
-2. identifier pages et composants ;
-3. identifier les besoins en assets ;
-4. identifier le refactoring UI nécessaire ;
-5. formaliser les design tokens ;
-6. définir les chantiers ;
-7. définir les critères de validation ;
-8. présenter les propositions visuelles.
+- Contraste, `prefers-reduced-motion`, cibles et mobile : §7, §9 et §10.
+- Aucune dépendance d'exécution lourde. Tout tient dans le fichier HTML unique, ouvert en `file://`.
+- Honnêteté : un chiffre estimé ou partiel le dit.
+- Préserver les fonctionnalités, la collecte, Supabase, les API, les calculs et les modèles de données. Ne pas réécrire une fonctionnalité pour une préférence esthétique.
+- Confidentialité : aucune métrique inventée, aucun pseudo ni texte de chat stocké hors des règles de `CONFORMITE.md`.
 
-La refonte est progressive, réversible et testée. Aucun changement massif de code sans validation explicite des propositions visuelles.
+## 12. Références
 
-## 14. Definition of Done
+- Linear : surfaces, bordures de 1 px.
+- Raycast : verre, recherche instantanée.
+- Vercel et Notion Settings : réglages en deux colonnes, zone de danger isolée.
+- Global Optical Backbone : arcs.
+- Shopify BFCM Live Globe : scène et cartouches.
+- Arkham : synchronisation entre graphe et liste.
+- Stripe Radar et Sankey : épaisseur proportionnelle, particules directionnelles.
+- Vercel Analytics : Bento, sparklines.
+- Stripe : chiffres tabulaires, odomètre.
+- Cloudflare Radar : accents chirurgicaux.
+- GitHub : heatmap.
+- Apple Compare : Versus Grid.
+- Amplitude : Net Reach, exclusif et partagé.
 
-- composants conformes à la charte ;
-- typographie cohérente ;
-- fonds mixtes maîtrisés ;
-- assets cohérents ;
-- 3D utilisée avec intention ;
-- lisibilité préservée ;
-- pages responsive ;
-- animations maîtrisées et réduction des animations respectée ;
-- fonctionnalités existantes préservées ;
-- tests passants ;
-- documentation à jour.
+## 13. Méthode
+
+- Prototyper avant tout changement visuel important. L'utilisateur choisit sur prototypes.
+- Refonte par lots réversibles, un à la fois, validés entre chaque.
+- Vérifier chaque lot : build, captures (méthode dans `SUIVI.md` §9), contraste des nouvelles valeurs.
 
 ## Règles d'arbitrage
 
-- Cette charte est la référence visuelle officielle à compter du 30/11/2026.
-- En cas de conflit avec l'ancienne identité sombre monochrome « L'Observatoire », la présente charte gagne.
-- Les règles de précision des données, d'accessibilité, de confidentialité et de fonctionnement produit ne sont pas annulées par cette évolution.
-- Prototyper les changements visuels majeurs et obtenir l'accord de l'utilisateur avant de les généraliser.
-- Les propositions visuelles C0 (Vue d'ensemble Mixed, Audiences Light Editorial, Carte Dark Cosmic) ont été validées par l'utilisateur le 02/12/2026 (`captures-c0/propositions/` ; hors dépôt pour l'instant). Aucun code n'est encore modifié : l'implémentation se fait par lots réversibles, un à la fois, avec validation entre chaque.
+- Cette charte fait foi à compter du 09/12/2026. Elle remplace Y2K DREAMSCAPE v1.1 et toute règle visuelle antérieure.
+- Les règles de précision des données, d'accessibilité, de confidentialité et de fonctionnement produit ne sont pas annulées par cette charte.
+- Un jeton verrouillé (§2, §3) ne change que par décision de l'utilisateur.
