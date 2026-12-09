@@ -137,7 +137,7 @@ export function AppHeader({ title, onMenu }: { title: string; onMenu: () => void
       <nav aria-label="Fil d'Ariane" className="flex min-w-0 items-center gap-2 overflow-hidden text-[15px] whitespace-nowrap min-[600px]:flex-1 min-[600px]:text-[13px] lg:min-w-max lg:max-[1179.98px]:flex-col lg:max-[1179.98px]:items-start lg:max-[1179.98px]:justify-center lg:max-[1179.98px]:gap-0">
         <span className="flex max-w-full min-w-0 items-center gap-2">
           <span className="hidden text-dusk lg:inline">Overlap</span>
-          <span className="hidden text-zinc-700 lg:inline">/</span>
+          <span aria-hidden className="hidden text-zinc-700 lg:inline">/</span>
           <span className="min-w-0 truncate font-medium text-zinc-100">{title}</span>
         </span>
         {/* la période reste visible quand les filtres de la page ont défilé hors de l’écran */}

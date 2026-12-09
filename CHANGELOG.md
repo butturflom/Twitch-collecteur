@@ -864,3 +864,13 @@ Calculs et libellés (lot L11, audit du 08/12). **`schema.sql` : pas à rejouer.
 - **Pourcentages** : un seul formateur, avec la garde « jamais 100 % s'il reste quelqu'un » : une part de 99,5 % ou plus qui s'arrondirait à 100 s'écrit « > 99 % » (« > 99,9 % » avec une décimale). Les chiffres en pourcentage de l'interface qui arrondissaient à « 100 % » à partir de 99,5 % sont concernés ; le nombre de décimales de chaque écran ne change pas.
 - **Fenêtres et précision** : la note de période de la Vue d'ensemble et d'Audiences précise que « 7 jours » compte 6 journées terminées plus aujourd'hui (« 30 jours » : 29 plus aujourd'hui) ; les Rosters et la Comparaison disent qu'ils comptent des journées terminées, aujourd'hui exclu. La précision des esquisses est annoncée « ± 2,3 % en général, un peu plus entre 4 000 et 6 000 » dans les Rosters, la Comparaison, l'historique d'une chaîne, le PDF, le CSV et le rapport mensuel.
 - **Tests** : `npm test` lance maintenant tous les fichiers `src/lib/*.test.ts`. Nouveau `parite.test.ts` : la médiane, le formateur de pourcentage, et la parité de `scripts/rapport-mensuel.mjs` avec le code de l'application (chevauchement sur 300 jeux à graine fixe, quartiles et voisines sur 500 tirages).
+
+## Tableau de bord 2.0.58 (09/12/2026)
+
+Accessibilité : structure et clavier (lot L6a, état des lieux du 09/12). **`schema.sql` : pas à rejouer.** Aucun changement visuel hors focus clavier.
+
+- **Lien d'évitement « Aller au contenu »** : premier arrêt de tabulation du tableau de bord, invisible tant qu'il n'a pas le focus ; il apparaît alors en haut à gauche, au-dessus de la barre latérale et de l'en-tête (texte blanc sur fond presque noir, contour net, 44 px de haut). Entrée place le focus dans `main`, qui reçoit l'identifiant `contenu`.
+- **Carte** : un titre de niveau 1 « Carte » masqué à l'œil (`sr-only`) la rend repérable par les lecteurs d'écran ; l'en-tête de page, lui, reste masqué comme avant et aucun titre en image n'y apparaît.
+- **Fil d'Ariane** : le premier séparateur « / » est caché aux lecteurs d'écran (le second l'était déjà).
+- **Zones qui défilent au clavier** : les tableaux, la matrice de « Par jeu » et la matrice « En commun » d'Audiences deviennent un arrêt de tabulation et une région nommée (« Tableau : <titre du bloc> », « Matrice des viewers actifs en commun entre chaînes »…) tant qu'ils défilent réellement ; sinon ils n'ajoutent rien. Les flèches les font alors défiler.
+- **Focus visible de repli** : un contour de 2 px (couleur du jeton primaire, décalage 2 px) pour tout élément qui n'a pas d'indicateur propre ; les indicateurs existants restent prioritaires.

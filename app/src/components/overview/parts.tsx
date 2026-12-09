@@ -4,7 +4,7 @@ import { ChevronDown } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Hint } from "@/components/ui/hint"
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/state"
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import { Table, TableLabel, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { ChannelAvatar } from "@/components/channel-avatar"
 import { cn } from "@/lib/utils"
 import { pct } from "@/lib/format"
@@ -30,7 +30,7 @@ export function Section({ title, note, badge, action, wrapAction, children, clas
     // un <div> et pas un <section> : l'ancien code masque toutes les <section> qui ne sont pas l'onglet affiché
     <div role="region" aria-label={title} className={cn("mt-9 first:mt-0", className)}>
       {action ? <div className={cn("mb-3 flex items-center justify-between gap-4", wrapAction && "flex-wrap gap-y-2 [&>h2]:whitespace-nowrap")}>{head}{action}</div> : head}
-      {children}
+      <TableLabel value={title}>{children}</TableLabel>
       {noteP}
       {after}
     </div>
@@ -78,7 +78,7 @@ function FoldSection({ title, fold, action, children }: { title: string; fold: F
         {seen && (
           <>
             {action && <div className="mb-3 flex justify-end [&_button]:min-h-11 [&_button]:px-4">{action}</div>}
-            {children}
+            <TableLabel value={title}>{children}</TableLabel>
           </>
         )}
       </div>

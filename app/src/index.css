@@ -424,6 +424,14 @@ body {
   --map-mood-ink: #bff3fc;
 }
 .map-frame { container: mapframe / size; }
+/* Repli du focus clavier (lot L6a) : une ceinture, pas une refonte. Dans la couche « base » et à spécificité nulle (:where), il
+   perd contre tout indicateur propre à un composant (anneaux Tailwind, outline-none, règles de l'ancien code), et ne sert qu'aux
+   éléments qui n'en ont aucun. Aucune animation. */
+@layer base {
+  :where(:focus-visible) { outline: 2px solid var(--primary); outline-offset: 2px; }
+}
+/* zones défilantes focalisables : leur parent coupe (overflow), le contour se dessine donc à l'intérieur */
+.scroll-cue:focus-visible { outline-offset: -2px; }
 @layer components {
   .map-glass {
     border: 1px solid var(--white-12); background-color: var(--map-glass); color: var(--map-ink);

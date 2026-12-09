@@ -6,6 +6,9 @@ Dépose ici tes idées en vrac, sans te censurer : une ligne chacune. L'orchestr
 
 ## En vrac
 
+- 2026-12-09 · Vue d'ensemble, deux refontes proposées par l'utilisateur : (1) remplacer la Hero Card par une barre d'outils compacte (titre et date à gauche, Période et Langue en menus déroulants à droite, ambiance cosmique portée par le fond global) ; (2) KPI en grille Bento asymétrique (Pic de viewers simultanés et Viewers actifs uniques en grand avec sparkline ou badge `+X %`, les autres en compact ; phrases explicatives et avertissement du collecteur déplacés dans des infobulles au survol) → évaluée ci-dessous (« Évaluées », 09/12) : (1) prototype d'abord, (2) écartée telle quelle.
+- 2026-12-09 · Vue d'ensemble en « scène plein viewport » : fond cosmique et visualisation centrale (système planétaire, galaxie d'overlaps, flux) sur 100 % de l'écran ; Hero Card remplacée par une barre flottante en verre sombre (titre, badge `20/100 live`, Période et Langue en menus, bouton Zen) ; indicateurs en panneaux latéraux flottants et rétractables (chiffre, sparkline, détails en infobulles) ; Jour par jour, Graphique/Tableau et détails par chaîne dans un tiroir inférieur → évaluée ci-dessous (V2) : écartée.
+- 2026-12-09 · « J'aimerais qu'on revoie mes refus et mes décisions [de design], car je ne suis pas satisfait de l'aspect de l'interface actuelle » → **Atelier design** (choix de l'utilisateur, 09/12). Ce qui déplaît (les quatre cochés) : trop dense et trop de texte ; hiérarchie floue des chiffres ; pas assez immersif ni vivant ; rendu des cartes et des boîtes. Plan : (1) l'utilisateur annote les captures de l'état actuel (page par page) et donne 3 à 5 références ; (2) 2 ou 3 variantes de la Vue d'ensemble en prototype isolé (Opus high), choix à l'écran ; (3) une seule PR qui met à jour `SUIVI.md` §4 et `DESIGN.md` avec les refus levés ou gardés. Aucun refus n'est levé avant l'étape 3 ; V1 et V2 (« Évaluées ») y sont absorbées. L6a peut partir avant ; L6c et L6d attendent l'atelier (mêmes composants).
 - 2026-12-09 · Vercel : « je voulais voir si je pouvais relier l'application dans Vercel pour plus tard si jamais c'est intéressant » → Le projet Vercel `overlap` (compte de l'utilisateur) génère une préversion à chaque PR. Piste d'hébergement du tableau de bord pour le chantier D (dormant, après un premier contrat) : à évaluer plus tard (préversions publiques ou non, domaine, protection par mot de passe). Rien à faire maintenant. `SUIVI.md` disait « rien n'est déployé » : les préversions Vercel sont une exception.
 - 2026-12-09 · « lot4b-mobile : on peut le garder pour un chantier qui s'occupera des visuels mobiles » → Chantier futur « visuels mobiles » (à évaluer : valeur, coût, verdict). Le worktree et la branche `lot4b-mobile` sont gardés ; ils ont 3 commits propres (Vue d'ensemble sur téléphone, lot 4b, tableau de bord 2.0.34, dont le contenu est en grande partie dans `main`) et un dossier non suivi `captures-c0/lot4b/`. Voir aussi les restes mobiles du `SUIVI.md` §0 (« Restes de D4 à D6 »)./
 Seules les entrées encore ouvertes sont gardées ici ; les autres sont dans l'archive.
@@ -25,6 +28,50 @@ Seules les entrées encore ouvertes sont gardées ici ; les autres sont dans l'a
 - 2026-11-29 · Créneaux : quand les chaînes voisines sont en live (évaluée le 29/11 : plus-value 19/25, coût M, « Planifier (8/12) » ; table `lives` depuis le 24/11 ; chaînes suivies seulement ; analyses de `ROADMAP-COMPLET.txt` §4 et §5 jamais évaluées). Non planifiée depuis ; à reprendre avec l'étude statistique ou les agences.
 
 ## Évaluées
+
+### V1 · Vue d'ensemble : barre d'outils compacte et KPI en Bento (09/12)
+
+État réel avant de juger (`hero.tsx`, `activity.tsx`, 2.0.57) : l'en-tête de la Vue d'ensemble porte déjà le titre et les filtres sous le titre, sur un ciel étoilé avec une composition Soft 3D (visible dès 1320 px) et un bloc « En direct » ; les KPI sont déjà en **deux groupes par source** (« Sur Twitch · nombre annoncé » : pic et chaînes passées en live ; « Dans le chat · viewers actifs » : actifs uniques, actifs dans 2 chats ou plus, messages), avec une tendance (`trend`) par carte quand elle existe. Les phrases sous les chiffres sont des **repères d'interprétation** (dates, filtre de langue, « tout le réseau collecté »), pas du texte décoratif.
+
+**Partie 1 : barre d'outils à la place de la Hero Card**
+
+| Critère | Note | Raison |
+|---|---|---|
+| Valeur | 3 | Libère de la hauteur sur la page où tout commence ; ne change pas une décision d'analyse. |
+| Cohérence | 3 | Remet en cause un choix validé : propositions C0 du 02/12 (Vue d'ensemble « Mixed »), orbe du hero qui porte seul la lueur ambiante (`DESIGN.md` §7), titres en images (04/12). [ton choix] : tu l'acceptes ou non. |
+| Faisabilité | 4 | React et CSS seulement, aucune donnée nouvelle. |
+| Risque | 4 | Touche `App.tsx` (en-tête commun à tous les onglets) ; pas la Carte, pas `legacy.js`. |
+
+**Plus-value 17/25, coût M. Verdict : Prototype d'abord** : c'est un choix de design, pas une retouche. Avant de coder : références demandées, 2 ou 3 variantes montrées à l'écran à 390 et 1440 px (Opus high), critère de réussite écrit (hauteur gagnée au-dessus de la première carte, filtres atteignables au clavier et au toucher, une seule interaction par filtre).
+Point de vigilance : des **menus déroulants** pour Période et Langue ajoutent un clic là où le contrôle segmenté actuel en demande un seul ; à garder en segmenté pour 3 à 4 choix.
+
+**Partie 2 : grille Bento et infobulles**
+
+| Critère | Note | Raison |
+|---|---|---|
+| Valeur | 2 | La hiérarchie grand/petit est utile, mais le vrai gain (lire d'abord le pic et les actifs) se fait déjà par les deux groupes. |
+| Cohérence | 2 | Met côte à côte, en « primaires », un chiffre **annoncé par Twitch** (pic) et un chiffre **compté dans le chat** (actifs uniques) : on perd la séparation par source de `CALCULS.md`. Cacher l'avertissement du collecteur (« le pic a pu être manqué, les totaux sont plus bas ») dans une infobulle va contre « honnête sur ce qu'on mesure ». |
+| Faisabilité | 3 | Le badge de variation existe ; la sparkline demande une série par jour pour chaque indicateur, donc un nouvel événement `legacy:overview` (calcul dans `legacy.js`). |
+| Risque | 3 | Nouvelle donnée à travers le pont legacy ; les infobulles au survol ne marchent ni au toucher ni au clavier, ce que l'état des lieux du 09/12 vient de relever comme défaut. |
+
+**Plus-value 12/25, coût M à L. Verdict : Écarter tel quel.** On perd la possibilité de gros chiffres pour les deux indicateurs phares et la sparkline. Ce qui peut être repris dans le prototype de la partie 1 : tailles différentes **à l'intérieur de chaque groupe**, repères longs rangés dans le bouton « i » existant (`Hint`, accessible au clavier et au toucher), avertissement du collecteur et mention « Données incomplètes » **toujours visibles**. Sparkline : à replanifier seulement après S1 (séries par jour), si l'utilisateur la veut encore.
+
+Ce qu'on ne fait pas : pas de changement de la Hero tant que le prototype n'est pas validé ; pas de lot avant la fin de L6a si les deux touchent `App.tsx` (même fichier, l'un après l'autre).
+
+### V2 · Vue d'ensemble en scène plein viewport avec HUD flottant (09/12)
+
+Elle reprend la barre d'outils et les infobulles de V1 (mêmes réserves), et y ajoute une scène plein écran, du verre sombre, des panneaux latéraux et un tiroir pour l'analyse.
+
+**Conflit avec des décisions en vigueur** (`SUIVI.md` §4, ligne « Design » du 25/11, maintenue le 02/12 ; à ne pas reproposer sans l'utilisateur) : **flou derrière les cartes** refusé (le verre dépoli du HUD en est un) ; **ciel 3D de la Carte sur les autres pages** refusé (canvas trop lourd) ; **panneaux « console » translucides** remplacés par les cartes Y2K (C0, 02/12) ; **lueurs** limitées à une convention (`DESIGN.md` §7 : aucune lueur diffuse sur les données, le « bloom » demandé la rompt). [ton choix] : ces refus sont les tiens ; si tu veux les rouvrir, dis-le, je n'ai pas de raison de les lever seul.
+
+| Critère | Note | Raison |
+|---|---|---|
+| Valeur | 2 | Fort effet visuel, mais la scène centrale reproduit la Carte, qui existe déjà comme onglet ; aucune décision d'analyse ne change. Cacher « Jour par jour » dans un tiroir rend le contenu central moins trouvable. |
+| Cohérence | 1 | Contredit les refus ci-dessus, l'honnêteté de mesure (avertissement du collecteur en infobulle) et `DESIGN.md` §10 (mobile : corriger, pas de fonctions propres au téléphone). |
+| Faisabilité | 2 | Données déjà là, mais un canvas plein écran, deux panneaux latéraux qui ne tiennent pas à 390 px, un tiroir et une scène à brancher sur le moteur de la Carte (`legacy.js`). |
+| Risque | 1 | Poids dans le fichier HTML unique, performance sur téléphone, contraste 4,5:1 non garanti sur un fond animé et translucide, `prefers-reduced-motion`, moteur de la Carte. |
+
+**Plus-value 8/25, coût L. Verdict : Écarter.** Ce qu'on perd en n'agissant pas : un effet de profondeur et une première impression plus forte, mais la Carte (l'onglet d'ouverture du groupe « Observatoire ») la donne déjà. À reprendre sans rouvrir de refus : le badge « N/100 live » à côté du titre (déjà dans le bloc « En direct », à ranger dans le prototype de V1). Piste à part, si le goût du « HUD » persiste : deux ou trois KPI en surimpression de la **Carte** (qui a déjà sa propre scène), en prototype isolé, critère go/no-go écrit (poids, images par seconde, contraste mesuré) ; à n'évaluer qu'à ta demande.
 
 ### CC2 · Control Center relié au travail (09/12)
 

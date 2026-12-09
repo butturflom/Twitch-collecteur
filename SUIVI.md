@@ -16,7 +16,7 @@ Ordre : audit → propositions et validation → tokens/thèmes → assets → c
 ### ▶ Reprise (état au 09/12)
 
 **État**
-- Tableau de bord **2.0.57** (09/12, L11). Collecteur **1.6.17** **en service sur ce PC** (vérifié dans `collector_status`). L7b et L8 **appliqués en base le 09/12** (rejeu partiel, 7 empreintes et droits vérifiés ; purge des mots rares faite ; 6 jobs `pg_cron` posés ; doublon `snaps_c_t_idx` supprimé ; index reconstruits). **Base : 342,1 Mo → 267,0 Mo** (14:04 UTC).
+- Tableau de bord **2.0.58** (09/12, L6a ; 2.0.57 : L11). Collecteur **1.6.17** **en service sur ce PC** (vérifié dans `collector_status`). L7b et L8 **appliqués en base le 09/12** (rejeu partiel, 7 empreintes et droits vérifiés ; purge des mots rares faite ; 6 jobs `pg_cron` posés ; doublon `snaps_c_t_idx` supprimé ; index reconstruits). **Base : 342,1 Mo → 267,0 Mo** (14:04 UTC).
 - Base : **335 Mo sur 500** (09/12, séance D8), +8 à +13 Mo par jour (trois mesures seulement) : 400 Mo vers le 14 au 17/12, 500 Mo vers le 22 au 29/12 sans action. Rétention **7, 1, 3, 3** confirmée le 09/12 par ce que le collecteur déclare à la base (décision D1, §4 et §8) ; `config.json` non lu.
 - Livré : campagne design D0 à D9, onglets réorganisés (2.0.52), Carte corrigée (2.0.53), audit du 08/12 (D1 à D8, §4). Faits le 09/12 : L1 (2.0.54), D8, L2, CC1, CC2, L3, L4, L7 (code), L10, L7b (code), L9, L8 (code), L11.
 - Option A faite le 09/12 (14 index reconstruits, gain 75 Mo : `presence` 75,8 → 30,2, `events` 26,0 → 12,8, `clips` 19,4 → 6,2). Le gain ne durera pas seul (35 → 76 Mo en 4 jours) : les jobs de L7b le tiennent. C et D en réserve (`IDEES.md`).
@@ -30,7 +30,8 @@ Ordre : audit → propositions et validation → tokens/thèmes → assets → c
 4. **L9 : fait le 09/12** (PR #203, job `verifier` vert sur Linux) ; protection de `main` : D9-7.
 5. **L8 : fait le 09/12** (PR #204), **en base**. Restes : lecture du code non comptée, `record_board_code_attempt` à 8, IP non salée.
 6. **L11 : fait le 09/12** (PR #205, 2.0.57) : médiane alignée (décision de l'utilisateur), personnes-jours, `pct()` unique, 24 tests.
-7. **Chantiers actifs, ordre à fixer avec l'utilisateur** : design restant (mobile, accessibilité L6, restes de D4 à D6, autres idées), **S1 puis S2** (S2 absorbe L12 ; avant ~22/01 si l'écoute date du 23/11 : déduit, non vérifié), L5, puis S3 à S5 (S4 absorbe P6). L5 ne répond pas au dépassement des journaux Supabase.
+7. **L6a : fait le 09/12** (2.0.58) : lien d'évitement, `main` ciblable, `h1` de la Carte, zones défilantes au clavier, repli du focus. État des lieux mobile et accessibilité du 09/12 (mesures en démo + lecture du code) : rapports dans `overlap-archives/etat-mobile-a11y-2026-12-09/`. **Atelier design en cours** (décision de l'utilisateur, 09/12 : il n'est pas satisfait de l'aspect actuel ; il prépare ses annotations page par page et 3 à 5 références ; aucun refus du §4 n'est levé avant son choix sur prototypes). **L6b à L6d** : L6b (tiroir mobile, intro, aide de la Carte) peut partir ; L6c (seuils, `dvh`) et L6d (toast, cases de la matrice) attendent l'atelier (mêmes composants).
+8. **Autres chantiers actifs, ordre à fixer avec l'utilisateur** : restes de D4 à D6, **S1 puis S2** (S2 absorbe L12 ; avant ~22/01 si l'écoute date du 23/11 : déduit, non vérifié), L5, puis S3 à S5 (S4 absorbe P6). L5 ne répond pas au dépassement des journaux Supabase.
 
 Repoussés : **Agences** (rapport mensuel avec analyses récentes, essai sur vraie base, rendez-vous, trajectoire à 30 jours) jusqu'au début réel de la prospection (D9-9) ; chantier D (hébergement), après un premier contrat. En parallèle, une séance unique de verdict à l'écran sur les vraies données (ATT-00).
 
