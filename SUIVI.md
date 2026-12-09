@@ -17,8 +17,8 @@ Ordre : audit → propositions et validation → tokens/thèmes → assets → c
 
 **État**
 - Tableau de bord **2.0.58** (09/12, L6a ; 2.0.57 : L11). Collecteur **1.6.17** **en service sur ce PC** (vérifié dans `collector_status`). L7b et L8 **appliqués en base le 09/12** (rejeu partiel, 7 empreintes et droits vérifiés ; purge des mots rares faite ; 6 jobs `pg_cron` posés ; doublon `snaps_c_t_idx` supprimé ; index reconstruits). **Base : 342,1 Mo → 267,0 Mo** (14:04 UTC).
-- Base : **335 Mo sur 500** (09/12, séance D8), +8 à +13 Mo par jour (trois mesures seulement) : 400 Mo vers le 14 au 17/12, 500 Mo vers le 22 au 29/12 sans action. Rétention **7, 1, 3, 3** confirmée le 09/12 par ce que le collecteur déclare à la base (décision D1, §4 et §8) ; `config.json` non lu.
-- Livré : campagne design D0 à D9, onglets réorganisés (2.0.52), Carte corrigée (2.0.53), audit du 08/12 (D1 à D8, §4). Faits le 09/12 : L1 (2.0.54), D8, L2, CC1, CC2, L3, L4, L7 (code), L10, L7b (code), L9, L8 (code), L11.
+- Base : **267,0 Mo sur 500** (09/12, 14:04 UTC, après les index de l'option A et les jobs de L7b ; 335 Mo avant). Croissance mesurée avant : +8 à +13 Mo par jour (trois mesures seulement) ; **à remesurer le 10/12 après 05:10 UTC**. Rétention **7, 1, 3, 3** confirmée le 09/12 par ce que le collecteur déclare à la base (décision D1, §4 et §8) ; `config.json` non lu.
+- Livré : campagne design D0 à D9, onglets réorganisés (2.0.52), Carte corrigée (2.0.53), audit du 08/12 (D1 à D8, §4). Faits le 09/12 : L1 (2.0.54), D8, L2, CC1, CC2, L3, L4, L7, L10, L7b, L9, L8, L11, L6a (2.0.58, PR #209) ; atelier design ouvert (PR #210).
 - Option A faite le 09/12 (14 index reconstruits, gain 75 Mo : `presence` 75,8 → 30,2, `events` 26,0 → 12,8, `clips` 19,4 → 6,2). Le gain ne durera pas seul (35 → 76 Mo en 4 jours) : les jobs de L7b le tiennent. C et D en réserve (`IDEES.md`).
 - Journaux Supabase : le compteur dépassé est celui des journaux **lus** (142,67 Go sur 100) ; aucun code du dépôt ne les lit ; pas de `query_logs` sans accord.
 - Dépôt GitHub public : voulu. OSOS écarté. Control Center : vue dérivée, statuts par `node scripts/cc.mjs lot`.
@@ -40,6 +40,8 @@ Repoussés : **Agences** (rapport mensuel avec analyses récentes, essai sur vra
 - **Avant ~22/01** : S2 (purge de `ecoute`).
 
 **Attend l'utilisateur**
+- **Pull** : `git pull` dans le dossier principal (reconstruit `twitch-overlap.html` en 2.0.58 par le hook).
+- **Atelier design** : prochain lot = socle et prototype de la Vue d'ensemble (sur « lance » ; Opus high, deux fonds côte à côte). Restent à trancher à l'écran : fond (#171426 ou #080918), fond espace profond sur toutes les pages, lueurs, planètes sans anneaux, sphère 3D de la Carte (D9-12).
 - **Base, demain après 05:10 UTC** : lire `cron.job_run_details` (jobs `daily-index-rebuild*` et `purge-*` en `succeeded`, **durée du job de `presence` à noter**) ; remesurer la taille (267,0 Mo le 09/12). Requêtes : `IDEES.md`.
 - **Une séance unique de verdict à l'écran sur les vraies données** (ATT-00) : 2.0.52 (Vue d'ensemble, Audiences, Par chaîne, Réglages), 2.0.43 à 2.0.49 (planètes hors ligne, Par jeu, Chat, Clip, Réglages sur téléphone, graphique de chevauchement, PDF de roster, rapport mensuel), logo, intro et planète de la 2.0.50, alertes de rythme sur 14 journées, carte des migrations gardée, Control Center (CC1, CC2), Audiences de L1.
 - **Rendez-vous** avec 3 à 5 agences et projet Supabase d'un premier client : repoussés avec Agences (D9-9).
