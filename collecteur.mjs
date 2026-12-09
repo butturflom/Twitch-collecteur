@@ -9,7 +9,7 @@ import crypto from 'node:crypto';
 import { execFile } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
-const VERSION = '1.6.15';
+const VERSION = '1.6.16';
 const DIR = path.dirname(fileURLToPath(import.meta.url));
 const CFG_PATH = path.join(DIR, 'config.json');
 const PENDING_PATH = path.join(DIR, 'en-attente.json');
@@ -17,6 +17,7 @@ const PID_PATH = path.join(DIR, 'collecteur.pid');
 const LOG_PATH = path.join(DIR, 'collecteur.log');
 const CHAN_CACHE = path.join(DIR, 'chaines-cache.json');
 const STOP_PATH = path.join(DIR, 'arreter.flag'); // créé par desinstaller-demarrage.bat pour demander un arrêt propre
+const QUAR_DIR = path.join(DIR, 'lots-refuses'); // morceaux que la base refusera à chaque essai, mis de côté (1.6.16)
 const MIN = 60000, HOUR = 3600000, DAY = 86400000;
 const UNKNOWN = '?', OFFLINE = 'Hors ligne';
 const FLUSH_MS = 30000, POLL_MS = 120000, CHAN_SYNC_MS = 60000, MAX_CHANS = 100;
@@ -37,12 +38,6 @@ if (!fs.existsSync(CFG_PATH)) { console.error('config.json introuvable : copie c
 const cfg = JSON.parse(fs.readFileSync(CFG_PATH, 'utf8'));
 for (const k of ['supabaseUrl', 'supabaseSecretKey']) if (!cfg[k] || /x{4}|COLLE/i.test(cfg[k])) { console.error(`Remplis "${k}" dans config.json.`); process.exit(1); }
 cfg.supabaseUrl = cfg.supabaseUrl.replace(/\/+$/, '');
-{ // sel des empreintes et code du tableau de bord : créés une fois, gardés dans config.json
-  let changed = false;
-  if (!cfg.sel) { cfg.sel = crypto.randomBytes(16).toString('hex'); changed = true; }
-  if (!cfg.codeTableau || String(cfg.codeTableau).length < 8) { cfg.codeTableau = crypto.randomBytes(12).toString('base64url'); changed = true; }
-  if (changed) fs.writeFileSync(CFG_PATH, JSON.stringify(cfg, null, 2));
-}
 const apiOn = !!(cfg.twitchClientId && cfg.twitchClientSecret);
 // Durées gardées dans la base, en jours (config.json). Événements et relevés de viewers sont réglables depuis la 1.6.11.
 // Défauts depuis la 1.6.15 : 7, 1, 3 et 3 jours, les mêmes que ceux de cleanup() dans schema.sql et que config.exemple.json.
@@ -56,10 +51,13 @@ const DB_WARN_MB = 400; // l'offre gratuite de Supabase s'arrête à 500 Mo
 const readPid = p => { try { const [pid, beat] = fs.readFileSync(p, 'utf8').split(':').map(Number); return { pid, beat, raw: pid + ':' + beat }; } catch { return null; } };
 const alive = pid => { try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; } };
 const isLive = x => !!(x && x.pid && x.pid !== process.pid && Date.now() - x.beat < 2 * 60000 && alive(x.pid));
+// Traces d'un fonctionnement passé dans ce dossier, relevées avant toute écriture (voir « sel » plus bas).
+const USED_TRACES = ['en-attente.json', 'chaines-cache.json', 'dernier-menage.txt', 'lots-refuses'].filter(x => fs.existsSync(path.join(DIR, x)));
+let noLock = false; // true si le fichier ne peut pas être créé (dossier en lecture seule) : rien à surveiller
 function acquireLock() {
   for (let i = 0; i < 3; i++) {
     try { fs.writeFileSync(PID_PATH, process.pid + ':' + Date.now(), { flag: 'wx' }); return true; }
-    catch (e) { if (e.code !== 'EEXIST') return true; } // dossier en lecture seule, etc. : on tourne quand même
+    catch (e) { if (e.code !== 'EEXIST') { noLock = true; return true; } } // dossier en lecture seule, etc. : on tourne quand même
     const cur = readPid(PID_PATH);
     if (isLive(cur)) { console.error(`Le collecteur tourne déjà (processus ${cur.pid}).`); return false; }
     const tmp = PID_PATH + '.' + process.pid;
@@ -74,8 +72,75 @@ function acquireLock() {
   return false; // pas réussi à prendre la main : la tâche planifiée réessaiera dans 5 min
 }
 if (!acquireLock()) process.exit(0);
-const beat = () => { try { fs.writeFileSync(PID_PATH, process.pid + ':' + Date.now()); } catch {} };
+// 1.6.16 : le verrou est revérifié (au battement, toutes les 2 s, avant chaque écriture et chaque envoi). Après une veille, la tâche
+// planifiée peut avoir lancé une seconde instance qui a repris le verrou et rechargé en-attente.json : l'ancienne s'arrête alors
+// sans rien envoyer ni écrire, sinon les mêmes messages seraient comptés deux fois.
+const LOCK_STALE_MS = 2 * 60000; // même seuil que isLive
+let myBeat = Date.now(), badBeats = 0;
+function leaveLock(why) {
+  log(`Arrêt de cette instance (processus ${process.pid}) : ${why}. Elle ne touche ni au verrou ni à en-attente.json et n'envoie plus rien.`);
+  process.exit(0);
+}
+// true : le verrou est bien à nous. false : fichier momentanément illisible. Verrou repris par un autre : le processus s'arrête.
+function checkLock() {
+  if (noLock) return true;
+  let raw;
+  try { raw = fs.readFileSync(PID_PATH, 'utf8'); }
+  catch (e) {
+    if (e.code !== 'ENOENT') return false;
+    // fichier disparu : après une longue interruption, une autre instance a pu passer par là (et s'arrêter) ; sinon on le recrée
+    if (Date.now() - myBeat > LOCK_STALE_MS) leaveLock('collecteur.pid a disparu après une interruption de plus de 2 min');
+    try { fs.writeFileSync(PID_PATH, process.pid + ':' + Date.now(), { flag: 'wx' }); myBeat = Date.now(); return true; } catch { return false; }
+  }
+  const pid = Number(raw.split(':')[0]);
+  if (!pid) return false; // en cours d'écriture, ou abîmé
+  if (pid !== process.pid) leaveLock(`le processus ${pid} a repris le verrou collecteur.pid (veille du PC ou blocage de plus de 2 min)`);
+  return true;
+}
+function beat() {
+  if (!checkLock() && ++badBeats < 3) return; // illisible trois battements de suite : on le réécrit
+  badBeats = 0;
+  try { fs.writeFileSync(PID_PATH, process.pid + ':' + Date.now()); myBeat = Date.now(); } catch {}
+}
 setInterval(beat, 30000);
+
+/* ---------- sel des empreintes et code du tableau de bord ---------- */
+// Créés une fois, gardés dans config.json. 1.6.16 : le sel n'est plus jamais recréé sur une installation déjà utilisée (toutes
+// les empreintes changeraient). « Déjà utilisée » : traces d'un fonctionnement dans ce dossier, codeTableau déjà présent, ou base
+// ayant déjà reçu un envoi. Si la base ne peut pas être interrogée, on ne crée rien : on s'arrête et on réessaiera.
+async function whyNoNewSalt() {
+  const used = why => `Collecteur arrêté : "sel" manque dans config.json alors que ${why}. Un nouveau sel changerait toutes les empreintes : les viewers déjà vus ne seraient plus reconnus. Remets l'ancienne ligne "sel" dans config.json (ancien dossier, sauvegarde). Si elle est perdue et que tu acceptes cette rupture, ajoute "nouveauSel": true dans config.json puis relance.`;
+  if (USED_TRACES.length) return used(`ce dossier a déjà servi (${USED_TRACES.join(', ')})`);
+  if (cfg.codeTableau) return used('config.json a déjà un "codeTableau", donc ce collecteur a déjà tourné');
+  try {
+    const r = await fetch(cfg.supabaseUrl + '/rest/v1/collector_status?select=last_seen&id=eq.1', { headers: sbHeaders(), signal: AbortSignal.timeout(20000) });
+    const t = await r.text();
+    if (r.status === 404 && /PGRST205|42P01/.test(t)) return null; // schema.sql pas encore lancé : base vide
+    if (!r.ok) throw new Error(`Supabase ${r.status} ${t.slice(0, 160)}`);
+    const rows = JSON.parse(t);
+    if (!rows.length) throw new Error('ligne d\'état absente : relance schema.sql et vérifie que supabaseSecretKey est bien la clé secrète');
+    return rows[0].last_seen ? used('la base Supabase a déjà reçu les envois d\'un collecteur') : null;
+  } catch (e) {
+    return `Premier démarrage : impossible de vérifier que la base est vide avant de créer "sel" (${e.message}). Vérifie la connexion, supabaseUrl et supabaseSecretKey, puis relance (la tâche planifiée réessaie toute seule).`;
+  }
+}
+function giveUp(message) {
+  log(message);
+  try { if (readPid(PID_PATH)?.pid === process.pid) fs.unlinkSync(PID_PATH); } catch {}
+  process.exit(1);
+}
+{
+  let changed = false;
+  if (!cfg.sel) {
+    if (cfg.nouveauSel !== true) { const why = await whyNoNewSalt(); if (why) giveUp(why); }
+    cfg.sel = crypto.randomBytes(16).toString('hex'); delete cfg.nouveauSel; changed = true;
+  }
+  if (!cfg.codeTableau || String(cfg.codeTableau).length < 8) { cfg.codeTableau = crypto.randomBytes(12).toString('base64url'); changed = true; }
+  if (changed) {
+    try { fs.writeFileSync(CFG_PATH, JSON.stringify(cfg, null, 2)); }
+    catch (e) { giveUp(`Collecteur arrêté : impossible d'écrire "sel" et "codeTableau" dans config.json (${e.message}). Ajoute-les à la main (voir LISEZMOI.md §7).`); }
+  }
+}
 
 /* ---------- outils ---------- */
 const dayFmt = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Paris' });
@@ -180,14 +245,21 @@ function sbHeaders(extra = {}) {
 }
 async function sb(pathq, opts = {}, ms = 60000) { // Timeout augmenté à 60s
   const r = await fetch(cfg.supabaseUrl + '/rest/v1/' + pathq, { ...opts, headers: sbHeaders(opts.headers), signal: AbortSignal.timeout(ms) });
-  if (!r.ok) throw new Error(`Supabase ${r.status} ${(await r.text()).slice(0, 200)}`);
+  if (!r.ok) throw sbError(r.status, await r.text());
   const t = await r.text(); return t ? JSON.parse(t) : null;
+}
+// L'erreur garde le statut HTTP et le code renvoyé par la base : ils disent s'il faut réessayer ou mettre le morceau de côté.
+function sbError(status, text) {
+  const e = new Error(`Supabase ${status} ${text.slice(0, 200)}`);
+  e.status = status; try { e.pg = String(JSON.parse(text).code || ''); } catch { e.pg = ''; }
+  return e;
 }
 // Texte coupé à n caractères sans casser un emoji en deux : une moitié d'emoji seule rend le JSON invalide pour Supabase
 // (erreur PGRST102 « Empty or invalid json »), et le lot entier serait refusé à chaque nouvel essai.
 const cut = (s, n) => { let r = String(s || '').slice(0, n); if (/[\uD800-\uDBFF]$/.test(r)) r = r.slice(0, -1); return r.toWellFormed(); };
 // Par sécurité, tout texte envoyé est remis en forme (une moitié d'emoji isolée devient le caractère de remplacement).
-const rpc = (fn, body, ms) => sb('rpc/' + fn, { method: 'POST', body: JSON.stringify(body, (k, v) => typeof v !== 'string' ? v : BROKEN_COUNT.test(v) ? BROKEN_COUNT.exec(v)[1].length : v.toWellFormed()) }, ms);
+const wire = (k, v) => typeof v !== 'string' ? v : BROKEN_COUNT.test(v) ? BROKEN_COUNT.exec(v)[1].length : v.toWellFormed();
+const rpc = (fn, body, ms) => sb('rpc/' + fn, { method: 'POST', body: JSON.stringify(body, wire) }, ms);
 
 /* ---------- tampons (incréments depuis le dernier envoi) ---------- */
 function emptyBuf() { return { presence: new Map(), minutes: [], snaps: [], events: [], mods: new Map(), words: new Map(), vods: [], meta: [], clips: new Map(), ecoute: new Map(), switches: new Map(), raids: [], trackedInc: 0 }; }
@@ -399,6 +471,7 @@ async function syncChannels() {
       await sb('channels', { method: 'POST', headers: { Prefer: 'resolution=ignore-duplicates' }, body: JSON.stringify(cfg.chainesParDefaut.map(c => ({ c: String(c).toLowerCase() }))) });
       rows = await sb('channels?select=c&order=added.asc&limit=' + MAX_CHANS);
     }
+    checkLock();
     try { fs.writeFileSync(CHAN_CACHE, JSON.stringify(rows.map(r => r.c))); } catch {}
     applyChannels(rows.map(r => r.c));
   } catch (e) {
@@ -586,6 +659,71 @@ function chunks(payload) {
   if (n || !out.length) out.push(cur);
   return out;
 }
+/* ---------- morceaux refusés par la base (1.6.16) ----------
+   Un morceau que la base refusera à chaque essai (donnée invalide) n'arrête plus tout l'envoi : il est écrit dans lots-refuses/
+   puis passé. Tout le reste est réessayé sans rien mettre de côté : réseau, délai, 408, 429, 5xx, clé refusée (401, 403),
+   fonction ou schéma pas à jour (404, codes SQL 42…). Dans le doute, on réessaie. ingest() est une transaction : un morceau
+   refusé n'a rien écrit, et son identifiant de lot n'est pas enregistré. */
+function refused(e) {
+  if (!e.status) return false;
+  if (e.pg === '21000') return true; // deux fois la même ligne dans un morceau : définitif, quel que soit le statut HTTP
+  if (e.status < 400 || e.status >= 500 || [401, 403, 404, 408, 425, 429].includes(e.status)) return false;
+  return e.status === 413 || e.pg === 'PGRST102' || e.pg === '54000' || /^(21|22|23)[0-9A-Z]{3}$/.test(e.pg);
+}
+// Bornes du dossier. Au-delà de MAX_REFUSALS morceaux refusés sans qu'aucun passe, le problème n'est sans doute pas dans les
+// données (base mal mise à jour…) : on ne met plus rien de côté, on garde tout et on réessaie.
+const QUAR_MAX_FILES = 200, QUAR_MAX_BYTES = 50e6, MAX_REFUSALS = 5;
+let refusals = 0, quarNotified = 0;
+function quarFiles() {
+  try {
+    return fs.readdirSync(QUAR_DIR).filter(f => f.endsWith('.json'))
+      .map(f => { const p = path.join(QUAR_DIR, f), s = fs.statSync(p); return { f, p, size: s.size, t: s.mtimeMs }; })
+      .sort((a, b) => a.t - b.t);
+  } catch { return []; }
+}
+// Ces fichiers contiennent des empreintes de viewers : ils sont supprimés au bout de 3 jours (au démarrage puis toutes les
+// 10 min, tant que le collecteur tourne), les écritures inachevées (.tmp) aussi.
+const QUAR_MAX_AGE = 3 * DAY;
+const QUAR_LABELS = { presence: 'présences', minutes: 'minutes de chat', snaps: 'relevés de viewers', events: 'événements', words: 'blocs de mots', vods: 'replays', meta: 'états de chaîne', clips: 'clips', ecoute: "périodes d'écoute", switches: 'passages', raids: 'raids' };
+function quarContent(p) { // ce que contenait le fichier, en nombres seulement
+  try {
+    const list = Object.entries(JSON.parse(fs.readFileSync(p, 'utf8')).corps.p).filter(([k, v]) => QUAR_LABELS[k] && v.length).map(([k, v]) => `${v.length} ${QUAR_LABELS[k]}`);
+    return list.join(', ') || "aucune ligne, seulement du temps d'écoute";
+  } catch { return 'contenu illisible ou écriture inachevée'; }
+}
+function purgeQuarantine() {
+  let names; try { names = fs.readdirSync(QUAR_DIR); } catch { return; }
+  for (const f of names) {
+    if (!/\.(json|tmp)$/.test(f)) continue;
+    const p = path.join(QUAR_DIR, f);
+    try {
+      if (Date.now() - fs.statSync(p).mtimeMs < QUAR_MAX_AGE) continue;
+      const what = quarContent(p);
+      if (!checkLock()) return; // on ne supprime que si le verrou est bien à nous
+      fs.unlinkSync(p);
+      log(`lots-refuses/${f} a plus de 3 jours : supprimé. Perdu pour de bon : ${what}.`);
+    } catch (e) { log(`lots-refuses/${f} : suppression impossible :`, e.message); }
+  }
+}
+// Écrit le morceau tel qu'il a été envoyé (donc rejouable). Si l'écriture échoue, l'erreur remonte : le morceau reste en attente.
+function quarantine(fn, id, body, e) {
+  checkLock();
+  fs.mkdirSync(QUAR_DIR, { recursive: true });
+  const name = id.replace('#', '_') + (fn === 'ingest_raid' ? '_raids' : '') + '.json', file = path.join(QUAR_DIR, name);
+  fs.writeFileSync(file + '.tmp', JSON.stringify({ v: 1, quand: new Date().toISOString(), version: VERSION, rpc: fn, erreur: e.message, corps: body }, wire));
+  fs.renameSync(file + '.tmp', file);
+  log(`Morceau refusé par la base, mis de côté dans lots-refuses/${name} (gardé 3 jours ; les autres données continuent de partir) :`, e.message);
+  const all = quarFiles(); let count = all.length, size = all.reduce((n, x) => n + x.size, 0);
+  for (const x of all) { // les plus anciens d'abord, jamais celui qu'on vient d'écrire
+    if (count <= QUAR_MAX_FILES && size <= QUAR_MAX_BYTES) break;
+    if (x.f === name) continue;
+    try { fs.unlinkSync(x.p); count--; size -= x.size; log(`lots-refuses/ est plein (${QUAR_MAX_FILES} fichiers ou ${QUAR_MAX_BYTES / 1e6} Mo au plus) : ${x.f} est supprimé, ses données sont perdues.`); } catch {}
+  }
+  if (Date.now() - quarNotified >= ALERT_REPEAT_MS) {
+    quarNotified = Date.now();
+    notify('Overlap : données mises de côté', 'La base a refusé une partie d\'un envoi, gardée 3 jours dans le dossier lots-refuses. Le reste continue. Détail dans collecteur.log.');
+  }
+}
 async function sendInflight(ms = 60000) { // Timeout augmenté à 60s
   const b = inflight, inc = b.payload.trackedInc || 0;
   // Extraire les raids du payload puisqu'ils vont dans une table séparée
@@ -593,27 +731,91 @@ async function sendInflight(ms = 60000) { // Timeout augmenté à 60s
   const payloadWithoutRaids = { ...b.payload };
   delete payloadWithoutRaids.raids;
   const parts = chunks(payloadWithoutRaids);
+  // 1.6.16 : les morceaux déjà acceptés (ou mis de côté) sont notés dans le lot, gardé dans en-attente.json, et ne repartent pas.
+  // La base n'oublie les identifiants qu'après 3 jours : sans cette note, un lot resté bloqué plus longtemps serait recompté.
+  // Le contenu du lot n'est jamais modifié, pour que le découpage et les identifiants restent les mêmes.
+  const done = b.done ||= [];
+  let held = null, sent = 0;
   for (let i = 0; i < parts.length; i++) {
+    if (done.includes(i)) continue;
     const id = parts.length === 1 ? b.id : b.id + '#' + i; // un lot d'un seul morceau garde son identifiant d'avant
     // Attendre un peu entre les chunks pour laisser respirer la base
-    if (i > 0) await sleep(CHUNK_DELAY_MS);
-    await rpc('ingest', { p: { ...parts[i], batch: id, status: statusNow(i === 0 ? inc : 0) } }, ms);
+    if (sent++) await sleep(CHUNK_DELAY_MS);
+    checkLock();
+    const part = parts[i], status = statusNow(i === 0 ? inc : 0);
+    try { await rpc('ingest', { p: { ...part, batch: id, status } }, ms); }
+    catch (e) {
+      if (!refused(e)) throw e;
+      // le refus peut venir de l'état joint (titre d'un live…) et non des données : un essai avec l'état réduit au minimum
+      const { last_seen, started, tracked_inc, version } = status;
+      const body = { p: { ...part, batch: id, status: { last_seen, started, tracked_inc, version } } };
+      try { await rpc('ingest', body, ms); log('Envoi accepté sans le détail des chaînes en direct (refusé par la base) :', e.message); }
+      catch (e2) {
+        if (!refused(e2)) throw e2;
+        if (refusals >= MAX_REFUSALS) { held = e2; continue; } // on essaie quand même les morceaux suivants
+        quarantine('ingest', id, body, e2); refusals++; done.push(i); savePending();
+        continue;
+      }
+    }
+    if (Object.keys(part).length) refusals = 0;
+    done.push(i);
+  }
+  if (held) {
+    held.message = `la base refuse tous les morceaux (${refusals} déjà mis de côté) : plus rien n'est écarté, tout est gardé. Vérifie que schema.sql est à jour. ` + held.message;
+    throw held;
   }
   // Envoyer les raids séparément (table raid_events dédiée)
   if (raids.length > 0) {
-    await rpc('ingest_raid', { p: bufToRaidPayload({ raids }) }, ms);
+    const body = { p: bufToRaidPayload({ raids }) };
+    checkLock();
+    try { await rpc('ingest_raid', body, ms); }
+    catch (e) { if (!refused(e)) throw e; quarantine('ingest_raid', b.id, body, e); }
   }
   if (inflight === b) inflight = null;
 }
+/* ---------- plafond des données en attente (1.6.16) ----------
+   Pendant une panne, tout s'accumule dans buf. Le plafond (100 Mo de JSON, « attenteMaxMo » dans config.json) borne la mémoire et
+   en-attente.json, qui contient au plus ce tampon et le lot en cours (lui-même issu d'un tampon plafonné). Au-delà, on retire dans
+   cet ordre : clips (redemandés à Twitch), mots et emotes rares, puis, les plus anciens d'abord, événements, relevés, détail
+   minute, passages et enfin présences. Chaque retrait est écrit au journal : ce qui est retiré est perdu. */
+const PENDING_MAX = (Number(cfg.attenteMaxMo) > 0 ? Math.min(Number(cfg.attenteMaxMo), 200) : 100) * 1e6; // 200 au plus : au-delà, Node ne saurait plus écrire le fichier
+let dropNotified = 0;
+function shrinkBuf(size) {
+  let over = size - PENDING_MAX * 0.85; // marge, pour ne pas recommencer à chaque envoi
+  const lost = [], len = x => JSON.stringify(x).length + 1;
+  const dropMap = (m, label, then) => { let n = 0; for (const [k, x] of m) { if (over <= 0) break; over -= len(x); m.delete(k); then?.(x); n++; } if (n) lost.push(`${n} ${label}`); };
+  const dropList = (a, label) => { let n = 0; while (n < a.length && over > 0) over -= len(a[n++]); if (n) { a.splice(0, n); lost.push(`${n} ${label}`); } };
+  dropMap(buf.clips, 'clips (redemandés à Twitch)', x => { delete clipDone[x.c]; });
+  let rare = 0;
+  for (const W of buf.words.values()) for (const [k, keep] of [['w', 600], ['e', 300]]) { // les mêmes limites que la base
+    if (over <= 0) break;
+    const all = Object.entries(W[k] || {}); if (all.length <= keep) continue;
+    const before = len(W[k]); W[k] = Object.fromEntries(all.sort((a, b) => b[1] - a[1]).slice(0, keep));
+    over -= before - len(W[k]); rare += all.length - keep;
+  }
+  if (rare) lost.push(`${rare} mots ou emotes rares`);
+  dropList(buf.events, 'événements');
+  dropMap(buf.mods, 'compteurs de modération');
+  dropList(buf.snaps, 'relevés de viewers');
+  dropList(buf.minutes, 'minutes de chat');
+  dropMap(buf.switches, 'passages');
+  dropMap(buf.presence, 'présences');
+  if (!lost.length) return;
+  log(`Données en attente au-delà du plafond de ${PENDING_MAX / 1e6} Mo : PERDUES, les plus anciennes d'abord : ${lost.join(', ')}.`);
+  if (Date.now() - dropNotified >= ALERT_REPEAT_MS) { dropNotified = Date.now(); notify('Overlap : données perdues', 'La file d\'attente est pleine : les données les plus anciennes sont abandonnées. Rétablis les envois. Détail dans collecteur.log.'); }
+}
 // Copie sur disque de ce qui n'est pas encore envoyé : survit à un arrêt brutal (Gestionnaire des tâches, coupure de courant).
 function savePending() {
+  checkLock(); // verrou perdu : on s'arrête avant d'écraser le en-attente.json de l'autre instance
   try {
     if (!inflight && bufEmpty(buf)) { if (fs.existsSync(PENDING_PATH)) fs.unlinkSync(PENDING_PATH); return; }
     const tmp = PENDING_PATH + '.tmp';
     // Sauvegarder les raids de l'inflight et du buf séparément
     const inflightToSave = inflight ? { ...inflight, raids: inflight.raids || [] } : null;
-    const bufToSave = { ...bufToPayload(buf), trackedInc: buf.trackedInc };
-    fs.writeFileSync(tmp, JSON.stringify({ v: 2, inflight: inflightToSave, buf: bufToSave, raids: buf.raids }));
+    const bufJson = () => JSON.stringify({ ...bufToPayload(buf), trackedInc: buf.trackedInc });
+    let bufToSave = bufJson();
+    if (bufToSave.length > PENDING_MAX) { shrinkBuf(bufToSave.length); bufToSave = bufJson(); }
+    fs.writeFileSync(tmp, '{"v":2,"inflight":' + JSON.stringify(inflightToSave) + ',"buf":' + bufToSave + ',"raids":' + JSON.stringify(buf.raids) + '}');
     fs.renameSync(tmp, PENDING_PATH); pendingErr = false;
   } catch (e) { if (!pendingErr) { pendingErr = true; log('Impossible d\'écrire en-attente.json :', e.message); } }
 }
@@ -682,6 +884,7 @@ const CLEAN_PATH = path.join(DIR, 'dernier-menage.txt'), CLEAN_EVERY = HOUR, CLE
 let lastClean = (() => { try { return +fs.readFileSync(CLEAN_PATH, 'utf8') || 0; } catch { return 0; } })(), lastCleanLog = 0;
 async function dailyCleanup() {
   if (Date.now() - lastClean < CLEAN_EVERY - MIN) return; lastClean = Date.now();
+  checkLock();
   try { fs.writeFileSync(CLEAN_PATH, String(lastClean)); } catch {}
   // 1.6.12 : par paquets. Un jour de présences (plusieurs centaines de milliers de lignes) supprimé d'un seul coup dépassait la limite
   // de temps de l'API (code 57014) : le ménage échouait et la base ne se vidait plus. cleanup() supprime au plus CLEAN_BATCH lignes par
@@ -725,7 +928,7 @@ async function registerBoardCode() {
 /* ---------- arrêt propre ---------- */
 let stopping = false;
 async function shutdown(sig) {
-  if (stopping) return; stopping = true; log(`Arrêt (${sig})…`);
+  if (stopping) return; checkLock(); stopping = true; log(`Arrêt (${sig})…`);
   try { ws && ws.close(); } catch {}
   for (let i = 0; i < 100 && sending; i++) await sleep(100); // laisse finir un envoi en cours (10 s au plus)
   noteListening(); flushMinutes(true); track();
@@ -740,7 +943,7 @@ async function shutdown(sig) {
 }
 // Arrêt demandé par desinstaller-demarrage.bat : sous Windows, taskkill /F tue le processus sans le prévenir.
 try { fs.unlinkSync(STOP_PATH); } catch {} // demande restée d'un arrêt précédent
-setInterval(() => { if (fs.existsSync(STOP_PATH)) { try { fs.unlinkSync(STOP_PATH); } catch {} shutdown('demande d\'arrêt'); } }, 2000);
+setInterval(() => { checkLock(); if (fs.existsSync(STOP_PATH)) { try { fs.unlinkSync(STOP_PATH); } catch {} shutdown('demande d\'arrêt'); } }, 2000);
 for (const s of ['SIGINT', 'SIGTERM', 'SIGBREAK', 'SIGHUP']) process.on(s, () => shutdown(s));
 process.on('uncaughtException', e => log('Erreur inattendue :', e.stack || e.message));
 process.on('unhandledRejection', e => log('Erreur inattendue :', (e && e.stack) || e));
@@ -748,7 +951,9 @@ process.on('unhandledRejection', e => log('Erreur inattendue :', (e && e.stack) 
 /* ---------- démarrage ---------- */
 (async () => {
   log(`Collecteur Overlap ${VERSION} — démarrage.` + (apiOn ? '' : ' API Twitch non configurée : pas de viewers ni de jeux.'));
+  purgeQuarantine(); setInterval(purgeQuarantine, 10 * MIN);
   loadPending();
+  if (quarFiles().length) log(`${quarFiles().length} fichier(s) dans lots-refuses/ : des données refusées par la base y attendent, 3 jours au plus (LISEZMOI.md §6).`);
   for (;;) { await syncChannels(); if (chans.length) break; log('Aucune chaîne à suivre pour l\'instant (liste vide ou Supabase injoignable). Nouvel essai dans 1 min.'); await sleep(CHAN_SYNC_MS); }
   await registerBoardCode(); await checkDbSize();
   await pollStreams();

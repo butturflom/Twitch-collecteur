@@ -38,8 +38,10 @@ Le tableau de bord est ensuite sur http://localhost:9500.
 - **Redémarrage** : automatique (`restart: unless-stopped`)
 - **Volumes** :
   - `./config.json` → `/app/config.json` (lecture seule : clés et liste des chaînes)
-  - `./collecteur-data` → `/app/data` (journal, cache)
-  - `./collecteur-pid` → `/app/.pid` (verrou et drapeaux)
+  - `./collecteur-data` → `/app/data`
+  - `./collecteur-pid` → `/app/.pid`
+
+**Attention** : le collecteur écrit ses fichiers dans `/app`, pas dans ces deux dossiers. `en-attente.json`, `lots-refuses/`, `collecteur.pid` et `collecteur.log` vivent donc dans le conteneur : un redémarrage les garde, mais `docker compose down` ou une reconstruction les efface. Avant, si des données attendent, copie-les : `docker cp twitch-overlap-collecteur:/app/lots-refuses ./` (de même pour `en-attente.json`).
 
 ## Configuration
 
@@ -61,9 +63,11 @@ Place `config.json` à la racine du projet, au même niveau que `docker-compose.
 
 `config.json` n'est jamais copié dans l'image : il contient les clés. Il est monté à chaque démarrage.
 
+Il est monté en lecture seule : le conteneur ne peut pas y écrire. Mets-y toi-même `sel` et `codeTableau`, en recopiant ceux du collecteur du PC si cette base a déjà servi (un autre sel changerait toutes les empreintes). Sans eux, le collecteur s'arrête avec un message et Docker le relance en boucle.
+
 ## Avertissement : copie du collecteur à tenir alignée
 
-`collecteur/collecteur.mjs` est une copie de la racine, alignée le 09/12/2026 sur la 1.6.15 (numéro de version, défauts de conservation 7, 1, 3 et 3 jours, texte de l'alerte de stockage). La racine fait foi. À chaque nouvelle version, avant de lancer le conteneur, reporte dans la copie les changements de la racine, puis vérifie les points propres à la copie Docker (file de relance, `/metrics`, compteur global). Le détail est dans `SUIVI.md` §5.
+`collecteur/collecteur.mjs` est une copie de la racine, alignée le 09/12/2026 sur la 1.6.16 (morceaux refusés mis de côté, plafond des données en attente, verrou revérifié, sel protégé ; `retry-handler.mjs` ne réessaie plus les refus 409, 413 et 21000). La racine fait foi. À chaque nouvelle version, avant de lancer le conteneur, reporte dans la copie les changements de la racine, puis vérifie les points propres à la copie Docker (file de relance, `/metrics`, compteur global). Le détail est dans `SUIVI.md` §5.
 
 ## Développement
 
@@ -89,4 +93,4 @@ docker run -d --name twitch-overlap-collecteur -v "$PWD/config.json:/app/config.
 docker compose down
 ```
 
-Les volumes `collecteur-data` et `collecteur-pid` restent. Pour tout supprimer, y compris ces dossiers : `docker compose down -v` (ne touche pas à Supabase).
+Les dossiers `collecteur-data` et `collecteur-pid` restent, mais les fichiers du collecteur restés dans `/app` sont effacés (voir plus haut). Pour tout supprimer, y compris ces dossiers : `docker compose down -v` (ne touche pas à Supabase).

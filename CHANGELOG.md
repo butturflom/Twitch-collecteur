@@ -834,3 +834,13 @@ Textes et durées par défaut. Aucun calcul ne change. `schema.sql` : pas à rej
 - **Base presque pleine** : même nouveau conseil que le collecteur, dans la pilule d'état et dans les Réglages.
 - **Réglages** : tant que le collecteur n'a pas annoncé ses durées, la note cite 7, 1, 3 et 3 jours. Le mode « Ce navigateur » garde ses durées propres.
 - **Clips** : le message d'absence de chat ne cite plus « 14 jours ».
+
+## Collecteur 1.6.16 (09/12/2026)
+
+Robustesse de l'envoi, de l'instance unique et du sel (audit du 08/12, AC-04, AC-12, AC-14). `schema.sql` n'est **pas** à rejouer : aucune fonction de la base ne change. La copie Docker `collecteur/` est alignée. Le changement prend effet au prochain démarrage ; un `en-attente.json` de la 1.6.15 est repris tel quel, avec les mêmes identifiants de lot.
+
+- **Un morceau refusé ne bloque plus tout** : si la base refuse une donnée de façon définitive (codes SQL 21, 22, 23 et 54000, requête illisible, requête trop grosse), le morceau est écrit dans `lots-refuses/` et le reste continue. Avant, un essai est fait sans le détail des chaînes en direct (un titre abîmé ne doit pas écarter des données). Tout le reste est réessayé sans rien écarter : réseau, délai, 408, 429, 5xx, clé refusée, fonction ou schéma pas à jour. Après 5 morceaux écartés sans qu'aucun passe, plus rien n'est écarté. Ces fichiers contiennent des empreintes de viewers : ils sont supprimés au bout de 3 jours (tant que le collecteur tourne), les écritures inachevées aussi. Le dossier garde au plus 200 fichiers et 50 Mo ; au-delà les plus anciens partent plus tôt. Chaque suppression est écrite au journal. `CONFORMITE.md` est mis à jour.
+- **Morceaux déjà acceptés** : ils sont notés dans le lot en attente et ne repartent plus (la base n'oublie les identifiants qu'après 3 jours).
+- **Données en attente plafonnées** : 100 Mo, soit environ 8 à 9 heures de panne aux heures chargées avec 100 chaînes (estimation), davantage la nuit ou avec moins de chaînes. Au-delà sont retirés, dans cet ordre : clips (redemandés à Twitch), mots et emotes rares, puis les plus anciens événements, relevés, minutes, passages et présences. Chaque retrait est écrit au journal et signalé par une notification. Réglage : `attenteMaxMo`.
+- **Une seule instance, même après une veille** : le verrou `collecteur.pid` est revérifié ; l'instance qui l'a perdu s'arrête d'elle-même sans rien envoyer ni écrire.
+- **Sel jamais recréé en silence** : si `sel` manque alors que le collecteur a déjà servi (fichiers présents, `codeTableau` déjà là, ou base ayant déjà reçu des données), il s'arrête et dit quoi faire. Une installation neuve démarre comme avant, mais doit pouvoir joindre sa base au premier lancement.
