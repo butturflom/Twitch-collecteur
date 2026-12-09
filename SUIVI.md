@@ -16,9 +16,9 @@ Ordre : audit → propositions et validation → tokens/thèmes → assets → c
 ### ▶ Reprise (état au 09/12)
 
 **État**
-- Tableau de bord **2.0.56** (09/12, L7). Collecteur **1.6.16** : **fusionnée sur GitHub** (PR #199, merge `40b88ec`, 09/12) mais **pas encore tirée ni redémarrée sur ce PC**. Le dossier principal n'a pas fait `git pull` : le processus en service est l'ancienne version ; un `git pull` change `collecteur.mjs` sur le disque, et la tâche planifiée relancerait la 1.6.16 si le processus tombe. Pull et redémarrage : à l'utilisateur. Essayée sur une fausse base seulement.
+- Tableau de bord **2.0.57** (09/12, L11). Collecteur **1.6.17** (L3 1.6.16, PR #199 ; L8 1.6.17, PR #204) : **fusionné sur GitHub, pas encore tiré ni redémarré sur ce PC**. Le processus en service est l'ancienne version ; un `git pull` du dossier principal change `collecteur.mjs` sur le disque, et la tâche planifiée relancerait la nouvelle si le processus tombe. Pull et redémarrage : à l'utilisateur. Essayé sur une fausse base seulement.
 - Base : **335 Mo sur 500** (09/12, séance D8), +8 à +13 Mo par jour (trois mesures seulement) : 400 Mo vers le 14 au 17/12, 500 Mo vers le 22 au 29/12 sans action. Rétention **7, 1, 3, 3** confirmée le 09/12 par ce que le collecteur déclare à la base (décision D1, §4 et §8) ; `config.json` non lu.
-- Livré : campagne design D0 à D9 (reste les verdicts), onglets réorganisés (2.0.52), Carte corrigée (2.0.53), audit du 08/12 (D1 à D8, §4). Faits le 09/12 : L1 (2.0.54), D8, L2, CC1, CC2, L3, L4, L7 (code), L10, L7b (code), L9.
+- Livré : campagne design D0 à D9, onglets réorganisés (2.0.52), Carte corrigée (2.0.53), audit du 08/12 (D1 à D8, §4). Faits le 09/12 : L1 (2.0.54), D8, L2, CC1, CC2, L3, L4, L7 (code), L10, L7b (code), L9, L8 (code), L11.
 - L7, partie base non faite : `scripts/reindex-index-gonfles.sql` (option A) est à lancer par l'utilisateur, une instruction à la fois (essayé sur PGlite seulement). Son gain ne durera pas (index de `presence` : 35 Mo le 05/12, 76 Mo le 09/12) : d'où L7b. C et D en réserve (`IDEES.md`).
 - Journaux Supabase : le compteur dépassé est celui des journaux **lus** (142,67 Go sur 100) ; aucun code du dépôt ne les lit ; pas de `query_logs` sans accord.
 - Dépôt GitHub public : voulu. OSOS écarté. Control Center : vue dérivée, statuts par `node scripts/cc.mjs lot`.
@@ -29,7 +29,7 @@ Ordre : audit → propositions et validation → tokens/thèmes → assets → c
 3. **L7b : code livré le 09/12** (PR #202, option B) : `rebuild_bloated_indexes` (`schema.sql`), 4 jobs `pg_cron` (`cron_rollup.sql`), script du doublon `snaps_c_t_idx`. **Rien n'est appliqué en production** : ordre à suivre dans `IDEES.md`.
 4. **L9 : fait le 09/12** (PR #203, job `verifier` vert sur Linux) ; protection de `main` : D9-7.
 5. **L8 : code livré le 09/12** (PR #204, collecteur 1.6.17) : D2, D3, D4, garde-fous, conformité. **Rien n'est appliqué en base.** Restes : lecture du code non comptée, `record_board_code_attempt` à 8 caractères, IP non salée.
-6. **L11** : calculs et libellés (médiane, personnes-jours), passée de P3 à P2.
+6. **L11 : fait le 09/12** (PR #205, 2.0.57) : médiane alignée (décision de l'utilisateur), personnes-jours, `pct()` unique, 24 tests.
 7. **Agences** : rapport mensuel avec les analyses récentes, essai sur une vraie base (jamais fait), rendez-vous avec 3 à 5 agences (`VALIDATION-AGENCES.md`), trajectoire à 30 jours.
 8. **S1 puis S2** (S2 absorbe L12), avant la purge de `ecoute` (vers le 22/01 si l'écoute date du 23/11 : déduit, non vérifié).
 9. **L5, L6, puis S3 à S5** (S4 absorbe P6, les petites chaînes). L5 ne répond pas au dépassement des journaux Supabase.
