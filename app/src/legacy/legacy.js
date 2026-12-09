@@ -46,7 +46,7 @@ const curMin={};      // canal -> {mt,m,set}
 const curGame={};     // canal -> jeu actuel
 const info={};        // canal -> {live,v,g,ti,since}
 let apiState='';      // '', 'ok', message d'erreur
-let tab=/[?&]ensemble=/.test(location.search)?'overview':/[?&]profil=/.test(location.search)?'channel':/[?&]audiences=/.test(location.search)?'audiences':'map',period='today', /* 2.1.0 : ouverture sur la Carte (App.tsx, firstTab) ; ?profil=… ouvre Par chaîne, ?audiences=… Audiences (onglets internes) */ selChan=null,selChat='*',selClip='*',lastMap=0;
+let tab=/[?&]ensemble=/.test(location.search)?'overview':/[?&]profil=/.test(location.search)?'channel':/[?&]audiences=/.test(location.search)?'audiences':/[?&]chat=/.test(location.search)?'chat':'map',period='today', /* 2.1.0 : ouverture sur la Carte (App.tsx, firstTab) ; ?profil=… ouvre Par chaîne, ?audiences=… Audiences, ?chat=… Chat (onglets internes) */ selChan=null,selChat='*',selClip='*',lastMap=0;
 
 const colorOf=c=>{const i=shown().indexOf(c); // rang dans la liste affichée (filtre Langue compris)
   return i>=0&&i<8?PAL[i]:OTHER};
@@ -743,6 +743,17 @@ function brandData(q){
     if(a&&b&&a.n>=15&&b.n>=15)rows.push({...who(c),with:{msgK:a.msgK,perMin:a.perMin},without:{msgK:b.msgK,perMin:b.perMin}})}
   return rows;
 }
+// Participation du chat pendant les lives, par chaîne (onglet Chat, et événement de la Vue d'ensemble). Sortie telle quelle de renderOverview.
+function partData(q){
+  return !hasApi()?null:shown().map(c=>({c,p:participationOnce(q,c),k:kindsOf(q,[c])})).filter(x=>x.p&&x.p.liveMin>=10).sort((a,b)=>b.p.perMin-a.p.perMin)
+    .map(({c,p,k})=>{const n=ktot(k);return {...who(c),limited:chatLimitLbl(c,q.t0),avgV:p.avgV,perMin:p.perMin,msgK:p.msgK,uniq:p.uniq,react:n?ksum(k,REACT)/n:null,inter:n?ksum(k,INTER)/n:null}});
+}
+// « avec ou sans pub » demande les deux côtés : une journée ne les donne presque jamais, on garde alors tout le détail
+function brandOf(q){
+  let brand=brandData(q),brandWide=false;
+  if(period==='today'&&brand&&!brand.length){brand=brandData(Q(true));brandWide=brand.length>0}
+  return {brand,brandWide};
+}
 const MOD_TYPES=['ban','timeout','clear','del'],isMod=e=>MOD_TYPES.includes(e.type);
 // début du relevé : collecteur 1.6 pour les sanctions, 1.6.1 pour les messages supprimés (type del)
 function modStart(types=MOD_TYPES){let t=Infinity;for(const e of DB.events)if(types.includes(e.type)&&e.t<t)t=e.t;return t}
@@ -838,7 +849,8 @@ function renderChat(q){
     kindRows,moodRows,
     emotes:Object.entries(agg.e).sort((a,b)=>b[1]-a[1]).slice(0,15).map(([k,v])=>({k,v,share:N?v/N:null})),
     words:Object.entries(agg.w).sort((a,b)=>b[1]-a[1]).slice(0,20).map(([k,v])=>({k,v})),
-    moodChart,kindChart}}));
+    moodChart,kindChart,
+    part:partData(q),...brandOf(q),mod:modData(q)}})); // participation, pub déclarée, modération : venus de la Vue d'ensemble (2.x)
 }
 
 /* ---------- onglet Clip ---------- */
@@ -2116,8 +2128,7 @@ function renderOverview(q){
       viewers:I.live?I.v:null,peak:peak.has(c)?peak.get(c):null,uniq:U?U.size:0,msgs:q.mins.filter(m=>m.c===c).reduce((s,m)=>s+m.m,0),
       recent:liveData()?q.mins.filter(m=>m.c===c&&m.t>=now-5*MIN).reduce((s,m)=>s+m.m,0)/5:null,
       wrote:I.live&&I.v&&liveU.has(c)?liveU.get(c).size/liveAvgV(c):null}});
-  const part=!hasApi()?null:shown().map(c=>({c,p:participationOnce(q,c),k:kindsOf(q,[c])})).filter(x=>x.p&&x.p.liveMin>=10).sort((a,b)=>b.p.perMin-a.p.perMin)
-    .map(({c,p,k})=>{const n=ktot(k);return {...who(c),limited:chatLimitLbl(c,q.t0),avgV:p.avgV,perMin:p.perMin,msgK:p.msgK,uniq:p.uniq,react:n?ksum(k,REACT)/n:null,inter:n?ksum(k,INTER)/n:null}});
+  const part=partData(q);
   const msgBy=new Map();for(const m of q.mins)msgBy.set(m.c,(msgBy.get(m.c)||0)+m.m);
   const withMsg=shown().filter(c=>msgBy.get(c)>0);
   const top=(withMsg.length?withMsg:liveFirst(shown())).sort((a,b)=>(msgBy.get(b)||0)-(msgBy.get(a)||0)).slice(0,8);
@@ -2128,8 +2139,7 @@ function renderOverview(q){
   const topStreamers=topStreamersData(q);
   const investedCommunities=investedCommunitiesData(q);
   // « avec ou sans pub » demande les deux côtés : une journée ne les donne presque jamais, on garde alors tout le détail
-  let brand=brandData(q),brandWide=false;
-  if(period==='today'&&brand&&!brand.length){brand=brandData(Q(true));brandWide=brand.length>0}
+  const {brand,brandWide}=brandOf(q);
   window.dispatchEvent(new CustomEvent('legacy:overview',{detail:{kpis,channels,recoup:recoupData(q,users,flows),hasApi:hasApi(),chartOf,part,followers:followersData(q),brand,brandWide,raids:raidTickerData(q),mod:modData(q),msgChart,viewerChart,topStreamers,investedCommunities,activity:activityData(q),today:todayData(),now:liveNowData()}}));
 }
 
@@ -2240,7 +2250,7 @@ function renderChannel(q){
     K('Followers',fol!=null?fmt(fol):'—',fol!=null?(isFinite(avgV)?pct(avgV/fol)+' en moyenne devant le live':''):'relevé par le collecteur 1.2')];
   const modOk=isFinite(modStart(['ban','timeout','clear'])),delOk=isFinite(modStart(['del'])),nb=sum('ban'),nt=sum('timeout');
   const more=[
-    K('Interactions',kn?pct(ksum(k,INTER)/kn):'—',kn?`${pct(ksum(k,REACT)/kn)} de réactions · détail plus bas`:'tri des messages : collecteur 1.1'),
+    K('Interactions',kn?pct(ksum(k,INTER)/kn):'—',kn?`${pct(ksum(k,REACT)/kn)} de réactions · détail dans Chat`:'tri des messages : collecteur 1.1'),
     K('Viewers actifs fidèles',nDays>=2?pct(loyal/loyalDays.size):'—',nDays>=2?'revenus sur 2 jours ou plus'+(period==='today'?`, sur les ${nDays} jours gardés`:''):'il faut au moins 2 jours de données'),
     K('Messages du top 10 %',isFinite(top10)?pct(top10):'—','concentration du chat'),
     K('Premiers messages',fmt(sum('first')),'nouveaux venus dans le chat'),

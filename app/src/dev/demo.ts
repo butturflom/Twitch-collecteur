@@ -446,6 +446,8 @@ function chatDemo(sel: string): ChatData {
     words: [["gg", 3120], ["mdr", 2810], ["top", 1504], ["chat", 1320], ["bien", 1102], ["jeu", 980], ["trop", 912], ["encore", 640]].map(([k, v]) => ({ k: k as string, v: v as number })),
     moodChart: spec(MOODS.map(([name, c], k) => ({ name, c: "", color: c, pts: pctSeries(k, [14, 9, 3, 6][k]) })), { pct: true, yFloor: 10 }),
     kindChart: spec(KIND_LINES.map(([name, c], k) => ({ name, c: "", color: c, pts: pctSeries(k, [48, 18, 17][k]) })), { pct: true, yFloor: 10, height: 170 }),
+    // onglet « Participation et modération » : les mêmes tableaux que la Vue d'ensemble fictive (legacy.js : partData, brandOf, modData)
+    ...(({ part, brand, brandWide, mod }) => ({ part, brand, brandWide, mod }))(demo()),
   }
 }
 

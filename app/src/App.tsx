@@ -20,7 +20,7 @@ const PAGES: Record<TabId, [string, string]> = {
   overview: ["Vue d'ensemble", "L'activité de tes chaînes suivies, le direct, puis le détail."],
   channel: ["Par chaîne", "Le détail d'une chaîne : audience, chat, jeux et chaînes voisines."],
   game: ["Par jeu", "Les catégories streamées, leur audience et l'effet d'un changement de jeu."],
-  chat: ["Chat", "Ambiance, types de messages, emotes et mots du chat."],
+  chat: ["Chat", "Ambiance, types de messages, emotes et mots du chat ; participation et modération."],
   clip: ["Clip", "Les moments forts du chat à clipper, et les clips déjà faits."],
   audiences: ["Audiences", "Migrations, audience en commun et raids reçus. Viewers actifs seulement : ceux qui écrivent."],
   map: ["Carte", ""],
@@ -29,10 +29,10 @@ const PAGES: Record<TabId, [string, string]> = {
 }
 
 /** Onglet d'ouverture : la Carte, sauf lien direct vers un onglet interne de la Vue d'ensemble (?ensemble=…), de Par chaîne
- *  (?profil=…) ou d'Audiences (?audiences=…). Même règle dans legacy.js (variable « tab ») : les changer ensemble. */
+ *  (?profil=…), d'Audiences (?audiences=…) ou de Chat (?chat=…). Même règle dans legacy.js (variable « tab ») : les changer ensemble. */
 const firstTab = (): TabId => {
   const q = new URLSearchParams(location.search)
-  return q.has("ensemble") ? "overview" : q.has("profil") ? "channel" : q.has("audiences") ? "audiences" : "map"
+  return q.has("ensemble") ? "overview" : q.has("profil") ? "channel" : q.has("audiences") ? "audiences" : q.has("chat") ? "chat" : "map"
 }
 
 /** Onglets qui montrent le ciel étoilé (la Carte a le sien). Pour étendre le décor à d'autres pages, ajouter leur identifiant ici. */

@@ -1,6 +1,7 @@
 // « Par chaîne » : choix de la chaîne avec recherche (remplace la rangée de pastilles, qui ne permettait pas de trouver une chaîne
 // parmi 100). Champ de recherche en combobox ARIA : flèches haut et bas, Début et Fin, Entrée pour ouvrir, Échap pour fermer.
 // Le choix passe par l'attribut data-open, lu par l'ancien code (clic délégué sur le body) : le clavier déclenche le même clic.
+// Repris par Chat (attr « data-chat », option « Toutes les chaînes » de valeur « * ») ; Par chaîne garde les valeurs par défaut.
 import { useId, useMemo, useState, type KeyboardEvent } from "react"
 import { Check, ChevronDown, Search } from "lucide-react"
 import { Popover } from "radix-ui"
@@ -13,7 +14,16 @@ import type { Who } from "@/legacy/bridge"
 /** Sans accents ni majuscules : « Étoiles » se trouve en tapant « etoi ». */
 const fold = (s: string) => s.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase()
 
-export function ChannelSwitcher({ list, current, className }: { list: (Who & { live: boolean })[]; current: string; className?: string }) {
+/** L'option « Toutes les chaînes » (Chat) : valeur « * » pour l'ancien code. */
+const ALL = "*"
+
+export function ChannelSwitcher({ list, current, className, attr = "data-open", withAll }: {
+  list: (Who & { live: boolean })[]; current: string; className?: string
+  /** attribut lu par l'ancien code : data-open (Par chaîne) ou data-chat (Chat) */
+  attr?: "data-open" | "data-chat"
+  /** ajoute « Toutes les chaînes » en tête */
+  withAll?: boolean
+}) {
   const [open, setOpen] = useState(false)
   const [q, setQ] = useState("")
   const [active, setActive] = useState(0)
@@ -22,15 +32,16 @@ export function ChannelSwitcher({ list, current, className }: { list: (Who & { l
 
   const rows = useMemo(() => {
     const f = fold(q.trim())
-    return f ? list.filter((x) => fold(x.c).includes(f)) : list
-  }, [list, q])
+    const all: (Who & { live: boolean })[] = withAll ? [{ c: ALL, color: "", img: "", live: false }] : []
+    return f ? list.filter((x) => fold(x.c).includes(f)) : [...all, ...list]
+  }, [list, q, withAll])
   const live = list.filter((x) => x.live).length
 
   const onOpen = (o: boolean) => {
     setOpen(o)
     if (o) {
       setQ("")
-      setActive(Math.max(0, list.findIndex((x) => x.c === current)))
+      setActive(Math.max(0, (withAll && current !== ALL ? 1 : 0) + list.findIndex((x) => x.c === current)))
     }
   }
   const move = (i: number) => {
@@ -55,7 +66,7 @@ export function ChannelSwitcher({ list, current, className }: { list: (Who & { l
     <Popover.Root open={open} onOpenChange={onOpen}>
       <Popover.Trigger
         type="button"
-        aria-label={`Changer de chaîne (chaîne affichée : ${current})`}
+        aria-label={`Changer de chaîne (${current === ALL ? "toutes les chaînes affichées" : `chaîne affichée : ${current}`})`}
         className={cn(
           "inline-flex min-h-12 items-center gap-2 rounded-xl border border-glass-edge bg-white/[.04] px-3.5 text-[13.5px] font-medium text-foreground transition-colors sm:min-h-10",
           "hover:border-input hover:bg-white/[.07] focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none data-[state=open]:border-accent-cyan",
@@ -104,7 +115,7 @@ export function ChannelSwitcher({ list, current, className }: { list: (Who & { l
                   id={optId(i)}
                   role="option"
                   aria-selected={i === active}
-                  data-open={x.c}
+                  {...{ [attr]: x.c }}
                   onMouseMove={() => i !== active && setActive(i)}
                   onClick={() => setOpen(false)}
                   className={cn(
@@ -112,11 +123,15 @@ export function ChannelSwitcher({ list, current, className }: { list: (Who & { l
                     i === active ? "bg-accent-indigo/60 text-white shadow-[inset_0_0_0_1px_var(--accent-cyan)]" : "text-foreground",
                   )}
                 >
-                  <span className="relative shrink-0">
-                    <ChannelAvatar {...x} size={24} />
-                    {x.live && <LivePlanetDot className="top-0 left-[18px]" />}
-                  </span>
-                  <span className="min-w-0 flex-1 truncate">{x.c}</span>
+                  {x.c === ALL ? (
+                    <span className="flex shrink-0 -space-x-2">{list.slice(0, 3).map((y) => <ChannelAvatar key={y.c} {...y} size={20} />)}</span>
+                  ) : (
+                    <span className="relative shrink-0">
+                      <ChannelAvatar {...x} size={24} />
+                      {x.live && <LivePlanetDot className="top-0 left-[18px]" />}
+                    </span>
+                  )}
+                  <span className="min-w-0 flex-1 truncate">{x.c === ALL ? "Toutes les chaînes" : x.c}</span>
                   {x.live && <span className="text-xs text-muted-foreground">en direct</span>}
                   {x.c === current && <Check aria-label="chaîne affichée" className="size-4 shrink-0 text-accent-cyan" />}
                 </li>

@@ -269,6 +269,12 @@ export interface ChatData {
   words: { k: string; v: number }[]
   moodChart: LineSpec
   kindChart: LineSpec | null
+  /** Onglet « Participation et modération » : mêmes données que la Vue d'ensemble d'avant (partData, brandOf, modData dans legacy.js),
+   *  sur toutes les chaînes affichées, quelle que soit la chaîne choisie dans Chat. null : pas d'API (part), pas de relevé (brand, mod). */
+  part: PartRow[] | null
+  brand: BrandRow[] | null
+  brandWide?: boolean
+  mod: { rows: ModRow[]; noDel: boolean } | null
 }
 
 /** Onglet « Clip » : moments à clipper et clips, d'une chaîne ou de toutes. */
