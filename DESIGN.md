@@ -146,6 +146,15 @@ Règles :
 - Texte sur une case de matrice : blanc dès que l'opacité dépasse 0,32 (7,35:1 à 0,50 ; texte primaire 8,65:1 à 0,32).
 - Validation (skill `dataviz`, mode sombre, fond #0F1128) : séparation daltonisme et vision normale suffisantes entre les trois sources ; l'ardoise #B0B8DE sort volontairement de la bande de chroma du validateur (neutre désaturé demandé par cette charte).
 
+### Impression (PDF, rapport mensuel)
+Le rapport de roster (`app/src/lib/report.ts`) et le rapport mensuel (`scripts/rapport-mensuel.mjs`, même feuille de style) gardent leur fond sombre à l'impression (`print-color-adjust: exact`) : fond de page #09090B, tableaux #121217, cartes de chiffres en dégradé #16161C → #121217. Les valeurs écran restent donc valables ; depuis la 2.1.1, barres, pistes du chevauchement et repères des titres prennent `data-2` #8796C8 (série seule), à la place du violet #8B7CFF. Ratios mesurés le 09/12/2026 :
+
+| Jeton | Valeur | Sur #09090B | Sur #121217 | Sur #16161C |
+|---|---|---|---|---|
+| data-2 | #8796C8 | 6,85:1 | 6,43:1 | 6,20:1 |
+
+Si un rapport passe un jour sur fond blanc, variantes de même teinte à reprendre (non appliquées), ratio sur #FFFFFF : data-twitch #3F6FD6 (4,71:1), data-chat #1E7F67 (4,90:1), data-msg #626B96 (5,17:1), data-1 #7A88BE (3,45:1, graphique seulement, jamais de texte), data-2 #5D6CA3 (5,07:1), data-3 #3E4A7A (8,52:1), actif #0E7490 (5,36:1). Les valeurs écran n'y tiennent pas (data-2 2,91:1, cyan 1,54:1).
+
 ## 9. Accessibilité
 
 - Contraste 4,5:1 pour le texte normal ; 3:1 pour les grands textes et les éléments graphiques.

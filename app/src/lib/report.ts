@@ -67,7 +67,8 @@ function fontFaces(): string {
   return out
 }
 
-// Thème sombre de DESIGN.md (« L'Observatoire ») : ciel profond, coupole, violet nébuleuse, crépuscule lisible.
+// Thème sombre (le PDF garde son fond : print-color-adjust exact). Barres, pistes et repères des titres : rampe bleu nuit
+// --data-2 (#8796c8, DESIGN.md §8, « Impression »), même valeur que scripts/rapport-mensuel.mjs, qui recopie ce style.
 const CSS = `
 @page { size: A4; margin: 0; }
 * { box-sizing: border-box; }
@@ -77,7 +78,7 @@ h1 { font-size: 19pt; font-weight: 600; letter-spacing: -0.025em; margin: 0; }
 .sub { color: #a1a1aa; margin: 2mm 0 0; }
 .meta { color: #868693; font-size: 8.5pt; margin: 1mm 0 8mm; }
 h2 { font-size: 11.5pt; font-weight: 600; letter-spacing: -0.015em; margin: 8mm 0 3mm; display: flex; align-items: center; gap: 2.5mm; break-after: avoid; }
-h2::before { content: ""; width: 2.2mm; height: 2.2mm; border-radius: 0.5mm; background: #8b7cff; }
+h2::before { content: ""; width: 2.2mm; height: 2.2mm; border-radius: 0.5mm; background: #8796c8; }
 .kpis { display: grid; grid-template-columns: repeat(var(--n, 4), 1fr); border: 1px solid rgba(255,255,255,.08); border-radius: 3mm; background: linear-gradient(#16161c, #121217); overflow: hidden; }
 .kpi { padding: 4mm 4.5mm; border-left: 1px solid rgba(255,255,255,.08); }
 .kpi:first-child { border-left: 0; }
@@ -97,12 +98,12 @@ td.name { font-family: "Inter", ui-sans-serif, system-ui, sans-serif; font-size:
 .g-ligne { display: grid; grid-template-columns: 62mm 1fr 14mm 37mm; column-gap: 3mm; align-items: center; padding: 0.5mm 0; border-top: 1px solid rgba(255,255,255,.08); }
 .g-nom { font-size: 8.5pt; line-height: 1.3; overflow-wrap: anywhere; }
 .g-piste { height: 2.6mm; border-radius: 0.6mm; background: rgba(255,255,255,.07); }
-.g-piste i { display: block; height: 100%; min-width: 0.7mm; border-radius: 0.6mm; background: #8b7cff; }
-.g-piste i.creux { background: transparent; border: 0.35mm solid #8b7cff; }
+.g-piste i { display: block; height: 100%; min-width: 0.7mm; border-radius: 0.6mm; background: #8796c8; }
+.g-piste i.creux { background: transparent; border: 0.35mm solid #8796c8; }
 .g-val { text-align: right; white-space: nowrap; font: 8pt "JetBrains Mono", ui-monospace, Consolas, monospace; font-variant-numeric: tabular-nums; }
 tr { break-inside: avoid; }
 tr:last-child td { border-bottom: 0; }
-.bar { display: inline-block; vertical-align: middle; height: 1.4mm; border-radius: 1mm; background: #8b7cff; margin-right: 2mm; }
+.bar { display: inline-block; vertical-align: middle; height: 1.4mm; border-radius: 1mm; background: #8796c8; margin-right: 2mm; }
 .dot { display: inline-block; width: 2mm; height: 2mm; border-radius: 50%; margin-right: 2mm; vertical-align: middle; }
 .note { color: #868693; font-size: 8.5pt; margin: 2mm 0 0; max-width: 165mm; }
 .note b { color: #a1a1aa; font-weight: 500; }
