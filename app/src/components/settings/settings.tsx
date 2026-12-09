@@ -249,7 +249,7 @@ function Channels({ d }: { d: SettingsData }) {
                 {found.msg && <SearchMsg text={found.msg} />}
                 {found.items.map((item) => (
                   <div key={item.login} className="flex items-center gap-3 rounded-lg border border-nebula-border p-2">
-                    <ChannelAvatar c={item.login} color="#8b7cff" img={item.img} />
+                    <ChannelAvatar c={item.login} color="#8796c8" img={item.img} />
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm">{item.name}</p>
                       <p className="truncate text-xs text-muted-foreground">{describe(item)}</p>

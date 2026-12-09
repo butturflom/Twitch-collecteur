@@ -58,7 +58,7 @@ export function RaidSuggestions({ d, embedded }: { d: SettingsData; embedded?: b
                 // sur téléphone, le bouton passe sous le texte : rang, planète et texte gardent la largeur
                 <li key={x.c} className="flex items-center gap-3 px-3 py-2 max-sm:grid max-sm:grid-cols-[20px_20px_minmax(0,1fr)] max-sm:gap-y-2 max-sm:py-3">
                   <span aria-hidden className="w-5 shrink-0 text-right font-mono text-xs text-dusk tabular-nums">{i + 1}</span>
-                  <ChannelAvatar c={x.c} color="#8b7cff" />
+                  <ChannelAvatar c={x.c} color="#8796c8" />
                   <div className="min-w-0 flex-1">
                     <a href={`https://www.twitch.tv/${x.c}`} target="_blank" rel="noreferrer" className="text-sm underline-offset-2 hover:underline">{x.c}</a>
                     <p className="text-xs text-muted-foreground">
