@@ -40,7 +40,7 @@ export function LegendRows({ d }: { d: MapData }) {
   return (
     <ul className="grid gap-2">
       <li className={row}><span aria-hidden className={sw}><i className="size-2 rounded-full bg-zinc-300" /><i className="size-3.5 rounded-full bg-zinc-300" /></span><span>taille = viewers en direct</span></li>
-      <li className={row}><span aria-hidden className={sw}><i className="size-4 rounded-full bg-[radial-gradient(circle,var(--star-core)_0_35%,var(--star-gold)_36%_60%,transparent_62%)]" /></span><span>étoile = le plus de viewers actifs du système · plus près d’elle = plus de viewers en commun</span></li>
+      <li className={row}><span aria-hidden className={cn(sw, "text-[12px] font-semibold text-(--map-ink)")}>Aa</span><span>nom en gras = étoile, le plus de viewers actifs du système · plus près d’elle = plus de viewers en commun</span></li>
       <li className={row}><span aria-hidden className="flex flex-col items-center gap-1.5"><i className="h-[2px] w-5 rounded-full bg-map-link" /><i className="h-[4.5px] w-5 rounded-full bg-map-link" /></span><span>trait de 10 % à 50 % et plus : part des viewers de la plus petite aussi vus chez l’autre{d.since && `, depuis le ${d.since}`}</span></li>
       {d.groups && <li className={row}><span aria-hidden className={sw}>{d.groups.slice(0, 3).map((g) => <i key={g.i} className="size-2 rounded-full" style={{ background: g.color }} />)}</span><span>couleur = groupe</span></li>}
     </ul>

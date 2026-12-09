@@ -390,8 +390,10 @@ export interface MapApi {
 }
 /** Ce que le moteur signale à React : fiche de la chaîne choisie, noms masqués, chaînes déplacées, groupe mis en avant. */
 export interface MapNotice {
-  /** links : voisines reliées par un trait ; share : part des viewers actifs de la chaîne vue chez la voisine ; out / inn : passages mesurés vers elle / depuis elle */
-  info?: (Who & { sub: string; links: (Who & { share: number; n: number; out: number; inn: number })[] }) | null
+  /** links : voisines reliées par un trait ; share : part des viewers actifs de la chaîne vue chez la voisine ; out / inn : passages mesurés vers elle / depuis elle.
+   *  Fiche à trois informations (2.1.2) : v, viewers en direct (0 hors ligne) ; near, la chaîne la plus proche (lien le plus fort,
+   *  share = communs ÷ la plus petite des deux, la valeur de l’épaisseur du trait) ; spark, relevés de viewers du jour [heure, viewers ou null]. */
+  info?: (Who & { sub: string; v: number; live: boolean; near: (Who & { share: number; n: number }) | null; spark: [number, number | null][]; links: (Who & { share: number; n: number; out: number; inn: number })[] }) | null
   pins?: number; grp?: number | null
   /** mouvement des orbites mis en pause par l'utilisateur */
   paused?: boolean
