@@ -77,6 +77,17 @@
 .recommendation-next b{color:var(--text);font-size:9px;text-transform:uppercase;letter-spacing:.07em}
 .recommendation-content small{color:var(--subtle);font-size:9px}
 @media(max-width:600px){.recommendation-head{display:grid}.recommendation-item{grid-template-columns:1fr}.recommendation-item-head{flex-direction:row;align-items:center}.urgency-control{min-width:100%}}
+.journal-card{margin-bottom:17px}
+#view-journal .eyebrow{color:var(--muted)}
+.journal-info{margin:0 0 12px;color:var(--muted);font-size:11px;line-height:1.5;list-style:none}
+.journal-warning{margin:0 0 14px;padding:11px 13px;border:1px solid var(--amber);border-radius:8px;color:var(--amber);font-size:12px;line-height:1.5;overflow-wrap:anywhere}
+.journal-list{list-style:none;margin:0;padding:0}
+.journal-item{display:grid;grid-template-columns:82px minmax(0,1fr);gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+.journal-date{color:var(--muted);font-size:11px;padding-top:3px}
+.journal-tags{display:flex;flex-wrap:wrap;gap:5px}
+.journal-item p{margin:6px 0 3px;color:var(--ink);font-size:12px;line-height:1.45;overflow-wrap:anywhere}
+.journal-item small{display:block;color:var(--muted);font-size:11px;line-height:1.4;overflow-wrap:anywhere}
+@media(max-width:520px){.journal-item{grid-template-columns:1fr;gap:5px}}
 .visual-vault{margin:18px 0;padding-bottom:15px}
 .visual-vault .card-head{align-items:flex-start}
 .visual-vault .card-head h2{margin-bottom:5px}

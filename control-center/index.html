@@ -15,7 +15,7 @@
         <span class="brand-mark" aria-hidden="true"><i></i><i></i></span>
         <span><b>OVERLAP</b><small>CONTROL CENTER</small></span>
       </a>
-      <div class="topbar-meta"><span class="status-dot"></span><span>Control Center v0.5</span><span class="muted">09.12.2026</span></div>
+      <div class="topbar-meta"><span class="status-dot"></span><span>Control Center v0.6</span><span class="muted">09.12.2026</span></div>
     </header>
     <div class="shell">
       <aside class="sidebar">
@@ -25,6 +25,7 @@
           <a class="nav-link" href="#progress" data-view="progress"><span>▤</span> Avancement</a>
           <a class="nav-link" href="#disciplines" data-view="disciplines"><span>⌘</span> Disciplines</a>
           <a class="nav-link" href="#registry" data-view="registry"><span>▦</span> Registre <em id="nav-count">—</em></a>
+          <a class="nav-link" href="#journal" data-view="journal"><span>≡</span> Journal</a>
           <a class="nav-link" href="#decisions" data-view="decisions"><span>⌁</span> Décisions</a>
           <a class="nav-link" href="#references" data-view="references"><span>◌</span> Références</a>
           <a class="nav-link" href="#sync" data-view="sync"><span>↻</span> Synchronisation</a>
@@ -79,6 +80,11 @@
           <div class="toolbar"><label class="search"><span>⌕</span><input id="registry-search" type="search" placeholder="Rechercher une tâche, un ID, une preuve…" /></label><select id="type-filter" aria-label="Filtrer par type"><option value="">Tous les types</option></select><select id="status-filter" aria-label="Filtrer par statut"><option value="">Tous les statuts</option></select><select id="priority-filter" aria-label="Filtrer par priorité"><option value="">Toutes les priorités</option><option>P0</option><option>P1</option><option>P2</option><option>P3</option></select></div>
           <div class="registry-summary" id="registry-summary"></div><div class="table-wrap"><table class="registry-table"><thead><tr><th>ID</th><th>Chantier / tâche</th><th>État prudent</th><th>Priorité</th><th>Responsable</th><th>Validation produit</th><th></th></tr></thead><tbody id="registry-body"></tbody></table></div><div id="empty-registry" class="empty-state hidden">Aucune entrée ne correspond à ces filtres.</div>
         </section>
+        <section class="view" id="view-journal" data-panel="journal">
+          <div class="page-head compact"><div><p class="eyebrow">Ce qui s'est passé</p><h1>Journal</h1><p class="lede">PR fusionnées et versions (origine « git »), notes de lot (origine « note »), du plus récent au plus ancien.</p></div></div>
+          <article class="card journal-card"><div class="card-head"><div><p class="eyebrow">Ce navigateur seulement</p><h2>Notes locales</h2></div><span class="tag amber">Non versionnées</span></div><p class="journal-info">Elles ne sont jamais écrites dans les fichiers du projet.</p><ol class="journal-list" id="journal-local"></ol></article>
+          <article class="card journal-card"><div class="card-head"><div><p class="eyebrow">Fichiers du projet</p><h2>Journal du projet</h2></div><span class="tag cyan" id="journal-count">—</span></div><div id="journal-messages" aria-live="polite"></div><ol class="journal-list" id="journal-list"></ol></article>
+        </section>
         <section class="view" id="view-decisions" data-panel="decisions">
           <div class="page-head compact"><div><p class="eyebrow">Arbitrages et garde-fous</p><h1>Décisions & validations</h1><p class="lede">Les décisions prises, les contradictions et les points qui attendent encore une confirmation explicite.</p></div></div>
           <div class="decision-layout"><article class="card"><div class="card-head"><div><p class="eyebrow">À confirmer</p><h2>Portes d'approbation</h2></div><span class="tag amber">5 points</span></div><div class="decision-list" id="decision-list"></div></article><article class="card"><div class="card-head"><div><p class="eyebrow">Contradictions</p><h2>À réconcilier</h2></div><span class="tag red">6 écarts</span></div><div class="decision-list" id="contradiction-list"></div></article></div>
@@ -100,7 +106,7 @@
         </section>
       </main>
     </div>
-    <footer class="footer">Overlap Control Center · édition 0.5 · <a href="SPECIFICATIONS.md">Spécifications</a></footer>
+    <footer class="footer">Overlap Control Center · édition 0.6 · <a href="SPECIFICATIONS.md">Spécifications</a></footer>
     <script src="app.js" defer></script>
   </body>
 </html>

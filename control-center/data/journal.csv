@@ -1,0 +1,3 @@
+date,type,ligne_registre,resume,preuve,auteur
+2026-12-09,lot,CC1,"Control Center resynchronisé, fusionné (« en cours » → « terminé techniquement »)",Recoupé : PR #193 (commit 3bb3d83),orchestrateur
+2026-12-09,lot,CC2,"Journaux, cc.mjs, vue Journal livrés sur la branche (« en cours » → « en revue »)",Rapporté : branche cc2-journal ; contrôles de l'agent et de l'orchestrateur du 09/12,orchestrateur

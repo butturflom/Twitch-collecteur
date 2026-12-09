@@ -5,6 +5,7 @@
 # Versionné ici. Installation, une fois, depuis la racine du dépôt principal (PowerShell) :
 #   Copy-Item "scripts\hooks\post-merge" ".git\hooks\post-merge" -Force
 # twitch-overlap.html est un fichier généré, ignoré par git.
+# Après toute fusion, met aussi à jour le journal du Control Center (fichier ignoré par git), sans jamais faire échouer le pull.
 CHANGED=$(git diff-tree -r --name-only --no-commit-id ORIG_HEAD HEAD 2>/dev/null)
 if echo "$CHANGED" | grep -q '^app/'; then
   if echo "$CHANGED" | grep -q '^app/package\(-lock\)\?\.json$'; then
@@ -14,3 +15,5 @@ if echo "$CHANGED" | grep -q '^app/'; then
   echo "app/ a changé : reconstruction du tableau de bord..."
   if (cd app && npm run build > /dev/null 2>&1); then echo "Tableau de bord reconstruit : twitch-overlap.html"; else echo "ATTENTION : npm run build a échoué (lance-le dans app/ pour voir l'erreur)"; fi
 fi
+node scripts/cc.mjs sync > /dev/null 2>&1 || echo "ATTENTION : journal du Control Center non synchronisé (lance node scripts/cc.mjs sync pour voir l'erreur)"
+exit 0

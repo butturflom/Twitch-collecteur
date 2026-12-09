@@ -1,5 +1,14 @@
 # Historique Control Center
 
+## 0.6.0 — 9 décembre 2026
+
+- Control Center relié au travail (CC2) : `data/journal.csv` (versionné, notes de lot) et `data/journal-auto.csv` (non versionné, PR fusionnées et versions).
+- `scripts/cc.mjs` : `lot` change le statut d'une ligne du registre selon la règle d'état et note le changement ; `sync` régénère le journal automatique.
+- Synchronisation au démarrage de `serveur.mjs` et après chaque fusion (`scripts/hooks/post-merge`), sans jamais bloquer ni l'un ni l'autre.
+- Vue « Journal » : les deux journaux fusionnés, et à part les notes locales du navigateur.
+- `scripts/audit-projet.mjs` signale une note citant un identifiant absent du registre et un hook installé différent du hook versionné.
+- Ligne `CC2` ajoutée au registre.
+
 ## 0.5.0 — 9 décembre 2026
 
 - Lancement par double-clic : `lancer-control-center.bat` (racine du dépôt) et `serveur.mjs`, serveur Node sans dépendance qui écoute seulement 127.0.0.1 (port 8787 ou le suivant libre), ne sert que `control-center/`, refuse toute traversée de dossier et ouvre le navigateur. Fin de la commande `python -m http.server`.

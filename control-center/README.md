@@ -26,12 +26,32 @@ Colonnes du registre : `id`, `type` (méta, chantier, lot, décision, échéance
 
 ## Tenir le registre à jour
 
-L'orchestrateur met `data/registry.csv` à jour **dans la même PR** que `SUIVI.md`, et change la ligne `META-001` (date, versions). `node scripts/audit-projet.mjs` avertit si `SUIVI.md` a été modifié par un commit plus récent que le registre, ou si la version de `app/package.json` n'apparaît ni dans le registre ni dans ce fichier. Un générateur automatique ne serait utile que si la tenue à la main dérivait (`IDEES.md`, « Control Center gardé »).
+L'orchestrateur met `data/registry.csv` à jour **dans la même PR** que `SUIVI.md`, et change la ligne `META-001` (date, versions). **Au début et à la fin de chaque lot, il passe par `scripts/cc.mjs` : le statut ne se modifie plus à la main.** Les autres colonnes (prochaine action, dépendances) et les lignes nouvelles s'écrivent encore à la main. `node scripts/audit-projet.mjs` avertit si `SUIVI.md` a été modifié par un commit plus récent que le registre, ou si la version de `app/package.json` n'apparaît ni dans le registre ni dans ce fichier. Un générateur automatique ne serait utile que si la tenue à la main dérivait (`IDEES.md`, « Control Center gardé »).
+
+## Journaux et `scripts/cc.mjs`
+
+Deux fichiers dans `data/`, mêmes colonnes : `date`, `type`, `ligne_registre`, `resume`, `preuve`, `auteur`.
+
+- `journal.csv` : **versionné**, en ajout seul. Les notes de lot, écrites par `cc.mjs lot` ; il part dans la même PR que le registre.
+- `journal-auto.csv` : **non versionné** (`.gitignore`), entièrement régénéré par `cc.mjs sync`. Il n'est pas versionné pour qu'un `git pull` suivi du hook ne salisse jamais le dossier.
+
+Commandes, à lancer avec le script du dossier à modifier (le worktree du lot, pas le dossier principal) :
+
+```bash
+node scripts/cc.mjs lot L2 "en cours" --auteur "Orchestrateur"
+node scripts/cc.mjs lot L2 "terminé techniquement" --preuve "PR #200, npm test 14/14" --resume "Test de fumée ajouté" --auteur "Orchestrateur"
+node scripts/cc.mjs sync
+```
+
+`lot` applique la règle d'état : identifiant existant, valeurs de la liste, `--preuve` obligatoire pour « terminé techniquement » et « abandonné », validation produit changée seulement avec `--validation`. La preuve remplace celle de la ligne (l'ancienne reste dans l'historique git), sauf une preuve seulement rapportée sur une ligne déjà recoupée, qui s'ajoute à la suite ; elle est préfixée « Recoupé : » si elle cite une PR, un commit, une capture ou une décision datée, « Rapporté : » sinon (un préfixe écrit à la main est gardé). `--auteur` absent donne « non précisé ».
+
+`sync` lit les commits « Merge pull request #N » de `origin/main` (à défaut `HEAD`), donc l'état du dernier `git fetch`, et les titres de version de `CHANGELOG.md`. Une version sans date écrite reste « sans date ». Une PR intégrée sans commit de fusion de ce nom (écrasement, ou branche fusionnée à la main dans une autre) n'apparaît pas. Il tourne au démarrage du serveur et après chaque fusion par le hook `scripts/hooks/post-merge`, à recopier dans `.git/hooks/` après un changement (`node scripts/audit-projet.mjs` le signale). Un `git pull --rebase` ne déclenche pas ce hook.
 
 ## Ce que montre l'application
 
 - Vue générale : indicateurs, points en attente (bloqués ou validation attendue), répartition des états.
 - Avancement : les chantiers regroupés, avec leurs lots, décisions, échéances et attentes.
+- Journal : les deux fichiers fusionnés, du plus récent au plus ancien, avec leur origine (git ou note) ; les modifications faites dans le navigateur y sont listées à part, en « notes locales », et ne sont jamais écrites dans les fichiers.
 - Registre filtrable, extensible ligne par ligne ; modification locale d'un statut et d'une validation, avec historique conservé dans le navigateur.
 - Disciplines, triage local des idées, décisions D1 à D8, contradictions, recommandations, références, chronologie.
 - Bibliothèque visuelle (PNG gardés dans IndexedDB), synchronisation GitHub en lecture seule (métadonnées publiques de butturflom/Twitch-collecteur, aucun envoi).

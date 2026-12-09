@@ -52,6 +52,10 @@ dernier-menage.txt
 # Sortie d'audit Hallmark (non suivie)
 .hallmark/run.txt
 
+# Journal automatique du Control Center : régénéré par scripts/cc.mjs sync, jamais versionné
+control-center/data/journal-auto.csv
+control-center/data/*.tmp
+
 # Dossiers des clients (secrets : clés Supabase, sel des empreintes)
 clients/
 
