@@ -42,3 +42,4 @@ date,type,ligne_registre,resume,preuve,auteur
 2026-12-09,chantier,CH-09,Référentiel maître Deep Space adopté ; Y2K retirée (« à faire » → « en cours »),"Rapporté : Phase 0 : SUIVI.md D9-13 à D9-20, DESIGN.md v2.0",Orchestrateur
 2026-12-09,attente utilisateur,ATT-03,"Logo, intro et planète Y2K retirés avec Y2K (« à faire » → « abandonné »)",Rapporté : SUIVI.md D9-15,Orchestrateur
 2026-12-09,chantier,CH-09,"Phase 1, lot 1 lancé : socle, prototype de la Vue d'ensemble, Carte en ouverture (statut « en cours »)",,Orchestrateur
+2026-12-09,chantier,CH-09,"Lot 1 de la phase 1 : passe 2 faite, choix de l'utilisateur appliqués, validation à l'écran attendue (statut « en cours »)","Recoupé : PR #213 (2.1.0), build, npm test 24/24, fumée",Orchestrateur
