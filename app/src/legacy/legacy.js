@@ -1127,14 +1127,16 @@ function renderMap(q){
   // ---------- positions de base (zoom 1), en pixels du cadre ----------
   // le cadre fait toute la place laissée par le menu, sur toute la hauteur de la fenêtre
   const {box,stage}=els,W=Math.max(box.clientWidth||900,300),H=Math.max(stage.clientHeight||600,360);
-  // Taille d'une planète = viewers en direct (racine, par rapport à la chaîne la plus regardée de la carte) : de 16 à 34 px
-  // de rayon (2.1.2, D9-16 : planètes agrandies ; avant, de 12 à 26). Hors ligne : 11 px (avant 8,5), plus petite que toute
+  // Taille d'une planète = viewers en direct (racine, par rapport à la chaîne la plus regardée de la carte) : de 16 à 68 px
+  // de rayon (2.1.2, D9-16 : planètes agrandies, les plus grosses deux fois plus que le premier essai à 34 ; avant 2.1.2, de 12
+  // à 26). Sur téléphone, rScale (0,7) garde le même rapport. Hors ligne : 11 px (avant 8,5), plus petite que toute
   // chaîne en direct, et éteinte (classe « asleep », voir draw). Seule la taille change : la disposition reste la même.
-  // Carte très chargée : si les ronds prennent plus de 11,4 % du cadre, ils rapetissent d'autant (dens), jamais sous les tailles
-  // d'avant 2.1.2 (dens ≥ 0,75) ; mesuré en démo à 100 chaînes : sans ce plafond, des planètes se recouvraient et sortaient du cadre.
+  // Carte très chargée : si les ronds prennent plus de 11,4 % du cadre, ils rapetissent d'autant (dens), chacun jamais sous sa taille
+  // d'avant 2.1.2 (r1 : 12 à 26 px, 8,5 hors ligne) ; mesuré en démo à 100 chaînes : sans cette réduction, des planètes se
+  // recouvraient et sortaient du cadre (avec un plancher dens ≥ 0,75, encore 11 à 20 recouvrements une fois le plafond à 68 px).
   const rScale=Math.max(Math.min(1,W/900),.7);
-  const liveR=()=>{const mv=Math.max(1,...ids.map(liveV)),r0=ids.map(c=>(isLive(c)?16+18*Math.sqrt(liveV(c)/mv):11)*rScale),
-    dens=Math.max(.75,Math.min(1,Math.sqrt(.114*W*H/(r0.reduce((s,r)=>s+Math.PI*r*r,0)||1))));return r0.map(r=>r*dens)};
+  const liveR=()=>{const mv=Math.max(1,...ids.map(liveV)),k=c=>Math.sqrt(liveV(c)/mv),r0=ids.map(c=>(isLive(c)?16+52*k(c):11)*rScale),
+    r1=ids.map(c=>(isLive(c)?12+14*k(c):8.5)*rScale),dens=Math.min(1,Math.sqrt(.114*W*H/(r0.reduce((s,r)=>s+Math.PI*r*r,0)||1)));return r0.map((r,i)=>Math.max(r1[i],r*dens))};
   const R=liveR();
   const LW=ids.map(c=>textWidth(c)),LWb=ids.map(c=>textWidth(c,600)); // largeur des noms (normal, gras)
   const B=layoutMap(nodes,edges,gl,R,LW,W,H,mapRelayout,view);mapRelayout=false;
@@ -1547,10 +1549,11 @@ function renderMap(q){
   // (pour une chaîne donnée, la part partagée suit le nombre de viewers communs)
   const neighbours=id=>{const A=by.get(id);return [...nb[idx.get(id)]].map(o=>({o,n:sharedCount(A,by.get(o))})).sort((a,b)=>b.n-a.n)};
   // 2.1.2 (D9-18, fiche à trois informations) : v, viewers en direct (0 hors ligne) ; near, la chaîne la plus proche = son lien le plus
-  // fort, avec la valeur qui donne déjà l'épaisseur du trait (shareOf : communs ÷ la plus petite des deux) ; spark, les relevés de
+  // épais (shareOf : communs ÷ la plus petite des deux), dont la fiche donne la part de la chaîne choisie (communs ÷ ses viewers
+  // actifs, le chiffre de l'étiquette du lien, voir edgeLabels : une seule convention à l'écran) ; spark, les relevés de
   // viewers du jour déjà chargés (DB.snaps depuis minuit à Paris, viewerSeries), pour la micro-courbe. Aucun calcul ni requête neufs.
   const nearest=id=>{let best=null,bs=-1;for(const e of edges)if(e.a===id||e.b===id){const s=shareOf(e);if(s>bs){bs=s;best=e}}
-    return best?{...who(best.a===id?best.b:best.a),share:bs,n:best.n}:null};
+    return best?{...who(best.a===id?best.b:best.a),share:best.n/by.get(id).size,n:best.n}:null};
   function renderInfo(){const id=mapView.sel;if(!id){notify({info:null});return}
     const A=by.get(id),links=neighbours(id).slice(0,6),d0=parisMidnight(Date.now());
     notify({info:{...who(id),v:liveV(id),live:isLive(id),near:nearest(id),spark:viewerSeries(DB.snaps.filter(s=>s.c===id&&s.t>=d0),id),sub:roleTxt(id)+' · '+(grouped?(gnum.get(id)?'groupe '+gnum.get(id):'isolée')+' · ':'')+(liveV(id)?fmt(liveV(id))+' en live · ':'hors live · ')+fmt(A.size)+' viewers actifs',

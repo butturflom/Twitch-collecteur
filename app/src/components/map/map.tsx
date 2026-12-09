@@ -44,7 +44,7 @@ function MapHelp({ d, onClose }: { d: MapData; onClose: () => void }) {
             <li><b>Traits, groupes et passages</b> ne disent pas l’instant : ils sont calculés sur tout le détail gardé{d.since && <>, <b>depuis le {d.since}</b></>}.</li>
             <li>Les chaînes qui partagent leurs viewers forment un <b>système</b> : l’<b>étoile</b> (nom en gras) est celle qui a le plus de viewers actifs (pas forcément la plus grosse planète), les autres tournent autour d’elle, d’autant plus près qu’elles ont de viewers en commun avec elle. Les chaînes sans groupe restent seules.</li>
             <li>Un <b>trait</b> relie deux chaînes qui partagent des viewers actifs (les {links} liens les plus forts de chaque chaîne). Plus il est épais, plus la part en commun est grande, jusqu’à 50 % et plus.</li>
-            <li>Au repos, cette part est vue du côté de la plus petite des deux chaînes : c’est elle que la fiche donne pour la chaîne « plus proche ». Une chaîne choisie prend sa part à elle sur ses traits et dans la bulle.</li>
+            <li>L’épaisseur d’un trait se lit du côté de la plus petite des deux chaînes. Les chiffres, eux, sont toujours la part de la chaîne choisie : la part de ses viewers actifs qui écrivent aussi chez l’autre, le même chiffre sur ses traits, dans sa fiche (« plus proche » : son trait le plus épais) et dans la bulle.</li>
             <li><b>Noms</b> : jusqu’à 30 chaînes, chacun s’affiche dès qu’il a la place (les étoiles d’abord) ; au-delà, seuls restent ceux des étoiles, de la chaîne choisie et de ses voisines.</li>
           </ul>
         </Tabs.Content>
@@ -265,7 +265,7 @@ export function MapView() {
             )}
             {!narrow && <MapLegend d={d} open={legend} onOpen={setLegend} sheet={!!info} hidden={menu || help} />}
             {help && <MapHelp d={d} onClose={() => setHelp(false)} />}
-            <p className="sr-only" aria-live="polite">{info ? `Fiche ${deC(info.c)} : ${info.live ? `${info.v.toLocaleString("fr-FR")} viewers en direct` : "hors ligne"}${info.near ? ` · plus proche : ${info.near.c}, ${Math.round(info.near.share * 100)} % en commun` : ""}` : ""}</p>
+            <p className="sr-only" aria-live="polite">{info ? `Fiche ${deC(info.c)} : ${info.live ? `${info.v.toLocaleString("fr-FR")} viewers en direct` : "hors ligne"}${info.near ? ` · plus proche : ${info.near.c}, ${Math.round(info.near.share * 100)} % de ses viewers actifs y écrivent aussi` : ""}` : ""}</p>
             {info && <MapSheet info={info} api={api} />}
           </>
         )}

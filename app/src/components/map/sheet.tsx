@@ -1,5 +1,5 @@
 // Fiche de la chaîne choisie sur la Carte (2.1.2, D9-18) : trois informations seulement — le nom, les viewers en direct, la
-// chaîne la plus proche avec la part en commun — et une micro-courbe des viewers du jour. Tout le reste (place dans le système,
+// chaîne la plus proche avec la part de ses viewers actifs qui y écrivent aussi — et une micro-courbe des viewers du jour. Tout le reste (place dans le système,
 // voisines, passages, jeu) est dans Par chaîne, derrière « Voir la chaîne ». Posée en bas à gauche, en verre sombre.
 import { Crosshair, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -71,16 +71,17 @@ export function MapSheet({ info, api }: { info: Info; api: MapApi | null }) {
           <dt className="sr-only">Viewers en direct</dt>
           <dd className="text-(--map-ink) tabular-nums">{info.live ? <><b className="font-semibold">{fmt(info.v)}</b> viewers en direct</> : "Hors ligne"}</dd>
         </div>
-        {/* 3. la chaîne la plus proche : son lien le plus fort, avec la part qui donne l’épaisseur du trait */}
+        {/* 3. la chaîne la plus proche : son lien le plus épais ; la part est celle de la chaîne choisie (même chiffre que l’étiquette du lien) */}
         <div className="flex min-w-0 flex-wrap items-center gap-x-1.5">
           <dt className="text-(--map-ink-muted)">Plus proche :</dt>
-          <dd className="flex min-w-0 items-center gap-1.5">
+          <dd className="contents">
             {near ? (
               <>
                 <button type="button" onClick={() => api?.select(near.c)} className="inline-flex min-h-7 min-w-0 items-center gap-1.5 rounded font-semibold text-(--map-ink) transition-colors hover:text-(--accent-cyan) focus-visible:ring-2 focus-visible:ring-(--accent-cyan) focus-visible:outline-none max-[600px]:min-h-10" title={`Choisir ${near.c} sur la carte`}>
                   <ChannelAvatar {...near} /><span className="truncate">{near.c}</span>
                 </button>
-                <span className="text-(--map-ink) tabular-nums" title={`${fmt(near.n)} viewers actifs en commun, rapportés à la plus petite des deux chaînes (même valeur que l’épaisseur du trait)`}>· {pct(near.share)} en commun</span>
+                {/* la part sur sa propre ligne : le nom de la voisine n'est jamais rogné par la phrase */}
+                <span className="basis-full text-(--map-ink) tabular-nums" title={`${fmt(near.n)} viewers actifs ${deC(info.c)} écrivent aussi chez ${near.c} (même chiffre que sur le trait)`}><b className="font-semibold">{pct(near.share)}</b> de ses viewers actifs y écrivent aussi</span>
               </>
             ) : <span className="text-(--map-ink-muted)">aucune chaîne reliée</span>}
           </dd>
