@@ -20,6 +20,7 @@ const disciplines = [
   { id: "governance", title: "Gouvernance & agents", scope: "Instructions, responsabilités, skills, autorisations et cohérence documentaire.", technical: "Claude Code, agents, hooks, MCP, hiérarchie des sources et suivi.", routes: "Orchestrateur; mainteneur des règles pour les changements de politique.", evidence: "Fichier de règle, agent concerné, conflit observé et proposition." }
 ];
 const timeline = [
+  ["09/12/2026", "Nouvelle direction « Deep Space » : référentiel maître adopté", "D9-13 à D9-20 : grand public en plus des agences, outil privé, Y2K retirée, DESIGN.md v2.0, feuille de route en 4 phases.", "active"],
   ["09/12/2026", "Control Center 0.5.0 : lancement par double-clic, registre resynchronisé", "serveur.mjs et lancer-control-center.bat ; registre réécrit depuis SUIVI.md et IDEES.md ; le dossier audit/ est archivé.", "active"],
   ["08/12/2026", "Audit complet : décisions D1 à D8 et plan L1 à L12", "28 constats (0 critique, 5 hautes) ; PR #191 ; Control Center gardé comme vue dérivée (D5).", "done"],
   ["08/12/2026", "Onglets réorganisés (2.0.52) et correctif de la Carte (2.0.53)", "PR #189 et #190 ; la Carte est validée par l'utilisateur sur ses vraies données, la réorganisation attend son verdict.", "active"],
@@ -30,10 +31,10 @@ const timeline = [
 const references = [
   ["CLAUDE.md", "Règles, hiérarchie, architecture", "d81142850d6a3f48bdcc5903e098e4c80d207c1"],
   ["SUIVI.md", "État, décisions, PR et prochaines étapes", ""],
-  ["DESIGN.md", "Direction artistique Y2K DREAMSCAPE v1.1", ""],
+  ["DESIGN.md", "Direction artistique Deep Space v2.0", ""],
   ["PRODUCT.md", "Positionnement et périmètre produit", ""],
   ["PLAN-AUDIT-OVERLAP.md", "Dossiers d'audit et état", ""],
-  ["PLAN-REFONTE-V2.md", "Lots réversibles de refonte", ""],
+  ["PLAN-REFONTE-V2.md", "Historique (Y2K, remplacé le 09/12)", ""],
   ["CALCULS.md", "Formules, données et limites", ""],
   [".claude/agents/orchestrateur.md", "Routage, contrôle et autorisations", ""],
   ["CONFORMITE.md", "Vie privée et conditions Twitch", ""],

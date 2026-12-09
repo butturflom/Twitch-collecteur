@@ -1,5 +1,7 @@
 # Direction Artistique — OVERLAP : Y2K DREAMSCAPE
 
+> **Historique depuis le 09/12/2026** : Y2K DREAMSCAPE est retirée en entier (décision D9-15, `SUIVI.md` §4). La référence visuelle est `DESIGN.md` v2.0 (« Deep Space + verre sombre »). Ce document ne fait plus foi ; il est gardé pour mémoire.
+
 > **Statut du document** : Spécification de travail du LOT 00 ; en cas d'écart, `DESIGN.md` fait foi.
 > **Relation avec `DESIGN.md`** : Depuis le 30/11/2026, `DESIGN.md` (Y2K DREAMSCAPE, v1.1 au 02/12) est la référence visuelle officielle ; l'ancienne identité « L’Observatoire » (thème sombre uniquement) n'en est plus une, même si l'interface en production (`v2.0.22`) n'a pas encore basculé page par page. Ce document garde la version détaillée de la direction artistique **Y2K Dreamscape** (typographie expressive à deux niveaux, rendu Soft 3D / Glossy, thèmes clair et sombre). En cas de contradiction, `DESIGN.md` gagne.
 > **Invariants préservés** : Seule l’identité visuelle et l’ergonomie évoluent. Les contraintes de `PRODUCT.md` et `CONFORMITE.md` (pseudonymisation, honnêteté des données, français tutoyé, aucune donnée inventée) et le pipeline de collecte (`collecteur.mjs`, `schema.sql`, `app/src/legacy/legacy.js` hors rendu) sont intouchés.

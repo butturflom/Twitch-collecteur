@@ -1,5 +1,7 @@
 # UI Design System — OVERLAP : Y2K DREAMSCAPE
 
+> **Historique depuis le 09/12/2026** : Y2K DREAMSCAPE est retirée en entier (décision D9-15, `SUIVI.md` §4). La référence visuelle est `DESIGN.md` v2.0 (« Deep Space + verre sombre »). Ce document ne fait plus foi ; il est gardé pour mémoire.
+
 > **Statut du document** : Architecture technique cible du Design System (`LOT 01` → `LOT 02`).
 > **Référence de l’existant** : Tant que le `LOT 02` n’est pas fusionné, les jetons actifs dans le code restent ceux de `app/src/index.css` documentés par `DESIGN.md`. Ce document spécifie la refonte des jetons, des composants et des règles d’implémentation dans `app/`.
 

@@ -10,7 +10,7 @@ Réduire le temps de reprise de session : établir l'état réel du dépôt et d
 1. `CLAUDE.md` et instructions locales pertinentes (ne pas divulguer secrets/config privés).
 2. `SUIVI.md` : état opérationnel et décisions.
 3. `PLAN-AUDIT-OVERLAP.md` : plan d'audit et état des dossiers.
-4. `PLAN-REFONTE-V2.md` et `DESIGN.md` : refonte et direction artistique.
+4. `DESIGN.md` (v2.0, Deep Space) : direction artistique ; `PLAN-REFONTE-V2.md` est historique depuis le 09/12.
 5. `PRODUCT.md`, `CALCULS.md`, `CONFORMITE.md` : référence métier/confidentialité.
 6. `app/CLAUDE.md`, `app/LISEZMOI.md` : architecture/conventions.
 7. Dossiers 0.6 à 0.8, A0, B0, C0 à C3.3 selon le besoin.
