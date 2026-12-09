@@ -74,7 +74,8 @@ function Table({ r }: { r: Result }) {
         if (v == null) return <span className="text-dusk">—</span>
         const known = row.vals.filter((y): y is number => y != null)
         const best = known.length > 1 && v === Math.max(...known) && Math.max(...known) > Math.min(...known)
-        return <span className={best ? "font-semibold text-foreground" : "text-muted-foreground"}>{row.f(v)}</span>
+        // valeur gagnante de la ligne : en cyan et en gras (DESIGN.md §5, Versus Grid ; la graisse la distingue sans la couleur)
+        return <span className={best ? "font-semibold text-accent-cyan" : "text-muted-foreground"}>{row.f(v)}</span>
       },
     })),
   ]
@@ -122,9 +123,11 @@ export function Compare({ chans }: { chans: RosterChannel[] }) {
   return (
     <Section
       title="Comparer des chaînes"
-      className="mt-9"
       action={<Segmented value={days} onChange={setDays} label="Durée de la comparaison" options={[[30, "30 jours"], [90, "90 jours"]]} />}
-      note="Journées terminées déjà agrégées (la veille et avant, pas aujourd'hui) : 30 jours = 30 journées terminées. La meilleure valeur de chaque ligne est en gras. La fidélité n'est pas donnée pour une chaîne de moins de 200 personnes-jours de viewers actifs (une personne qui écrit 3 jours compte 3 fois). Une même personne n'est comptée qu'une fois par chaîne. Viewers moyens : moyenne des moyennes de chaque jour avec du live ; un jour court pèse autant qu'un long."
+      wrapAction
+      // ce qui change la lecture des chiffres reste visible ; la méthode passe dans le « ⓘ » (DESIGN.md §5, Notes)
+      hint="La fidélité n'est pas donnée pour une chaîne de moins de 200 personnes-jours de viewers actifs (une personne qui écrit 3 jours compte 3 fois). Une même personne n'est comptée qu'une fois par chaîne. Viewers moyens : moyenne des moyennes de chaque jour avec du live ; un jour court pèse autant qu'un long."
+      note={`Journées terminées déjà agrégées, aujourd'hui exclu : ${days} jours = ${days} journées terminées. La meilleure valeur de chaque ligne est en cyan et en gras.`}
     >
       <div className="mb-3 flex flex-wrap items-center gap-2">
         {sel.map((c) => (

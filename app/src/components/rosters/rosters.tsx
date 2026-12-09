@@ -1,5 +1,9 @@
-import { useState, useEffect, useMemo } from "react"
-import { Plus, Edit, Trash2, RefreshCw, ListPlus, FileDown, Download, TriangleAlert } from "lucide-react"
+// Page « Rosters ». Phase 1 « Deep Space » (DESIGN.md §5) : deux onglets à lien direct (?rosters=…), tous montés. « Mes rosters » :
+// barre compacte (fenêtre du Net Reach, actions), cartes des rosters, et un état vide actif (création, suggestions en un clic tirées
+// des chaînes suivies et de leurs viewers actifs de la période, déjà envoyés par legacy:rosters). « Comparateur » : la comparaison de
+// 2 à 4 chaînes (components/compare). Aucun calcul changé ; le PDF et le CSV d'un roster sortent comme avant (roster-report.ts).
+import { useState, useEffect, useMemo, type ReactNode } from "react"
+import { Plus, Edit, Trash2, RefreshCw, ListPlus, FileDown, Download, TriangleAlert, Sparkles } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -14,6 +18,11 @@ import { cn } from "@/lib/utils"
 import { useRostersData, usePeriodInfo, type PeriodReach, type RosterChannel } from "@/legacy/bridge"
 import { Compare } from "@/components/compare/compare"
 import { printRosterReport, rosterCsv } from "./roster-report"
+import { ROSTERS_TABS } from "./tabs-param"
+import { panel } from "@/components/overview/parts"
+import { Segmented } from "@/components/shared/segmented"
+import { Hint } from "@/components/ui/hint"
+import { PageTabs } from "@/components/ui/page-tabs"
 import { OVERLAP_MIN_ACTIVES, OVERLAP_MIN_DAYS, OVERLAP_SCREEN_PAIRS, barMax, overlapDays, overlapText, type OverlapDays } from "@/lib/overlap-days"
 
 /** Types pour les rosters */
@@ -369,8 +378,15 @@ function NetReachCard({ roster, r, status }: { roster: Roster; r: Reach | null; 
             <span>Chaîne</span>
             <span>{r.estimated ? "viewers actifs uniques (≈)" : "viewers · exclusifs"}</span>
           </div>
+          {r.rows.some((x) => x.exclusive !== null) && (
+            <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-dusk">
+              <span className="inline-flex items-center gap-1.5"><span aria-hidden className="size-2 rounded-sm bg-(--data-1)" />exclusifs (apport net)</span>
+              <span className="inline-flex items-center gap-1.5"><span aria-hidden className="size-2 rounded-sm bg-(--data-3)" />partagés avec le roster</span>
+            </p>
+          )}
           {r.rows.map((x) => (
-            <div key={x.who.c} className="flex items-center justify-between gap-3 text-sm py-1">
+            <div key={x.who.c} className="py-1">
+            <div className="flex items-center justify-between gap-3 text-sm">
               <span className="truncate font-mono text-muted-foreground">{x.who.c}</span>
               <span className="text-right whitespace-nowrap">
                 <span className="font-mono tabular-nums text-foreground">{r.estimated ? "≈ " : ""}{fmt(x.viewers)}</span>
@@ -384,6 +400,14 @@ function NetReachCard({ roster, r, status }: { roster: Roster; r: Reach | null; 
                   </>
                 )}
               </span>
+            </div>
+            {/* apport net : exclusifs puis partagés, sur la plus grande chaîne du roster ; les chiffres sont écrits juste au-dessus */}
+            {x.exclusive !== null && r.rows[0].viewers > 0 && (
+              <div aria-hidden className="mt-1 flex h-1.5 overflow-hidden rounded-full bg-white/[.05]" style={{ width: `${((x.viewers / r.rows[0].viewers) * 100).toFixed(1)}%` }}>
+                <div className="h-full bg-(--data-1)" style={{ width: `${x.viewers ? ((x.exclusive / x.viewers) * 100).toFixed(1) : 0}%` }} />
+                <div className="h-full flex-1 bg-(--data-3)" />
+              </div>
+            )}
             </div>
           ))}
         </div>
@@ -477,6 +501,83 @@ function RosterForm({ initialRoster, onSubmit, onCancel }: {
   )
 }
 
+/** Fenêtres du Net Reach et du chevauchement : 0 = la période choisie en haut de page (calcul exact). */
+type Win = 0 | 7 | 30 | 90
+const WINS = [[0, "Période affichée"], [7, "7 jours"], [30, "30 jours"], [90, "90 jours"]] as const
+
+/** Une suggestion de roster, créée en un clic : nom, chaînes, et ce qui la justifie. */
+type Suggestion = { id: string; name: string; desc: string; channels: string[]; why: string }
+
+/** Nombre de chaînes de la suggestion « Top » ; nombre de duos proposés. */
+const TOP_N = 5
+const DUOS = 2
+
+/** Suggestions tirées des seules données déjà là (legacy:rosters : viewers actifs de la période, filtre Langue compris). Rien n'est
+ *  proposé sans viewer actif. Duos : les paires qui ont le plus de viewers actifs en commun (même calcul que les paires d'un roster). */
+function suggestionsOf(chans: RosterChannel[], period: string): Suggestion[] {
+  // la description reste dans le roster : elle date la suggestion, qui ne se met pas à jour avec la période
+  const on = `${period.replace(/\.$/, "")}, au moment de la suggestion`
+  const active = chans.filter((c) => c.users.size > 0).sort((a, b) => b.users.size - a.users.size)
+  const out: Suggestion[] = []
+  if (active.length >= 3) {
+    const top = active.slice(0, TOP_N)
+    out.push({
+      id: "top", name: `Top ${top.length} de la période`, channels: top.map((c) => c.c),
+      desc: `Les ${top.length} chaînes suivies qui avaient le plus de viewers actifs (${on}).`,
+      why: `${top.length} chaînes qui ont le plus de viewers actifs`,
+    })
+  }
+  for (const p of pairsOf(active).slice(0, DUOS))
+    out.push({
+      id: `duo-${p.a.c}-${p.b.c}`, name: `Duo ${p.a.c} · ${p.b.c}`, channels: [p.a.c, p.b.c],
+      desc: `Les deux chaînes suivies qui partageaient le plus de viewers actifs (${on}).`,
+      why: `${fmt(p.shared)} viewers actifs en commun`,
+    })
+  return out
+}
+
+/** Aucun roster : ce qu'est un roster, le bouton de création et des suggestions en un clic (DESIGN.md §5, états vides actifs). */
+function EmptyRosters({ chans, ready, period, create, onCreate }: {
+  chans: RosterChannel[]; ready: boolean; period: string; create: ReactNode; onCreate: (s: Suggestion) => void
+}) {
+  // le calcul des duos parcourt toutes les paires : une fois par lecture des chaînes, et seulement quand aucun roster n'existe
+  const list = useMemo(() => suggestionsOf(chans, period), [chans, period])
+  return (
+    <div role="region" aria-label="Aucun roster" className={cn(panel, "px-5 py-6 sm:px-7")}>
+      <h3 className="text-[15px] font-semibold tracking-[-0.015em]">Aucun roster pour l'instant</h3>
+      <p className="mt-1 max-w-[62ch] text-[13px] leading-relaxed text-muted-foreground">
+        Un roster regroupe des chaînes pour mesurer leur audience cumulée : chaque viewer actif n'y compte qu'une fois (Net Reach).
+      </p>
+      <div className="mt-4">{create}</div>
+      <h4 className="mt-6 flex items-center gap-1.5 text-[13px] font-medium text-muted-foreground">
+        <Sparkles aria-hidden className="size-3.5" />Ou pars d'une suggestion
+        <Hint label="Suggestions">Tirées de tes chaînes suivies et de leurs viewers actifs sur la période choisie en haut de page, filtre Langue compris : choisis la langue FR pour un top des chaînes françaises. Tu pourras changer les chaînes ensuite.</Hint>
+      </h4>
+      {list.length ? (
+        <ul className="mt-3 grid grid-cols-[repeat(auto-fill,minmax(min(100%,16rem),1fr))] gap-3">
+          {list.map((s) => (
+            <li key={s.id} className="min-w-0">
+              <button
+                type="button"
+                onClick={() => onCreate(s)}
+                className="flex h-full w-full min-w-0 flex-col items-start gap-1 rounded-xl border border-glass-edge bg-white/[.03] px-4 py-3 text-left transition-colors hover:border-accent-cyan/50 hover:bg-white/[.06] focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transition-none"
+              >
+                <span className="flex w-full items-center gap-2 text-sm font-medium [overflow-wrap:anywhere]"><Plus aria-hidden className="size-3.5 shrink-0 text-accent-cyan" />{s.name}</span>
+                <span className="text-xs text-muted-foreground tabular-nums">{s.why}</span>
+                <span className="font-mono text-[11px] text-dusk [overflow-wrap:anywhere]">{s.channels.join(", ")}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="mt-2 text-xs text-dusk">
+          {!ready ? "Lecture des chaînes suivies…" : chans.length ? "Pas encore assez de viewers actifs sur cette période pour proposer des rosters." : "Ajoute d'abord des chaînes à suivre (Réglages, Chaînes suivies)."}
+        </p>
+      )}
+    </div>
+  )
+}
+
 export function Rosters() {
   const { rosters, loading, createRoster, updateRoster, addChannelsToRoster, removeChannelFromRoster, deleteRoster, refresh } = useRosters()
   const data = useRostersData()
@@ -484,9 +585,10 @@ export function Rosters() {
   const byChan = useMemo(() => new Map((data?.chans ?? []).map((c) => [c.c, c])), [data])
   const [editingRoster, setEditingRoster] = useState<Roster | null>(null)
   const [showCreateDialog, setShowCreateDialog] = useState(false)
-  const [win, setWin] = useState<0 | 7 | 30 | 90>(0)
+  const [win, setWin] = useState<Win>(0)
   const [pickingId, setPickingId] = useState<string | null>(null)
   const picking = rosters.find((r) => r.id === pickingId) ?? null
+  const range = period?.range || "période en cours"
 
   const handleCreate = (name: string, description: string) => {
     const r = createRoster(name, description)
@@ -519,57 +621,60 @@ export function Rosters() {
     )
   }
 
-  return (
+  const create = (
+    <Dialog open={showCreateDialog} onOpenChange={setShowCreateDialog}>
+      <DialogTrigger asChild>
+        <Button size="sm">
+          <Plus className="h-4 w-4 mr-2" />
+          {rosters.length ? "Nouveau roster" : "Créer un roster"}
+        </Button>
+      </DialogTrigger>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Nouveau roster</DialogTitle>
+          <DialogDescription>Donne un nom et une description à ton nouveau groupe de chaînes.</DialogDescription>
+        </DialogHeader>
+        <RosterForm onSubmit={handleCreate} onCancel={() => setShowCreateDialog(false)} />
+      </DialogContent>
+    </Dialog>
+  )
+
+  const mine = (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <div className="min-w-0 flex-[1_1_16rem]">
-          <h2 className="sr-only">Tes rosters</h2>
-          <p className="mt-1 text-xs text-dusk">
-            Viewers actifs (au moins un message) · {period?.range || "période en cours"} · rosters gardés dans ce navigateur.
+      {/* barre compacte : la fenêtre des chiffres, puis les actions ; la note qui change la lecture du chiffre reste visible */}
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+        <h2 className="sr-only">Tes rosters</h2>
+        <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
+          <Segmented value={win} onChange={setWin} label="Fenêtre du Net Reach et du chevauchement" options={WINS} />
+          <p className="flex min-w-0 items-center gap-1.5 text-xs text-dusk">
+            <span className="min-w-0">{win ? `Estimation à ± 2,3 % sur ${win} journées terminées, aujourd'hui exclu.` : "Calcul exact sur la période choisie en haut de page."}</span>
+            <Hint label="Fenêtre des chiffres">
+              {win
+                ? `Estimation (± 2,3 % en général, un peu plus entre 4 000 et 6 000) sur les journées terminées déjà agrégées : ${win} jours = ${win} journées terminées, aujourd'hui exclu. La plage exacte est sur chaque carte.`
+                : `Calcul exact sur les viewers en base pour la période choisie en haut de page (${range}).`}
+              {" "}Viewers actifs : au moins un message. Les rosters sont gardés dans ce navigateur.
+            </Hint>
           </p>
         </div>
-        <div className="flex gap-2">
-          <Button variant="ghost" size="sm" onClick={refresh}>
-            <RefreshCw className="h-4 w-4 mr-2" />
-            Actualiser
-          </Button>
-          <Dialog open={showCreateDialog} onOpenChange={setShowCreateDialog}>
-            <DialogTrigger asChild>
-              <Button size="sm">
-                <Plus className="h-4 w-4 mr-2" />
-                Nouveau roster
-              </Button>
-            </DialogTrigger>
-            <DialogContent>
-              <DialogHeader>
-                <DialogTitle>Nouveau roster</DialogTitle>
-                <DialogDescription>Donne un nom et une description à ton nouveau groupe de chaînes.</DialogDescription>
-              </DialogHeader>
-              <RosterForm onSubmit={handleCreate} onCancel={() => setShowCreateDialog(false)} />
-            </DialogContent>
-          </Dialog>
-        </div>
-      </div>
-
-      <div className="flex flex-wrap items-center gap-3">
-        {/* sous 380 px, les quatre choix ne tiennent pas sur une ligne : deux rangées de deux, sans libellé coupé */}
-        <div className="flex items-center gap-1 rounded-lg bg-card p-1 shadow-sm max-[379.98px]:grid max-[379.98px]:w-full max-[379.98px]:grid-cols-2" role="group" aria-label="Fenêtre du Net Reach et du chevauchement">
-          {([[0, "Période affichée"], [7, "7 jours"], [30, "30 jours"], [90, "90 jours"]] as const).map(([n, label]) => (
-            <button
-              key={n} type="button" aria-pressed={win === n} onClick={() => setWin(n)}
-              className={cn("px-3 py-1 text-xs font-medium whitespace-nowrap rounded-md transition-colors", win === n ? "bg-accent text-foreground shadow" : "text-muted-foreground hover:text-foreground")}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-        <p className="text-xs text-dusk max-w-[60ch]">
-          {win ? `Estimation (± 2,3 % en général, un peu plus entre 4 000 et 6 000) sur les journées terminées déjà agrégées : ${win} jours = ${win} journées terminées, aujourd'hui exclu (la plage exacte est sur chaque carte).` : "Calcul exact sur les viewers en base pour la période choisie en haut de page."}
-        </p>
+        {rosters.length > 0 && (
+          <div className="flex gap-2">
+            <Button variant="ghost" size="sm" onClick={refresh}>
+              <RefreshCw className="h-4 w-4 mr-2" />
+              Actualiser
+            </Button>
+            {create}
+          </div>
+        )}
       </div>
 
       {rosters.length === 0 ? (
-        <EmptyState title="Aucun roster">Crée ton premier roster pour regrouper des chaînes et calculer la portée cumulée entre elles.</EmptyState>
+        <EmptyRosters
+          chans={data?.chans ?? []}
+          ready={!!data}
+          period={range}
+          create={create}
+          onCreate={(s) => createRoster(s.name, s.desc, s.channels)}
+        />
       ) : (
         <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,20rem),1fr))] gap-4">
           {rosters.map((roster) => (
@@ -587,8 +692,15 @@ export function Rosters() {
           ))}
         </div>
       )}
+    </div>
+  )
 
-      <Compare chans={data?.chans ?? []} />
+  return (
+    <div className="animate-in fade-in-0 slide-in-from-bottom-1 duration-300 motion-reduce:animate-none">
+      <PageTabs param={ROSTERS_TABS} label="Sections de Rosters" tabs={[
+        { id: "mes-rosters", label: "Mes rosters", content: mine },
+        { id: "comparateur", label: "Comparateur", content: <Compare chans={data?.chans ?? []} /> },
+      ]} />
 
       {/* Choix des chaînes */}
       <Dialog open={!!picking} onOpenChange={(open) => !open && setPickingId(null)}>
@@ -667,11 +779,11 @@ function RosterCard({ roster, byChan, ready, period, win, onEdit, onDelete, onPi
         <div className="flex items-start justify-between gap-3">
           <CardTitle className="min-w-0 text-base">{roster.name}</CardTitle>
           <div className="flex shrink-0 gap-1">
-            <Button variant="ghost" size="sm" onClick={() => onEdit(roster)} className="h-7 w-7 p-0">
+            <Button variant="ghost" size="sm" onClick={() => onEdit(roster)} className="h-7 w-7 p-0 max-sm:size-11">
               <Edit className="h-4 w-4" />
               <span className="sr-only">Modifier</span>
             </Button>
-            <Button variant="ghost" size="sm" onClick={() => onDelete(roster)} className="h-7 w-7 p-0 text-destructive hover:text-destructive">
+            <Button variant="ghost" size="sm" onClick={() => onDelete(roster)} className="h-7 w-7 p-0 text-destructive hover:text-destructive max-sm:size-11">
               <Trash2 className="h-4 w-4" />
               <span className="sr-only">Supprimer</span>
             </Button>

@@ -46,7 +46,7 @@ const curMin={};      // canal -> {mt,m,set}
 const curGame={};     // canal -> jeu actuel
 const info={};        // canal -> {live,v,g,ti,since}
 let apiState='';      // '', 'ok', message d'erreur
-let tab=/[?&]ensemble=/.test(location.search)?'overview':/[?&]profil=/.test(location.search)?'channel':/[?&]audiences=/.test(location.search)?'audiences':/[?&]chat=/.test(location.search)?'chat':/[?&]clip=/.test(location.search)?'clip':/[?&]jeu=/.test(location.search)?'game':'map',period='today', /* 2.1.0 : ouverture sur la Carte (App.tsx, firstTab) ; ?profil=… ouvre Par chaîne, ?audiences=… Audiences, ?chat=… Chat (onglets internes), ?clip=… Clip, ?jeu=… Par jeu (onglets internes) */ selChan=null,selChat='*',selClip='*',lastMap=0;
+let tab=/[?&]ensemble=/.test(location.search)?'overview':/[?&]profil=/.test(location.search)?'channel':/[?&]audiences=/.test(location.search)?'audiences':/[?&]chat=/.test(location.search)?'chat':/[?&]clip=/.test(location.search)?'clip':/[?&]jeu=/.test(location.search)?'game':/[?&]rosters=/.test(location.search)?'rosters':/[?&]reglages=/.test(location.search)?'settings':'map',period='today', /* 2.1.0 : ouverture sur la Carte (App.tsx, firstTab) ; ?profil=… ouvre Par chaîne, ?audiences=… Audiences, ?chat=… Chat (onglets internes), ?clip=… Clip, ?jeu=… Par jeu, ?rosters=… Rosters, ?reglages=… Réglages (onglets internes) */ selChan=null,selChat='*',selClip='*',lastMap=0;
 
 const colorOf=c=>{const i=shown().indexOf(c); // rang dans la liste affichée (filtre Langue compris)
   return i>=0&&i<8?PAL[i]:OTHER};
