@@ -12,6 +12,7 @@ But : un seul passage qui produit build, diff et captures, pour que l'utilisateu
 1. **Build.** Depuis la racine du worktree, sans `cd` (un garde-fou bloque les `cd` dans le worktree) :
    `npm run build --prefix "<worktree>/app"`
    Si le build échoue, arrête-toi là et rapporte la ligne d'erreur exacte.
+   **Fumée.** Si la modification touche `app/` : `npm run fumee --prefix "<worktree>/app"` (quelques secondes ; Chrome installé et `npm install` à jour dans ce worktree). Il démarre et arrête son propre serveur, et vérifie la Carte (planètes visibles), le bandeau des raids d'Audiences, l'absence de `NaN` / `Infinity` et d'erreur JavaScript. En cas d'échec, rapporte ses lignes telles quelles. Il ne remplace pas les captures.
 
 2. **Diff.** `git -C "<worktree>" diff --stat` et la liste des fichiers modifiés. Vérifie que chaque fichier est prévu par la tâche ; signale tout fichier inattendu, y compris un fichier parasite comme `nul`.
 
@@ -31,6 +32,7 @@ But : un seul passage qui produit build, diff et captures, pour que l'utilisateu
 
 5. **Rapport.** Court, dans cet ordre :
    - Build : passe / échoue (une ligne).
+   - Fumée : réussie / échouée / non lancée (une ligne).
    - Fichiers : nombre et liste courte, avec les écarts.
    - Captures : une ligne par route.
    - Non vérifié : mobile, données réelles, survol, zoom (ce que les captures ne montrent pas).

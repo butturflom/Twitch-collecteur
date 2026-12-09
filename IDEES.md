@@ -231,7 +231,7 @@ Audit du 08/12 : 28 constats (0 critique, 5 hautes, 17 moyennes, 6 basses). Synt
 |---|---|---|---|---|
 | 1 | L1 (**fait le 09/12, 2.0.54**) | Régression d'Audiences de la 2.0.52 (lit les données de la Vue d'ensemble, périmées après un changement de période ou de langue) ; note « tout le réseau, sans filtre de langue » sur les en-têtes 7 j, 30 j, Tout (2.0.54) | Sonnet high | N3 code |
 | 2 | D8 (**fait le 09/12**) | Séance de lecture seule sur la production : droits, politiques, fonctions, cron, tailles des tables (préalable de D1 et L7) | orchestrateur, skill `overlap-supabase-auditor` | N2 (accordé le 08/12) |
-| 3 | L2 | Test de fumée Playwright de la Carte et d'Audiences en démo ; doit échouer sur le défaut de la #185 | Sonnet medium | N3 |
+| 3 | L2 (**fait le 09/12**) | Test de fumée Playwright de la Carte et d'Audiences en démo ; doit échouer sur le défaut de la #185 | Sonnet medium | N3 |
 | 4 | L3 | Collecteur 1.6.16 (deux copies) : lot refusé mis de côté, `en-attente.json` plafonné, seconde instance qui s'arrête (texte de l'alerte fait avec L7) | Sonnet high | N3 ; redémarrage par l'utilisateur |
 | 5 | L7 (**code fait le 09/12, 1.6.15 et 2.0.56 ; script des index à lancer par l'utilisateur**) | Rétention et stockage selon D1 (défauts 7, 1, 3, 3 partout ; stockage choisi après D8) | Sonnet high | N3, base sur « oui » |
 | 6 | CC1 (**fait le 09/12**) | Control Center : registre resynchronisé, règle de mise à jour, contrôle de cohérence dans `scripts/audit-projet.mjs` | Sonnet medium | N3 |
@@ -771,6 +771,8 @@ Objectif : supprimer les doublons entre onglets, alléger les pages les plus lon
 | Chantier | Sessions estimées | Sessions réelles | Modèles | Ce que ça a apporté |
 |---|---|---|---|---|
 | CC2 · Control Center relié au travail (09/12) | 1 (M) | 1 | 1 agent Sonnet 5.5 medium, environ 180 000 tokens d'agent, environ 6 min | Journal des PR, versions et notes de lot sans ressaisie ; statuts changés par un outil qui refuse les valeurs et preuves manquantes. Estimation tenue. À juger à l'usage |
+| L7 · rétention et stockage, partie code (09/12) | 1 (M) | 1 | 2 agents Sonnet 5.5 high, environ 330 000 tokens d'agent, environ 5 min chacun | Défauts uniques, alerte juste, script des index prêt. Ne libère aucun Mo tant que le script n'est pas lancé ; solution durable ouverte. Estimation tenue |
+| L2 · test de fumée (09/12) | 1 (S) | 1 | 1 agent Sonnet 5.5 medium, environ 160 000 tokens d'agent, environ 10 min | Le défaut des planètes de la PR #185 serait détecté avant fusion, si le test est lancé. Estimation tenue |
 | A · Planète partout | 1 | non relevé | | Planètes dans l'info-bulle et les légendes (#51), puis peintes (#55) |
 | B · Intro d'accueil | 3 | non relevé | | Intro de 4 s (#52), gardée comme prototype (26/11) |
 | F · Gérer les chaînes suivies | 1 | 1 (avec la réparation 2.0.1) | Sonnet 5.5 | Liste entière, retrait, ajout en bloc, résultats avec viewers et langue (#71) |
