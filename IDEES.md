@@ -108,7 +108,7 @@ Audit du 08/12 : 28 constats (0 critique, 5 hautes, 17 moyennes, 6 basses). Synt
 | 3 | L9 | CI GitHub Actions et protection de `main` (D6) | **CI livrée le 09/12** (PR #203) ; protection de `main` posée après la fusion | Sonnet medium | N3 |
 | 4 | L8 élargi | Confidentialité D2 à D4 (horaires arrondis, `words` filtrée, code du tableau de 16 caractères) ; **absorbe** les garde-fous (ATT-05 : confirmation avant écriture Supabase, refus de lecture de `clients/**` et `collecteur/config.json`), le point « code du tableau, essais par la lecture non comptés », les faiblesses a, b, c de l'ancien `SUIVI.md` §6 bis (maintenant résumées au §6 bis) et le point de conformité de L7 (l'empreinte d'un viewer reste jusqu'à environ 2 jours avec `joursPresence` = 1, au-delà de la règle de 24 h de `CONFORMITE.md`) | **Code livré le 09/12** (PR #204, collecteur 1.6.17) ; rien n'est appliqué en base | Sonnet high | N3 ; base sur « oui » |
 | 5 | L11 | Calculs et libellés (médiane, personnes-jours) ; passée de P3 à P2 | **Fait le 09/12** (PR #205, 2.0.57) ; médiane alignée sur la vraie médiane (décision du 09/12) | Sonnet high | N3 |
-| 6 | Agences | Voir « Chantier Agences » plus bas | À faire | | |
+| repoussé | Agences | Voir « Chantier Agences » plus bas | **Repoussé le 09/12 jusqu'au début réel de la prospection** (décision de l'utilisateur) | | |
 | 7 | S1 puis S2 | Étude statistique ; **S2 absorbe L12** (complétude des journées) ; S2 avant la purge de `ecoute` (vers le 22/01 si l'écoute date du 23/11 : déduit, non vérifié) | À faire | voir S1 à S5 | lecture seule sur accord (N2) |
 | 8 | L5, L6, puis S3 à S5 | L5 synchro et code mort ; L6 accessibilité. **L5 n'est pas la réponse au dépassement des journaux Supabase** : le compteur dépassé est celui des journaux lus, pas de ceux produits par les requêtes du tableau de bord (voir « En vrac », 05/12) | À faire | Sonnet medium | N3 |
 | dormant | Chantier D | Hébergement et comptes clients | Après un premier contrat | | |
@@ -137,7 +137,7 @@ Ordre d'origine : design (fait), audit complet (fait le 08/12), puis étude stat
 
 **Hors plan** : système OSOS, CPI affiché, cohortes et détection automatique (à redater après S1). Les garde-fous ne sont plus « hors file » : L8 les absorbe (rang 4).
 
-### Chantier « Agences » (nouveau, 09/12 ; rang 6 de l'ordre validé)
+### Chantier « Agences » (09/12 ; **repoussé jusqu'au début réel de la prospection**, décision de l'utilisateur le 09/12)
 
 Regroupe ce qui préparait la prospection et qui était dispersé (`SUIVI.md` §0 de l'ancien état, `VALIDATION-AGENCES.md`). Fin décembre à janvier. Un lot à la fois, sur « lance ».
 
