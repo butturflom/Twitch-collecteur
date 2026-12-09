@@ -37,7 +37,15 @@ config.local.json
 # Secrets et fichiers d'exécution du collecteur
 config.json
 en-attente.json
+en-attente.json.tmp
+# morceaux refusés par la base (empreintes de viewers, mots) : données locales, jamais publiées
+lots-refuses/
 collecteur.pid
+collecteur.pid.*
+collecteur.log.old
+# volumes du conteneur collecteur (docker-compose.yml)
+collecteur-data/
+collecteur-pid/
 chaines-cache.json
 arreter.flag
 dernier-menage.txt

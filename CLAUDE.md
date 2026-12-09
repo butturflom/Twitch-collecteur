@@ -64,14 +64,14 @@ Le plan global d'audit et de préparation des chantiers est `PLAN-AUDIT-OVERLAP.
 ### Collecteur — `collecteur.mjs`
 - Il lit le chat IRC Twitch en anonyme et interroge l'API Helix toutes les 2 min (`POLL_MS`). Helix demande `twitchClientId` et `twitchClientSecret` dans `config.json`.
 - Il bufferise (`emptyBuf` / `mergeBuf` / `bufToPayload`) et envoie toutes les 30 s (`FLUSH_MS`) vers la RPC `ingest(p jsonb)`. Les raids passent par `ingest_raid`.
-- Chaque lot a un id. L'idempotence est assurée côté SQL via `ingested_batches`. Les lots non envoyés sont persistés dans `en-attente.json` et renvoyés plus tard.
-- Il n'accepte qu'une seule instance, via le verrou `collecteur.pid` (pid:heartbeat). L'arrêt propre se demande en créant `arreter.flag`.
+- Chaque lot a un id. L'idempotence est assurée côté SQL via `ingested_batches`. Les lots non envoyés sont persistés dans `en-attente.json` et renvoyés plus tard. Depuis la 1.6.16 : un morceau refusé définitivement par la base (`refused()`, codes SQL 21, 22, 23, 54000 ; jamais 401, 403, 404, 408, 429, 5xx ni les codes 42) va dans `lots-refuses/` (supprimé au bout de 3 jours : empreintes de viewers) ; les morceaux faits sont notés dans le lot (`done`) ; ne jamais modifier le contenu d'un lot déjà scellé (les identifiants `lot#n` en dépendent) ; les données en attente sont plafonnées (100 Mo, `attenteMaxMo`).
+- Il n'accepte qu'une seule instance, via le verrou `collecteur.pid` (pid:heartbeat), revérifié avant chaque écriture et envoi (`checkLock()`) : l'instance qui l'a perdu s'arrête sans rien écrire. L'arrêt propre se demande en créant `arreter.flag`.
 - La liste des chaînes vient de la table `channels`, resynchronisée toutes les 60 s (max 100). Elle est modifiée depuis le tableau de bord, pas dans config.json.
 - La rétention est réglée dans config (`joursDetailMinute`, `joursPresence`, `joursEvenements`, `joursReleves`) et appliquée par la fonction SQL `cleanup`. Défauts du code depuis la 1.6.15 : 7, 1, 3 et 3 jours, dans cet ordre (avant : 14, 21, 60 et 30), les mêmes dans `config.exemple.json` et `cleanup()` ; 7, 1, 3, 3 est confirmé le 09/12 (décision D1, `SUIVI.md` §4 et §8). `config.json`, non relu ici, fait foi pour l'installation en place. La recommandation 2, 1, 2, 2 de la 1.6.11 est abandonnée. Une alerte se déclenche au-delà de 400 Mo (palier gratuit Supabase : 500 Mo).
 - Le fuseau horaire est Europe/Paris partout. `collecteur.log` tourne à 5 Mo.
 - `collecteur/` contient une **autre copie** du collecteur, utilisée par l'image Docker (`collecteur/Dockerfile`, avec metrics, retry-handler et task-queue). Une modification du collecteur doit être reportée dans les deux copies, ou alors il faut préciser laquelle est visée.
 
-**Invariants de confidentialité :** les pseudos sont hachés en SHA-256 de `sel + ':' + user` (`hashUser`). Le texte des messages n'est jamais stocké. La clé secrète Supabase reste sur le PC, dans le collecteur.
+**Invariants de confidentialité :** les pseudos sont hachés en SHA-256 de `sel + ':' + user` (`hashUser`). Le `sel` n'est jamais recréé sur une installation déjà utilisée (1.6.16, `whyNoNewSalt()`). Le texte des messages n'est jamais stocké. La clé secrète Supabase reste sur le PC, dans le collecteur.
 
 ### Base — `schema.sql`
 - Le script est idempotent. Après chaque mise à jour, on le relance en entier dans le SQL Editor de Supabase, sans rien supprimer. Toute modification doit donc rester rejouable (`create … if not exists`, `create or replace`).
@@ -102,11 +102,11 @@ Le plan global d'audit et de préparation des chantiers est `PLAN-AUDIT-OVERLAP.
 Un fichier, un rôle. Quand un fait change, mets à jour le fichier qui le porte, et un seul.
 
 - `LISEZMOI.md` : guide utilisateur (installer, tableau de bord, mise à jour, conservation).
-- `CHANGELOG.md` : notes de version, de la plus ancienne à la plus récente. Une entrée par version du collecteur (`VERSION` dans `collecteur.mjs`, 1.6.15) ou du tableau de bord (`version` dans `app/package.json`, 2.0.56 au 09/12). Toute entrée porte son numéro ; une entrée datée sans numéro n'est pas acceptée. Une modification du tableau de bord donne lieu à un nouveau numéro dans `app/package.json` et à une entrée numérotée. Dire si `schema.sql` doit être rejoué.
+- `CHANGELOG.md` : notes de version, de la plus ancienne à la plus récente. Une entrée par version du collecteur (`VERSION` dans `collecteur.mjs`, 1.6.16) ou du tableau de bord (`version` dans `app/package.json`, 2.0.56 au 09/12). Toute entrée porte son numéro ; une entrée datée sans numéro n'est pas acceptée. Une modification du tableau de bord donne lieu à un nouveau numéro dans `app/package.json` et à une entrée numérotée. Dire si `schema.sql` doit être rejoué.
 - `SUIVI.md` : état des chantiers, PR, décisions. À mettre à jour à chaque PR fusionnée ou décision prise.
 - `CLAUDE.md` (ce fichier) et `.claude/CLAUDE.md` : repères pour Claude Code.
 - `app/CLAUDE.md` et `app/LISEZMOI.md` : tableau de bord (code, ponts, mode démo).
-- `DOCKER.md` : conteneurs. La copie `collecteur/` est alignée sur la 1.6.15 depuis le 09/12 ; la racine fait foi, à reporter à chaque version.
+- `DOCKER.md` : conteneurs. La copie `collecteur/` est alignée sur la 1.6.16 depuis le 09/12 ; la racine fait foi, à reporter à chaque version.
 - `DESIGN.md` et `PRODUCT.md` (racine) : design et produit, ils font foi. `.impeccable/` garde les anciens rapports de l'outil Impeccable (retiré le 26/11) : historique seulement, ne pas s'y fier sans comparaison.
 - `IDEES.md` : boîte à idées et plans, tenue par l'orchestrateur.
 - `control-center/` et `lancer-control-center.bat` : tableau de bord de suivi du projet, **vue dérivée** de `SUIVI.md` et `IDEES.md` (décision D5 du 08/12), lancé en local par double-clic. Le registre `control-center/data/registry.csv` est mis à jour dans la même PR que `SUIVI.md` ; la règle d'état est dans `control-center/README.md`, les spécifications dans `control-center/SPECIFICATIONS.md`.

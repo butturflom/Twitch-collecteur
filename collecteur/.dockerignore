@@ -2,8 +2,11 @@
 config.json
 en-attente.json
 en-attente.json.tmp
+lots-refuses
 collecteur.pid
+collecteur.pid.*
 collecteur.log
+collecteur.log.old
 chaines-cache.json
 dernier-menage.txt
 arreter.flag
