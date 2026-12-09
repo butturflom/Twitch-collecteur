@@ -1,14 +1,16 @@
-// Partie « Qui va où » de l'onglet Audiences : les passages d'une chaîne à une autre, où le sens compte. Données : legacy:flows.
+// Onglets « Migrations » et « Raids et parcours » d'Audiences : les passages d'une chaîne à une autre, où le sens compte, et les
+// raids reçus. Données : legacy:flows. Phase 1 « Deep Space » : la carte des migrations en grand, la liste des trajets à côté
+// (synchronisées au survol, au toucher et au clavier) ; les définitions dans les « ⓘ » des titres, les notes qui changent la
+// lecture d'un chiffre restent visibles, en une ligne.
 import { useEffect, useMemo, useState } from "react"
 import { ArrowRight, ChevronDown, Info } from "lucide-react"
 import { ChannelAvatar } from "@/components/channel-avatar"
-import { daysFromByDay, FlowsMap, longDay, mapOrder, useReducedMotion, type FlowDay } from "@/components/flows/flows-map"
-import { ChannelCell, DataTable, Empty, ShowMore, heat, muted, panel, type Col } from "@/components/overview/parts"
-import { Kpis } from "@/components/shared/blocks"
+import { daysFromByDay, FlowsMap, longDay, mapOrder, routeKey, useReducedMotion, type FlowDay } from "@/components/flows/flows-map"
+import { ChannelCell, DataTable, Empty, Section, ShowMore, heat, muted, panel, type Col } from "@/components/overview/parts"
 import { fmt, pct } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import type { FlowsData } from "@/legacy/bridge"
-import { Block, Note, Part, RankList, TwoChans } from "./parts"
+import { Note, RankList, TwoChans } from "./parts"
 
 type Row = FlowsData["rows"][number]
 type Raid = FlowsData["raids"][number]
@@ -53,27 +55,50 @@ function Migrations({ d, period }: { d: FlowsData; period: string }) {
   const few = !has
     ? late ? "Journées passées indisponibles (base non reliée ou pas à jour) : seule la journée en cours est affichée." : ""
     : past === 0 ? "Aucune journée passée résumée pour l’instant : il s’en ajoute une chaque nuit."
-    : wide && past < ENOUGH_DAYS ? `${past} journée${past > 1 ? "s" : ""} passée${past > 1 ? "s" : ""} résumée${past > 1 ? "s" : ""} pour l’instant, une de plus chaque nuit : la lecture jour par jour prendra son sens à partir de ${ENOUGH_DAYS} journées.`
+    : wide && past < ENOUGH_DAYS ? `${past} journée${past > 1 ? "s" : ""} passée${past > 1 ? "s" : ""} résumée${past > 1 ? "s" : ""} pour l’instant, une de plus chaque nuit : la lecture jour par jour prend son sens à ${ENOUGH_DAYS} journées.`
     : ""
 
+
   const routes = [...day.routes].sort((a, b) => b.n - a.n).slice(0, 12)
+  // trajet mis en avant, commun à la carte et à la liste ; oublié s'il n'existe pas ce jour-là
+  const [hotRaw, setHot] = useState<string | null>(null)
+  const hot = hotRaw && routes.some((r) => routeKey(r) === hotRaw) ? hotRaw : null
 
   return (
-    <Block title="Carte des migrations" className="mt-9">
+    <Section
+      title="Carte des migrations"
+      hint={
+        <>
+          Une flèche = des viewers actifs qui écrivent chez A, puis chez B moins de 3 h après, <b>le même jour</b>, comptés une fois par trajet. À droite, vers une chaîne placée plus bas ; à gauche, vers une chaîne placée plus haut. Épaisseur : même échelle pour toutes les journées.
+          {!reduced && <> Les points qui avancent sur une flèche figurent ce passage : leur nombre suit le nombre de personnes, ce ne sont pas des personnes réelles.</>}
+          {" "}« raid » : un raid a eu lieu sur ce trajet ce jour-là ; on ne sait pas quels passages en viennent, aucune part due aux raids n’est calculée.
+          {days.length <= 16 && <> Le chiffre au-dessus de chaque journée additionne les trajets dessinés (quelqu’un sur deux trajets y compte deux fois).</>}
+          {" "}Survoler ou toucher une flèche met en avant son trajet dans la liste, et inversement.
+        </>
+      }
+    >
       {few && (
-        <p className="mb-3 flex items-center gap-2.5 rounded-[10px] border border-border bg-white/[.02] px-3 py-2 text-[12.5px] text-muted-foreground">
-          <Info aria-hidden className="size-[15px] shrink-0 text-primary-soft" strokeWidth={1.75} />{few}
+        <p className="-mt-1 mb-3 flex items-start gap-2 px-0.5 text-xs leading-relaxed text-muted-foreground">
+          <Info aria-hidden className="mt-0.5 size-3.5 shrink-0 text-primary-soft" strokeWidth={1.75} />{few}
         </p>
       )}
-      <div className="space-y-4">
-        <div className={cn(panel, "min-w-0 p-4")}>
-          <FlowsMap days={days} order={order} idx={idx} onMove={onMove} />
+      {/* plein cadre : la carte prend la largeur, la liste des trajets la suit à droite (dessous sous 1024 px) */}
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(300px,380px)]">
+        <div className={cn(panel, "min-w-0 p-4 sm:p-5")}>
+          <FlowsMap days={days} order={order} idx={idx} onMove={onMove} hot={hot} onHot={setHot} />
         </div>
         <div className="min-w-0">
+          <h3 className="mb-2 flex items-baseline justify-between gap-3 px-0.5 text-[13px] font-semibold">
+            Trajets de la journée
+            <span className="text-xs font-normal text-dusk">personnes{day.today ? " · délai médian" : ""}</span>
+          </h3>
           {routes.length ? (
             <RankList
+              label="Trajets de la journée choisie"
+              hot={hot}
+              onHot={setHot}
               rows={routes.map((r) => ({
-                key: r.a.c + ">" + r.b.c,
+                key: routeKey(r),
                 v: r.n,
                 color: r.a.color,
                 right: <><b className="font-medium text-foreground">{fmt(r.n)}</b>{r.gap && <> · {r.gap}</>}{r.raid && <span className="font-sans text-primary-soft"> · raid</span>}</>,
@@ -83,18 +108,11 @@ function Migrations({ d, period }: { d: FlowsData; period: string }) {
           ) : (
             <Empty>{day.today ? "Aucun trajet aujourd’hui pour l’instant." : `Aucun trajet le ${longDay(day.d)}.`}</Empty>
           )}
-          <Note>
-            Les trajets de la journée choisie, du plus gros au plus petit (12 au plus) : personnes distinctes{day.today ? " et délai médian." : ". Le délai médian n’est connu que pour la journée en cours : le résumé de nuit ne le garde pas."}
-          </Note>
-          <Note>
-            Une flèche = des viewers actifs qui écrivent chez A, puis chez B moins de 3 h après, <b>le même jour</b>, comptés une fois par trajet. À droite, vers une chaîne placée plus bas ; à gauche, vers une chaîne placée plus haut. Épaisseur : même échelle pour toutes les journées.
-            {!reduced && <> Les points qui avancent sur une flèche figurent ce passage : leur nombre suit le nombre de personnes, ce ne sont pas des personnes réelles.</>}
-            {" "}« raid » : un raid a eu lieu sur ce trajet ce jour-là ; on ne sait pas quels passages en viennent, aucune part due aux raids n’est calculée.
-            {days.length <= 16 && <> Le chiffre au-dessus de chaque journée additionne les trajets dessinés (quelqu’un sur deux trajets y compte deux fois).</>}
-          </Note>
+          {/* change la lecture : reste visible */}
+          {!day.today && routes.length > 0 && <Note>Délai médian connu pour la journée en cours seulement.</Note>}
         </div>
       </div>
-    </Block>
+    </Section>
   )
 }
 
@@ -130,20 +148,20 @@ function Channels({ rows }: { rows: Row[] }) {
     },
   ]
   return (
-    <Block sub title="Chaîne par chaîne" className="mt-9">
+    <Section
+      title="Chaîne par chaîne"
+      hint="Un solde positif = la chaîne reçoit plus de viewers actifs des autres qu’elle ne leur en envoie, sur la période. Arrivées et départs : personnes distinctes, une fois par trajet ; quelqu’un parti vers deux chaînes compte dans les deux. Où ils vont se lit sur la carte au-dessus, jour par jour."
+    >
       {rows.length ? (
         <>
           <DataTable cols={cols} rows={shown} rowKey={(r) => r.c} />
           {cut && <ShowMore className="mt-2.5 px-0.5" hidden={rows.length - ROWS} open={open} onToggle={() => setOpen((o) => !o)} noun={["chaîne", "chaînes"]} />}
-          <Note>
-            Un solde positif = la chaîne reçoit plus de viewers actifs des autres qu’elle ne leur en envoie, sur la période. Arrivées et départs : personnes distinctes, une fois par trajet ; quelqu’un parti vers deux chaînes compte dans les deux. Où ils vont se lit sur la carte au-dessus, jour par jour.
-            {cut && !open && <> Replié : les {ROWS} chaînes qui ont le plus de passages.</>}
-          </Note>
+          {cut && !open && <Note>Replié : les {ROWS} chaînes qui ont le plus de passages.</Note>}
         </>
       ) : (
         <Empty>Pas encore de données sur cette période.</Empty>
       )}
-    </Block>
+    </Section>
   )
 }
 
@@ -168,13 +186,11 @@ export function Raids({ d, period }: { d: FlowsData; period: string }) {
     { head: "Viewers", cell: (r) => fmt(r.n) },
   ]
   return (
-    <Block sub title="Raids reçus">
-      {d.raids.length ? <DataTable cols={cols} rows={d.raids} rowKey={(r) => r.when + r.to.c + (r.from?.c ?? "") + r.n} limit={4} noun={["raid", "raids"]} /> : <Empty>Aucun raid reçu par les chaînes suivies sur cette période.</Empty>}
-      <Note>
-        On ne voit que les raids qui arrivent sur une chaîne suivie (l’annonce passe dans le chat de celle qui reçoit).
-        {d.raidCount > d.raids.length && <> La liste garde les {d.raids.length} plus récents.</>}
-      </Note>
-    </Block>
+    <Section title="Raids reçus" hint="L’annonce d’un raid passe dans le chat de la chaîne qui le reçoit : seuls les raids qui arrivent sur une chaîne suivie sont vus. Viewers : le nombre annoncé.">
+      {d.raids.length ? <DataTable cols={cols} rows={d.raids} rowKey={(r) => r.when + r.to.c + (r.from?.c ?? "") + r.n} limit={4} noun={["raid", "raids"]} phoneList unranked /> : <Empty>Aucun raid reçu par les chaînes suivies sur cette période.</Empty>}
+      {/* change la lecture du compte : reste visible */}
+      <Note>Seuls les raids reçus par une chaîne suivie sont vus{d.raidCount > d.raids.length && <> ; la liste garde les {d.raids.length} plus récents, sur {fmt(d.raidCount)}</>}.</Note>
+    </Section>
   )
 }
 
@@ -197,7 +213,7 @@ function Path({ r }: { r: TopRow }) {
   )
 }
 
-function Nomads({ rows }: { rows: TopRow[] }) {
+export function Nomads({ rows }: { rows: TopRow[] }) {
   const [open, setOpen] = useState(false)
   const cols: Col<TopRow>[] = [
     { head: "Viewer (anonyme)", left: true, cell: (r) => <code className="rounded-md border border-border bg-secondary px-1.5 py-0.5 font-mono text-xs">{r.id}</code> },
@@ -205,57 +221,47 @@ function Nomads({ rows }: { rows: TopRow[] }) {
     { head: "Parcours", left: true, cell: (r) => <Path r={r} /> },
   ]
   return (
-    <Block sub title="Les parcours les plus nomades">
+    <Section
+      title="Les parcours les plus nomades"
+      hint="Chaque viewer n’est connu que par une empreinte, jamais son pseudo : on voit qu’une même personne passe d’un chat à l’autre, pas qui elle est. Le parcours montre les chaînes dans l’ordre de ses premiers messages de chaque journée ; le nombre de changements, lui, compte chaque aller-retour."
+    >
       {rows.length ? (
-        <div className={cn(panel, "p-4")}>
+        <div className={cn(panel, "overflow-hidden")}>
           <button
             type="button"
             aria-expanded={open}
             onClick={() => setOpen((o) => !o)}
-            className="inline-flex items-center gap-1.5 rounded-md text-[12.5px] font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+            className="flex min-h-12 w-full items-center gap-2 px-4 text-left text-[13px] font-medium text-muted-foreground transition-colors hover:bg-white/[.03] hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset sm:min-h-11"
           >
-            <ChevronDown aria-hidden className={cn("size-3.5 transition-transform duration-200 motion-reduce:transition-none", open && "rotate-180")} />
+            <ChevronDown aria-hidden className={cn("size-4 shrink-0 transition-transform duration-200 motion-reduce:transition-none", open && "rotate-180")} />
             {open ? "Masquer les parcours" : rows.length > 1 ? `Afficher les ${rows.length} parcours les plus nomades` : "Afficher le parcours le plus nomade"}
           </button>
-          {open ? (
-            <div className="mt-3">
+          {open && (
+            <div className="border-t border-nebula-border p-3">
               <DataTable bare cols={cols} rows={rows} rowKey={(r) => r.id + r.span} />
             </div>
-          ) : (
-            <p className="mt-2 text-xs text-dusk">Replié par défaut : c’est un détail, pas une lecture de l’audience.</p>
           )}
         </div>
       ) : (
         <Empty>Personne n’a encore changé de stream sur cette période.</Empty>
       )}
-      <Note>Chaque viewer n’est connu que par une empreinte, jamais son pseudo : on voit qu’une même personne passe d’un chat à l’autre, pas qui elle est. Le parcours montre les chaînes dans l’ordre de ses premiers messages de chaque journée ; le nombre de changements, lui, compte chaque aller-retour.</Note>
-    </Block>
+    </Section>
   )
 }
 
+/** Comment les changements de stream sont comptés : une note qui change la lecture des chiffres quand ils sont estimés. */
+export function switchNote(d: FlowsData): { text: string; estimated: boolean } {
+  if (!d.move) return { text: "Personne n’a encore changé de stream sur cette période : il faut que des chaînes suivies soient en live en même temps, ou à la suite.", estimated: false }
+  if (d.swStart) return { text: `Changements comptés message par message, allers-retours compris, depuis le ${d.swStart} (collecteur 1.5).`, estimated: false }
+  return { text: "Changements estimés à partir du premier et du dernier message de chaque journée : les va-et-vient d’une même soirée ne sont pas vus (le collecteur 1.5 les compte message par message).", estimated: true }
+}
+
+/** Onglet « Migrations » : la carte et la liste des trajets, puis le tableau chaîne par chaîne. */
 export function Trajets({ d, period }: { d: FlowsData; period: string }) {
   return (
-    <Part id="aud-trajets" title="Qui va où"sub="Des viewers actifs qui écrivent chez une chaîne, puis chez une autre moins de 3 h après. Ici le sens compte : de A vers B n’est pas de B vers A.">
-      <Kpis
-        items={[
-          { label: "Ont changé de stream", value: fmt(d.move), hint: d.actives ? `${pct(d.move / d.actives)} des viewers actifs · au moins une fois` : "au moins une fois" },
-          { label: "Changent souvent", value: fmt(d.often), hint: `${d.oftenAt} changements ou plus` },
-          { label: "Délai médian", value: d.medianGap || "—", hint: "entre le dernier message chez A et le premier chez B" },
-          { label: "Raids reçus", value: fmt(d.raidCount), hint: `${fmt(d.raidViewers)} viewers apportés (annoncés)` },
-        ]}
-      />
-      <Note>
-        {!d.move
-          ? "Personne n’a encore changé de stream sur cette période : il faut que des chaînes suivies soient en live en même temps, ou à la suite."
-          : d.swStart
-            ? <>Changements comptés message par message, allers-retours compris, depuis le <b>{d.swStart}</b> (collecteur 1.5).</>
-            : "Pour l’instant, les changements sont estimés à partir du premier et du dernier message de chaque journée : les va-et-vient d’une même soirée ne sont pas vus. Le collecteur 1.5 les compte message par message."}
-      </Note>
+    <>
       <Migrations d={d} period={period} />
       <Channels rows={d.rows} />
-      <div className="mt-9">
-        <Nomads rows={d.top} />
-      </div>
-    </Part>
+    </>
   )
 }

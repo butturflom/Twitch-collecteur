@@ -22,17 +22,17 @@ const PAGES: Record<TabId, [string, string]> = {
   game: ["Par jeu", "Les catégories streamées, leur audience et l'effet d'un changement de jeu."],
   chat: ["Chat", "Ambiance, types de messages, emotes et mots du chat."],
   clip: ["Clip", "Les moments forts du chat à clipper, et les clips déjà faits."],
-  audiences: ["Audiences", "Raids reçus, déplacements entre chaînes et audience en commun. Viewers actifs seulement : ceux qui écrivent dans le chat."],
+  audiences: ["Audiences", "Migrations, audience en commun et raids reçus. Viewers actifs seulement : ceux qui écrivent."],
   map: ["Carte", ""],
   settings: ["Réglages", "Source des données, chaînes suivies, API Twitch et sauvegardes."],
   rosters: ["Rosters", "Regroupe des chaînes pour mesurer leur audience cumulée sans doublons (Net Reach)."],
 }
 
-/** Onglet d'ouverture : la Carte, sauf lien direct vers un onglet interne de la Vue d'ensemble (?ensemble=…) ou de Par chaîne
- *  (?profil=…). Même règle dans legacy.js (variable « tab ») : les changer ensemble. */
+/** Onglet d'ouverture : la Carte, sauf lien direct vers un onglet interne de la Vue d'ensemble (?ensemble=…), de Par chaîne
+ *  (?profil=…) ou d'Audiences (?audiences=…). Même règle dans legacy.js (variable « tab ») : les changer ensemble. */
 const firstTab = (): TabId => {
   const q = new URLSearchParams(location.search)
-  return q.has("ensemble") ? "overview" : q.has("profil") ? "channel" : "map"
+  return q.has("ensemble") ? "overview" : q.has("profil") ? "channel" : q.has("audiences") ? "audiences" : "map"
 }
 
 /** Onglets qui montrent le ciel étoilé (la Carte a le sien). Pour étendre le décor à d'autres pages, ajouter leur identifiant ici. */
