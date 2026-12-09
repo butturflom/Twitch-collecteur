@@ -1,7 +1,8 @@
 // « Par chaîne » : choix de la chaîne avec recherche (remplace la rangée de pastilles, qui ne permettait pas de trouver une chaîne
 // parmi 100). Champ de recherche en combobox ARIA : flèches haut et bas, Début et Fin, Entrée pour ouvrir, Échap pour fermer.
 // Le choix passe par l'attribut data-open, lu par l'ancien code (clic délégué sur le body) : le clavier déclenche le même clic.
-// Repris par Chat (attr « data-chat », option « Toutes les chaînes » de valeur « * ») ; Par chaîne garde les valeurs par défaut.
+// Repris par Chat (attr « data-chat », option « Toutes les chaînes » de valeur « * ») et Clip (attr « data-clip », même option) ;
+// Par chaîne garde les valeurs par défaut.
 import { useId, useMemo, useState, type KeyboardEvent } from "react"
 import { Check, ChevronDown, Search } from "lucide-react"
 import { Popover } from "radix-ui"
@@ -19,8 +20,8 @@ const ALL = "*"
 
 export function ChannelSwitcher({ list, current, className, attr = "data-open", withAll }: {
   list: (Who & { live: boolean })[]; current: string; className?: string
-  /** attribut lu par l'ancien code : data-open (Par chaîne) ou data-chat (Chat) */
-  attr?: "data-open" | "data-chat"
+  /** attribut lu par l'ancien code : data-open (Par chaîne), data-chat (Chat) ou data-clip (Clip) */
+  attr?: "data-open" | "data-chat" | "data-clip"
   /** ajoute « Toutes les chaînes » en tête */
   withAll?: boolean
 }) {

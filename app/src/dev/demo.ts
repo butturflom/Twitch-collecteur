@@ -391,6 +391,8 @@ function MOMENTS(c: string): ClipTabData["moments"] {
       { ...who(c, color), t: now - 3 * 3600e3, when: "mer. 19 nov. 18h47", game: "Teamfight Tactics", m: 1820, score: 6.4, wave: 0.42, mood: "Hype", emote: "PogChamp", vod: "https://www.twitch.tv/" },
       { ...who(c, color), t: now - 2 * 3600e3, when: "mer. 19 nov. 19h52", game: "Teamfight Tactics", m: 1204, score: 4.1, wave: 0.18, mood: "Rire", emote: "KEKW", vod: "" },
       { ...who(c, color), t: now - 3600e3, when: "mer. 19 nov. 20h31", game: "Just Chatting", m: 960, score: 2.9, wave: 0.07, mood: "", emote: "", vod: "https://www.twitch.tv/" },
+      // un pic hors live (chat sans direct, peu de messages) : le filtre anti-bruit de Clip le masque par défaut
+      { ...who(c, color), t: now - 9 * 3600e3, when: "mer. 19 nov. 12h05", game: "Hors ligne", m: 24, score: 12, wave: null, mood: "", emote: "", vod: "" },
     ]
 }
 function CLIPS(c: string): ClipTabData["clips"] {

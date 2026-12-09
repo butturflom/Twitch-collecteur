@@ -29,10 +29,11 @@ const PAGES: Record<TabId, [string, string]> = {
 }
 
 /** Onglet d'ouverture : la Carte, sauf lien direct vers un onglet interne de la Vue d'ensemble (?ensemble=…), de Par chaîne
- *  (?profil=…), d'Audiences (?audiences=…) ou de Chat (?chat=…). Même règle dans legacy.js (variable « tab ») : les changer ensemble. */
+ *  (?profil=…), d'Audiences (?audiences=…) ou de Chat (?chat=…), ou vers Clip (?clip=…, page sans onglets).
+ *  Même règle dans legacy.js (variable « tab ») : les changer ensemble. */
 const firstTab = (): TabId => {
   const q = new URLSearchParams(location.search)
-  return q.has("ensemble") ? "overview" : q.has("profil") ? "channel" : q.has("audiences") ? "audiences" : q.has("chat") ? "chat" : "map"
+  return q.has("ensemble") ? "overview" : q.has("profil") ? "channel" : q.has("audiences") ? "audiences" : q.has("chat") ? "chat" : q.has("clip") ? "clip" : "map"
 }
 
 /** Onglets qui montrent le ciel étoilé (la Carte a le sien). Pour étendre le décor à d'autres pages, ajouter leur identifiant ici. */
