@@ -3,6 +3,7 @@
 // isolée des styles de l'application, avec les polices de la page (Inter, JetBrains Mono) et les couleurs de DESIGN.md.
 // 25/11/2026 : remplace html2pdf, qui était téléchargé depuis un CDN au moment de l'export (code tiers exécuté dans une
 // page qui contient la clé Supabase, et export impossible hors ligne).
+import { pct as formatPct } from "@/lib/format"
 
 /** Échappe un texte pour l'insérer dans du HTML (noms de roster et de chaîne saisis par l'utilisateur). */
 export function esc(s: unknown): string {
@@ -11,7 +12,8 @@ export function esc(s: unknown): string {
 
 /** Nombre au format français (espaces fines), pour les rapports. */
 export const num = (n: number) => n.toLocaleString("fr-FR")
-export const pct = (x: number) => (x * 100).toLocaleString("fr-FR", { maximumFractionDigits: 1 }) + " %"
+/** Pourcentage des rapports : une décimale au plus ; le formateur est celui de l'application (lib/format.ts), garde « jamais 100 % » comprise. */
+export const pct = (x: number) => formatPct(x, "max1")
 
 /** Nom de fichier sans caractères gênants : « Roster FPS / Agence A » → « roster-fps-agence-a ». */
 export function slug(s: string): string {

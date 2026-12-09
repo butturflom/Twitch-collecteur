@@ -434,6 +434,7 @@ export interface ChannelHistory { days: HistoryDay[]; out: HistoryRoute[]; in: H
 /**
  * Fidélité du chat d'une chaîne (« Sticky-Factor »), lue dans les rollups quotidiens : par jour, les viewers actifs et ceux qui ont
  * écrit chez une autre chaîne suivie juste après (partis). Le score sur 100 se calcule côté React : 100 × (1 − partis / actifs).
+ * Sur la période, `actives` et `leavers` sont des sommes de jours : des personnes-jours, pas des personnes distinctes.
  */
 export interface StickyDay { d: string; actives: number; leavers: number }
 /** Quartiles du score parmi les chaînes suivies assez actives sur la période (n : leur nombre) ; null tant qu'aucune chaîne ne compte. */
@@ -444,7 +445,7 @@ export interface ChannelSticky { days: StickyDay[]; actives: number; leavers: nu
 /** Rythme d'une chaîne : viewers actifs par jour, moyenne des 7 derniers jours agrégés (recent) et des jours d'avant (base, écart type sd). */
 export interface RhythmRow extends Who { nr: number; nb: number; recent: number; base: number; sd: number }
 
-/** Viewers uniques sur plusieurs jours, estimés par HyperLogLog (± 2,3 %) : réunion des chaînes (net) et chaque chaîne. */
+/** Viewers actifs uniques sur plusieurs jours, estimés par HyperLogLog (± 2,3 %) : réunion des chaînes (net) et chaque chaîne. */
 export interface PeriodReach { from: string | null; to: string | null; days: number; net: number; chans: { c: string; n: number }[] }
 
 /** Historique du réseau entier lu dans les rollups quotidiens (Vue d'ensemble). */

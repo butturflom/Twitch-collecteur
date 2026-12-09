@@ -656,8 +656,8 @@ function overlapRowsDemo(chans: string[], days: number, mode: string | null) {
   return { actives, shared }
 }
 
-// Fidélité du chat : la part de viewers actifs partis ailleurs dépend de la chaîne (haut, milieu, bas du classement fictif des chaînes suivies) ;
-// &sticky=bas ou &sticky=haut force le rang, &sticky=petit : petite chaîne (sous 200 viewers actifs, pas de score), &sticky=peu : trop peu de viewers actifs pour mesurer
+// Fidélité du chat : la part de personnes-jours de viewers actifs partis ailleurs dépend de la chaîne (haut, milieu, bas du classement fictif des chaînes suivies) ;
+// &sticky=bas ou &sticky=haut force le rang, &sticky=petit : petite chaîne (sous 200 personnes-jours de viewers actifs, pas de score), &sticky=peu : trop peu de viewers actifs pour mesurer
 function stickyDemo(c: string, n: number, mode: string | null): ChannelSticky {
   const k = Math.max(1, CH.findIndex(([x]) => x === c) + 1)
   const rate = mode === "bas" ? 0.16 : mode === "haut" ? 0.03 : [0.03, 0.07, 0.15, 0.1][(k - 1) % 4]

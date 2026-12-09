@@ -37,9 +37,12 @@ const SKY_TABS: TabId[] = ["overview", "channel", "game", "chat", "clip", "audie
 function periodLine(p: PeriodInfo, tab: TabId) {
   if (p.key === "today") return p.range
   const range = p.range[0].toLowerCase() + p.range.slice(1)
+  // « 7 jours » et « 30 jours » comptent ici le jour en cours : 6 (ou 29) journées terminées + aujourd'hui. Les Rosters et la Comparaison
+  // comptent 7, 30 ou 90 journées terminées (voir leurs notes).
+  const fenetre = (tab === "overview" || tab === "audiences") && (p.key === "7d" || p.key === "30d") ? ` · ${p.label} = ${p.key === "7d" ? 6 : 29} journées terminées + aujourd'hui` : ""
   return tab === "overview" && p.rollups
-    ? `${p.label} : la plage dépend du bloc. Détail (trajets, courbes et tout bloc sans résumé) : ${range}`
-    : `${p.label} : ${range}`
+    ? `${p.label} : la plage dépend du bloc. Détail (trajets, courbes et tout bloc sans résumé) : ${range}${fenetre}`
+    : `${p.label} : ${range}${fenetre}`
 }
 
 // Zones gérées par l'ancien code : rendues une seule fois, React n'y touche plus jamais.
