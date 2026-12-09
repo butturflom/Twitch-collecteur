@@ -98,7 +98,7 @@ export function History({ ch, color, chans }: { ch: string; color: string; chans
           {uniq && uniq.days > 0 && (
             <p className="mb-1 text-sm text-muted-foreground">
               <span className="font-mono text-base font-semibold tabular-nums text-foreground">≈ {fmt(uniq.net)}</span> viewers actifs uniques sur {uniq.days} jour{uniq.days > 1 ? "s" : ""} complet{uniq.days > 1 ? "s" : ""}
-              <span className="text-dusk"> · estimation à ± 2,3 %, une même personne n'est comptée qu'une fois</span>
+              <span className="text-dusk"> · estimation à ± 2,3 % en général, un peu plus entre 4 000 et 6 000, une même personne n'est comptée qu'une fois</span>
             </p>
           )}
           <Sticky ch={ch} days={days} chans={chans} />

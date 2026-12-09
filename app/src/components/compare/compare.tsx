@@ -112,7 +112,7 @@ export function Compare({ chans }: { chans: RosterChannel[] }) {
 
   const kpis: Kpi[] = []
   if (st.s === "ok" && st.r.net != null) {
-    kpis.push({ label: "Audience nette du groupe", value: "≈ " + fmt(st.r.net), hint: `sur ${st.r.covered} jour${st.r.covered > 1 ? "s" : ""} agrégé${st.r.covered > 1 ? "s" : ""} · estimation à ± 2,3 %` })
+    kpis.push({ label: "Audience nette du groupe", value: "≈ " + fmt(st.r.net), hint: `sur ${st.r.covered} jour${st.r.covered > 1 ? "s" : ""} agrégé${st.r.covered > 1 ? "s" : ""} · estimation à ± 2,3 % en général, un peu plus entre 4 000 et 6 000` })
     if (st.r.sum) {
       const dup = Math.max(0, 1 - st.r.net / st.r.sum)
       kpis.push({ label: "Viewers comptés plusieurs fois", value: estimatedDup(dup, 0), hint: `part de la somme des audiences qui se recoupe entre ces chaînes · ${DUP_MARGIN}` })
@@ -124,7 +124,7 @@ export function Compare({ chans }: { chans: RosterChannel[] }) {
       title="Comparer des chaînes"
       className="mt-9"
       action={<Segmented value={days} onChange={setDays} label="Durée de la comparaison" options={[[30, "30 jours"], [90, "90 jours"]]} />}
-      note="Journées déjà agrégées (la veille et avant, pas aujourd'hui). La meilleure valeur de chaque ligne est en gras. La fidélité n'est pas donnée pour une chaîne de moins de 200 viewers actifs. Une même personne n'est comptée qu'une fois par chaîne. Viewers moyens : moyenne des moyennes de chaque jour avec du live ; un jour court pèse autant qu'un long."
+      note="Journées terminées déjà agrégées (la veille et avant, pas aujourd'hui) : 30 jours = 30 journées terminées. La meilleure valeur de chaque ligne est en gras. La fidélité n'est pas donnée pour une chaîne de moins de 200 personnes-jours de viewers actifs (une personne qui écrit 3 jours compte 3 fois). Une même personne n'est comptée qu'une fois par chaîne. Viewers moyens : moyenne des moyennes de chaque jour avec du live ; un jour court pèse autant qu'un long."
     >
       <div className="mb-3 flex flex-wrap items-center gap-2">
         {sel.map((c) => (

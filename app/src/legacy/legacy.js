@@ -9,7 +9,8 @@ const UNKNOWN='?',OFFLINE='Hors ligne';
 const $=id=>document.getElementById(id);
 const fmt=n=>Math.round(n).toLocaleString('fr-FR');
 const fmt1=n=>(Math.round(n*10)/10).toLocaleString('fr-FR');
-const pct=x=>isFinite(x)?(x*100).toFixed(x<.1?1:0).replace('.',',')+' %':'—';
+// même règle que pct de app/src/lib/format.ts (style « auto », dont la garde : jamais « 100 % » tant qu'il reste quelqu'un) : les garder alignés
+const pct=x=>{if(!isFinite(x))return '—';const t=(x*100).toFixed(x<.1?1:0).replace('.',',');return x<1&&parseFloat(t.replace(',','.'))>=100?'> 99 %':t+' %'};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
 // Dates et heures à l'heure de Paris, comme le collecteur : les jours et les périodes restent justes même si la page
@@ -27,7 +28,8 @@ const dayLbl=t=>new Date(t).toLocaleDateString('fr-FR',{weekday:'short',day:'num
 function parisMidnight(t){const p=tzParts(t),u=Date.UTC(p.y,p.mo-1,p.d);let g=u;
   for(let i=0;i<2;i++){const q=tzParts(g);g=u-(Date.UTC(q.y,q.mo-1,q.d,q.h,q.mi)-Math.floor(g/MIN)*MIN)}return g}
 const dur=ms=>{const m=Math.round(ms/MIN);return m<60?m+' min':Math.floor(m/60)+' h '+pad(m%60)};
-const median=a=>{if(!a.length)return NaN;const s=[...a].sort((x,y)=>x-y);return s[Math.floor(s.length/2)]};
+// médiane vraie (moyenne des deux valeurs du milieu quand leur nombre est pair), comme app/src/lib/overlap-days.ts ; NaN si vide
+const median=a=>{if(!a.length)return NaN;const s=[...a].sort((x,y)=>x-y),m=Math.floor(s.length/2);return s.length%2?s[m]:(s[m-1]+s[m])/2};
 const maxOf=(a,f=x=>x)=>a.reduce((m,x)=>Math.max(m,f(x)),-Infinity);
 const minOf=(a,f=x=>x)=>a.reduce((m,x)=>Math.min(m,f(x)),Infinity);
 
@@ -2687,7 +2689,7 @@ async function channelLives(c,days){
     return (rows||[]).map(l=>liveView(l,now))}
   catch(e){if(/PGRST202|Could not find the function|404/.test(e.message))return null;throw e}}
 window.channelLives = channelLives
-// Fidélité du chat d'une chaîne (« Sticky-Factor ») : viewers actifs et viewers partis chez une autre chaîne suivie, par jour, et quartiles
+// Fidélité du chat d'une chaîne (« Sticky-Factor ») : viewers actifs et viewers partis chez une autre chaîne suivie, par jour (sur la période : des personnes-jours), et quartiles
 // des chaînes suivies (fonction SQL channel_stickiness, voir schema.sql). null : pas de base Supabase (mode local) ou fonction absente
 // d'une base pas à jour. Le score sur 100 se calcule dans React (components/channel/sticky.tsx).
 async function channelSticky(c,days){

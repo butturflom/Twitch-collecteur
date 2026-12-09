@@ -76,7 +76,7 @@ export function Game() {
           <Section className="mt-9" title={SWITCHES_TITLE} note={d.switchGames.length ? "Compare les 20 minutes après le changement aux 20 minutes avant (moins si le live a commencé ou s'est arrêté entre-temps), toutes chaînes suivies confondues. Fiable à partir de quelques dizaines de passages." : undefined}>
             {d.switchGames.length ? <Switches rows={d.switchGames} /> : <Empty>Aucun changement de jeu repéré sur cette période.</Empty>}
           </Section>
-          <Section className="mt-9" title="Chevauchement entre jeux" note={d.matrix ? "% des viewers actifs d'un jeu (toutes chaînes confondues) qu'on a aussi vus écrire pendant un stream de l'autre jeu. Limité aux 8 jeux les plus suivis." : undefined}>
+          <Section className="mt-9" title="Chevauchement entre jeux" note={d.matrix ? "% des viewers actifs d'un jeu (toutes chaînes confondues) qu'on a aussi vus écrire pendant un stream de l'autre jeu. Limité aux 8 jeux qui ont le plus de viewers actifs." : undefined}>
             <Matrix data={d.matrix} label="Viewers actifs de" />
           </Section>
         </>

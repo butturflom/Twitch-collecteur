@@ -75,7 +75,7 @@ export function printRosterReport(roster: Roster, r: Reach, period: string, ov: 
   const ap = est ? "≈ " : ""
   const maxV = Math.max(1, ...r.rows.map((x) => x.viewers))
   const head = est
-    ? `<th>Chaîne</th><th>Viewers uniques (≈)</th>`
+    ? `<th>Chaîne</th><th>Viewers actifs uniques (≈)</th>`
     : `<th>Chaîne</th><th>Viewers actifs</th><th>Exclusifs</th><th>Part exclusive</th><th>Messages</th>`
   const body = `
 <h1>Rapport d'audience croisée</h1>
@@ -89,7 +89,7 @@ ${cut ? `<p class="fragile" style="margin:0 0 4mm">⚠︎ ${esc(cutText(cut.tota
   ${r.multi !== null ? kpi("Sur 2 chaînes ou plus", num(r.multi), "viewers partagés") : kpi("Jours couverts", num(r.estimated!.days), "jours complets agrégés")}
 </div>
 <p class="note"><b>Net Reach</b> : chaque viewer actif est compté une seule fois, quel que soit le nombre de chaînes du roster où il a écrit. <b>Cannibalisation</b> : part de l'audience brute qui fait doublon (1 − Net Reach ÷ audience brute) ; plus elle est basse, plus les chaînes se complètent.${
-    est ? " <b>Estimations</b> : ces chiffres sont calculés par HyperLogLog, une méthode d'estimation sans conservation des pseudos, avec une erreur type de 2,3 % (la cannibalisation à ± 3 points environ)." : ""
+    est ? " <b>Estimations</b> : ces chiffres sont calculés par HyperLogLog, une méthode d'estimation sans conservation des pseudos, avec une erreur type de 2,3 % en général, un peu plus entre 4 000 et 6 000 (la cannibalisation à ± 3 points environ)." : ""
   }</p>
 
 <h2>Détail par chaîne</h2>
@@ -138,7 +138,7 @@ export function rosterCsv(roster: Roster, r: Reach, period: string, ov: Overlap 
   downloadCsv(`roster-${slug(roster.name)}${est ? "-estimation" : ""}`, [
     ["Roster", roster.name],
     ["Période", period],
-    ...(est ? [["Méthode", "Estimation HyperLogLog, erreur type 2,3 %"]] : []),
+    ...(est ? [["Méthode", "Estimation HyperLogLog, erreur type 2,3 % en général, un peu plus entre 4 000 et 6 000"]] : []),
     ...(cut ? [["Attention", cutText(cut.total)], ["Chaînes non comptées", cut.left.join(", ")]] : []),
     ...(r.missing.length ? [["Chaînes plus suivies, absentes du calcul", r.missing.join(", ")]] : []),
     [(est ? "Net Reach estimé (viewers actifs uniques)" : "Net Reach (viewers actifs uniques)") + (cut ? `, ${cutShort(cut.total)}` : ""), r.net],
@@ -146,7 +146,7 @@ export function rosterCsv(roster: Roster, r: Reach, period: string, ov: Overlap 
     [est ? `Cannibalisation (%), ${DUP_MARGIN}` : "Cannibalisation (%)", !r.gross ? "" : est && r.cannibal < 0.03 ? estimatedDup(r.cannibal) : p1(r.cannibal)],
     ...(r.multi !== null ? [["Viewers sur 2 chaînes ou plus", r.multi]] : [["Jours complets agrégés", r.estimated!.days]]),
     [],
-    est ? ["Chaîne", "Viewers uniques estimés"] : ["Chaîne", "Viewers actifs", "Exclusifs", "Part exclusive (%)", "Messages"],
+    est ? ["Chaîne", "Viewers actifs uniques estimés"] : ["Chaîne", "Viewers actifs", "Exclusifs", "Part exclusive (%)", "Messages"],
     ...r.rows.map((x) => (est ? [x.who.c, x.viewers] : [x.who.c, x.viewers, x.exclusive ?? "", x.viewers ? p1((x.exclusive ?? 0) / x.viewers) : "", x.msgs ?? ""])),
     ...(est ? [] : [[], ["Chaîne A", "Chaîne B", "Viewers en commun", "Part de la plus petite (%)"], ...r.pairs.map((p) => [p.a.c, p.b.c, p.shared, p1(p.share)])]),
     ...overlapCsv(ov),

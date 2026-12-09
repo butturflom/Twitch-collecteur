@@ -8,7 +8,7 @@ import { EmptyState, ErrorState, LoadingState } from "@/components/ui/state"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
-import { DUP_MARGIN, estimatedDup, fmt } from "@/lib/format"
+import { DUP_MARGIN, estimatedDup, fmt, pct as formatPct } from "@/lib/format"
 import { REACH_MAX, cutShort, cutText } from "@/lib/reach"
 import { cn } from "@/lib/utils"
 import { useRostersData, usePeriodInfo, type PeriodReach, type RosterChannel } from "@/legacy/bridge"
@@ -193,7 +193,7 @@ function useEstimate(channels: string[], win: number): Est {
   return st.key === key ? st.v : { s: "loading" }
 }
 
-const pct = (x: number) => (x * 100).toLocaleString("fr-FR", { maximumFractionDigits: 1 }) + " %"
+const pct = (x: number) => formatPct(x, "max1") // même formateur que le PDF et le CSV (lib/format.ts)
 
 type OverlapState = { s: "loading" } | { s: "none" } | { s: "error"; msg: string } | { s: "ok"; r: OverlapDays }
 /** Chevauchement sur la durée d'un roster. days : la fenêtre ; forced : « Période affichée » est choisie, le bloc prend 30 jours. */
@@ -339,7 +339,7 @@ function NetReachCard({ roster, r, status }: { roster: Roster; r: Reach | null; 
       )}
       {r.estimated && (
         <p className="mt-1 text-xs text-dusk">
-          Estimation à ± 2,3 % sur {r.estimated.days} jour{r.estimated.days > 1 ? "s" : ""} complet{r.estimated.days > 1 ? "s" : ""}
+          Estimation (± 2,3 % en général, un peu plus entre 4 000 et 6 000) sur {r.estimated.days} jour{r.estimated.days > 1 ? "s" : ""} complet{r.estimated.days > 1 ? "s" : ""}
           {r.estimated.from ? ` (${r.estimated.from === r.estimated.to ? r.estimated.from : `${r.estimated.from} → ${r.estimated.to}`})` : ""}.
           {" "}Cannibalisation : {DUP_MARGIN}.
         </p>
@@ -367,7 +367,7 @@ function NetReachCard({ roster, r, status }: { roster: Roster; r: Reach | null; 
         <div className="mt-3 grid gap-1 border-t border-nebula-border pt-3">
           <div className="flex justify-between text-[11px] text-dusk">
             <span>Chaîne</span>
-            <span>{r.estimated ? "viewers uniques (≈)" : "viewers · exclusifs"}</span>
+            <span>{r.estimated ? "viewers actifs uniques (≈)" : "viewers · exclusifs"}</span>
           </div>
           {r.rows.map((x) => (
             <div key={x.who.c} className="flex items-center justify-between gap-3 text-sm py-1">
@@ -564,7 +564,7 @@ export function Rosters() {
           ))}
         </div>
         <p className="text-xs text-dusk max-w-[60ch]">
-          {win ? "Estimation à ± 2,3 % sur les jours complets déjà agrégés (la plage exacte est sur chaque carte)." : "Calcul exact sur les viewers en base pour la période choisie en haut de page."}
+          {win ? `Estimation (± 2,3 % en général, un peu plus entre 4 000 et 6 000) sur les journées terminées déjà agrégées : ${win} jours = ${win} journées terminées, aujourd'hui exclu (la plage exacte est sur chaque carte).` : "Calcul exact sur les viewers en base pour la période choisie en haut de page."}
         </p>
       </div>
 

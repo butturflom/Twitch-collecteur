@@ -5,7 +5,7 @@ import { Route } from "lucide-react"
 import { OverlapIcon } from "@/components/app-sidebar"
 import { Empty, Pending, panel } from "@/components/overview/parts"
 import { scrollUnderHeader } from "@/components/shared/jump-nav"
-import { fmt } from "@/lib/format"
+import { fmt, pct } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import { onGotoPart, useFlowsData, useOverlapData, usePeriodInfo, type OverlapData } from "@/legacy/bridge"
 import { RaidTicker } from "@/components/overview/raid-ticker"
@@ -15,9 +15,9 @@ import { Commun } from "./commun"
 import { Note } from "./parts"
 import { Raids, Trajets } from "./trajets"
 
-const pct1 = (x: number) => (x * 100).toFixed(1).replace(".", ",") + " %"
-/** Pourcentage mis en avant, sans décimale ; il n'annonce jamais « 100 % » tant qu'il reste quelqu'un à côté. */
-const pctBig = (x: number) => (x >= 0.995 && x < 1 ? "> 99 %" : Math.round(x * 100) + " %")
+// un seul formateur (lib/format.ts) ; ici : une décimale dans la liste, aucune pour le chiffre mis en avant
+const pct1 = (x: number) => pct(x, "fixed1")
+const pctBig = (x: number) => pct(x, "round0")
 
 /** Va à une partie de la page, sous l'en-tête (plus haut sur téléphone) ; le focus suit, pour que le clavier reparte de là. */
 function goTo(part: string, smooth: boolean) {
