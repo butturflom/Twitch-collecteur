@@ -42,11 +42,11 @@ function Row({ p }: { p: RaidPartner }) {
           )}
         </div>
         <p className="text-xs text-dusk">
-          <span className="font-mono text-muted-foreground tabular-nums sm:hidden">{viewers} · </span>
+          <span className="text-muted-foreground tabular-nums sm:hidden">{viewers} · </span>
           {fmt(p.raids)} raid{p.raids > 1 ? "s" : ""} · dernier le {ddmm.format(p.last)}{p.followed ? "" : " · non suivie"}
         </p>
       </div>
-      <p className="shrink-0 text-right font-mono text-xs text-muted-foreground tabular-nums max-sm:hidden">{viewers}</p>
+      <p className="shrink-0 text-right text-xs text-muted-foreground tabular-nums max-sm:hidden">{viewers}</p>
     </li>
   )
 }
@@ -58,7 +58,7 @@ function Side({ title, rows, empty }: { title: string; rows: RaidPartner[]; empt
     <div className={cn(panel, "min-w-0 self-start px-4 py-3")}>
       <h4 className="flex items-baseline justify-between gap-3 text-[13px] font-semibold">
         {title}
-        {rows.length > 0 && <span className="font-mono text-xs font-normal text-dusk tabular-nums">{fmt(rows.length)} chaîne{rows.length > 1 ? "s" : ""}</span>}
+        {rows.length > 0 && <span className="text-xs font-normal text-dusk tabular-nums">{fmt(rows.length)} chaîne{rows.length > 1 ? "s" : ""}</span>}
       </h4>
       {rows.length ? (
         <ul className="mt-1 divide-y divide-nebula-border">
@@ -100,7 +100,8 @@ export function RaidExchangesBlock({ ch, refresh }: { ch: string; refresh: strin
   return (
     <RaidPart
       title="Échanges de raids"
-      note={since ? <>Raids relevés depuis le {since} (30 derniers jours au plus), quels que soient la période et le filtre de langue. <b>Seuls les raids reçus par une chaîne suivie sont relevés</b> : un raid vers une chaîne non suivie est invisible. Viewers : le nombre annoncé par Twitch au moment du raid.</> : undefined}
+      note={since ? <><b>Seuls les raids reçus par une chaîne suivie sont relevés</b> : un raid vers une chaîne non suivie est invisible.</> : undefined}
+      hint={since ? <>Raids relevés depuis le {since} (30 derniers jours au plus), quels que soient la période et le filtre de langue. Viewers : le nombre annoncé par Twitch au moment du raid.</> : undefined}
     >
       {cur.s === "loading" ? (
         <LoadingState title="Lecture des raids…" />

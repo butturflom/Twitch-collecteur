@@ -46,7 +46,7 @@ export function mapOrder(days: FlowDay[]): Who[] {
   return [...tot.values()].sort((x, y) => y.t - x.t).map((o) => o.who)
 }
 
-const ROW = 74 // écart vertical entre deux planètes
+const ROW = 62 // écart vertical entre deux planètes (74 avant la phase 1 : la carte tient en hauteur dans son onglet)
 const PAD_T = 28
 const PAD_B = 38 // place du nom sous la dernière planète
 const PLANET = 30
@@ -77,9 +77,13 @@ export function useReducedMotion() {
   return reduced
 }
 
+/** Clé d'un trajet (« A>B ») : la même pour l'arc de la carte et la ligne de la liste qui l'accompagne. */
+export const routeKey = (r: { a: Who; b: Who }) => r.a.c + ">" + r.b.c
+
 /** Seules les chaînes qui ont un arc ce jour-là sont posées (l’ordre reste celui de `order`),
- *  sans quoi la colonne serait trop haute. `onMove` reçoit une fonction de l'index courant vers le nouveau. */
-export function FlowsMap({ days, order, idx, onMove, maxArcs = 12 }: { days: FlowDay[]; order: Who[]; idx: number; onMove: (to: (i: number) => number) => void; maxArcs?: number }) {
+ *  sans quoi la colonne serait trop haute. `onMove` reçoit une fonction de l'index courant vers le nouveau.
+ *  `hot` / `onHot` (2.1, phase 1) : trajet mis en avant, synchronisé avec la liste des trajets ; les autres arcs s'effacent. */
+export function FlowsMap({ days, order, idx, onMove, maxArcs = 12, hot = null, onHot }: { days: FlowDay[]; order: Who[]; idx: number; onMove: (to: (i: number) => number) => void; maxArcs?: number; hot?: string | null; onHot?: (k: string | null) => void }) {
   const last = days.length - 1
   const dense = days.length > 16
   const [playing, setPlaying] = useState(false)
@@ -128,7 +132,7 @@ export function FlowsMap({ days, order, idx, onMove, maxArcs = 12 }: { days: Flo
     if (reduced || !w) return
     const easing = "cubic-bezier(.32,.72,0,1)"
     shown.forEach((r, i) => {
-      const k = r.a.c + ">" + r.b.c
+      const k = routeKey(r)
       paths.current.get(k)?.animate(
         [{ strokeDasharray: "1 1", strokeDashoffset: 1 }, { strokeDasharray: "1 1", strokeDashoffset: 0 }],
         { duration: 650, delay: i * 45, easing, fill: "backwards" },
@@ -216,19 +220,26 @@ export function FlowsMap({ days, order, idx, onMove, maxArcs = 12 }: { days: Flo
                 const ax = px + side * 8, ay = (sy + ey) / 2
                 const sw = 1.5 + 9 * (r.n / maxN)
                 const dots = Math.max(1, Math.round((MAX_DOTS * r.n) / maxN))
-                const key = r.a.c + ">" + r.b.c
+                const key = routeKey(r)
+                const on = hot === key
+                const off = hot != null && !on
                 return (
-                  <g key={key}>
+                  <g key={key} style={{ opacity: off ? 0.22 : 1 }} className="transition-opacity duration-150 motion-reduce:transition-none">
                     <path
                       ref={(el) => { if (el) paths.current.set(key, el); else paths.current.delete(key) }}
                       d={d}
                       pathLength={1}
                       fill="none"
                       stroke={r.a.color}
-                      strokeOpacity={0.62}
+                      strokeOpacity={on ? 0.9 : 0.62}
                       strokeWidth={sw}
                       strokeLinecap="round"
                     />
+                    {/* zone de survol plus large que le trait (un arc fin reste facile à viser) ; la liste voisine suit */}
+                    {onHot && (
+                      <path d={d} fill="none" stroke="transparent" strokeWidth={sw + 12} pointerEvents="stroke"
+                        onPointerEnter={() => onHot(key)} onPointerLeave={(e) => { if (e.pointerType === "mouse") onHot(null) }} />
+                    )}
                     <polygon points={`${tip},${ey} ${tip + side * 8},${ey - 4.5} ${tip + side * 8},${ey + 4.5}`} fill={r.a.color} fillOpacity={0.9} />
                     <g ref={(el) => { if (el) labels.current.set(key, el); else labels.current.delete(key) }}>
                       {!reduced && Array.from({ length: dots }, (_, j) => (

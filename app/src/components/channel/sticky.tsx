@@ -4,6 +4,7 @@
 // minimum observé sur 60 chaînes était 72. La chaîne est donc comparée à d'autres chaînes : de préférence les chaînes suivies de taille
 // voisine (une petite chaîne n'a pas à se mesurer aux géants), sinon le quart haut et bas de tout le réseau suivi.
 import { useEffect, useState } from "react"
+import { Hint } from "@/components/ui/hint"
 import { StatCard, StatCardGroup } from "@/components/ui/stat-card"
 import { ErrorState } from "@/components/ui/state"
 import { fmt } from "@/lib/format"
@@ -112,12 +113,17 @@ export function Sticky({ ch, days, chans }: { ch: string; days: 30 | 90; chans?:
           trendLabel="courbe par jour"
         />
       </StatCardGroup>
-      <p className="mt-2 max-w-[72ch] px-0.5 text-xs leading-relaxed text-dusk">
-        {tier ? tierText(tier, ref.scope) : "Pas assez de chaînes suivies pour se comparer."}
-        {tier && ref.net.med != null ? ` Médiane : ${fmt(Math.round(ref.net.med))}${peers ? `, sur ${peers.n} chaînes comparées` : ""}.` : ""}
-        {peersFailed ? " La comparaison aux chaînes de taille voisine n'a pas pu être lue." : ""}
-        {" Le score se compte en personnes-jours : quelqu'un qui écrit 3 jours compte 3 fois. Un départ qui suit un raid compte aussi."}
-        {r.old === 0 ? "" : r.old == null ? " Un viewer parti vers deux chaînes compte deux fois (base pas à jour)." : ` Sur ${r.old} journée${r.old > 1 ? "s" : ""} plus ancienne${r.old > 1 ? "s" : ""}, un viewer parti vers deux chaînes compte deux fois.`}
+      {/* la comparaison change la lecture du score : visible ; la façon de compter va dans le « ⓘ » */}
+      <p className="mt-2 flex max-w-[72ch] flex-wrap items-center gap-x-1.5 px-0.5 text-xs leading-relaxed text-dusk">
+        <span>
+          {tier ? tierText(tier, ref.scope) : "Pas assez de chaînes suivies pour se comparer."}
+          {tier && ref.net.med != null ? ` Médiane : ${fmt(Math.round(ref.net.med))}${peers ? `, sur ${peers.n} chaînes comparées` : ""}.` : ""}
+          {peersFailed ? " La comparaison aux chaînes de taille voisine n'a pas pu être lue." : ""}
+        </span>
+        <Hint label="Fidélité du chat">
+          Le score se compte en personnes-jours : quelqu'un qui écrit 3 jours compte 3 fois. Un départ qui suit un raid compte aussi.
+          {r.old === 0 ? "" : r.old == null ? " Un viewer parti vers deux chaînes compte deux fois (base pas à jour)." : ` Sur ${r.old} journée${r.old > 1 ? "s" : ""} plus ancienne${r.old > 1 ? "s" : ""}, un viewer parti vers deux chaînes compte deux fois.`}
+        </Hint>
       </p>
     </div>
   )

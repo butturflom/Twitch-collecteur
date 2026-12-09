@@ -42,7 +42,7 @@ export function RaidCopiedToast() {
 
 export function RaidRecos({ d }: { d: ChannelData }) {
   return (
-    <RaidPart title="Recommandations de raid" note="Classées par les personnes passées de cette chaîne vers la cible, avec un bonus quand elles reviennent. La barre est relative : la première a toujours la plus longue. Les passages qui suivent un raid sont comptés.">
+    <RaidPart title="Recommandations de raid" hint="Classées par les personnes passées de cette chaîne vers la cible, avec un bonus quand elles reviennent. La barre est relative : la première a toujours la plus longue. Les passages qui suivent un raid sont comptés.">
       {/* raids vaut null sans API, hors direct, ou sans viewers actifs : trois messages différents */}
       {!d.hasApi ? (
         <Empty>{API_NOTE} pour recommander des raids.</Empty>

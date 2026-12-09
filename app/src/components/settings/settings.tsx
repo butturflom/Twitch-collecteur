@@ -1,5 +1,8 @@
 // Page « Réglages », en React. L'état vient de l'ancien code (événement legacy:settings) ;
 // chaque bouton appelle une action de l'ancien code (window.saveSupabase, window.genToken…), qui renvoie le nouvel état.
+// Phase 1 « Deep Space » : trois sections en onglets à lien direct (?reglages=…), en colonne à gauche à partir de 1024 px :
+// Chaînes (suivies ; en premier : l'usage courant), Source et API (connexion à la base, jeton Twitch), Données (rapports,
+// copie de ce navigateur, puis la zone de danger, à part). Seule la présentation change : actions et confirmations sont les mêmes.
 import { useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode } from "react"
 import { Check, ChevronDown, Download, KeyRound, ListPlus, Plus, Trash2, Upload, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -9,7 +12,9 @@ import { ChannelAvatar } from "@/components/channel-avatar"
 import { Pending } from "@/components/overview/parts"
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/state"
 import { Card } from "@/components/settings/card"
+import { PageTabs, selectPageTab } from "@/components/ui/page-tabs"
 import { cn } from "@/lib/utils"
+import { SETTINGS_TABS } from "./tabs-param"
 import { onFocusAdd, useSettingsData, type BulkTone, type SettingsData } from "@/legacy/bridge"
 import { ExportReportButton } from "@/components/export/export-report"
 import { RaidSuggestions } from "@/components/settings/raid-suggestions"
@@ -62,33 +67,46 @@ function Data({ d }: { d: SettingsData }) {
     setResyncing(false)
   }
 
+  const cloud = d.mode === "cloud"
   return (
-    <Card title="Données" desc="Sauvegarder, restaurer ou effacer la copie des données gardée par ce navigateur.">
-      <Status text={d.dbMsg} />
-      <div className="flex flex-wrap gap-2">
-        <Button variant="secondary" className="h-9 border border-input" onClick={() => window.exportDb?.()}><Download />Sauvegarde complète (JSON)</Button>
-        <input ref={file} type="file" accept=".json" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) window.importDbFile?.(f); e.target.value = "" }} />
-        <Button variant="secondary" className="h-9 border border-input" onClick={() => file.current?.click()}><Upload />Restaurer une sauvegarde</Button>
-        <Button
-          variant={reset.isArmed ? "destructive" : "secondary"}
-          className={cn("h-9", !reset.isArmed && "border border-input")}
-          onClick={() => { if (reset.isArmed) { reset.clear(); window.resetDb?.() } else reset.arm("reset") }}
-        >
-          <Trash2 />{reset.isArmed ? "Confirmer l'effacement" : "Tout effacer"}
-        </Button>
-        {d.mode === "cloud" && (
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-9">
+      <Card title="Rapports" desc="Exporter les données affichées dans un rapport PDF ou CSV.">
+        <ExportReportButton />
+      </Card>
+      {/* le détail de la conservation et de la confidentialité passe dans le « ⓘ » ; l'état de la copie reste visible */}
+      <Card title="Copie de ce navigateur" hint={d.dbNote}
+        desc={cloud ? "La base Supabase fait foi ; ce navigateur en garde une copie pour s'afficher vite." : "Tout reste dans ce navigateur : la sauvegarde JSON est la seule copie."}>
+        <Status text={d.dbMsg} />
+        <div className="flex flex-wrap gap-2">
+          <Button variant="secondary" className="h-9 border border-input" onClick={() => window.exportDb?.()}><Download />Sauvegarde complète (JSON)</Button>
+          <input ref={file} type="file" accept=".json" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) window.importDbFile?.(f); e.target.value = "" }} />
+          <Button variant="secondary" className="h-9 border border-input" onClick={() => file.current?.click()}><Upload />Restaurer une sauvegarde</Button>
+          {cloud && (
+            <Button
+              variant="secondary"
+              className="h-9 border border-input"
+              onClick={handleResync}
+              disabled={resyncing}
+            >
+              {resyncing ? "Synchronisation…" : "Resync depuis le début"}
+            </Button>
+          )}
+        </div>
+      </Card>
+      <Card title="Zone de danger" danger
+        desc={cloud ? "« Tout effacer » vide la copie de ce navigateur puis la retélécharge depuis la base." : "« Tout effacer » vide les données de ce navigateur. Sans sauvegarde JSON, elles sont perdues."}>
+        <div className="flex flex-wrap items-center gap-3">
           <Button
-            variant="secondary"
-            className="h-9 border border-input"
-            onClick={handleResync}
-            disabled={resyncing}
+            variant={reset.isArmed ? "destructive" : "secondary"}
+            className={cn("h-9", !reset.isArmed && "border border-destructive/50 text-destructive")}
+            onClick={() => { if (reset.isArmed) { reset.clear(); window.resetDb?.() } else reset.arm("reset") }}
           >
-            {resyncing ? "Synchronisation…" : "Resync depuis le début"}
+            <Trash2 />{reset.isArmed ? "Confirmer l'effacement" : "Tout effacer"}
           </Button>
-        )}
-      </div>
-      <p className="max-w-[72ch] text-xs leading-relaxed text-dusk">{d.dbNote}</p>
-    </Card>
+          {reset.isArmed && <Button variant="ghost" className="h-9" onClick={reset.clear}>Annuler</Button>}
+        </div>
+      </Card>
+    </div>
   )
 }
 
@@ -99,14 +117,19 @@ export function Settings() {
   const d = useSettingsData()
   if (!d) return <Pending stuck="Les réglages ne se chargent pas. Recharge la page ; si ça persiste, rouvre le tableau de bord depuis son raccourci." />
   return (
-    <div className={cn("animate-in fade-in-0 slide-in-from-bottom-1 grid max-w-[920px] grid-cols-[minmax(0,1fr)] gap-9 duration-300", phoneTargets)}>
-      <Source d={d} />
-      <Channels d={d} />
-      <Api d={d} />
-      <Data d={d} />
-      <Card title="Rapports" desc="Exporter les données affichées dans un rapport PDF ou CSV.">
-        <ExportReportButton />
-      </Card>
+    <div className={cn("animate-in fade-in-0 slide-in-from-bottom-1 max-w-[1120px] duration-300 motion-reduce:animate-none", phoneTargets)}>
+      <PageTabs vertical param={SETTINGS_TABS} label="Sections de Réglages" tabs={[
+        { id: "chaines", label: "Chaînes", content: <Channels d={d} /> },
+        {
+          id: "connexions", label: "Source et API", content: (
+            <div className="grid grid-cols-[minmax(0,1fr)] gap-9">
+              <Source d={d} />
+              <Api d={d} />
+            </div>
+          ),
+        },
+        { id: "donnees", label: "Données", content: <Data d={d} /> },
+      ]} />
     </div>
   )
 }
@@ -209,6 +232,7 @@ function Channels({ d }: { d: SettingsData }) {
 
   // « Ajouter un streamer » de la barre latérale : ouvre la recherche et y place le curseur.
   useEffect(() => onFocusAdd(() => {
+    selectPageTab(SETTINGS_TABS, "chaines") // la recherche est dans la première section : elle s'ouvre si une autre était affichée
     setPanel("one")
     setTimeout(() => { input.current?.scrollIntoView({ block: "center" }); input.current?.focus() }, 50)
   }), [])
@@ -240,7 +264,7 @@ function Channels({ d }: { d: SettingsData }) {
           <form className="space-y-2" onKeyDown={(e) => arrows(e, input.current)} onSubmit={(e) => { e.preventDefault(); void window.runAddSearch?.(q) }}>
             <Field
               label="Rechercher"
-              hint={d.apiReady ? "Nom, pseudo ou adresse twitch.tv. Flèches pour parcourir les résultats." : "Sans API Twitch dans ce navigateur, tape le pseudo exact ou l'adresse twitch.tv. Pour chercher par nom, configure l'API plus bas."}
+              hint={d.apiReady ? "Nom, pseudo ou adresse twitch.tv. Flèches pour parcourir les résultats." : "Sans API Twitch dans ce navigateur, tape le pseudo exact ou l'adresse twitch.tv. Pour chercher par nom, configure l'API dans la section « Source et API »."}
             >
               <Input ref={input} value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Nom de la chaîne Twitch…" autoComplete="off" spellCheck={false} />
             </Field>

@@ -20,16 +20,22 @@ const PAGES: Record<TabId, [string, string]> = {
   overview: ["Vue d'ensemble", "L'activité de tes chaînes suivies, le direct, puis le détail."],
   channel: ["Par chaîne", "Le détail d'une chaîne : audience, chat, jeux et chaînes voisines."],
   game: ["Par jeu", "Les catégories streamées, leur audience et l'effet d'un changement de jeu."],
-  chat: ["Chat", "Ambiance, types de messages, emotes et mots du chat."],
+  chat: ["Chat", "Ambiance, types de messages, emotes et mots du chat ; participation et modération."],
   clip: ["Clip", "Les moments forts du chat à clipper, et les clips déjà faits."],
-  audiences: ["Audiences", "Raids reçus, déplacements entre chaînes et audience en commun. Viewers actifs seulement : ceux qui écrivent dans le chat."],
+  audiences: ["Audiences", "Migrations, audience en commun et raids reçus. Viewers actifs seulement : ceux qui écrivent."],
   map: ["Carte", ""],
   settings: ["Réglages", "Source des données, chaînes suivies, API Twitch et sauvegardes."],
   rosters: ["Rosters", "Regroupe des chaînes pour mesurer leur audience cumulée sans doublons (Net Reach)."],
 }
 
-/** Onglet d'ouverture : la Carte, sauf lien direct vers un onglet interne de la Vue d'ensemble (?ensemble=…). */
-const firstTab = (): TabId => (new URLSearchParams(location.search).has("ensemble") ? "overview" : "map")
+/** Onglet d'ouverture : la Carte, sauf lien direct vers un onglet interne de la Vue d'ensemble (?ensemble=…), de Par chaîne
+ *  (?profil=…), d'Audiences (?audiences=…), de Chat (?chat=…), de Par jeu (?jeu=…), de Rosters (?rosters=…) ou de Réglages
+ *  (?reglages=…), ou vers Clip (?clip=…, page sans onglets).
+ *  Même règle dans legacy.js (variable « tab ») : les changer ensemble. */
+const firstTab = (): TabId => {
+  const q = new URLSearchParams(location.search)
+  return q.has("ensemble") ? "overview" : q.has("profil") ? "channel" : q.has("audiences") ? "audiences" : q.has("chat") ? "chat" : q.has("clip") ? "clip" : q.has("jeu") ? "game" : q.has("rosters") ? "rosters" : q.has("reglages") ? "settings" : "map"
+}
 
 /** Onglets qui montrent le ciel étoilé (la Carte a le sien). Pour étendre le décor à d'autres pages, ajouter leur identifiant ici. */
 const SKY_TABS: TabId[] = ["overview", "channel", "game", "chat", "clip", "audiences", "settings", "rosters"]

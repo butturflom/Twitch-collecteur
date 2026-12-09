@@ -3,6 +3,7 @@
 import { Component, useEffect, useState, type ReactNode } from "react"
 import { ExternalLink } from "lucide-react"
 import { ChannelAvatar } from "@/components/channel-avatar"
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Empty, ShowMore, panel } from "@/components/overview/parts"
 import { RaidPart } from "./raid-part"
@@ -40,7 +41,7 @@ function Figure({ label, v }: { label: string; v: number | null }) {
   return (
     <div className="flex min-w-0 flex-col justify-between gap-0.5">
       <dt className="text-xs leading-snug text-dusk">{label}</dt>
-      <dd className="font-mono text-[15px] font-medium tabular-nums">{num(v)}</dd>
+      <dd className="text-[15px] font-medium tabular-nums">{num(v)}</dd>
     </div>
   )
 }
@@ -71,9 +72,10 @@ function Row({ r }: { r: RaidBilanRow }) {
         <Figure label="Vers +30 min" v={r.after30} />
       </dl>
       <div className="min-w-0 text-xs leading-relaxed">
-        <p className={cn("text-[13px]", r.readable ? "font-semibold text-foreground" : "text-muted-foreground")}>{verdict(r)}</p>
+        {/* le verdict en badge court, toujours en toutes lettres (la couleur ne porte rien seule) : cyan pour la seule hausse lisible */}
+        <Badge variant="outline" className={cn("h-auto min-h-6 max-w-full px-2 py-0.5 text-left text-[12px] whitespace-normal", r.readable ? "border-accent-cyan/60 font-semibold text-accent-cyan" : "border-input font-medium text-muted-foreground")}>{verdict(r)}</Badge>
         {r.msgBefore != null && r.msgAfter != null && (
-          <p className="text-dusk">Messages par minute : {fmt1(r.msgBefore)} avant, {fmt1(r.msgAfter)} après</p>
+          <p className="mt-1 text-dusk">Messages par minute : {fmt1(r.msgBefore)} avant, {fmt1(r.msgAfter)} après</p>
         )}
         {r.others > 0 && (
           <p className="text-muted-foreground">
@@ -152,7 +154,8 @@ function Block({ ch, refresh }: { ch: string; refresh: string }) {
   return (
     <RaidPart
       title={TITLE}
-      note={rows.length ? <>Constat sur des raids passés, quels que soient la période et le filtre de langue. Relevés environ toutes les 2 min ; bilans calculés chaque nuit, depuis fin novembre. <b>Le pic comprend les viewers du raid</b>, et rien n'est dit sur ce qu'ils font les jours suivants. « Plus forte que d'habitude » : de la moyenne d'avant au pic, la hausse dépasse celle de 9 moments sur 10 sans raid reçu sur la même chaîne.</> : undefined}
+      note={rows.length ? <><b>Le pic comprend les viewers du raid</b> ; rien n'est dit sur ce qu'ils font les jours suivants.</> : undefined}
+      hint={rows.length ? <>Constat sur des raids passés, quels que soient la période et le filtre de langue. Relevés environ toutes les 2 min ; bilans calculés chaque nuit, depuis fin novembre. « Plus forte que d'habitude » : de la moyenne d'avant au pic, la hausse dépasse celle de 9 moments sur 10 sans raid reçu sur la même chaîne.</> : undefined}
     >
       {st.s === "loading" ? (
         <LoadingState title="Lecture des bilans de raids…" />

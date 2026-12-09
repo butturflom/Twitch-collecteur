@@ -1,15 +1,17 @@
-// Partie « En commun » de l'onglet Audiences : ce que les chaînes partagent, sans ordre ni sens. Données : legacy:overlap.
+// Onglet « En commun » d'Audiences : ce que les chaînes partagent, sans ordre ni sens. Données : legacy:overlap.
 // Le filtre de viewers ne s'applique qu'ici ; il passe par setOverlapFilter(), qui recalcule la page.
+// Phase 1 « Deep Space » : paires et matrice côte à côte, matrice en heatmap (intensité proportionnelle à la part, DESIGN.md §5) ;
+// définitions dans les « ⓘ » des titres, notes qui changent la lecture d'un chiffre visibles en une ligne.
 import { OverlapIcon } from "@/components/app-sidebar"
 import { ChannelAvatar } from "@/components/channel-avatar"
-import { Empty, heatFill, panel } from "@/components/overview/parts"
+import { Empty, Section, heatFill, panel } from "@/components/overview/parts"
 import { LoadingState } from "@/components/ui/state"
 import { fmt, pct } from "@/lib/format"
 import { useScrollCue } from "@/lib/scroll-cue"
 import { cn } from "@/lib/utils"
 import type { RollPairs } from "@/lib/rollup-pairs"
 import type { MatrixData, OverlapData } from "@/legacy/bridge"
-import { Block, Note, Part, RankList, TwoChans } from "./parts"
+import { Note, RankList, TwoChans } from "./parts"
 
 /** Filtre de viewers : contrôle segmenté, avec le nombre de viewers de chaque groupe. Quand les quatre options ne tiennent pas
  *  sur une ligne (bloc de moins de 700 px) : libellé au-dessus et deux rangées de deux, de même hauteur. Sous 352 px, le nombre
@@ -43,7 +45,7 @@ function FilterBar({ d }: { d: OverlapData }) {
             )
           })}
         </div>
-        <span className="text-xs text-dusk">Ce filtre ne change que « En commun ».</span>
+        <span className="text-xs text-dusk">Ce filtre ne change que cet onglet.</span>
       </div>
       {d.filterNote && (
         <p className="mt-2.5 max-w-[72ch] text-xs leading-relaxed text-muted-foreground">
@@ -60,11 +62,13 @@ function Matrix({ data }: { data: MatrixData }) {
   // teinte relative à la plus forte case : les parts entre chaînes sont souvent de quelques pour cent
   const max = Math.max(0, ...data.rows.flatMap((r) => r.cells.map((c) => c?.r ?? 0))) || 1
   return (
-    <div ref={cue} className={cn(panel, "scroll-cue relative overflow-x-auto")}>
-      <table className="w-full border-collapse font-mono text-[12px] tabular-nums">
+    <>
+    {/* heatmap (DESIGN.md §5) : cases séparées, fond dense (pas de flou sous des chiffres), intensité proportionnelle à la part */}
+    <div ref={cue} className={cn(panel, "surface-dense scroll-cue relative overflow-x-auto p-1.5")}>
+      <table className="w-full border-separate border-spacing-[3px] font-mono text-[12px] tabular-nums">
         <thead>
-          <tr className="border-b border-nebula-border">
-            <th className="py-2 pr-1 pl-3.5 text-left align-middle font-sans text-[11px] font-medium text-dusk">Viewers actifs de</th>
+          <tr>
+            <th className="py-1.5 pr-1 pl-2 text-left align-middle font-sans text-[11px] font-medium text-dusk">Viewers actifs de</th>
             {data.rows.map((c) => (
               <th key={c.k} title={c.k} className="px-0.5 py-2 text-center">
                 {c.who && <ChannelAvatar {...c.who} size={20} />}
@@ -75,21 +79,21 @@ function Matrix({ data }: { data: MatrixData }) {
         </thead>
         <tbody>
           {data.rows.map((row) => (
-            <tr key={row.k} className="border-t border-nebula-border">
-              <th className="py-1.5 pr-1 pl-3.5 text-left font-sans text-[12.5px] font-medium whitespace-nowrap">
+            <tr key={row.k}>
+              <th className="py-1.5 pr-1 pl-2 text-left font-sans text-[12.5px] font-medium whitespace-nowrap">
                 <span className="inline-flex items-center gap-2">
                   {row.who && <ChannelAvatar {...row.who} />}
                   <span className="max-w-[12ch] truncate" title={row.k}>{row.k}</span>
                 </span>
               </th>
               {row.cells.map((cell, i) => {
-                if (!cell) return <td key={i} aria-label="même chaîne" className="bg-[repeating-linear-gradient(135deg,var(--white-5)_0_2px,transparent_2px_6px)]" />
+                if (!cell) return <td key={i} aria-label="même chaîne" className="rounded-md bg-[repeating-linear-gradient(135deg,var(--white-5)_0_2px,transparent_2px_6px)]" />
                 const t = (cell.r ?? 0) / max
                 const style = cell.n ? heatFill(t * 0.5) : undefined
                 // sur un fond soutenu, la brume passe sous 4,5:1 : le nombre du dessous devient clair
                 const strong = t > 0.4
                 return (
-                  <td key={i} title={`${row.k} vers la colonne ${data.rows[i].k} : ${fmt(cell.n)} en commun`} style={style} className="px-0.5 py-1.5 text-center leading-tight whitespace-nowrap">
+                  <td key={i} title={`${row.k} vers la colonne ${data.rows[i].k} : ${fmt(cell.n)} en commun`} style={style} className="min-w-12 rounded-md bg-white/[.025] px-1 py-1.5 text-center leading-tight whitespace-nowrap">
                     {cell.n ? pct(cell.r) : <span className="text-dusk">—</span>}
                     {cell.n > 0 && <span className={cn("block text-[10.5px]", strong ? "text-white/90" : "text-muted-foreground")}>{fmt(cell.n)}</span>}
                   </td>
@@ -100,6 +104,14 @@ function Matrix({ data }: { data: MatrixData }) {
         </tbody>
       </table>
     </div>
+    {/* légende de l'intensité : de la plus faible à la plus forte case affichée */}
+    <p className="mt-2 flex items-center gap-2 px-0.5 text-[11.5px] text-dusk tabular-nums">
+      <span>0 %</span>
+      <span aria-hidden className="h-2 w-28 rounded-full" style={{ background: "linear-gradient(90deg, rgba(var(--data-seq-rgb),.05), rgba(var(--data-seq-rgb),.5))" }} />
+      <span>{pct(max)}</span>
+      <span className="sr-only">: plus la case est claire, plus la part en commun est forte</span>
+    </p>
+    </>
   )
 }
 
@@ -137,7 +149,17 @@ export interface RollPairsInfo {
 function RolledPairs({ info }: { info: RollPairsInfo }) {
   const { roll, pairMin, pairMax, detail } = info
   return (
-    <Block sub title="Paires les plus proches, en personnes-jours" className="mb-9">
+    <Section
+      title="Paires les plus proches, en personnes-jours"
+      className="mb-9"
+      hint={
+        <>
+          <b>Personne-jour</b> : une personne commune à deux chaînes le même jour compte 1 ; commune 3 jours différents, elle compte 3. Ce n’est pas un nombre de personnes.
+          {" "}Pourcentage : personnes-jours communs ÷ personnes-jours de viewers actifs de la première chaîne (la plus petite des deux), sur les journées où les deux en ont. Classement : communs ÷ les deux réunies, avec au moins une journée à {pairMin} personnes en commun
+          {roll && roll.channels > pairMax && <>, parmi les {pairMax} chaînes affichées qui ont le plus de personnes-jours (sur {roll.channels})</>}. Les trajets, les raids et les paires du bloc suivant viennent des relevés détaillés. Plage de ces relevés : {inline(detail)}.
+        </>
+      }
+    >
       {roll === undefined ? (
         <LoadingState compact title="Lecture des résumés quotidiens…" />
       ) : roll && roll.pairs.length ? (
@@ -155,26 +177,28 @@ function RolledPairs({ info }: { info: RollPairsInfo }) {
               ),
             }))}
           />
-          <Note>
-            {coverage(roll)} <b>Personne-jour</b> : une personne commune à deux chaînes le même jour compte 1 ; commune 3 jours différents, elle compte 3. Ce n’est pas un nombre de personnes.
-            Pourcentage : personnes-jours communs ÷ personnes-jours de viewers actifs de la première chaîne (la plus petite des deux), sur les journées où les deux en ont. Classement : communs ÷ les deux réunies, avec au moins une journée à {pairMin} personnes en commun
-            {roll.channels > pairMax && <>, parmi les {pairMax} chaînes affichées qui ont le plus de personnes-jours (sur {roll.channels})</>}. Les trajets (A puis B moins de 3 h après, délai médian), les raids et les paires du bloc suivant viennent des relevés détaillés. Plage de ces relevés : {inline(detail)}.
-          </Note>
+          {/* change la lecture : plage couverte et unité, visibles */}
+          <Note>{coverage(roll)} En personnes-jours, pas en personnes.</Note>
         </>
       ) : (
         <Empty>Aucune paire avec une journée résumée à au moins {pairMin} personnes en commun.</Empty>
       )}
-    </Block>
+    </Section>
   )
 }
 
+/** Onglet « En commun » : filtre de viewers, paires en personnes-jours (7 jours, 30 jours, Tout), puis paires et matrice côte à côte. */
 export function Commun({ d, rp }: { d: OverlapData; rp: RollPairsInfo }) {
   return (
-    <Part id="aud-commun" title="En commun" sub="Qui écrit chez plusieurs de tes chaînes, sans ordre ni sens : deux chaînes partagent des viewers actifs, c’est tout ce que ces chiffres disent.">
+    <div>
       <FilterBar d={d} />
       {rp.rolled && rp.roll !== null && <RolledPairs info={rp} />}
       <div className="grid items-start gap-x-4 gap-y-9 lg:grid-cols-2">
-        <Block sub title={rp.rolled && rp.roll !== null ? "Paires les plus proches, relevés détaillés" : "Paires les plus proches"}>
+        <Section
+          className="mt-0 min-w-0"
+          title={rp.rolled && rp.roll !== null ? "Paires les plus proches, relevés détaillés" : "Paires les plus proches"}
+          hint="Part des viewers actifs de la première chaîne (la plus petite des deux) qu’on voit aussi écrire chez la seconde, puis le nombre de personnes en commun. Les paires qui se ressemblent le plus (communs ÷ viewers des deux réunies), rangées sur ce pourcentage. Le signe entre les deux noms n’a pas de sens de lecture : une paire n’est pas un trajet."
+        >
           {d.pairs.length ? (
             <>
               <RankList
@@ -186,33 +210,31 @@ export function Commun({ d, rp }: { d: OverlapData; rp: RollPairsInfo }) {
                   label: <TwoChans a={p.a} b={p.b} sign={<span role="img" aria-label="et" className="inline-flex shrink-0 text-dusk"><OverlapIcon className="size-3.5" /></span>} />,
                 }))}
               />
-              <Note>
-                Part des viewers actifs de la première chaîne (la plus petite des deux) qu’on voit aussi écrire chez la seconde, puis le nombre de personnes en commun. Les paires qui se ressemblent le plus (communs ÷ viewers des deux réunies), rangées sur ce pourcentage. Le signe entre les deux noms n’a pas de sens de lecture : ce n’est pas un trajet.
-              </Note>
               {rp.detailOnly && (
                 <Note>
-                  Faute de résumé quotidien des recoupements, ces chiffres viennent des relevés détaillés, gardés quelques jours : ils peuvent ne pas couvrir toute la période. Plage de ces relevés : {inline(rp.detail)}.
+                  Faute de résumé quotidien, ces chiffres viennent des relevés détaillés, gardés quelques jours : ils peuvent ne pas couvrir toute la période ({inline(rp.detail)}).
                 </Note>
               )}
             </>
           ) : (
             <Empty>Aucune paire : il faut au moins un viewer actif en commun entre deux chaînes sur cette période.</Empty>
           )}
-        </Block>
-        <Block sub title="Entre chaînes">
+        </Section>
+        <Section
+          className="mt-0 min-w-0"
+          title="Entre chaînes"
+          hint={<>Chaque case = % des viewers actifs de la <b>ligne</b> qu’on a aussi vus écrire dans la <b>colonne</b>. Le chiffre en dessous est le nombre de personnes. Les colonnes suivent l’ordre des lignes. Plus la case est claire, plus la part est forte (relative à la plus forte case affichée).</>}
+        >
           {d.matrix.rows.length >= 2 ? (
             <>
               <Matrix data={d.matrix} />
-              <Note>
-                Chaque case = % des viewers actifs de la <b>ligne</b> qu’on a aussi vus écrire dans la <b>colonne</b>. Le chiffre en dessous est le nombre de personnes. Les colonnes suivent l’ordre des lignes.
-                {d.chans > d.matrix.rows.length && <> Les {d.matrix.rows.length} chaînes qui ont le plus de viewers actifs, sur {fmt(d.chans)}.</>}
-              </Note>
+              {d.chans > d.matrix.rows.length && <Note>Les {d.matrix.rows.length} chaînes qui ont le plus de viewers actifs, sur {fmt(d.chans)}.</Note>}
             </>
           ) : (
             <Empty>Il faut au moins deux chaînes avec des viewers actifs sur cette période.</Empty>
           )}
-        </Block>
+        </Section>
       </div>
-    </Part>
+    </div>
   )
 }

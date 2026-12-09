@@ -60,6 +60,8 @@ Verdict : ✅ juste ; ⚠️ juste mais à libeller mieux ; ❌ faux.
 **Chaînes comptées** (2.0.9) : tout ce qui est calculé depuis le détail gardé (tous les onglets, rapport exporté) ne porte que sur les chaînes suivies et affichées (filtre de langue compris). La base garde quelques jours les données d'une chaîne retirée : elles ne comptent plus. La journée en cours de « Jour par jour » porte sur les chaînes suivies, sans le filtre de langue ; ses journées passées (rollups) gardent les chaînes suivies ces jours-là.
 
 ### Vue d'ensemble
+Les lignes « Avec ou sans pub déclarée », « Participation » et « Modération » de ce tableau sont affichées dans l'onglet Chat, partie « Participation », depuis la phase 1 « Deep Space » (mêmes calculs : `partData`, `brandOf`, `modData` dans `legacy.js`, envoyés par `legacy:chat`).
+
 | Chiffre | Formule | Source | Verdict |
 |---|---|---|---|
 | Viewers actifs uniques | empreintes distinctes, chaînes suivies et affichées | `presence` | ✅ (voir n° 2) |
@@ -68,7 +70,7 @@ Verdict : ✅ juste ; ⚠️ juste mais à libeller mieux ; ❌ faux.
 | Actifs dans 2 chats ou plus | empreintes vues sur au moins 2 chaînes | `presence` | ✅ « chaînes suivies » à dire |
 | Abonnements et subs offerts | somme | `events` | ✅ |
 | Les chaînes : viewers max | plus haut relevé en live sur la période (2.0.8) | `snaps` | ✅ un relevé toutes les 2 min environ ; borné par la conservation des relevés |
-| Avec ou sans pub déclarée (messages par minute et messages pour 1 000 viewers, pendant les lives déclarés « contenu de marque » et hors de ces lives) | par chaîne, seulement si chaque côté a au moins 15 minutes de chat (`brandData`, `legacy.js`) | `chan_meta`, `minutes`, `snaps` | ✅ bloc « Analyses de fond » de la Vue d'ensemble, replié ; un constat, pas une cause |
+| Avec ou sans pub déclarée (messages par minute et messages pour 1 000 viewers, pendant les lives déclarés « contenu de marque » et hors de ces lives) | par chaîne, seulement si chaque côté a au moins 15 minutes de chat (`brandData`, `legacy.js`) | `chan_meta`, `minutes`, `snaps` | ✅ onglet Chat, partie « Participation » ; un constat, pas une cause |
 | Viewers ÷ followers (« Audience et followers ») | viewers moyens pendant les lives ÷ followers du dernier relevé (`Followers`, `overview.tsx`) | `chan_meta`, `snaps` | ✅ bloc « Analyses de fond » de la Vue d'ensemble, replié |
 | Les chaînes : part qui écrit | actifs depuis le début du live ÷ viewers moyens du live | `presence`, `snaps` | ✅ |
 | Participation : « écrivent chaque minute » (« Aujourd'hui », ou détail brut faute de rollup) | auteurs par minute ÷ viewers moyens | `minutes`, `snaps` | ✅ pendant les lives seulement |

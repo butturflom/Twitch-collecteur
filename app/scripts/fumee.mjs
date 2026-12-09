@@ -164,12 +164,24 @@ async function audiences(base) {
   const page = await ouvrir(base, "?demo=audiences", nom, () => {
     window.addEventListener("legacy:overview", (e) => e.stopImmediatePropagation(), true)
   })
+  // onglet ouvert d'office : Migrations, avec la carte des migrations dessinée (au moins un arc)
+  const carteMig = page.locator('[role="tabpanel"][data-state="active"] svg[role="img"][aria-label^="Passages entre les chaînes suivies"]')
+  await carteMig.waitFor({ state: "visible" }).catch(() => { throw new Error(`${nom} : la carte des migrations (onglet Migrations) n'est pas apparue en ${DELAI / 1000} s`) })
+  if (!(await carteMig.locator("path").count())) echecs.push(`${nom} : carte des migrations sans aucun arc`)
+  await sansValeurNonFinie(page, `${nom}, onglet Migrations`)
+  // avant la phase 1, toute la page était visible d'un coup : chaque onglet est contrôlé à son tour (textes visibles seulement)
+  await page.getByRole("tab", { name: "En commun" }).click()
+  await page.locator('[role="tabpanel"][data-state="active"] [role="region"][aria-label="Entre chaînes"]').waitFor({ state: "visible" })
+    .catch(() => { throw new Error(`${nom} : la matrice « Entre chaînes » (onglet En commun) n'est pas apparue`) })
+  await sansValeurNonFinie(page, `${nom}, onglet En commun`)
+  // le bandeau des raids est dans l'onglet « Raids et parcours » (2.1, phase 1) : on l'ouvre comme un utilisateur
+  await page.getByRole("tab", { name: "Raids et parcours" }).click()
   const bandeau = page.locator('#aud-raids [role="region"][aria-label="Derniers raids"]')
   await bandeau.waitFor({ state: "visible" }).catch(() => { throw new Error(`${nom} : le bandeau « Derniers raids » n'est pas apparu en ${DELAI / 1000} s`) })
   const lignes = await bandeau.locator("li").allInnerTexts()
   if (lignes.length !== RAIDS || !lignes.every((l) => /viewers/.test(l)))
     echecs.push(`${nom} : bandeau des raids incomplet (${lignes.length} ligne(s) au lieu de ${RAIDS})`)
-  await sansValeurNonFinie(page, nom)
+  await sansValeurNonFinie(page, `${nom}, onglet Raids et parcours`)
   await page.context().close()
 }
 

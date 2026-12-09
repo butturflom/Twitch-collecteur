@@ -1,5 +1,6 @@
 // Outils communs aux lectures des résumés quotidiens (rollups) : fenêtres, mémo des lectures et arithmétique de dates.
-// Utilisés par la Vue d'ensemble (totaux, participation, modération) et par Audiences (paires en personnes-jours).
+// Utilisés par la Vue d'ensemble (totaux), par la page Chat (onglet Participation : participation, modération) et par Audiences
+// (paires en personnes-jours).
 
 /** Fenêtres 7 jours, 30 jours et Tout (366 jours au plus) : les chiffres lisent les rollups quotidiens (jamais purgés), pas le détail brut. */
 export const ROLLUP_SPAN: Record<string, number> = { "7d": 7, "30d": 30, all: 366 }
