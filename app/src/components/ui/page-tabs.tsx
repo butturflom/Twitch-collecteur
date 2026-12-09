@@ -5,6 +5,7 @@
 import { useEffect, useState, type ReactNode } from "react"
 import { Tabs } from "radix-ui"
 import { cn } from "@/lib/utils"
+import { useWide } from "@/lib/use-phone"
 
 export interface PageTab { id: string; label: string; content: ReactNode }
 
@@ -22,7 +23,7 @@ export function selectPageTab(param: string, id: string) {
   window.dispatchEvent(new CustomEvent(EVENT, { detail: { param, id } }))
 }
 
-export function PageTabs({ param, label, tabs, aliases = {}, className }: {
+export function PageTabs({ param, label, tabs, aliases = {}, className, vertical }: {
   /** Nom du paramètre d'adresse qui porte l'onglet ouvert. */
   param: string
   /** Anciennes valeurs du paramètre → onglet actuel (liens d'avant un renommage). */
@@ -31,8 +32,12 @@ export function PageTabs({ param, label, tabs, aliases = {}, className }: {
   label: string
   tabs: PageTab[]
   className?: string
+  /** Facultatif (Réglages) : à partir de 1024 px, la liste passe en colonne à gauche du contenu (navigation latérale, flèches Haut et
+   *  Bas) ; en dessous, onglets en ligne comme partout. Sans cette prop, rien ne change. */
+  vertical?: boolean
 }) {
   const ids = tabs.map((t) => t.id)
+  const side = useWide() && !!vertical
   const [value, setValue] = useState(() => fromUrl(param, ids, aliases) ?? ids[0])
 
   const choose = (id: string) => {
@@ -56,14 +61,15 @@ export function PageTabs({ param, label, tabs, aliases = {}, className }: {
   })
 
   return (
-    <Tabs.Root value={value} onValueChange={choose} className={className}>
-      <Tabs.List aria-label={label} className="flex max-w-full gap-1 overflow-x-auto rounded-xl border border-glass-edge bg-(--glass) p-1 [scrollbar-width:none] sm:inline-flex">
+    <Tabs.Root value={value} onValueChange={choose} orientation={side ? "vertical" : "horizontal"} className={cn(side && "grid grid-cols-[13rem_minmax(0,1fr)] items-start gap-8", className)}>
+      <Tabs.List aria-label={label} className={cn("flex max-w-full gap-1 overflow-x-auto rounded-xl border border-glass-edge bg-(--glass) p-1 [scrollbar-width:none] sm:inline-flex", side && "sticky top-20 flex-col sm:flex")}>
         {tabs.map((t) => (
           <Tabs.Trigger
             key={t.id}
             value={t.id}
             className={cn(
               "inline-flex min-h-12 flex-1 shrink-0 items-center justify-center rounded-lg px-3.5 text-[13.5px] font-medium whitespace-nowrap text-muted-foreground transition-colors duration-200 sm:min-h-9 sm:flex-none",
+              side && "justify-start text-left",
               "hover:bg-white/[.05] hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transition-none",
               // actif : remplissage indigo, liseré cyan et texte clair (l'indigo ne marque jamais seul)
               "data-[state=active]:bg-accent-indigo data-[state=active]:text-white data-[state=active]:shadow-[inset_0_0_0_1px_var(--accent-cyan)]",
@@ -74,7 +80,7 @@ export function PageTabs({ param, label, tabs, aliases = {}, className }: {
         ))}
       </Tabs.List>
       {tabs.map((t) => (
-        <Tabs.Content key={t.id} value={t.id} forceMount className="mt-6 rounded-lg focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none data-[state=inactive]:hidden">
+        <Tabs.Content key={t.id} value={t.id} forceMount className={cn(side ? "mt-0 min-w-0" : "mt-6", "rounded-lg focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none data-[state=inactive]:hidden")}>
           {t.content}
         </Tabs.Content>
       ))}
