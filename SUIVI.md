@@ -25,8 +25,8 @@ Ordre : audit → propositions et validation → tokens/thèmes → assets → c
 
 **Prochaines actions (ordre validé par l'utilisateur le 09/12, remplace celui du plan de l'audit du 08/12)**
 1. **L4 élargi : fait le 09/12** (PR #200) : ce fichier sous 50 Ko, `IDEES.md` archivé, registre resynchronisé, faits faux et chemins cassés corrigés.
-2. **L10 : script livré le 09/12** (PR #201, `scripts/menage-git.mjs`, simulation par défaut) ; **à lancer par l'utilisateur** (`b3d-9` et `lot4a-hero` gardés, D7). Absorbe ATT-10 et le « Ménage » de l'ancien §0.
-3. **L7b** (stockage durable, option B choisie le 09/12) : `cleanup()` reconstruit aussi les index de `presence`, `events` et `clips` ; doublon `snaps_c_t_idx` supprimé. Code d'abord, rejeu de `schema.sql` sur « oui ». À faire avant que le gain du script des index ne se reperde.
+2. **L10 : fait le 09/12** (PR #201, `scripts/menage-git.mjs`) : worktrees rangés, branches non fusionnées archivées en tags `archive/*` (locaux). Gardés : `b3d-9`, `lot4a-hero` (D7), `lot4b-mobile` (futur chantier des visuels mobiles).
+3. **L7b : code livré le 09/12** (PR #202, option B) : `rebuild_bloated_indexes` (`schema.sql`), 4 jobs `pg_cron` (`cron_rollup.sql`), script du doublon `snaps_c_t_idx`. **Rien n'est appliqué en production** : ordre à suivre dans `IDEES.md`.
 4. **L9** : CI GitHub Actions et protection de `main` (D6).
 5. **L8 élargi** : confidentialité D2 à D4, garde-fous (ATT-05), code du tableau (essais par la lecture non comptés ; faiblesses a, b, c), point de conformité de L7 (l'empreinte d'un viewer reste jusqu'à environ 2 jours avec `joursPresence` = 1).
 6. **L11** : calculs et libellés (médiane, personnes-jours), passée de P3 à P2.
@@ -45,7 +45,7 @@ Dormant : chantier D (hébergement), après un premier contrat. En parallèle de
 
 **Attend l'utilisateur**
 - **Pull et redémarrage du collecteur** (1.6.16, voir État).
-- **Remesure de la base le 11 ou 12/12**, script `scripts/reindex-index-gonfles.sql` (option A) **avant le 14/12**.
+- **Base** : remesure le 11 ou 12/12 ; script des index (A) avant le 14/12 ; puis L7b en production (rejeu de `schema.sql` sur « oui », 4 jobs, script du doublon).
 - **Une séance unique de verdict à l'écran sur les vraies données** (ATT-00) : 2.0.52 (Vue d'ensemble, Audiences, Par chaîne, Réglages), 2.0.43 à 2.0.49 (planètes hors ligne, Par jeu, Chat, Clip, Réglages sur téléphone, graphique de chevauchement, PDF de roster, rapport mensuel), logo, intro et planète de la 2.0.50, alertes de rythme sur 14 journées, carte des migrations gardée, Control Center (CC1, CC2), Audiences de L1.
 - **Rendez-vous** avec 3 à 5 agences ; projet Supabase d'un premier client (coût, RGPD).
 - Décisions : une paire n'est retenue qu'avec au moins une journée à 10 personnes en commun (lot C) ; écriture des `kind_*` du 24 au 30/11 en base.
@@ -66,7 +66,7 @@ Dormant : chantier D (hébergement), après un premier contrat. En parallèle de
 
 **Dossiers et pièges**
 - Le contrôle d'auto-mode a refusé le 05/12 des écritures en base, une fusion de PR, puis un push, une création de branche et un lancement d'agent : ne pas contourner. Un accord qui nomme les actions (« lance D4 : agents, branche, commit, push, PR et fusion autorisés ») a suffi ; sinon, donner la commande ou le script à l'utilisateur.
-- Worktrees `lot4a-hero` et `b3d-9` gardés (D7) ; titres en service : `app/src/dev/titres-college/LISEZMOI.md`.
+- Worktrees `lot4a-hero`, `b3d-9` (D7) et `lot4b-mobile` gardés ; titres en service : `app/src/dev/titres-college/LISEZMOI.md`.
 - Archives hors dépôt : `C:/Users/User/Documents/overlap-archives/` (rapports de l'audit du 08/12 dans `audit-2026-12-08/`).
 - Suppressions en masse refusées ; dans l'outil Bash, un heredoc perd les doubles barres obliques inverses ; ne jamais arrêter `node` par son nom (le collecteur tourne sur ce PC).
 
