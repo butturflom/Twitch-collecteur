@@ -28,8 +28,12 @@ const PAGES: Record<TabId, [string, string]> = {
   rosters: ["Rosters", "Regroupe des chaînes pour mesurer leur audience cumulée sans doublons (Net Reach)."],
 }
 
-/** Onglet d'ouverture : la Carte, sauf lien direct vers un onglet interne de la Vue d'ensemble (?ensemble=…). */
-const firstTab = (): TabId => (new URLSearchParams(location.search).has("ensemble") ? "overview" : "map")
+/** Onglet d'ouverture : la Carte, sauf lien direct vers un onglet interne de la Vue d'ensemble (?ensemble=…) ou de Par chaîne
+ *  (?profil=…). Même règle dans legacy.js (variable « tab ») : les changer ensemble. */
+const firstTab = (): TabId => {
+  const q = new URLSearchParams(location.search)
+  return q.has("ensemble") ? "overview" : q.has("profil") ? "channel" : "map"
+}
 
 /** Onglets qui montrent le ciel étoilé (la Carte a le sien). Pour étendre le décor à d'autres pages, ajouter leur identifiant ici. */
 const SKY_TABS: TabId[] = ["overview", "channel", "game", "chat", "clip", "audiences", "settings", "rosters"]

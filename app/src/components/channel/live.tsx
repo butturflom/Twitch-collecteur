@@ -5,6 +5,7 @@ import { useEffect, useState, type ReactNode } from "react"
 import { ChevronDown } from "lucide-react"
 import { DataTable, panel, type Col } from "@/components/overview/parts"
 import { TableLabel } from "@/components/ui/table"
+import { Hint } from "@/components/ui/hint"
 import { LiveBadge } from "@/components/ui/live-badge"
 import { ErrorState, LoadingState } from "@/components/ui/state"
 import { fmt, fmt1 } from "@/lib/format"
@@ -41,7 +42,7 @@ function Run({ l, twitch }: { l: LiveRun; twitch?: string }) {
     <div className="border-t border-nebula-border">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-[18px] py-2.5 text-[12.5px] text-muted-foreground">
         <Pill l={l} />
-        <span>Durée : <span className="font-mono font-medium text-foreground tabular-nums">{length}</span></span>
+        <span>Durée : <span className="font-medium text-foreground tabular-nums">{length}</span></span>
       </div>
       <dl className="grid grid-cols-2 gap-px border-y border-nebula-border bg-nebula-border lg:grid-cols-[1.5fr_1.15fr_1.15fr_1fr_1fr]">
         <Cell big label="Viewers max" value={num(l.peak)} hint={!l.peakAt ? undefined : l.peakAt.includes(" ") ? l.peakAt : `à ${l.peakAt}`} className="col-span-2 lg:col-span-1" />
@@ -57,7 +58,7 @@ function Run({ l, twitch }: { l: LiveRun; twitch?: string }) {
           {l.games.map((g) => (
             <li key={g.g} className="inline-flex max-w-full items-center gap-2 rounded-full border border-input bg-secondary py-1 pr-2.5 pl-3 text-[12.5px] font-medium">
               <span className="truncate" title={g.g}>{g.g}</span>
-              {g.hours != null && <span className="shrink-0 font-mono text-xs text-muted-foreground tabular-nums">{fmt1(g.hours)} h</span>}
+              {g.hours != null && <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{fmt1(g.hours)} h</span>}
             </li>
           ))}
         </ul>
@@ -142,13 +143,13 @@ export function LiveDay({ ch, live }: { ch: string; live: LiveToday }) {
 
   return (
     // un <div> et pas un <section> : l'ancien code masque toutes les <section> qui ne sont pas l'onglet affiché
-    <div role="region" aria-label="Live du jour" className="mb-4">
+    <div role="region" aria-label="Live du jour">
       <div className={cn(panel, "overflow-hidden")}>
         <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-[18px] pt-3.5 pb-3">
           <h2 className="text-[15px] font-semibold tracking-[-0.015em]">Live du jour</h2>
           {live.total && (
             <p className="text-[12.5px] text-muted-foreground">
-              {n} lives aujourd'hui · tous confondus : viewers max <span className="font-mono font-medium text-foreground tabular-nums">{fmt(live.total.peak)}</span>, moyenne <span className="font-mono font-medium text-foreground tabular-nums">{fmt(live.total.avg)}</span>
+              {n} lives aujourd'hui · tous confondus : viewers max <span className="font-medium text-foreground tabular-nums">{fmt(live.total.peak)}</span>, moyenne <span className="font-medium text-foreground tabular-nums">{fmt(live.total.avg)}</span>
             </p>
           )}
         </div>
@@ -168,8 +169,12 @@ export function LiveDay({ ch, live }: { ch: string; live: LiveToday }) {
           <TableLabel value="Live du jour"><Past h={h} rows={rest} alone={!shown.length} /></TableLabel>
         </div>
       </div>
-      <p className="mt-2.5 max-w-[72ch] px-0.5 text-xs leading-relaxed text-dusk">
-        Relevés Twitch, un toutes les 2 minutes environ : heures précises à environ 2 minutes. Un live s'arrête à un relevé hors ligne ou à un trou de plus de 10 minutes. Les lives qui touchent aujourd'hui (heure de Paris) sont entiers, même commencés la veille : la période choisie ne change rien ici.
+      {/* la ligne qui change la lecture reste visible ; la méthode est dans le « ⓘ » (DESIGN.md §5) */}
+      <p className="mt-2.5 flex max-w-[72ch] flex-wrap items-center gap-x-1.5 px-0.5 text-xs leading-relaxed text-dusk">
+        Les lives qui touchent aujourd'hui, entiers : la période choisie ne change rien ici.
+        <Hint label="Live du jour">
+          Relevés Twitch, un toutes les 2 minutes environ : heures précises à environ 2 minutes. Un live s'arrête à un relevé hors ligne ou à un trou de plus de 10 minutes. Les lives qui touchent aujourd'hui (heure de Paris) sont entiers, même commencés la veille.
+        </Hint>
       </p>
     </div>
   )

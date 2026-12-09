@@ -15,14 +15,21 @@ import type { Who } from "@/legacy/bridge"
  *  « error » : le bloc est en erreur, il s'ouvre d'office (l'erreur peut arriver bien après le montage). */
 export interface Fold { summary: string; defaultOpen?: boolean; jump?: string; error?: boolean }
 
-export function Section({ title, note, badge, action, wrapAction, children, className, fold, after }: { title: string; note?: ReactNode; badge?: string; /** contrôle à droite du titre (bascule de durée, par exemple) */ action?: ReactNode; /** contrôles larges : ils passent sous le titre quand la ligne manque, au lieu de le couper en deux */ wrapAction?: boolean; children: ReactNode; className?: string; /** sans effet à partir de 640 px */ fold?: Fold; /** sous la note */ after?: ReactNode }) {
+export function Section({ title, note, hint, badge, action, wrapAction, children, className, fold, after }: { title: string; note?: ReactNode; /** définition ou méthode, dans un « ⓘ » à côté du titre (clic, toucher, clavier ; DESIGN.md §5) */ hint?: ReactNode; badge?: string; /** contrôle à droite du titre (bascule de durée, par exemple) */ action?: ReactNode; /** contrôles larges : ils passent sous le titre quand la ligne manque, au lieu de le couper en deux */ wrapAction?: boolean; children: ReactNode; className?: string; /** sans effet à partir de 640 px */ fold?: Fold; /** sous la note */ after?: ReactNode }) {
   const phone = usePhone()
   const noteP = note && <p className="mt-2.5 max-w-[72ch] px-0.5 text-xs leading-relaxed text-dusk [&_b]:font-semibold [&_b]:text-muted-foreground">{note}</p>
   if (fold && phone)
-    return <FoldSection title={title} fold={fold} action={action}>{children}{noteP}{after}</FoldSection>
+    return (
+      <FoldSection title={title} fold={fold} action={action}>
+        {/* le titre replié est un bouton : la définition passe en tête du contenu */}
+        {hint && <p className="mb-3 text-xs text-dusk"><Hint label={title} side="bottom" trigger={<span className="inline-flex min-h-6 items-center gap-1 underline decoration-dotted underline-offset-[3px]">Comment lire ce bloc</span>}>{hint}</Hint></p>}
+        {children}{noteP}{after}
+      </FoldSection>
+    )
   const head = (
     <h2 className={cn("flex items-center gap-2.5 text-[15px] font-semibold tracking-[-0.015em] text-balance", !action && "mb-3")}>
       {title}
+      {hint && <Hint label={title} className="-ml-1">{hint}</Hint>}
       {badge && <Badge variant="secondary" className="text-[11px] h-4.5 px-2">{badge}</Badge>}
     </h2>
   )
