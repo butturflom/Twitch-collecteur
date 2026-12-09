@@ -6,13 +6,12 @@ import { StatCard, StatCardGroup } from "@/components/ui/stat-card"
 import { Hint } from "@/components/ui/hint"
 import { LiveBadge, LivePlanetDot, OfflineBadge } from "@/components/ui/live-badge"
 import { ChannelAvatar } from "@/components/channel-avatar"
-import { ChannelCell, DataTable, Empty, heat, panel, type Col } from "@/components/overview/parts"
-import { fmt, fmt1, pct } from "@/lib/format"
+import { panel } from "@/components/overview/parts"
+import { fmt, pct } from "@/lib/format"
 import { cn } from "@/lib/utils"
-import type { ChannelHead, ClipRow, ClipsData, Kpi, MomentRow, Who } from "@/legacy/bridge"
+import type { ChannelHead, Kpi, Who } from "@/legacy/bridge"
 
 export const API_NOTE = "Il faut l'API Twitch (dans Réglages, ou dans config.json pour le collecteur)"
-const ext = "inline-flex items-center gap-1 font-sans text-xs font-medium text-primary-soft hover:text-violet-hover"
 
 /** Deux colonnes sur grand écran, une sur petit. */
 export function Two({ children }: { children: ReactNode }) {
@@ -126,57 +125,6 @@ export function Hero({ ch, compact }: { ch: ChannelHead; compact?: boolean }) {
         Ouvrir sur Twitch <ExternalLink className="size-3.5" />
       </a>
     </div>
-  )
-}
-
-/** Chaîne d'une ligne de clip. « flex » : sans lui, la planète se pose sur la ligne de base du texte et remonte avec le nom (D6-4). */
-const clipChan = <R extends Who>(): Col<R> => ({ head: "Chaîne", left: true, list: "wide", cell: (r) => <span className="flex"><ChannelCell who={r} /></span> })
-
-/** Moments à clipper ; showChan ajoute la colonne Chaîne (toutes les chaînes). */
-export function Moments({ rows, showChan }: { rows: MomentRow[]; showChan?: boolean }) {
-  const cols: Col<MomentRow>[] = [
-    { head: "Quand", left: true, cell: (r) => <span className="whitespace-nowrap">{r.when}</span> },
-    ...(showChan ? [clipChan<MomentRow>()] : []),
-    { head: "Jeu", left: true, list: "wide", cell: (r) => <span className="block max-w-[150px] truncate" title={r.game}>{r.game || "—"}</span> },
-    { head: "Messages", cell: (r) => fmt(r.m) },
-    { head: "vs normal", cell: (r) => "×" + fmt1(r.score) },
-    { head: "En vague", title: "Part des messages de cette minute repris en chœur par plusieurs personnes", cell: (r) => pct(r.wave), style: (r) => heat(r.wave != null ? r.wave * 0.5 : 0) },
-    { head: "Ambiance", left: true, cell: (r) => r.mood || "—" },
-    { head: "Emote", left: true, cell: (r) => <span className="block max-w-[120px] truncate">{r.emote || "—"}</span> },
-    { head: "", list: "action", cell: (r) => (r.vod ? <a href={r.vod} target="_blank" rel="noopener" className={ext}>VOD <ExternalLink className="size-3" /></a> : null) },
-  ]
-  return <DataTable narrowList cols={cols} rows={rows} rowKey={(r) => r.c + r.t} />
-}
-
-/** Clips et chat : trois chiffres puis les clips les plus vus ; showChan ajoute la colonne Chaîne. */
-export function Clips({ d, showChan }: { d: ClipsData; showChan?: boolean }) {
-  const cols: Col<ClipRow>[] = [
-    { head: "Quand", left: true, cell: (r) => <span className="whitespace-nowrap">{r.when}{!r.exact && <Hint className="ml-1 px-0.5 text-muted-foreground" trigger={<span aria-label="moment estimé">~</span>}>Moment estimé : la position exacte dans le replay n'est pas connue.</Hint>}</span> },
-    ...(showChan ? [clipChan<ClipRow>()] : []),
-    { head: "Clip", left: true, list: "full", cell: (r) => <span className="block max-w-[180px] xl:max-w-[240px] truncate" title={r.title}>{r.title || "—"}</span> },
-    { head: "Vues", cell: (r) => fmt(r.views) },
-    { head: "Msg/min", cell: (r) => fmt(r.m) },
-    { head: "vs normal", cell: (r) => (r.score != null ? "×" + fmt1(r.score) : "—"), style: (r) => (r.score != null ? heat(Math.min(r.score / 6, 1) * 0.5) : undefined) },
-    { head: "En vague", title: "Part des messages de cette minute repris en chœur", cell: (r) => pct(r.wave), style: (r) => (r.wave != null ? heat(r.wave * 0.5) : undefined) },
-    { head: "", list: "action", cell: (r) => <a href={`https://clips.twitch.tv/${encodeURIComponent(r.id)}`} target="_blank" rel="noopener" className={ext}>Clip <ExternalLink className="size-3" /></a> },
-  ]
-  return (
-    <>
-      <Kpis
-        compact
-        className="mb-3"
-        items={[
-          { label: "Clips relevés", value: fmt(d.total), hint: `${fmt(d.exact)} calés sur le moment exact` },
-          { label: "Tombent sur un pic de chat", value: pct(d.hitRate), hint: d.comparable ? `sur ${fmt(d.comparable)} clips comparables (pic = 2,5× la normale)` : "pas assez de chat autour des clips" },
-          { label: "Chat pendant le clip vs normal", value: d.medianScore != null ? "×" + fmt1(d.medianScore) : "—", hint: "médiane des clips" },
-        ]}
-      />
-      {d.rows.length ? (
-        <DataTable narrowList cols={cols} rows={d.rows} rowKey={(r) => r.id} />
-      ) : (
-        <Empty>Les clips sont relevés, mais le chat de cette période ne les couvre pas encore (le détail minute par minute n'est gardé que quelques jours).</Empty>
-      )}
-    </>
   )
 }
 

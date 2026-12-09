@@ -677,7 +677,7 @@ function participation(q,c){
   return {avgV,liveMin,perMin:su/liveMin/avgV,msgK:sm/liveMin/avgV*1000,uniq:uniq/avgV};
 }
 
-// La participation d'une chaîne sert à trois blocs de la Vue d'ensemble : calculée une fois par instantané q.
+// La participation d'une chaîne sert à trois blocs de la page Chat (onglet Participation) : calculée une fois par instantané q.
 const partCache=new WeakMap();
 function participationOnce(q,c){let M=partCache.get(q);if(!M)partCache.set(q,M=new Map());if(!M.has(c))M.set(c,participation(q,c));return M.get(c)}
 
