@@ -1,6 +1,7 @@
 -- ============================================================
 -- Reconstruction des index gonflés de presence, events et clips (lot L7, 09/12/2026)
 -- À lancer par l'utilisateur dans le SQL Editor de Supabase (projet twitch-overlap).
+-- Solution durable (reconstruction automatique chaque nuit) : voir scripts/cron_rollup.sql, jobs daily-index-rebuild*.
 -- ============================================================
 --
 -- CE QUE FAIT LE SCRIPT
