@@ -24,6 +24,18 @@ const LOCAUX = new Set([
   // pages et manifestes générés par les scripts de prototypes et de titres, ignorés par git
   'planetes-proto.html', 'comparaison.html', 'couleurs.html', 'serie.html', 'serie-b.html', 'rendus/manifeste.json', 'rendus/serie-b/fichiers.json',
 ]);
+// Chemins cités qui ne sont pas des liens cassés, par document (seulement ces noms : le reste reste contrôlé).
+const CHEMINS_CONNUS = {
+  // sorties des scripts de rendu, non versionnées (rendus/ est ignoré par git dans titres-college et titres-laques-2)
+  'app/LISEZMOI.md': ['manifeste.json'], // planetes.py : rendus/ à côté du script
+  'app/src/dev/titres-college/LISEZMOI.md': ['rendus/q1/q1.json', 'rendus/mesures.json'], // rendre.py
+  'app/src/dev/titres-laques-2/LISEZMOI.md': ['rendus/serie-c1/manifeste.json'], // série C1, rendus/ ignoré
+  // données hors dépôt : dossier C:/Users/User/Documents/overlap-archives/2026-12-05-d0/ (dit en ligne 3 du document)
+  'captures-c0/d0/ETAT-DES-LIEUX.md': ['mesures.json'],
+  // entrée d'historique : overview/recoup.tsx a été supprimé par la 2.0.52 (une entrée de CHANGELOG ne se réécrit pas)
+  'CHANGELOG.md': ['overview/recoup.tsx'],
+};
+
 // Documents non audités : archives (historique) et docs de skills tiers (fournisseur).
 const DOCS_EXCLUS = /^(archives\/|\.claude\/skills\/(react-three-fiber|ui-ux-pro-max|three-js|vercel-|web-design|writing-|impeccable))/;
 const INDEX_EXCLUS = /(^|\/)(node_modules|\.git|\.claude\/worktrees|\.impeccable|\.hallmark)(\/|$)/;
@@ -59,7 +71,7 @@ for (const rf of docs) {
     for (const m of ligne.matchAll(new RegExp('`([^`\\s]+\\.(?:' + EXT + '))`', 'g'))) {
       const t = m[1];
       if (/[*<>{}$@]|^https?:|\.\.\.|^\/app\/|^\.\//.test(t) || LOCAUX.has(t) || LOCAUX.has(path.basename(t))) continue;
-      if (!existe(t, dossier)) rapport.liens.push(`${ou} : chemin « ${t} » introuvable`);
+      if (!existe(t, dossier) && !(CHEMINS_CONNUS[rf] || []).includes(t)) rapport.liens.push(`${ou} : chemin « ${t} » introuvable`);
     }
   });
 }

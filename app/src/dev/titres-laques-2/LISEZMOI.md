@@ -97,7 +97,7 @@ D=app/src/dev/titres-laques-2
 node $D/serie.mjs                                                       # serie.html (autonome, non versionné ; --reference <dossier> au besoin)
 ```
 
-Manifeste `rendus/serie-c1/manifeste.json` : même forme que celui de C1+. `ligne_de_base` est décimale (ligne de base de la police, px à 2x depuis le haut) ; `encre` est la silhouette des lettres, tranche comprise, sans l'ombre (alpha du rendu de masque, fait après l'image) ; `capitale` 110,96 et `hauteur_x` 73,04 px à 2x (contours de la police). Pour chaque lettre, `bas_x` et `bas_em` situent son point le plus bas (contrôle d'alignement) ; `controle` consigne le rognage.
+Manifeste `rendus/serie-c1/manifeste.json` (généré, non versionné) : même forme que celui de C1+. `ligne_de_base` est décimale (ligne de base de la police, px à 2x depuis le haut) ; `encre` est la silhouette des lettres, tranche comprise, sans l'ombre (alpha du rendu de masque, fait après l'image) ; `capitale` 110,96 et `hauteur_x` 73,04 px à 2x (contours de la police). Pour chaque lettre, `bas_x` et `bas_em` situent son point le plus bas (contrôle d'alignement) ; `controle` consigne le rognage.
 
 Mesures de la passe du 03/12 :
 
