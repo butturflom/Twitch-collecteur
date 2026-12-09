@@ -34,3 +34,4 @@ date,type,ligne_registre,resume,preuve,auteur
 2026-12-09,lot,L8,L8 livré en code ; mise en production par l'utilisateur (un seul rejeu de schema.sql avec L7b) (« en cours » → « terminé techniquement »),"Recoupé : PR #204 : collecteur 1.6.17 (deux copies), schema.sql, purges pg_cron, CONFORMITE ; PGlite rejoué par l'orchestrateur : 63 vérifications OK ; rien appliqué en base",Orchestrateur
 2026-12-09,lot,L11,« à faire » → « en cours »,,Orchestrateur
 2026-12-09,lot,L11,"L11 livré : médiane alignée, personnes-jours, pct unique, tests de parité (2.0.57) (« en cours » → « terminé techniquement »)","Recoupé : PR #205 : 24 tests verts (relancés par l'orchestrateur), tsc, fumée, contrôle des versions ; PDF et rapport mensuel de bout en bout non vérifiés",Orchestrateur
+2026-12-09,attente utilisateur,ATT-12,« à faire » → « en cours »,,Orchestrateur
