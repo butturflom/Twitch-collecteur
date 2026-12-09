@@ -46,3 +46,4 @@ date,type,ligne_registre,resume,preuve,auteur
 2026-12-09,chantier,CH-09,"Phase 1, lot Carte 2D lancé (statut « en cours »)",,Orchestrateur
 2026-12-09,chantier,CH-09,Phase 1 : socle et Carte 2D fusionnés ; prochain lot : pages (statut « en cours »),"Recoupé : PR #213, #214, #215 (2.1.0 à 2.1.2)",Orchestrateur
 2026-12-09,chantier,CH-09,"Lot Pages fait (2.1.3) : 7 pages, en attente du feu vert (statut « en cours »)","Rapporté : branche phase1-pages, build, 24 tests et fumée verts",Orchestrateur
+2026-12-09,chantier,CH-09,"Lot Pages fusionné (PR #216), choix par défaut gardés (statut « en cours »)",,Orchestrateur
