@@ -303,7 +303,7 @@ function Quota({ n, limit }: { n: number; limit: number | null }) {
       {limit != null && left != null && (
         <>
           <div role="meter" aria-label="Places utilisées" aria-valuemin={0} aria-valuemax={limit} aria-valuenow={n} className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/[.06]">
-            <div className={cn("h-full rounded-full", left === 0 ? "bg-destructive" : "bg-primary")} style={{ width: `${Math.min(100, (n / limit) * 100)}%` }} />
+            <div className={cn("h-full rounded-full", left === 0 ? "bg-destructive" : "bg-(--data-neutral)")} style={{ width: `${Math.min(100, (n / limit) * 100)}%` }} />
           </div>
           <p className="mt-1.5 text-xs text-muted-foreground">
             {left === 0 ? `Limite atteinte : le collecteur suit ${limit} chaînes au maximum. Retire-en une avant d'en ajouter.` : `${left} place${left > 1 ? "s" : ""} libre${left > 1 ? "s" : ""} : le collecteur suit ${limit} chaînes au maximum.`}

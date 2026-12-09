@@ -37,9 +37,9 @@ function Spread({ s, period }: { s: OverlapData["spread"]; period: string }) {
   const single = s.single / s.total
   const talk3 = s.talk3 ? s.talk3one / s.talk3 : null
   const dist = [
-    { k: "1 seule chaîne", v: s.one, c: "bg-primary" },
-    { k: "2 chaînes", v: s.two, c: "bg-chart-2" },
-    { k: "3 chaînes ou plus", v: s.more, c: "bg-primary-soft" },
+    { k: "1 seule chaîne", v: s.one, c: "bg-(--data-3)" },
+    { k: "2 chaînes", v: s.two, c: "bg-(--data-2)" },
+    { k: "3 chaînes ou plus", v: s.more, c: "bg-(--data-1)" },
   ]
   return (
     <>

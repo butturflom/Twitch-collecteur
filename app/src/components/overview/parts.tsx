@@ -86,7 +86,8 @@ function FoldSection({ title, fold, action, children }: { title: string; fold: F
   )
 }
 
-/** Surface d'une carte (lot D2) : pleine, bord nebula-border, rayon 16, aucun reflet. « to2-card » : un état posé dedans prend le fond creusé. */
+/** Surface d'une carte : verre sombre (DESIGN.md §2 ; fond --glass par bg-deep-space, flou par « to2-card », index.css), bord nebula-border,
+ *  rayon 16, aucun reflet. « to2-card » : un état posé dedans prend le fond creusé. Tableaux et matrices ajoutent « surface-dense ». */
 export const panel = "to2-card rounded-2xl border border-nebula-border bg-deep-space shadow-flat"
 
 /**
@@ -127,11 +128,11 @@ export function Empty({ children, action }: { children: ReactNode; action?: Reac
   return <EmptyState action={action}>{children}</EmptyState>
 }
 
-/** Teinte des repères de valeur (barres, matrices) : le violet de l'interface. */
-const ACCENT = "139,124,255"
+/** Teinte des repères de valeur (barres, matrices) : la rampe bleu nuit des données (--data-seq-rgb, index.css ; DESIGN.md §8). */
+const ACCENT = "var(--data-seq-rgb)"
 
 /**
- * Petite barre violette sous la valeur d'une cellule, proportionnelle au maximum de la colonne
+ * Petite barre bleu nuit sous la valeur d'une cellule, proportionnelle au maximum de la colonne
  * (r de 0 à 0,4, comme heat() dans l'ancien code). Remplace l'ancien fond bleu plein :
  * plus discret et compréhensible d'un coup d'œil (barre longue = valeur haute).
  */
@@ -147,7 +148,7 @@ export function heat(r: number | null | undefined): React.CSSProperties | undefi
   }
 }
 
-/** Fond de case de matrice selon la valeur (r de 0 à 1) : violet de plus en plus soutenu. */
+/** Fond de case de matrice selon la valeur (r de 0 à 1) : bleu nuit de plus en plus soutenu. */
 export function heatFill(r: number | null | undefined): React.CSSProperties | undefined {
   if (r == null || !isFinite(r) || r <= 0) return undefined
   const a = Math.min(0.05 + r * 0.9, 0.5)
@@ -243,7 +244,7 @@ export function DataTable<R>({ cols, rows, rowKey, bare, limit, noun = ["chaîne
   )
   if ((phoneList && phone) || (narrowList && narrow))
     return (
-      <div className={cn(panel, "overflow-hidden")}>
+      <div className={cn(panel, "surface-dense overflow-hidden")}>
         <ol className="divide-y divide-nebula-border">
           {shown.map((r, i) => (
             <li key={rowKey(r)} className={cn("grid", unranked ? "grid-cols-[minmax(0,1fr)]" : "grid-cols-[20px_minmax(0,1fr)]", "gap-x-3 px-3.5 py-3.5")}>
@@ -280,7 +281,7 @@ export function DataTable<R>({ cols, rows, rowKey, bare, limit, noun = ["chaîne
       </div>
     )
   return (
-    <div className={bare ? "-mx-4 -mb-4 overflow-hidden border-t border-nebula-border" : cn(panel, "overflow-hidden")}>
+    <div className={bare ? "-mx-4 -mb-4 overflow-hidden border-t border-nebula-border" : cn(panel, "surface-dense overflow-hidden")}>
       <Table className="font-mono text-[12.5px] tabular-nums">
         <TableHeader>
           <TableRow className="border-nebula-border hover:bg-transparent">

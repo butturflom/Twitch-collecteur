@@ -281,7 +281,7 @@ export function FlowsMap({ days, order, idx, onMove, maxArcs = 12 }: { days: Flo
               {!dense && <span className="font-mono text-[10.5px] text-foreground tabular-nums">{fmt(tt)}</span>}
               <span className="flex h-11 w-full max-w-5 flex-col-reverse overflow-hidden rounded-[3px] bg-white/[0.04]">
                 <span
-                  className={dd.today ? "bg-[repeating-linear-gradient(135deg,var(--primary)_0_3px,color-mix(in_srgb,var(--primary)_35%,transparent)_3px_6px)]" : "bg-primary"}
+                  className={dd.today ? "bg-[repeating-linear-gradient(135deg,var(--data-neutral)_0_3px,color-mix(in_srgb,var(--data-neutral)_35%,transparent)_3px_6px)]" : "bg-(--data-neutral)"}
                   style={{ height: `${(tt / maxT) * 100}%` }}
                 />
               </span>

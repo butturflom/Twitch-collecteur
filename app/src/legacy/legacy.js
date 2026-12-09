@@ -46,7 +46,7 @@ const curMin={};      // canal -> {mt,m,set}
 const curGame={};     // canal -> jeu actuel
 const info={};        // canal -> {live,v,g,ti,since}
 let apiState='';      // '', 'ok', message d'erreur
-let tab='overview',period='today',selChan=null,selChat='*',selClip='*',lastMap=0;
+let tab=/[?&]ensemble=/.test(location.search)?'overview':'map',period='today', /* 2.1.0 : ouverture sur la Carte (App.tsx, firstTab) */ selChan=null,selChat='*',selClip='*',lastMap=0;
 
 const colorOf=c=>{const i=shown().indexOf(c); // rang dans la liste affichée (filtre Langue compris)
   return i>=0&&i<8?PAL[i]:OTHER};
@@ -2651,6 +2651,8 @@ function showTab(t){if(t==='map')mapIntroKey='';tab=t;window.dispatchEvent(new C
 $('langSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;cfg.lang=b.dataset.l;saveCfg();buildChanSel();render()};
 $('period').onclick=e=>{const b=e.target.closest('button');if(!b)return;period=b.dataset.p;document.querySelectorAll('#period button').forEach(x=>x.classList.toggle('on',x===b));render()};
 $('chanSel').onchange=e=>{if(tab==='chat')selChat=e.target.value;else selChan=e.target.value;render()};
+// 2.1.0 : onglet d'ouverture (la Carte, ou la Vue d'ensemble par ?ensemble=…) mis en place comme showTab le ferait, sans dessiner : le premier rendu arrive avec les données (applyMode).
+document.querySelectorAll('section').forEach(s=>s.classList.toggle('hide',s.id!=='t-'+tab));document.body.classList.toggle('mapmode',tab==='map');$('filters').classList.toggle('hide',tab==='settings'||tab==='map');
 $('btnStart').onclick=start;$('btnStop').onclick=stop;
 document.body.addEventListener('click',e=>{
   const o=e.target.closest('[data-open]');if(o){selChan=o.dataset.open;buildChanSel();showTab('channel');return}

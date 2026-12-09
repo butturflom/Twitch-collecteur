@@ -1,6 +1,6 @@
 # B3D-1 : titre « Bubble 3D » rendu dans Blender (prototype isolé et jetable)
 
-Rend les titres de pages en lettres gonflées dans Blender 5.3, pour comparer à l'écran avec le titre SVG actuel (`bubble-title.tsx`, lot 4a) avant de décider (B3D-2). **Rien de l'application ne dépend de ce dossier** : il n'est ni compilé ni embarqué dans `twitch-overlap.html`.
+Rend les titres de pages en lettres gonflées dans Blender 5.3, pour comparer à l'écran avec le titre SVG actuel (« bubble-title.tsx » (retiré en 2.1.0), lot 4a) avant de décider (B3D-2). **Rien de l'application ne dépend de ce dossier** : il n'est ni compilé ni embarqué dans `twitch-overlap.html`.
 
 ## Rejouer
 

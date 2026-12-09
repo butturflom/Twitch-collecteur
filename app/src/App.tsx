@@ -13,8 +13,7 @@ import { MapView } from "@/components/map/map"
 import { Rosters } from "@/components/rosters/rosters"
 import { Landing, markLandingSeen, shouldShowLanding } from "@/components/landing/landing"
 import { cn } from "@/lib/utils"
-import { BubbleTitle } from "@/components/ui/bubble-title"
-import { HeroDecor, OVERVIEW_HERO } from "@/components/overview/hero"
+import { GlobalFilters } from "@/components/global-filters"
 import { filtersHtml, loadLegacy, sectionsHtml, usePeriodInfo, type PeriodInfo, type TabId } from "@/legacy/bridge"
 
 const PAGES: Record<TabId, [string, string]> = {
@@ -28,6 +27,9 @@ const PAGES: Record<TabId, [string, string]> = {
   settings: ["Réglages", "Source des données, chaînes suivies, API Twitch et sauvegardes."],
   rosters: ["Rosters", "Regroupe des chaînes pour mesurer leur audience cumulée sans doublons (Net Reach)."],
 }
+
+/** Onglet d'ouverture : la Carte, sauf lien direct vers un onglet interne de la Vue d'ensemble (?ensemble=…). */
+const firstTab = (): TabId => (new URLSearchParams(location.search).has("ensemble") ? "overview" : "map")
 
 /** Onglets qui montrent le ciel étoilé (la Carte a le sien). Pour étendre le décor à d'autres pages, ajouter leur identifiant ici. */
 const SKY_TABS: TabId[] = ["overview", "channel", "game", "chat", "clip", "audiences", "settings", "rosters"]
@@ -45,12 +47,15 @@ function periodLine(p: PeriodInfo, tab: TabId) {
     : `${p.label} : ${range}${fenetre}`
 }
 
-// Zones gérées par l'ancien code : rendues une seule fois, React n'y touche plus jamais.
-const LegacyFilters = memo(() => <div className="legacy" dangerouslySetInnerHTML={{ __html: filtersHtml }} />)
+// Zones gérées par l'ancien code : rendues une seule fois, React n'y touche plus jamais. Ses filtres (#period, #langSeg) restent dans
+// la page mais cachés : l'ancien code y tient l'état ; la barre supérieure les montre en contrôles segmentés (global-filters.tsx).
+const LegacyFilters = memo(() => <div hidden className="legacy" dangerouslySetInnerHTML={{ __html: filtersHtml }} />)
 const LegacySections = memo(() => <div className="legacy" dangerouslySetInnerHTML={{ __html: sectionsHtml }} />)
 
 export default function App() {
-  const [tab, setTab] = useState<TabId>("overview")
+  // 2.1.0 : le tableau de bord s'ouvre sur la Carte (même valeur de départ dans legacy.js, variable « tab ») ; un lien direct vers un
+  // onglet de la Vue d'ensemble (?ensemble=…) l'ouvre sur la Vue d'ensemble.
+  const [tab, setTab] = useState<TabId>(firstTab)
   const [navOpen, setNavOpen] = useState(false)
   const [landing, setLanding] = useState(shouldShowLanding) // page d'accueil, une seule fois (drapeau dans le localStorage)
   const period = usePeriodInfo()
@@ -124,22 +129,18 @@ export default function App() {
       <div className="min-w-0 lg:pl-[248px]">
         <AppHeader title={title} onMenu={() => setNavOpen(true)} />
         <main id="contenu" tabIndex={-1} className={cn("mx-auto px-4 pb-16 outline-none sm:px-7", tab === "map" ? "max-w-none pt-3.5 pb-0" : "max-w-[1320px]")}>
-          {/* en-tête de page : masqué (mais présent) sur la carte, car l'ancien code pilote les filtres */}
-          {/* la Carte n'a pas d'en-tête visible : son titre de page reste pour les lecteurs d'écran (jamais de titre en image ici) */}
-          {tab === "map" && <h1 className="sr-only">{title}</h1>}
-          <div className={cn("flex flex-wrap items-end justify-between gap-x-6 gap-y-3.5",
-            tab === "overview" ? cn(OVERVIEW_HERO, "mt-4 sm:mt-5") : "pt-6 pb-5 sm:pt-7 sm:pb-6", tab === "map" && "hidden")}>
-            {tab === "overview" && <HeroDecor />}
-            <div className="min-w-0 max-w-full">
-              {/* titre image pour les onglets qui en ont une ; la Carte n'en a pas et reste en texte */}
-              <BubbleTitle text={title} />
-              {/* relative : le texte passe devant l'ombre qui déborde de l'image du titre */}
-              {sub && <p className="relative mt-1.5 max-w-[640px] text-[13px] text-muted-foreground">{sub}</p>}
-              {period?.show && <p className="relative mt-1 max-w-[640px] text-[13px] text-dusk tabular-nums">{periodLine(period, tab)}</p>}
+          {/* tête de page : le titre est dans la barre supérieure ; ici, ce que montre la page et la plage de la période. Sous 1024 px,
+              les filtres globaux viennent ici (la barre supérieure n'a plus la place). Rien sur la Carte, qui a ses filtres dans son menu. */}
+          {tab !== "map" && (
+            <div className={cn("pt-4 pb-5 sm:pt-5", tab === "overview" && "max-sm:pt-3 max-sm:pb-4")}>
+              {/* sur téléphone, la phrase de présentation de la Vue d'ensemble cède la place au direct (premier écran) ; la plage de période reste */}
+              {sub && <p className={cn("max-w-[72ch] text-[13px] text-muted-foreground", tab === "overview" && "max-sm:hidden")}>{sub}</p>}
+              {/* sur téléphone, « Aujourd'hui » : la Vue d'ensemble redit déjà le jour et l'heure dans le titre de son bloc d'activité */}
+              {period?.show && <p className={cn("mt-1 max-w-[72ch] text-[13px] text-dusk tabular-nums", tab === "overview" && "max-sm:mt-0", tab === "overview" && period.key === "today" && "max-sm:hidden")}>{periodLine(period, tab)}</p>}
+              <GlobalFilters className={cn("mt-3 lg:hidden", tab === "overview" && period?.key === "today" && "max-sm:mt-0")} />
             </div>
-            <LegacyFilters />
-            {tab === "overview" && <div id="ov-hero-slot" className="basis-full max-sm:w-full" />}
-          </div>
+          )}
+          <LegacyFilters />
           {tab === "overview" && <Overview />}
           {tab === "channel" && <Channel />}
           {tab === "chat" && <Chat />}

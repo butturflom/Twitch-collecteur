@@ -88,7 +88,7 @@ Au lieu de dupliquer chaque composant en variante `dark` et `light`, tous les co
 
 | Composant / Fichier source | Évolution Y2K Dreamscape | Contraintes techniques & compatibilité |
 |---|---|---|
-| **Logo & Brand Wordmark** (`app-sidebar.tsx`, `landing.tsx`, `intro.tsx`) | Nouveau wordmark SVG Bubble 3D « Overlap » + icône orbitale glossy remplaçant les 2 cercles plats actuels | Zéro asset externe ; l’icône `twitch-overlap.ico` à la racine reste inchangée (`PRODUCT.md`) |
+| **Logo & Brand Wordmark** (`app-sidebar.tsx`, `landing.tsx`, « intro.tsx » (retiré en 2.1.0)) | Nouveau wordmark SVG Bubble 3D « Overlap » + icône orbitale glossy remplaçant les 2 cercles plats actuels | Zéro asset externe ; l’icône `twitch-overlap.ico` à la racine reste inchangée (`PRODUCT.md`) |
 | **Buttons** (`app/src/components/ui/button.tsx`) | Variant `default` : pilule/arrondi glossy Nebula Dream ; `secondary` : surface douce + bordure ; `ghost` : épuré ; anneau focus `--brand-orbit` | Garder `#btnStart` et `#btnStop` avec leurs `id` exacts pour `app/src/legacy/legacy.js` |
 | **Segmented & Filtres Legacy** (`shared/segmented.tsx`, `legacy-markup.html`, `legacy.css`) | Gouttière en pilule (`Soft Lavender` en clair / `Deep Space` en sombre), option active en relief glossy doux | `#filters`, `#period`, `#langLbl`, `#langSeg`, `#chanSel` dans `app/src/legacy/legacy-markup.html` doivent conserver leurs `id` et `data-p` |
 | **StatCard & StatCardGroup** (`ui/stat-card.tsx`, `shared/blocks.tsx`) | Supprimer l’injection `<style id="chatcn-stat-card">` ; adopter les jetons sémantiques + mini-sparklines en gradient `--grad-nebula` / `--grad-cosmic` | Préserver la règle « groupe à filets » (`StatCardGroup`) sans cartes imbriquées |
@@ -108,7 +108,7 @@ Au lieu de dupliquer chaque composant en variante `dark` et `light`, tous les co
 3. **Propriétés animées nommées** : interdiction stricte de `transition-all` et d’animer `width`, `height`, `top`, `left`.
 4. **Budget du fichier unique `twitch-overlap.html`** :
    - Surveiller la taille générée après chaque lot (`twitch-overlap.html` fait actuellement ~1,87 Mo).
-   - Seuil d’alerte fixé à **2,5 Mo** (polices WOFF2 ciblées en latin, zéro modèle 3D `.glb` lourd embarqué, SVGs optimisés, `three` déjà partagé avec `intro.tsx`).
+   - Seuil d’alerte fixé à **2,5 Mo** (polices WOFF2 ciblées en latin, zéro modèle 3D `.glb` lourd embarqué, SVGs optimisés, `three` déjà partagé avec « intro.tsx » (retiré en 2.1.0)).
 5. **Pièges React / Legacy (`app/CLAUDE.md`)** :
    - Jamais de balise `<section>` dans les composants React (`legacy.js` masque toutes les `<section>` sauf l’onglet courant).
    - Jamais de classe `av` sur une `<img>`.

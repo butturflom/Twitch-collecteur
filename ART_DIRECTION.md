@@ -88,7 +88,7 @@ Le mélange Dark Cosmic / Light Editorial obéit à une **règle UX stricte : Im
 
 | Surface / Onglet | Mode assigné | Architecture de transition |
 |---|---|---|
-| **Intro Three.js** (`app/src/components/intro/intro.tsx`) | **Dark Cosmic** | Plein écran `#090914` + Deep Universe |
+| **Intro Three.js** (« app/src/components/intro/intro.tsx » (retiré en 2.1.0)) | **Dark Cosmic** | Plein écran `#090914` + Deep Universe |
 | **Page d’accueil** (`app/src/components/landing/landing.tsx`) | **Dark Cosmic** (avec option bloc éditorial bas de page) | Hero cosmique immersif `#090914` → `#171426` ; section « Ce que ça mesure » lisible et structurée |
 | **Carte** (`app/src/components/map/map.tsx`) | **Dark Cosmic** | Plein écran galactique ; HUDs sur `Orbit Surface`, sans flou d'arrière-plan |
 | **Vue d’ensemble** (`app/src/components/overview/overview.tsx`) | **Mixed** | **Zone haute Dark Cosmic** : `Activity` (KPIs), `RaidTicker`, `LiveNow`, `ChannelGrid` (`ChannelCard`) → **Transition organique/courbe vers Zone basse Light Editorial** (`#F7F5FC`) : `Recoup`, `LineChart`s, `Participation`, `Phase3Analysis`, `RhythmBlock`, `Extra` |

@@ -29,7 +29,7 @@ Exemple déjà en place : **Stat Card** (`src/components/ui/stat-card.tsx`) pour
 
 - `src/App.tsx`, `src/components/` : la partie React (barre latérale, en-tête, titre de page, indicateurs).
 - Structure de la page (2.0.58) : un lien d'évitement « Aller au contenu » en tête, puis `main#contenu` (`tabIndex=-1`) ; la Carte a un `h1` `sr-only`. Les zones qui défilent (`ui/table.tsx`, matrices) sont focalisables et nommées par `useScrollCue(label)` (`lib/scroll-cue.ts`) ; le titre du bloc qui contient un tableau vient de `TableLabel` (`ui/table.tsx`).
-- Titres de pages : `components/ui/bubble-title.tsx` affiche une image par titre (`src/assets/titres/`, rendus Blender « q1 » en Quantico Bold à 2x, même facteur d'échelle et même ligne de base pour tous), avec le texte réel dans le `h1`. La Carte reste en texte, comme tout titre sans image ; un nouveau titre ou un titre renommé demande un nouveau rendu.
+- Titres de pages (2.1.0) : texte en Inter dans la barre supérieure, un `h1` par page. Jusqu'à la 2.0.58, « components/ui/bubble-title.tsx » affichait une image par titre (src/assets/titres/, rendus Blender « q1 » en Quantico Bold) ; les deux sont retirés en 2.1.0 avec la charte Y2K.
 - `src/legacy/` : l'ancienne interface, gardée telle quelle le temps de convertir les onglets un par un.
   - `legacy.js` : tout l'ancien code (collecte, base locale, Supabase, calculs, graphiques, carte).
   - `legacy-markup.html` : les filtres et les onglets que remplit l'ancien code.

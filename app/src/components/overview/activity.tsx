@@ -45,20 +45,29 @@ function Sources({ a }: { a: ActivityData }) {
   )
 }
 
-const group = "rounded-none bg-transparent shadow-none [&>[data-slot=stat-card]]:flex-[1_1_9rem] [&>[data-slot=stat-card]>div:first-child]:min-h-10 [&>[data-slot=stat-card]>div:first-child>span]:whitespace-normal [&_[data-slot=stat-card-value]]:[font-size:clamp(22px,6.2vw,34px)]"
-/** 34 px dès `sm`. Une valeur longue (7 chiffres) tomberait hors de sa carte à 1440 px : 28 px jusqu'à 2xl dans ce cas. */
-const BIG = "sm:[&_[data-slot=stat-card-value]]:text-[34px]/[38px]"
-const BIG_LONG = "sm:[&_[data-slot=stat-card-value]]:text-[28px]/[36px] 2xl:[&_[data-slot=stat-card-value]]:text-[34px]/[38px]"
+// KPI en grille « Bento » (DESIGN.md §5), hiérarchisée À L'INTÉRIEUR de chaque groupe par source : le chiffre principal du groupe
+// (pic de viewers sur Twitch, viewers actifs uniques dans le chat) prend toute la largeur et domine ; les autres suivent, plus petits.
+// Les deux sources restent séparées et ne sont jamais mises côte à côte comme équivalentes (CALCULS.md).
+const group = "rounded-none bg-transparent shadow-none [&>[data-slot=stat-card]]:flex-[1_1_9rem] [&>[data-slot=stat-card]>div:first-child]:min-h-0 [&>[data-slot=stat-card]>div:first-child>span]:whitespace-normal"
+/** Chiffre principal : pleine largeur du groupe, 36 px sur téléphone, 46 px au-delà (40 px pour une valeur de 7 chiffres ou plus). */
+const MAIN = "basis-full !flex-[1_1_100%] px-4 pt-1.5 pb-2.5 sm:px-[18px] sm:pt-2 sm:pb-3.5 [&_[data-slot=stat-card-value]]:text-[36px]/[40px] sm:[&_[data-slot=stat-card-value]]:text-[46px]/[50px] [&_[data-slot=stat-card-value]]:tracking-[-0.035em]"
+const MAIN_LONG = "sm:[&_[data-slot=stat-card-value]]:text-[40px]/[46px]"
+/** Sur téléphone, le chiffre principal de chaque groupe partage sa ligne avec le premier secondaire (plus petit) : le premier écran
+ *  garde la place du direct. La hiérarchie tient par la taille des chiffres. */
+const MAIN_PAIR = "max-sm:!flex-[1_1_9rem]"
+/** Chiffres secondaires du groupe. */
+const SUB = "px-4 pt-2 pb-2.5 sm:px-[18px] sm:pt-2.5 sm:pb-3.5 [&_[data-slot=stat-card-value]]:text-[22px]/[28px] sm:[&_[data-slot=stat-card-value]]:text-[24px]/[30px]"
 
-/** Rôles de couleur (CALCULS.md) : cyan = nombre annoncé par Twitch, violet = viewers actifs, rose = messages. Repère de forme, jamais de lueur. */
-const TONE = { twitch: "bg-[#75dff5]", chat: "bg-[#b65cff]", msg: "bg-[#f17bd7]" } as const
+/** Rôles de couleur (CALCULS.md, DESIGN.md §8) : azur = nombre annoncé par Twitch, sarcelle = viewers actifs comptés dans le chat,
+ *  ardoise = messages. Repère de forme, jamais de lueur ; le libellé du groupe porte la source, la couleur ne la porte jamais seule. */
+const TONE = { twitch: "bg-(--data-twitch)", chat: "bg-(--data-chat)", msg: "bg-(--data-msg)" } as const
 const Dot = ({ tone }: { tone: keyof typeof TONE }) => <span aria-hidden className={cn("mr-1.5 inline-block size-2.5 shrink-0 rounded-[3px] align-baseline", TONE[tone])} />
 
-function Cluster({ head, tone, className, long, children }: { head: string; tone: keyof typeof TONE; className: string; long?: boolean; children: ReactNode }) {
+function Cluster({ head, tone, className, children }: { head: string; tone: keyof typeof TONE; className: string; children: ReactNode }) {
   return (
     <div role="group" aria-label={head} className={cn("-mt-px -ml-px flex min-w-0 flex-col border-t border-l border-nebula-border", className)}>
-      <h3 className="flex items-center gap-2 px-[18px] pt-3.5 text-[13px] font-semibold text-muted-foreground"><Dot tone={tone} />{head}</h3>
-      <StatCardGroup className={cn(group, long ? BIG_LONG : BIG, "flex-1")}>{children}</StatCardGroup>
+      <h3 className="flex items-center gap-2 px-4 pt-3 text-[13px] font-semibold text-muted-foreground sm:px-[18px] sm:pt-3.5"><Dot tone={tone} />{head}</h3>
+      <StatCardGroup className={cn(group, "flex-1")}>{children}</StatCardGroup>
     </div>
   )
 }
@@ -75,7 +84,7 @@ export function Activity({ a, kpis, period, hasApi, rolled }: { a: ActivityData;
 
   return (
     <div role="region" aria-label="Activité">
-      <h2 className="mb-3 flex flex-wrap items-center gap-2.5 text-[15px] font-semibold tracking-[-0.015em] text-balance">
+      <h2 className="mb-2 flex flex-wrap items-center gap-2.5 text-[14px] font-semibold sm:mb-3 sm:text-[15px] tracking-[-0.015em] text-balance">
         {title(a, period, rolled)}
         {(!hasApi || a.from == null || a.partial) && <Badge variant="secondary" className="h-4.5 px-2 text-[11px]">Données incomplètes</Badge>}
       </h2>
@@ -88,13 +97,13 @@ export function Activity({ a, kpis, period, hasApi, rolled }: { a: ActivityData;
         </p>
       )}
       <div className={cn(panel, "flex flex-wrap overflow-hidden")}>
-        <Cluster head="Sur Twitch · nombre annoncé" tone="twitch" long={(a.peak ?? 0) >= 1e6} className="flex-[1_1_21rem]">
-          <StatCard variant="plain" className="px-3 pt-2 pb-4 sm:px-[18px]" label="Pic de viewers simultanés" value={a.peak != null ? fmt(a.peak) : null} hint={peakHint} />
-          <StatCard variant="plain" className="px-3 pt-2 pb-4 sm:px-[18px]" label="Chaînes passées en live" value={a.lived != null ? fmt(a.lived) : null} hint={livedHint} />
+        <Cluster head="Sur Twitch · nombre annoncé" tone="twitch" className="flex-[1_1_19rem]">
+          <StatCard variant="plain" className={cn(MAIN, MAIN_PAIR, (a.peak ?? 0) >= 1e6 && MAIN_LONG)} label="Pic de viewers simultanés" value={a.peak != null ? fmt(a.peak) : null} hint={peakHint} />
+          <StatCard variant="plain" className={SUB} label="Chaînes passées en live" value={a.lived != null ? fmt(a.lived) : null} hint={livedHint} />
         </Cluster>
-        <Cluster head="Dans le chat · viewers actifs" tone="chat" long={kpis.some((k) => k.value.length > 7)} className="flex-[2_1_36rem]">
-          {kpis.map((k) => (
-            <StatCard key={k.label} variant="plain" className="px-3 pt-2 pb-4 sm:px-[18px]"
+        <Cluster head="Dans le chat · viewers actifs" tone="chat" className="flex-[2_1_34rem]">
+          {kpis.map((k, i) => (
+            <StatCard key={k.label} variant="plain" className={i === 0 ? cn(MAIN, MAIN_PAIR, k.value.length > 7 && MAIN_LONG) : SUB}
               label={k.label === MULTI ? <a href="#" data-goto="audiences" data-part="haut" className="-my-1 inline-block py-1 underline decoration-dusk decoration-dotted underline-offset-[3px] hover:text-foreground">{k.label}</a>
                 : /^messages/i.test(k.label) ? <><Dot tone="msg" />{k.label}</> : k.label}
               value={k.value} hint={k.hint || undefined} trend={k.trend ?? undefined} trendLabel={k.trendLabel || undefined} />
