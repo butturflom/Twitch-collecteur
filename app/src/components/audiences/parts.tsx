@@ -2,6 +2,7 @@
 import type { ComponentProps, ReactNode } from "react"
 import { ChannelAvatar } from "@/components/channel-avatar"
 import { panel } from "@/components/overview/parts"
+import { TableLabel } from "@/components/ui/table"
 import { cn } from "@/lib/utils"
 
 /** Titre d'une des deux parties de la page, au format des titres de section des autres pages ; le filet et l'écart au-dessus
@@ -13,7 +14,7 @@ export function Part({ id, title, sub, children }: { id: string; title: string; 
         <h2 className="text-[15px] font-semibold tracking-[-0.015em]">{title}</h2>
         <p className="mt-1 max-w-[70ch] text-[13px] text-muted-foreground">{sub}</p>
       </div>
-      {children}
+      <TableLabel value={title}>{children}</TableLabel>
     </div>
   )
 }
@@ -29,7 +30,7 @@ export function Block({ id, title, sub, children, className }: { id?: string; ti
     // un <div> et pas un <section> : l'ancien code masque toutes les <section> qui ne sont pas l'onglet affiché
     <div id={id} role="region" aria-label={title} tabIndex={id ? -1 : undefined} className={cn("min-w-0 outline-none", className)}>
       <h3 className={cn("mb-3 font-semibold", sub ? "text-[13.5px] tracking-[-0.01em]" : "text-[15px] tracking-[-0.015em]")}>{title}</h3>
-      {children}
+      <TableLabel value={title}>{children}</TableLabel>
     </div>
   )
 }

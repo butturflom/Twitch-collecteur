@@ -4,6 +4,7 @@
 import { useEffect, useState, type ReactNode } from "react"
 import { ChevronDown } from "lucide-react"
 import { DataTable, panel, type Col } from "@/components/overview/parts"
+import { TableLabel } from "@/components/ui/table"
 import { LiveBadge } from "@/components/ui/live-badge"
 import { ErrorState, LoadingState } from "@/components/ui/state"
 import { fmt, fmt1 } from "@/lib/format"
@@ -164,7 +165,7 @@ export function LiveDay({ ch, live }: { ch: string; live: LiveToday }) {
         )}
         {shown.map((l, i) => <Run key={l.s} l={l} twitch={n && i === 0 ? live.twitchStart : undefined} />)}
         <div className={cn(shown.length === 0 && "border-t border-nebula-border", "empty:hidden")}>
-          <Past h={h} rows={rest} alone={!shown.length} />
+          <TableLabel value="Live du jour"><Past h={h} rows={rest} alone={!shown.length} /></TableLabel>
         </div>
       </div>
       <p className="mt-2.5 max-w-[72ch] px-0.5 text-xs leading-relaxed text-dusk">

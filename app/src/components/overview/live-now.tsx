@@ -3,6 +3,7 @@
 import { Gamepad2 } from "lucide-react"
 import { ChannelAvatar } from "@/components/channel-avatar"
 import { ChannelCell, DataTable, Empty, heat, type Col } from "@/components/overview/parts"
+import { TableLabel } from "@/components/ui/table"
 import { LiveDot } from "@/components/ui/live-badge"
 import { LoadingState } from "@/components/ui/state"
 import { fmt } from "@/lib/format"
@@ -149,7 +150,7 @@ export function LiveNow({ d, embedded }: { d: LiveNowData; embedded?: boolean })
           </p>
         )}
       </div>
-      {body}
+      <TableLabel value="En ce moment">{body}</TableLabel>
     </div>
   )
 }

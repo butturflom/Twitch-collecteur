@@ -104,6 +104,15 @@ export default function App() {
     {/* l'accueil est posée par-dessus : le tableau de bord se charge dessous (l'ancien code a besoin de ses éléments), inerte tant qu'elle est là */}
     {landing && <Landing onEnter={enter} />}
     <div inert={landing} className="relative isolate min-h-screen bg-background font-sans text-foreground antialiased">
+      {/* lien d'évitement : premier arrêt de tabulation du tableau de bord ; invisible tant qu'il n'a pas le focus. Un onClick et pas
+          un simple href : le focus doit entrer dans <main> (tabIndex -1), pas seulement le défilement. */}
+      <a
+        href="#contenu"
+        onClick={(e) => { e.preventDefault(); const m = document.getElementById("contenu"); m?.focus({ preventScroll: true }); m?.scrollIntoView({ block: "start" }) }}
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] focus:inline-flex focus:min-h-11 focus:items-center focus:rounded-lg focus:border focus:border-white/25 focus:bg-zinc-950 focus:px-4 focus:text-sm focus:font-semibold focus:text-white focus:shadow-popover focus:outline-2 focus:outline-offset-2 focus:outline-primary-soft"
+      >
+        Aller au contenu
+      </a>
       {SKY_TABS.includes(tab) && <div aria-hidden className="to2-sky" />}
       <AppSidebar
         active={tab}
@@ -114,8 +123,10 @@ export default function App() {
       />
       <div className="min-w-0 lg:pl-[248px]">
         <AppHeader title={title} onMenu={() => setNavOpen(true)} />
-        <main className={cn("mx-auto px-4 pb-16 sm:px-7", tab === "map" ? "max-w-none pt-3.5 pb-0" : "max-w-[1320px]")}>
+        <main id="contenu" tabIndex={-1} className={cn("mx-auto px-4 pb-16 outline-none sm:px-7", tab === "map" ? "max-w-none pt-3.5 pb-0" : "max-w-[1320px]")}>
           {/* en-tête de page : masqué (mais présent) sur la carte, car l'ancien code pilote les filtres */}
+          {/* la Carte n'a pas d'en-tête visible : son titre de page reste pour les lecteurs d'écran (jamais de titre en image ici) */}
+          {tab === "map" && <h1 className="sr-only">{title}</h1>}
           <div className={cn("flex flex-wrap items-end justify-between gap-x-6 gap-y-3.5",
             tab === "overview" ? cn(OVERVIEW_HERO, "mt-4 sm:mt-5") : "pt-6 pb-5 sm:pt-7 sm:pb-6", tab === "map" && "hidden")}>
             {tab === "overview" && <HeroDecor />}

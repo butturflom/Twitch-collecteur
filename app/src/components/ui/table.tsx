@@ -2,8 +2,13 @@ import * as React from "react"
 import { cn } from "@/lib/utils"
 import { useScrollCue } from "@/lib/scroll-cue"
 
-function Table({ className, ...props }: React.ComponentProps<"table">) {
-  const cue = useScrollCue<HTMLDivElement>()
+/** Titre du bloc qui contient le tableau : il nomme la zone défilante (« Tableau : <titre> »). Posé par les blocs de page. */
+const TableLabelContext = React.createContext<string | undefined>(undefined)
+const TableLabel = TableLabelContext.Provider
+
+function Table({ className, label, ...props }: React.ComponentProps<"table"> & { label?: string }) {
+  const ctx = React.useContext(TableLabelContext)
+  const cue = useScrollCue<HTMLDivElement>(label ?? (ctx ? `Tableau : ${ctx}` : "Tableau"))
   return (
     <div
       ref={cue}
@@ -106,6 +111,7 @@ function TableCaption({
 
 export {
   Table,
+  TableLabel,
   TableHeader,
   TableBody,
   TableFooter,

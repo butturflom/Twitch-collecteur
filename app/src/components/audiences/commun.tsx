@@ -56,7 +56,7 @@ function FilterBar({ d }: { d: OverlapData }) {
 
 /** Matrice resserrée : les colonnes ne portent que la planète de la chaîne, dans l'ordre des lignes (nom au survol et pour les lecteurs d'écran). */
 function Matrix({ data }: { data: MatrixData }) {
-  const cue = useScrollCue<HTMLDivElement>()
+  const cue = useScrollCue<HTMLDivElement>("Matrice des viewers actifs en commun entre chaînes")
   // teinte relative à la plus forte case : les parts entre chaînes sont souvent de quelques pour cent
   const max = Math.max(0, ...data.rows.flatMap((r) => r.cells.map((c) => c?.r ?? 0))) || 1
   return (
