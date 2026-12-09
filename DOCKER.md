@@ -63,11 +63,11 @@ Place `config.json` à la racine du projet, au même niveau que `docker-compose.
 
 `config.json` n'est jamais copié dans l'image : il contient les clés. Il est monté à chaque démarrage.
 
-Il est monté en lecture seule : le conteneur ne peut pas y écrire. Mets-y toi-même `sel` et `codeTableau`, en recopiant ceux du collecteur du PC si cette base a déjà servi (un autre sel changerait toutes les empreintes). Sans eux, le collecteur s'arrête avec un message et Docker le relance en boucle.
+Il est monté en lecture seule : le conteneur ne peut pas y écrire. Mets-y toi-même `sel` et `codeTableau`, en recopiant ceux du collecteur du PC si cette base a déjà servi (un autre sel changerait toutes les empreintes). Sans eux, le collecteur s'arrête avec un message et Docker le relance en boucle. Depuis la 1.6.17, un `codeTableau` de moins de 16 caractères est gardé tel quel (jamais régénéré ni réécrit, donc rien ne plante en lecture seule) : le collecteur écrit un avertissement dans le journal au démarrage. Pour le remplacer, retire la ligne `codeTableau` d'un `config.json` modifiable (celui du PC, par exemple), relance le collecteur qui en crée un de 16 caractères, recopie-le dans le `config.json` monté, puis colle-le dans le tableau.
 
 ## Avertissement : copie du collecteur à tenir alignée
 
-`collecteur/collecteur.mjs` est une copie de la racine, alignée le 09/12/2026 sur la 1.6.16 (morceaux refusés mis de côté, plafond des données en attente, verrou revérifié, sel protégé ; `retry-handler.mjs` ne réessaie plus les refus 409, 413 et 21000). La racine fait foi. À chaque nouvelle version, avant de lancer le conteneur, reporte dans la copie les changements de la racine, puis vérifie les points propres à la copie Docker (file de relance, `/metrics`, compteur global). Le détail est dans `SUIVI.md` §5.
+`collecteur/collecteur.mjs` est une copie de la racine, alignée le 09/12/2026 sur la 1.6.17 (horaires des présences arrondis à la minute, filtres de forme des mots, code du tableau jamais régénéré ; avant : morceaux refusés mis de côté, plafond des données en attente, verrou revérifié, sel protégé ; `retry-handler.mjs` ne réessaie plus les refus 409, 413 et 21000). La racine fait foi. À chaque nouvelle version, avant de lancer le conteneur, reporte dans la copie les changements de la racine, puis vérifie les points propres à la copie Docker (file de relance, `/metrics`, compteur global). Le détail est dans `SUIVI.md` §5.
 
 ## Développement
 

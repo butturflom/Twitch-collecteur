@@ -9,7 +9,12 @@
       "Read(./app/package-lock.json)",
       "Read(./node_modules/**)",
       "Read(./app/node_modules/**)",
-      "Read(./app/dist/**)"
+      "Read(./app/dist/**)",
+      "Read(./collecteur/config.json)",
+      "Read(./clients/**)"
+    ],
+    "ask": [
+      "mcp__claude_ai_Supabase"
     ]
   },
   "hooks": {
