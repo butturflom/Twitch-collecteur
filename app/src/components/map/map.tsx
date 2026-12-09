@@ -7,6 +7,7 @@ import { Tabs, Tooltip } from "radix-ui"
 import { Button } from "@/components/ui/button"
 import { Kbd, LegendRows, MapLegend, MapStatus, Tool, useLegend, useNarrow } from "@/components/map/chrome"
 import { Galaxy } from "@/components/map/galaxy"
+import { Constellation } from "@/components/map/constellation"
 import { GameMenu } from "@/components/map/menu"
 import { deC, MapSheet } from "@/components/map/sheet"
 import { useMapData, type MapApi, type MapData, type MapNotice, type MapViewState } from "@/legacy/bridge"
@@ -62,6 +63,7 @@ function MapHelp({ d, onClose }: { d: MapData; onClose: () => void }) {
             <li><b>Déplacer la carte</b> : glisser (un doigt sur téléphone). <b>Zoomer</b> : molette, pincement, boutons + et −, ou double-clic sur un endroit.</li>
             <li><b>Tourner en 3D</b> : bouton Globe (<Kbd>G</Kbd>), ou <Kbd>Alt</Kbd> enfoncé en glissant. Lâché en mouvement, le globe garde son élan ; un clic l’arrête. <b>Tourner à plat</b> : <Kbd>Maj</Kbd> + glisser autour du logo.</li>
             <li><b>Déplacer une chaîne ou un système</b> : glisser avec le clic droit. « Remettre les chaînes à leur place » remet tout en place.</li>
+            <li><b>Ma constellation</b> : choisis 1 à 3 chaînes suivies dans le champ en haut de la carte. Elles et leurs voisines reliées restent en avant, le reste s’atténue, dans toutes les vues ; le choix est gardé d’une visite à l’autre. Dessous, les chaînes qui ont le plus de viewers actifs du chat en commun avec elles (en personnes-jours, au moins une journée à 10 en commun).</li>
             <li><b>Choisir une chaîne</b> : un clic affiche sa fiche (viewers en direct, chaîne la plus proche, courbe du jour) et les noms de ses voisines ; « Voir la chaîne » ou un double-clic l’ouvre dans Par chaîne.</li>
           </ul>
           <dl className="mt-3 grid grid-cols-[auto_1fr] items-center gap-x-3 gap-y-1.5 border-t border-white/10 pt-3">
@@ -273,6 +275,7 @@ export function MapView() {
             ) : (
               <div data-hud-zone="tools" className={column}>{group(cMenu)}{group(cPause, cGlobe)}{group(cIn, cOut, cFit, cCenter, cPins)}{group(cHelp)}</div>
             )}
+            <Constellation d={d} api={api} narrow={narrow} sheet={!!info} hidden={menu || help} />
             {!narrow && <MapLegend d={d} open={legend} onOpen={setLegend} sheet={!!info} hidden={menu || help} />}
             {help && <MapHelp d={d} onClose={() => setHelp(false)} />}
             <p className="sr-only" aria-live="polite">{info ? `Fiche ${deC(info.c)} : ${info.live ? `${info.v.toLocaleString("fr-FR")} viewers en direct` : "hors ligne"}${info.near ? ` · plus proche : ${info.near.c}, ${Math.round(info.near.share * 100)} % de ses viewers actifs y écrivent aussi` : ""}` : ""}</p>

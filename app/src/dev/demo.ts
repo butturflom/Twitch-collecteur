@@ -567,6 +567,7 @@ function byDayDemo(nDays: number): NonNullable<FlowsData["byDay"]> {
 // ?demo=map&dense : beaucoup de chevauchements entre groupes, pour qu'une chaîne ait plus de 4 voisines (fiche : « Voir les N autres »)
 // ?demo=map&planetes=100 : jusqu'à 100 chaînes en direct (les 12 de la démo, puis « planete_13 »… par groupes de 5), pour mesurer
 // la fluidité de la Carte (images par seconde) sur une carte chargée. Développement seulement, comme tout ce fichier.
+// ?demo=map&constellation=vide|non|erreur|lent : recommandations de Ma Constellation (voir window.constellationRows plus bas)
 function seedMap() {
   const s = document.createElement("script")
   const extra = Math.max(0, Math.min(200, Number(new URLSearchParams(location.search).get("planetes")) || 0) - 12)
@@ -587,7 +588,20 @@ function seedMap() {
     for(const c of chans)info[c]=lv[c]?{live:true,v:lv[c],g:gm[c]||'Just Chatting',since:now-2*3600e3}:{live:false};
     // relevés de viewers : toutes les 4 min depuis 3 h (la micro-courbe de la fiche les lit ; au-delà de 6 min, viewerSeries voit
     // un trou), qui montent vers la valeur du moment
-    for(const c of chans)for(let k=0;k<45;k++){const v=lv[c]||600;DB.snaps.push({t:now-(k+1)*240e3,c,live:1,v:Math.round(v*(1-k*.01)*(.94+.12*rnd())),g:gm[c]||'Just Chatting'})}})();`
+    for(const c of chans)for(let k=0;k<45;k++){const v=lv[c]||600;DB.snaps.push({t:now-(k+1)*240e3,c,live:1,v:Math.round(v*(1-k*.01)*(.94+.12*rnd())),g:gm[c]||'Just Chatting'})}
+    // Ma Constellation (2.2.0) : lignes de daily_overlap_matrix de démo, calculées comme le résumé quotidien (viewers distincts
+    // présents chez les deux chaînes le même jour) sur ces présences fictives, donc cohérentes avec les traits de la carte.
+    // &constellation=vide : aucune ligne ; =non : pas de base ; =erreur : lecture en échec ; =lent : 3 s d'attente
+    const cm=${JSON.stringify(new URLSearchParams(location.search).get("constellation"))};
+    window.constellationRows=async(stars,d0)=>{
+      if(cm==='lent')await new Promise(r=>setTimeout(r,3000));
+      if(cm==='non')return null;if(cm==='erreur')throw new Error('Supabase 500 (démo)');if(cm==='vide')return [];
+      const S=new Set(stars),per=new Map(),out=[];
+      for(const p of Object.values(DB.presence)){if(p.d<d0)continue;const k=p.d+'|'+p.u;if(!per.has(k))per.set(k,new Set());per.get(k).add(p.c)}
+      const n=new Map();for(const [k,set] of per){const d=k.split('|')[0],l=[...set].sort();
+        for(let i=0;i<l.length;i++)for(let j=i+1;j<l.length;j++)if(S.has(l[i])||S.has(l[j])){const key=d+'|'+l[i]+'|'+l[j];n.set(key,(n.get(key)||0)+1)}}
+      for(const [key,v] of n){const [d,a,b]=key.split('|');out.push({d,a,b,shared_viewers:v})}
+      return out.sort((x,y)=>x.d.localeCompare(y.d)||x.a.localeCompare(y.a)||x.b.localeCompare(y.b))}})();`
   document.body.appendChild(s)
 }
 

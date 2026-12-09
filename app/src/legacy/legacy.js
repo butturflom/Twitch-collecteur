@@ -1010,6 +1010,9 @@ let mapIntroKey='',mapIntroAt=-1e9; // filtres et langue du dernier tracé des l
 // l'écho .ping) suit la rampe (data-2).
 const MAP_COL='#8796c8',MAP_LINK='#c3cceb';
 // Menu de la carte : ouvert d'office sur ordinateur, fermé sur téléphone (il passe alors par-dessus la carte) ; choix gardé
+// Ma Constellation (2.2.0) : chaînes choisies encore suivies, sans doublon, 3 au plus (celles qui ne sont plus suivies sont ignorées)
+const starsOk=l=>[...new Set(l)].filter(c=>cfg.chans.includes(c)).slice(0,3),mapStarsList=()=>starsOk(cfg.mapStars||[]);
+let mapStarsHook=null; // posé par le moteur de la carte en place : relit les chaînes choisies et redessine
 const mapSideOpen=()=>cfg.mapSide==null?(window.innerWidth||1200)>760:!!cfg.mapSide;
 // Actions du menu de la carte (React, app/src/components/map/) : menu replié, langue, vue, chaînes cochées, disposition
 function mapAction(a,v,on){
@@ -1020,6 +1023,9 @@ function mapAction(a,v,on){
   if(a==='live'){cfg.mapSleep=v!=='live';saveCfg();mapView.sel=null;render();return} // en direct seulement (défaut), ou hors ligne comprises
   if(a==='min'){cfg.mapMin=+v||0;saveCfg();mapView.sel=null;render();return} // audience minimale (viewers en direct ; 0 : aucune)
   if(a==='reset'){cfg.mapSleep=false;cfg.mapGame='*';cfg.mapMin=0;cfg.lang='*';saveCfg();buildChanSel();mapView.sel=null;render();return} // tous les filtres d'un coup (la langue est commune à tous les onglets)
+  // 2.2.0, Ma Constellation : 1 à 3 chaînes suivies, gardées d'une visite à l'autre ; un calque de surbrillance, pas un filtre :
+  // la carte n'est pas redessinée, le moteur en place change seulement ce qu'il met en avant (mapStarsHook)
+  if(a==='stars'){cfg.mapStars=starsOk([].concat(v||[]));saveCfg();if(mapStarsHook)mapStarsHook();return}
   if(a==='pick'){const S=new Set(cfg.mapSel||[]);for(const c of [].concat(v))on?S.add(c):S.delete(c);cfg.mapSel=[...S];saveCfg();mapIntroKey='';render();return}
   if(a==='pins'){delete cfg.mapPins;saveCfg();mapView.touched=Date.now();render();return} // chaînes déplacées remises à leur place calculée
   if(a==='relayout'){delete cfg.mapPins;saveCfg();mapRelayout=true;[mapAng,mapKep,mapRing,mapOff,mapSysOff].forEach(m=>m.clear());/* orbites reprises au début */Object.assign(mapView,{k:1,tx:0,ty:0,rot:0,q:[1,0,0,0]});mapIntroKey='';mapView.touched=Date.now();render();return} // tout recalculé, vue d'ensemble, liens retracés
@@ -1096,7 +1102,9 @@ function renderMap(q){
     langs:known?LANGS.filter(([k])=>k==='*'||k===lg||nl(k)).map(([k,label])=>({key:k,label,count:nl(k),on:k===lg})):null,
     games:gamesPanel,
     pick:view==='sel'?[...cfg.chans].sort((a,b)=>a.localeCompare(b)).map(c=>({...who(c),langs:langsOf(c),n:by.get(c)?by.get(c).size:0,on:picked.has(c)})):null,
-    pins:Object.keys(cfg.mapPins||{}).length,empty:'',find:[],groups:null,solo:[],mount:null};
+    pins:Object.keys(cfg.mapPins||{}).length,empty:'',find:[],groups:null,solo:[],mount:null,
+    // Ma Constellation (2.2.0) : chaînes choisies, chaînes suivies (recherche), et jour de début des liens (fenêtre des recommandations)
+    stars:mapStarsList(),chans:[...cfg.chans].sort((a,b)=>a.localeCompare(b)).map(who),sinceDay:q.t0?dayKey(q.t0):''};
   const send=()=>window.dispatchEvent(new CustomEvent('legacy:map',{detail:panel}));
   // pas assez de chaînes : dire pourquoi (sélection vide, filtres trop serrés, personne en direct ou pas encore de données)
   const need=view==='sel'?2:3;
@@ -1400,8 +1408,16 @@ function renderMap(q){
 
   // chaînes mises en avant : celle choisie (sinon celle survolée) et ses voisines, sinon le groupe choisi ; survoler une autre
   // chaîne quand une est choisie ne change ni ses traits ni ses noms (la bulle et le nom survolé suffisent)
+  // 2.2.0, Ma Constellation : sans chaîne choisie au clic, survolée ni groupe mis en avant, les chaînes de la constellation (ST) et
+  // leurs voisines reliées par un trait (STS) restent en avant, le reste atténué ; st : seuls leurs traits s'allument
+  let ST=new Set(),STS=new Set(),starV=0;
+  const readStars=()=>{ST=new Set(mapStarsList().filter(c=>idx.has(c)));STS=new Set([...ST].flatMap(c=>[c,...nb[idx.get(c)]]));starV++};
+  readStars();
   function focusSet(){const f=mapView.sel||hover;if(f)return {f,s:new Set([f,...nb[idx.get(f)]])};
-    if(mapView.grp!=null)return {f:null,s:new Set(gl[mapView.grp].map(x=>x.id))};return null}
+    if(mapView.grp!=null)return {f:null,s:new Set(gl[mapView.grp].map(x=>x.id))};
+    if(ST.size)return {f:null,s:STS,st:ST};return null}
+  // opacité d'une chaîne hors de ce qui est mis en avant : atténuée, jamais masquée (un peu moins sous une constellation, qui dure)
+  const dimOf=F=>F&&F.st?.28:.2;
   function draw(){
     const k=mapView.k,rk=rkOf(k),F=focusSet();
     if(els.view)els.view({k,tx:mapView.tx,ty:mapView.ty,rot:mapView.rot,q:mapView.q}); // le fond en volume suit le globe, le zoom et le déplacement (galaxy.tsx)
@@ -1421,7 +1437,7 @@ function renderMap(q){
     // 2.1.2 (fluidité) : le calque flou des halos (.meg, feGaussianBlur sur tout le cadre) n'est rendu que s'il y a des liens
     // allumés (chaîne survolée ou choisie) ; au repos tous ses halos sont à 0 et le flou coûtait à chaque image.
     const megOn=!!(F&&F.f);if(halos[0]&&halos[0].parentNode.style.display!==(megOn?'':'none'))halos[0].parentNode.style.display=megOn?'':'none';
-    edges.forEach((e,i)=>{const a=S[idx.get(e.a)],b=S[idx.get(e.b)],on=!F||(F.f?e.a===F.f||e.b===F.f:F.s.has(e.a)&&F.s.has(e.b));
+    edges.forEach((e,i)=>{const a=S[idx.get(e.a)],b=S[idx.get(e.b)],on=!F||(F.f?e.a===F.f||e.b===F.f:F.st?F.st.has(e.a)||F.st.has(e.b):F.s.has(e.a)&&F.s.has(e.b));
       // sens de la courbe choisi sur la carte de base (il ne change pas en zoomant) : vers l'extérieur du radar, sauf si
       // elle sortait du cadre ; dans ce cas vers l'intérieur, ou à peine bombée si aucun des deux ne tient. Les icônes
       // tournent autour du logo : quand le sens change, la courbe passe en douceur de l'un à l'autre (SG), sans sauter.
@@ -1442,7 +1458,7 @@ function renderMap(q){
       setA(p.sun,{cx:X,cy:Y,r:(r*2.4+6).toFixed(1)});setA(p.crown,{cx:X,cy:Y,r:(r+3.5).toFixed(1)});setA(p.glow,{cx:X,cy:Y,r:(r*1.55+10).toFixed(1)});
       setA(p.h,{cx:X,cy:Y,r:(r+4.5).toFixed(1)});
       p.pl.setAttribute('transform',`translate(${X} ${Y}) scale(${r.toFixed(2)})`); // planète : placée et mise à l'échelle d'un coup
-      G[i].style.opacity=((!F||F.s.has(ids[i])?1:.2)*S[i].al).toFixed(3);G[i].classList.toggle('sel',ids[i]===mapView.sel);G[i].classList.toggle('asleep',!isLive(ids[i]))});
+      G[i].style.opacity=((!F||F.s.has(ids[i])?1:dimOf(F))*S[i].al).toFixed(3);G[i].classList.toggle('sel',ids[i]===mapView.sel);G[i].classList.toggle('asleep',!isLive(ids[i]))});
     placeLabels(F);
   }
   // Noms : chacun à la première place libre autour de son rond (à droite, à gauche, dessous, dessus, en diagonale),
@@ -1453,7 +1469,7 @@ function renderMap(q){
     const Lg=logoAt(),lz=LOGO*rkOf(mapView.k); // la planète Twitch et son anneau, là où ils sont à l'écran
     const placed=[{x:W-50,y:0,w:50,h:Object.keys(cfg.mapPins||{}).length?324:286} /* colonne de boutons : pause, globe, +, −, tout afficher, recentrer, aide (et remettre en place) */,{x:0,y:0,w:hudW,h:els.radar.querySelector('.radar-log.on')?58:30},{x:Lg.x-lz/2,y:Lg.y-lz*.32,w:lz,h:lz*.64},
       // 2.1.2 : zones mesurées du HUD (statut, commandes, légende, fiche affichée) et, chaîne choisie, la place de la fiche
-      ...zones(),...(mapView.sel?[(b=>({x:0,y:H-b.h,w:b.w,h:b.h}))(sheetBox())]:[])],rank=i=>(ids[i]===mapView.sel||ids[i]===hover?2:F&&F.s.has(ids[i])?1:0);
+      ...zones(),...(mapView.sel?[(b=>({x:0,y:H-b.h,w:b.w,h:b.h}))(sheetBox())]:[])],rank=i=>(ids[i]===mapView.sel||ids[i]===hover?3:ST.has(ids[i])?2:F&&F.s.has(ids[i])?1:0); // 2.2.0 : 2, chaîne de la constellation (son nom reste affiché)
     const order=[...ids.keys()].sort((a,b)=>rank(b)-rank(a)||isStar[b]-isStar[a]||nodes[b].size-nodes[a].size);let hidden=0;
     const back=i=>S[i].z<-.45; // au fond de l'univers (globe tourné à la main) : pas de nom (sauf survolée ou choisie), et les noms de devant peuvent passer dessus
     const hitsNode=(x,y,w,h,self)=>S.some((s,j)=>{if(j===self||back(j))return false;const cx=Math.max(x,Math.min(s.x,x+w)),cy=Math.max(y,Math.min(s.y,y+h));return Math.hypot(s.x-cx,s.y-cy)<s.r+5});
@@ -1468,7 +1484,7 @@ function renderMap(q){
       return eh};
     let edgesDone=false;
     for(const i of order){
-      if(!edgesDone&&rank(i)<2){elab.innerHTML=edgeLabels();edgesDone=true}
+      if(!edgesDone&&rank(i)<3){elab.innerHTML=edgeLabels();edgesDone=true}
       // noms affichés sans survol : jusqu'à NAMES_ALL chaînes, tous ceux qui trouvent une place libre (dans l'ordre : chaîne
       // survolée ou choisie, ses voisines, les étoiles, puis les plus grosses) ; au-delà, seulement les étoiles, la chaîne
       // survolée ou choisie et ses voisines, les autres gardant leur nom pour le survol (une carte de 100 noms ne se lit plus)
@@ -1484,7 +1500,7 @@ function renderMap(q){
       const free=c=>inView(c)&&!hitsLab(c[0],c[1],w,h)&&!hitsNode(c[0],c[1],w,h,i);
       let pos=LP[i]!=null&&free(C[LP[i]])?C[LP[i]]:C.find(free);LP[i]=pos?C.indexOf(pos):null;
       // la chaîne survolée ou choisie garde toujours son nom : sans place libre, il peut passer sur un rond, pas sur un autre nom
-      if(!pos&&rank(i)===2)pos=C.find(c=>inView(c)&&!hitsLab(c[0],c[1],w,h))||C.find(inView)||C[0];
+      if(!pos&&rank(i)>=2)pos=C.find(c=>inView(c)&&!hitsLab(c[0],c[1],w,h))||C.find(inView)||C[0];
       if(!pos){LG[i].setAttribute('visibility','hidden');if(x+r>0&&x-r<W&&y+r>0&&y-r<H&&(!F||F.s.has(ids[i])))hidden++;continue}
       placed.push({x:pos[0],y:pos[1],w,h});
       setA(t,{x:(pos[0]+w/2).toFixed(1),y:(pos[1]+14.2).toFixed(1)});setA(LR[i],{x:pos[0].toFixed(1),y:pos[1].toFixed(1),width:w.toFixed(1),height:h,rx:h/2});
@@ -1492,7 +1508,7 @@ function renderMap(q){
       if(C.indexOf(pos)>=8){const px=Math.max(pos[0],Math.min(x,pos[0]+w)),py=Math.max(pos[1],Math.min(y,pos[1]+h)),a=Math.atan2(py-y,px-x);
         setA(LL[i],{x1:(x+Math.cos(a)*(r+2)).toFixed(1),y1:(y+Math.sin(a)*(r+2)).toFixed(1),x2:px.toFixed(1),y2:py.toFixed(1),visibility:'inherit'})} // inherit : caché avec son nom
       else LL[i].setAttribute('visibility','hidden');
-      LG[i].setAttribute('visibility','visible');t.classList.toggle('strong',strong);LR[i].classList.toggle('strong',strong);LR[i].classList.toggle('on',ids[i]===mapView.sel);LG[i].style.opacity=!F||F.s.has(ids[i])?1:.2}
+      LG[i].setAttribute('visibility','visible');t.classList.toggle('strong',strong);LR[i].classList.toggle('strong',strong);LR[i].classList.toggle('on',ids[i]===mapView.sel||ST.has(ids[i]));LG[i].style.opacity=!F||F.s.has(ids[i])?1:dimOf(F)}
     if(!edgesDone)elab.innerHTML=edgeLabels();
     // noms masqués : dits dans le bandeau (« · 4 noms masqués »), l'explication en infobulle ; plus de pilule flottante (critique du 25/11/2026)
     if(hidden!==lastHidden){lastHidden=hidden;const hid=els.radar.querySelector('.hid'),hud=els.radar.querySelector('.radar-hud');
@@ -1552,11 +1568,16 @@ function renderMap(q){
   // Cadre utile : chaque zone réserve le bord dont elle est le plus près (bandeau large : haut ou bas ; colonne : gauche ou droite),
   // plus 8 px ; withSheet : la fiche réserve le bas ou la gauche, ce qui garde la plus grande échelle. Renvoie le rectangle (x0..x1,
   // y0..y1), l'échelle k et le déplacement (tx,ty) qui y posent le cadre entier, centré : la disposition ne change pas, elle rapetisse.
-  function fitView(withSheet){const m={t:0,r:0,b:0,l:0};
-    for(const z of zones()){if(z.k==='sheet'||!(z.w>0&&z.h>0))continue;
+  function fitView(withSheet){const m={t:0,r:0,b:0,l:0},flex=[];
+    for(const z of zones()){if(z.k==='sheet'||z.k==='stars-over'||!(z.w>0&&z.h>0))continue; // stars-over : recommandations dépliées sur téléphone, par-dessus la carte
+      if(z.k==='stars'){flex.push(z);continue} // 2.2.0 : Ma Constellation, réservée plus bas par le bord qui garde la plus grande échelle
       if(z.w>=z.h){if(z.y<=H-z.y-z.h)m.t=Math.max(m.t,z.y+z.h);else m.b=Math.max(m.b,H-z.y)}
       else if(W-z.x-z.w<=z.x)m.r=Math.max(m.r,W-z.x);else m.l=Math.max(m.l,z.x+z.w)}
     const at=o=>{const x0=o.l+8,x1=W-o.r-8,y0=o.t+8,y1=H-o.b-8,k=Math.max(.3,Math.min(1,(x1-x0)/W,(y1-y0)/H));return {x0,x1,y0,y1,k,cx:(x0+x1)/2,cy:(y0+y1)/2}};
+    for(const z of flex){const band={...m},col={...m}; // bandeau (haut ou bas) ou colonne (gauche ou droite), comme la fiche
+      if(z.y<=H-z.y-z.h)band.t=Math.max(m.t,z.y+z.h);else band.b=Math.max(m.b,H-z.y);
+      if(W-z.x-z.w<=z.x)col.r=Math.max(m.r,W-z.x);else col.l=Math.max(m.l,z.x+z.w);
+      Object.assign(m,at(band).k>=at(col).k?band:col)}
     let f=at(m);if(withSheet){const b=sheetBox(),A=at({...m,b:Math.max(m.b,b.h)}),Bv=at({...m,l:Math.max(m.l,b.w)});f=A.k>=Bv.k?A:Bv}
     return {...f,tx:f.cx-f.k*CX,ty:f.cy-f.k*CY}}
   function freeCenter(){const f=fitView(true);return {x:f.cx,y:f.cy}} // 2.1.2 : milieu du cadre utile, fiche comprise
@@ -1695,7 +1716,10 @@ function renderMap(q){
   const toggleGlobe=()=>{mapGlobeOn=!mapGlobeOn;svg.classList.toggle('globe',mapGlobeOn);notify({globe:mapGlobeOn});draw()};
   const api={togglePause,toggleGlobe,zoomIn:()=>zoomAt(W/2,H/2,1.5),zoomOut:()=>zoomAt(W/2,H/2,1/1.5),fit:()=>fitIds(mapView.grp==null?null:gl[mapView.grp].map(x=>x.id)),recenter,
     select:id=>select(id||null,true),find:id=>{mapView.grp=null;mapView.grpId=null;markGroups();select(id,true)},group:g=>setGroup(g),
-    stop:()=>{cancelAnimationFrame(radarRaf);radarRaf=0;cancelAnimationFrame(anim)}};
+    // 2.2.0 : le HUD a changé de taille (Ma Constellation) : zones relues, et la vue d'ensemble recadrée dans le cadre utile
+    zonesChanged:()=>{zt=-1e9;if(mapView.auto&&!mapView.sel)fitIds(null)},
+    stop:()=>{cancelAnimationFrame(radarRaf);radarRaf=0;cancelAnimationFrame(anim);if(mapStarsHook===starsHook)mapStarsHook=null}};
+  const starsHook=()=>{readStars();draw()};mapStarsHook=starsHook;
   if(mapView.auto)Object.assign(mapView,(f=>({k:f.k,tx:f.tx,ty:f.ty}))(fitView(!!mapView.sel))); // 2.1.2 : vue d'ensemble dans le cadre utile
   svg.classList.toggle('globe',mapGlobeOn);markGroups();draw();renderInfo();notify({paused:!!cfg.mapPause,globe:mapGlobeOn,log:mapPassLog.map(x=>({...x}))});
   // Largeur des noms mesurée avec la police de la page : si Roboto n'est pas encore chargée, on redessine une fois qu'elle l'est,
@@ -1898,7 +1922,7 @@ function renderMap(q){
     // intro, ni animation, ni taille qui se règle) et que l'état est celui de la dernière image, on ne repeint pas : mesuré avant
     // ce changement, la carte réécrivait environ 7 000 attributs par seconde même arrêtée.
     orbitStep(dt);
-    const sig=hover+'|'+mapView.sel+'|'+mapView.k+'|'+mapView.tx+'|'+mapView.ty+'|'+mapView.rot+'|'+mapView.q.join(',')+'|'+pv+'|'+mapGlobeOn;
+    const sig=hover+'|'+mapView.sel+'|'+starV+'|'+mapView.k+'|'+mapView.tx+'|'+mapView.ty+'|'+mapView.rot+'|'+mapView.q.join(',')+'|'+pv+'|'+mapGlobeOn;
     const idle=cfg.mapPause&&!drag&&!spin&&!intro&&!items.length&&sig===drawnSig&&!R.some((r,i)=>Math.abs(Rt[i]-r)>.01);
     if(now-lastDraw>33&&!idle){lastDraw=now;drawnSig=sig;draw()}
     // 2.1.2 (D9-16) : plus d'écho radar autour des planètes (anneau décoratif .ping retiré, avec sa boucle)
@@ -2800,6 +2824,15 @@ async function overlapRows(chans,days,max){
     return {actives,shared:await readShared(kept),kept}}
   catch(e){if(/PGRST205|42P01|Supabase 404/.test(e.message))return null;throw e}}
 window.overlapRows = overlapRows
+// Ma Constellation (2.2.0) : lignes de daily_overlap_matrix où l'une des chaînes choisies est a ou b, depuis d0 (jour du début des
+// liens de la Carte, q.t0), en une seule requête (allRows avance par pages de 1 000). Le classement est dans app/src/lib/calculs.ts
+// (constellationRecs). null : pas de base Supabase, ou base sans la table.
+async function constellationRows(stars,d0){
+  if(!isCloud()||!stars.length||!d0)return null;
+  const l='in.('+stars.map(encodeURIComponent).join(',')+')';
+  try{return await allRows('daily_overlap_matrix?select=d,a,b,shared_viewers&or=(a.'+l+',b.'+l+')&d=gte.'+d0+'&order=d.asc,a.asc,b.asc')}
+  catch(e){if(/PGRST205|42P01|Supabase 404/.test(e.message))return null;throw e}}
+window.constellationRows = constellationRows
 // Historique du réseau entier (fonction SQL network_history, voir schema.sql) ; les viewers uniques du réseau passent par periodReach(['*'], jours).
 async function networkHistory(days){
   if(!isCloud())return null;
