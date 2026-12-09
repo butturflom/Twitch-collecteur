@@ -12,7 +12,7 @@ import { apiQueue } from './task-queue.js';
 import { retryHandler } from './retry-handler.mjs';
 import { metrics } from './metrics.mjs';
 
-const VERSION = '1.6.14';
+const VERSION = '1.6.15';
 const DIR = path.dirname(fileURLToPath(import.meta.url));
 const CFG_PATH = path.join(DIR, 'config.json');
 const PENDING_PATH = path.join(DIR, 'en-attente.json');
@@ -48,7 +48,8 @@ cfg.supabaseUrl = cfg.supabaseUrl.replace(/\/+$/, '');
 }
 const apiOn = !!(cfg.twitchClientId && cfg.twitchClientSecret);
 // Durées gardées dans la base, en jours (config.json). Événements et relevés de viewers sont réglables depuis la 1.6.11.
-const RETENTION = { minutes: cfg.joursDetailMinute || 14, presence: cfg.joursPresence || 21, events: cfg.joursEvenements || 60, snaps: cfg.joursReleves || 30 };
+// Défauts depuis la 1.6.15 : 7, 1, 3 et 3 jours, les mêmes que ceux de cleanup() dans schema.sql et que config.exemple.json.
+const RETENTION = { minutes: cfg.joursDetailMinute || 7, presence: cfg.joursPresence || 1, events: cfg.joursEvenements || 3, snaps: cfg.joursReleves || 3 };
 const DB_WARN_MB = 400; // l'offre gratuite de Supabase s'arrête à 500 Mo
 
 /* ---------- une seule instance (fichier pid créé de façon atomique + battement toutes les 30 s) ---------- */
@@ -724,7 +725,7 @@ async function checkDbSize() {
     if (typeof mb === 'number') dbMb = mb;
     if (dbMb >= DB_WARN_MB && Date.now() - dbWarned > DAY) {
       dbWarned = Date.now();
-      log(`Attention : la base Supabase pèse ${dbMb} Mo (limite de l'offre gratuite : 500 Mo). Baisse "joursPresence" dans config.json ou suis moins de chaînes.`);
+      log(`Attention : la base Supabase pèse ${dbMb} Mo (limite de l'offre gratuite : 500 Mo). Pistes : suivre moins de chaînes, reconstruire les index gonflés ou passer à une offre payante (LISEZMOI.md §5).`);
     }
   } catch (e) {
     if (!dbErrLogged) { dbErrLogged = true; log('Taille de la base inconnue' + schemaHint(e) + ' :', e.message); }

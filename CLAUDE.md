@@ -65,7 +65,7 @@ Le plan global d'audit et de préparation des chantiers est `PLAN-AUDIT-OVERLAP.
 - Chaque lot a un id. L'idempotence est assurée côté SQL via `ingested_batches`. Les lots non envoyés sont persistés dans `en-attente.json` et renvoyés plus tard.
 - Il n'accepte qu'une seule instance, via le verrou `collecteur.pid` (pid:heartbeat). L'arrêt propre se demande en créant `arreter.flag`.
 - La liste des chaînes vient de la table `channels`, resynchronisée toutes les 60 s (max 100). Elle est modifiée depuis le tableau de bord, pas dans config.json.
-- La rétention est réglée dans config (`joursDetailMinute`, `joursPresence`, `joursEvenements`, `joursReleves`) et appliquée par la fonction SQL `cleanup`. Défauts du code : 14, 21, 60 et 30 jours. Décision du 02/12 : on reste sur 7 et 14 jours (propos de l'utilisateur ; correspondance exacte avec `config.json` à confirmer, non relu ici) ; en place au 30/11 d'après A0 : présences 1 j, minutes 7 j, événements 3 j, relevés 3 j. La recommandation 2, 1, 2, 2 de la 1.6.11 est abandonnée. Une alerte se déclenche au-delà de 400 Mo (palier gratuit Supabase : 500 Mo).
+- La rétention est réglée dans config (`joursDetailMinute`, `joursPresence`, `joursEvenements`, `joursReleves`) et appliquée par la fonction SQL `cleanup`. Défauts du code depuis la 1.6.15 : 7, 1, 3 et 3 jours, dans cet ordre (avant : 14, 21, 60 et 30), les mêmes dans `config.exemple.json` et `cleanup()` ; 7, 1, 3, 3 est confirmé le 09/12 (décision D1, `SUIVI.md` §4 et §8). `config.json`, non relu ici, fait foi pour l'installation en place. La recommandation 2, 1, 2, 2 de la 1.6.11 est abandonnée. Une alerte se déclenche au-delà de 400 Mo (palier gratuit Supabase : 500 Mo).
 - Le fuseau horaire est Europe/Paris partout. `collecteur.log` tourne à 5 Mo.
 - `collecteur/` contient une **autre copie** du collecteur, utilisée par l'image Docker (`collecteur/Dockerfile`, avec metrics, retry-handler et task-queue). Une modification du collecteur doit être reportée dans les deux copies, ou alors il faut préciser laquelle est visée.
 
@@ -100,11 +100,11 @@ Le plan global d'audit et de préparation des chantiers est `PLAN-AUDIT-OVERLAP.
 Un fichier, un rôle. Quand un fait change, mets à jour le fichier qui le porte, et un seul.
 
 - `LISEZMOI.md` : guide utilisateur (installer, tableau de bord, mise à jour, conservation).
-- `CHANGELOG.md` : notes de version, de la plus ancienne à la plus récente. Une entrée par version du collecteur (`VERSION` dans `collecteur.mjs`, 1.6.14) ou du tableau de bord (`version` dans `app/package.json`, 2.0.55 au 09/12). Toute entrée porte son numéro ; une entrée datée sans numéro n'est pas acceptée. Une modification du tableau de bord donne lieu à un nouveau numéro dans `app/package.json` et à une entrée numérotée. Dire si `schema.sql` doit être rejoué.
+- `CHANGELOG.md` : notes de version, de la plus ancienne à la plus récente. Une entrée par version du collecteur (`VERSION` dans `collecteur.mjs`, 1.6.15) ou du tableau de bord (`version` dans `app/package.json`, 2.0.56 au 09/12). Toute entrée porte son numéro ; une entrée datée sans numéro n'est pas acceptée. Une modification du tableau de bord donne lieu à un nouveau numéro dans `app/package.json` et à une entrée numérotée. Dire si `schema.sql` doit être rejoué.
 - `SUIVI.md` : état des chantiers, PR, décisions. À mettre à jour à chaque PR fusionnée ou décision prise.
 - `CLAUDE.md` (ce fichier) et `.claude/CLAUDE.md` : repères pour Claude Code.
 - `app/CLAUDE.md` et `app/LISEZMOI.md` : tableau de bord (code, ponts, mode démo).
-- `DOCKER.md` : conteneurs. La copie `collecteur/` est alignée sur la 1.6.14 depuis le 30/11 ; la racine fait foi, à reporter à chaque version.
+- `DOCKER.md` : conteneurs. La copie `collecteur/` est alignée sur la 1.6.15 depuis le 09/12 ; la racine fait foi, à reporter à chaque version.
 - `DESIGN.md` et `PRODUCT.md` (racine) : design et produit, ils font foi. `.impeccable/` garde les anciens rapports de l'outil Impeccable (retiré le 26/11) : historique seulement, ne pas s'y fier sans comparaison.
 - `IDEES.md` : boîte à idées et plans, tenue par l'orchestrateur.
 - `control-center/` et `lancer-control-center.bat` : tableau de bord de suivi du projet, **vue dérivée** de `SUIVI.md` et `IDEES.md` (décision D5 du 08/12), lancé en local par double-clic. Le registre `control-center/data/registry.csv` est mis à jour dans la même PR que `SUIVI.md` ; la règle d'état est dans `control-center/README.md`, les spécifications dans `control-center/SPECIFICATIONS.md`.

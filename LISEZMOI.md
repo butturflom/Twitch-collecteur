@@ -11,7 +11,7 @@ Les notes de chaque version sont dans [CHANGELOG.md](CHANGELOG.md).
 ### 1.1 La base Supabase (une seule fois)
 
 1. Sur supabase.com, crée un **nouveau projet** gratuit (région Paris, eu-west-3). Garde-le séparé de tes autres projets.
-2. Dans le projet : **SQL Editor** → **New query** → colle tout le contenu de `schema.sql` → **Run**.
+2. Dans le projet : **SQL Editor** → **New query** → colle tout le contenu de `schema.sql` → **Run**. Fais ensuite de même avec `scripts/cron_rollup.sql` : sans ces calculs de nuit, l'historique se perd (§5).
 3. **Project Settings** → **API Keys** : note la **clé publique** (`sb_publishable_…`) et la **clé secrète** (`sb_secret_…`). Dans **Data API**, note l'URL du projet (`https://….supabase.co`).
 
 ### 1.2 L'API Twitch (conseillé)
@@ -71,13 +71,25 @@ Les durées se règlent dans `config.json` :
 
 | Clé | Défaut du code | Rôle |
 |---|---|---|
-| `joursDetailMinute` | 14 | Détail minute par minute (courbes fines) |
-| `joursPresence` | 21 | Présences des viewers : la donnée la plus lourde (environ 0,3 Ko par viewer, par chaîne et par jour) |
-| `joursEvenements` | 60 | Bans, timeouts, chats vidés, messages supprimés |
-| `joursReleves` | 30 | Relevés de viewers |
+| `joursDetailMinute` | 7 | Détail minute par minute (courbes fines) |
+| `joursPresence` | 1 | Présences et passages des viewers, en plus du jour en cours : la donnée la plus lourde (environ 0,3 Ko par viewer, par chaîne et par jour). 1 est le minimum |
+| `joursEvenements` | 3 | Bans, timeouts, chats vidés, messages supprimés |
+| `joursReleves` | 3 | Relevés de viewers |
 | `alertes` | `true` | Notifications Windows en cas d'envois bloqués ; `false` les coupe |
 
-Avec 86 chaînes, la version 1.6.11 a mesuré jusqu'à 19 Mo par heure aux heures de pointe, et recommande pour l'offre gratuite **2, 1, 2, 2** pour `joursDetailMinute`, `joursPresence`, `joursEvenements`, `joursReleves` : les périodes « 7 jours » et « 30 jours » ne montrent alors que 2 jours. Ce réglage n'est pas retenu : il réduit « 7 jours » à 2 jours. Décision du 02/12 : on reste sur 7 et 14 jours ; en place au 30/11 d'après le dossier A0 : 7 jours de détail minute, 1 de présences, 3 d'événements et de relevés (à confirmer dans `config.json`). Le fichier `config.exemple.json` garde les défauts du code ; c'est `config.json` qui fait foi. Une ligne supprimée ne fait pas baisser la taille annoncée tout de suite : la place est réutilisée pour les nouvelles données.
+Depuis le collecteur 1.6.15, les défauts sont **7, 1, 3 et 3 jours** (avant : 14, 21, 60 et 30), et `config.exemple.json` écrit les mêmes. Une valeur écrite dans `config.json` fait toujours foi. **Attention en mettant à jour** : une clé absente de ton `config.json` prend le nouveau défaut, et le détail plus ancien est effacé dès le ménage suivant, sans retour possible. Pour garder plus longtemps, écris la clé avant de redémarrer le collecteur. Un `config.json` créé avec l'ancien exemple écrit 14 et 21 : il garde ces deux durées, plus lourdes.
+
+Les résumés quotidiens, jamais purgés, nourrissent l'historique et les périodes longues. Ils sont calculés chaque nuit par la base : lance une fois `scripts/cron_rollup.sql` dans le SQL Editor, après `schema.sql`. Avec 1 jour de présences, une journée qui n'est pas résumée le lendemain est perdue. Ce qui se lit dans le détail (trajets, carte, fidélité des viewers) ne remonte pas plus loin que les durées ci-dessus.
+
+### Quand la base est presque pleine
+
+Les durées par défaut sont déjà courtes, et `joursPresence` est à son minimum. Les leviers restants :
+
+- **Suivre moins de chaînes** (**Réglages** → **Chaînes suivies**).
+- **Reconstruire les index gonflés**. Le ménage ne reconstruit tout seul que les index des colonnes `rev`. Pour les autres (surtout ceux de `presence`, la plus grosse table), suis `scripts/reindex-index-gonfles.sql` dans le **SQL Editor**, une instruction à la fois : jamais le fichier entier. La reconstruction prend de la place le temps de l'opération, et les index peuvent regonfler ensuite.
+- **Passer à une offre payante** de Supabase.
+
+Une ligne supprimée ne fait pas baisser la taille annoncée tout de suite : la place est réutilisée pour les nouvelles données.
 
 Le bilan des viewers des raids reçus (`raid_bilan`) est calculé chaque nuit avant le ménage et n'est jamais purgé (environ 0,5 Mo par mois, estimé).
 

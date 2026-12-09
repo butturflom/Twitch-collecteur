@@ -42,7 +42,7 @@ Contrairement aux sites de stats publics (TwitchTracker, SullyGnome…), Overlap
 - `app/src/legacy/legacy.js` garde la collecte, le stockage, la synchronisation Supabase et les calculs. Il envoie les données à React par des événements `legacy:*`. Le moteur de dessin de la Carte reste volontairement impératif dans legacy.js : React gère la page autour.
 - Mode démo en dev seulement : `npm run dev` puis `?demo=<onglet>`.
 - La liste des chaînes ne se modifie qu'avec le code du tableau de bord (`codeTableau` dans `config.json`).
-- Limites de rétention : détail minute par minute 7 jours (défaut du code 14), présences 1 jour, événements et relevés 3 jours (relevé du 30/11 d'après le dossier A0 ; « on reste sur 7 et 14 jours », propos de l'utilisateur le 02/12 ; correspondance exacte avec `config.json` à confirmer). Les agrégats quotidiens (`daily_*`) sont conservés : ils nourrissent l'historique sur 30 et 90 jours. Les états « du moment » (pub déclarée, labels, réglages du chat) n'ont pas d'historique antérieur à leur ajout.
+- Limites de rétention : détail minute par minute 7 jours, présences 1 jour, événements et relevés 3 jours (défauts du code depuis le collecteur 1.6.15, confirmés le 09/12 par ce que le collecteur déclare à la base). Les agrégats quotidiens (`daily_*`) sont conservés : ils nourrissent l'historique sur 30 et 90 jours. Les états « du moment » (pub déclarée, labels, réglages du chat) n'ont pas d'historique antérieur à leur ajout.
 - Un utilisateur, un ordinateur. Pas de comptes, pas de partage. Sur téléphone, les pages doivent rester lisibles (320 et 390 px), sans fonctions propres au mobile (`DESIGN.md` §10).
 
 ## Brand Commitments

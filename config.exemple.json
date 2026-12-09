@@ -4,6 +4,8 @@
   "twitchClientId": "",
   "twitchClientSecret": "",
   "chainesParDefaut": ["etoiles", "xari", "gotaga", "kamet0"],
-  "joursDetailMinute": 14,
-  "joursPresence": 21
+  "joursDetailMinute": 7,
+  "joursPresence": 1,
+  "joursEvenements": 3,
+  "joursReleves": 3
 }

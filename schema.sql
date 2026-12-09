@@ -449,10 +449,12 @@ begin
   return n;
 end $$;
 
+-- 09/12/2026 : durées par défaut ramenées à 7, 1, 3 et 3 jours (avant : 14, 21, 60, 30), les mêmes que celles du collecteur 1.6.15.
+--   Le collecteur passe toujours ses quatre durées : ces défauts ne servent qu'à un appel écrit à la main ou à un très ancien collecteur.
 drop function if exists cleanup(int, int);
 drop function if exists cleanup(int, int, int, int);
-create or replace function cleanup(days_minutes int default 14, days_presence int default 21,
-                                   days_events int default 60, days_snaps int default 30,
+create or replace function cleanup(days_minutes int default 7, days_presence int default 1,
+                                   days_events int default 3, days_snaps int default 3,
                                    max_rows int default 100000) returns bigint
 language plpgsql set search_path = public, pg_catalog as $$
 declare

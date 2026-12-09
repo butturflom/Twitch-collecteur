@@ -816,3 +816,21 @@ Correctif d'Audiences et précision de l'en-tête (audit du 08/12, AC-05 et AC-0
 Retouche de texte. `schema.sql` : pas à rejouer. Collecteur inchangé.
 
 - **Audiences, partie Raids** : le bandeau du haut s'appelle « Derniers raids » (il montre les plus récents, même hors période) ; le tableau de la période garde « Raids reçus ». Plus de double titre « Raids reçus » d'affilée, introduit par la réorganisation 2.0.52.
+
+## Collecteur 1.6.15 (09/12/2026)
+
+`schema.sql` n'est **pas** à rejouer : le collecteur envoie toujours ses quatre durées à `cleanup()`. Les défauts écrits dans `schema.sql` ont été alignés pour une nouvelle installation ou une prochaine exécution.
+
+**À lire avant de redémarrer** : si ton `config.json` n'a pas les clés `joursDetailMinute`, `joursPresence`, `joursEvenements` ou `joursReleves`, le détail sera désormais effacé bien plus tôt, dès le premier ménage, sans retour possible. Pour garder les anciennes durées, écris ces clés avant de redémarrer (anciens défauts : 14, 21, 60 et 30 ; ils pèsent beaucoup plus sur les 500 Mo de l'offre gratuite).
+
+- **Conservation** : défauts 7, 1, 3 et 3 jours (détail minute, présences, événements, relevés), au lieu de 14, 21, 60 et 30. Les mêmes dans `config.exemple.json`, `schema.sql` et la copie Docker. Les résumés quotidiens ne sont pas touchés ; avec 1 jour de présences, il faut que `scripts/cron_rollup.sql` soit en place pour qu'ils se calculent.
+- **Alerte à 400 Mo** : elle ne conseille plus de baisser `joursPresence`, déjà au minimum, et renvoie à `LISEZMOI.md` §5 (moins de chaînes, index gonflés, offre payante).
+- Le changement prend effet au prochain démarrage du collecteur.
+
+## Tableau de bord 2.0.56 (09/12/2026)
+
+Textes et durées par défaut. Aucun calcul ne change. `schema.sql` : pas à rejouer.
+
+- **Base presque pleine** : même nouveau conseil que le collecteur, dans la pilule d'état et dans les Réglages.
+- **Réglages** : tant que le collecteur n'a pas annoncé ses durées, la note cite 7, 1, 3 et 3 jours. Le mode « Ce navigateur » garde ses durées propres.
+- **Clips** : le message d'absence de chat ne cite plus « 14 jours ».
