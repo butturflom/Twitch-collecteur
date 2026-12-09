@@ -19,32 +19,33 @@ Ordre : audit → propositions et validation → tokens/thèmes → assets → c
 - Tableau de bord **2.0.56** (09/12, L7). Collecteur **1.6.16** : **fusionnée sur GitHub** (PR #199, merge `40b88ec`, 09/12) mais **pas encore tirée ni redémarrée sur ce PC**. Le dossier principal n'a pas fait `git pull` : le processus en service est l'ancienne version ; un `git pull` change `collecteur.mjs` sur le disque, et la tâche planifiée relancerait la 1.6.16 si le processus tombe. Pull et redémarrage : à l'utilisateur. Essayée sur une fausse base seulement.
 - Base : **335 Mo sur 500** (09/12, séance D8), +8 à +13 Mo par jour (trois mesures seulement) : 400 Mo vers le 14 au 17/12, 500 Mo vers le 22 au 29/12 sans action. Rétention **7, 1, 3, 3** confirmée le 09/12 par ce que le collecteur déclare à la base (décision D1, §4 et §8) ; `config.json` non lu.
 - Livré : campagne design D0 à D9 (il ne reste que les verdicts), onglets réorganisés (2.0.52), planètes de la Carte corrigées (2.0.53), audit complet du 08/12 (D1 à D8, §4). Faits le 09/12 : L1 (2.0.54), D8, L2 (`npm run fumee`), CC1, CC2, L3, L7 (partie code).
-- L7 partie base non faite : `scripts/reindex-index-gonfles.sql` est à lancer par l'utilisateur, une instruction à la fois (essayé sur PGlite seulement). Le gain ne durera probablement pas (index de `presence` : 35 Mo le 05/12 après reconstruction, 76 Mo le 09/12). Le choix durable du stockage est ouvert : options A à D dans `IDEES.md`, « Stockage durable (09/12) ».
+- L7 partie base non faite : `scripts/reindex-index-gonfles.sql` est à lancer par l'utilisateur, une instruction à la fois (essayé sur PGlite seulement). Le gain ne durera probablement pas (index de `presence` : 35 Mo le 05/12 après reconstruction, 76 Mo le 09/12). Stockage durable : A puis B choisis le 09/12 (C et D en réserve, `IDEES.md`).
 - Journaux Supabase : le compteur dépassé est celui des journaux **lus** (142,67 Go sur 100) ; aucun code du dépôt ne les lit ; pas d'appel `query_logs` sans accord.
 - Dépôt GitHub public : voulu. OSOS écarté. Control Center : vue dérivée, statuts changés par `node scripts/cc.mjs lot` (`control-center/README.md`).
 
 **Prochaines actions (ordre validé par l'utilisateur le 09/12, remplace celui du plan de l'audit du 08/12)**
 1. **L4 élargi : fait le 09/12** (PR #200) : ce fichier sous 50 Ko, `IDEES.md` archivé, registre resynchronisé, faits faux et chemins cassés corrigés.
 2. **L10** : script de ménage git, lancé par l'utilisateur (11 worktrees périmés de 44 à 125 commits de retard ; `b3d-9` et `lot4a-hero` gardés, D7). Absorbe ATT-10 et le « Ménage » de l'ancien §0.
-3. **L9** : CI GitHub Actions et protection de `main` (D6).
-4. **L8 élargi** : confidentialité D2 à D4, garde-fous (ATT-05), code du tableau (essais par la lecture non comptés ; faiblesses a, b, c), point de conformité de L7 (l'empreinte d'un viewer reste jusqu'à environ 2 jours avec `joursPresence` = 1).
-5. **L11** : calculs et libellés (médiane, personnes-jours), passée de P3 à P2.
-6. **Agences** : rapport mensuel avec les analyses récentes, essai sur une vraie base (jamais fait), rendez-vous avec 3 à 5 agences (`VALIDATION-AGENCES.md`), trajectoire à 30 jours.
-7. **S1 puis S2** (S2 absorbe L12), avant la purge de `ecoute` (vers le 22/01 si l'écoute date du 23/11 : déduit, non vérifié).
-8. **L5, L6, puis S3 à S5** (S4 absorbe P6, les petites chaînes). L5 ne répond pas au dépassement des journaux Supabase.
+3. **L7b** (stockage durable, option B choisie le 09/12) : `cleanup()` reconstruit aussi les index de `presence`, `events` et `clips` ; doublon `snaps_c_t_idx` supprimé. Code d'abord, rejeu de `schema.sql` sur « oui ». À faire avant que le gain du script des index ne se reperde.
+4. **L9** : CI GitHub Actions et protection de `main` (D6).
+5. **L8 élargi** : confidentialité D2 à D4, garde-fous (ATT-05), code du tableau (essais par la lecture non comptés ; faiblesses a, b, c), point de conformité de L7 (l'empreinte d'un viewer reste jusqu'à environ 2 jours avec `joursPresence` = 1).
+6. **L11** : calculs et libellés (médiane, personnes-jours), passée de P3 à P2.
+7. **Agences** : rapport mensuel avec les analyses récentes, essai sur une vraie base (jamais fait), rendez-vous avec 3 à 5 agences (`VALIDATION-AGENCES.md`), trajectoire à 30 jours.
+8. **S1 puis S2** (S2 absorbe L12), avant la purge de `ecoute` (vers le 22/01 si l'écoute date du 23/11 : déduit, non vérifié).
+9. **L5, L6, puis S3 à S5** (S4 absorbe P6, les petites chaînes). L5 ne répond pas au dépassement des journaux Supabase.
 
 Dormant : chantier D (hébergement), après un premier contrat. En parallèle de tout cela, une séance unique de verdict à l'écran sur les vraies données (ATT-00).
 
 **Échéances**
 - **11 ou 12/12** : remesurer la base (335 Mo le 09/12).
-- **Avant le 14/12** : lancer le script des index (après la remesure) et choisir le stockage durable.
+- **Avant le 14/12** : lancer le script des index (option A, après la remesure) ; L7b juste après.
 - **Janvier** : trajectoire à 30 jours (pente, écart à la moyenne, jamais une prédiction), dans « Agences » et dans le rapport mensuel ; glissée du 23/12 à janvier le 09/12.
 - **Avant ~22/01** : S2 (purge de `ecoute`).
 - **Fin décembre à janvier** : Agences (analyses récentes, essai sur vraie base, rendez-vous).
 
 **Attend l'utilisateur**
 - **Pull et redémarrage du collecteur** (1.6.16, voir État).
-- **Remesure de la base le 11 ou 12/12**, script `scripts/reindex-index-gonfles.sql`, **choix du stockage durable avant le 14/12**.
+- **Remesure de la base le 11 ou 12/12**, script `scripts/reindex-index-gonfles.sql` (option A) **avant le 14/12**.
 - **Une séance unique de verdict à l'écran sur les vraies données** (ATT-00) : 2.0.52 (Vue d'ensemble, Audiences, Par chaîne, Réglages), 2.0.43 à 2.0.49 (planètes hors ligne, Par jeu, Chat, Clip, Réglages sur téléphone, graphique de chevauchement, PDF de roster, rapport mensuel), logo, intro et planète de la 2.0.50, alertes de rythme sur 14 journées, carte des migrations gardée, Control Center (CC1, CC2), Audiences de L1.
 - **Rendez-vous** avec 3 à 5 agences ; projet Supabase d'un premier client (coût, RGPD).
 - Décisions : une paire n'est retenue qu'avec au moins une journée à 10 personnes en commun (lot C) ; écriture des `kind_*` du 24 au 30/11 en base.
@@ -194,7 +195,7 @@ Audit complet du 08/12 (5 domaines en lecture seule, synthèse : 28 constats, 0 
 | D9-3 | **Trajectoire à 30 jours glissée** du 23/12 à janvier, dans le chantier « Agences » (pente, écart à la moyenne, jamais une prédiction ; aussi dans le rapport mensuel). |
 | D9-4 | **Fusions** : L12 dans S2 ; P6 (petites chaînes, jamais livré, aucune trace au `CHANGELOG.md`) dans S4 ; L8 absorbe les garde-fous (ATT-05), « code du tableau, essais par lecture non comptés », les faiblesses a, b, c de l'ancien §6 bis et le point de conformité de L7 ; L10 absorbe ATT-10 et le « Ménage » de l'ancien §0. L5 ne répond pas au dépassement des journaux Supabase. |
 | D9-5 | **Échéances fermées** : butoir du 20/12 de la campagne design (sans objet, tout est livré) ; carte des migrations du 8/12 (gardée, tranchée par la réorganisation des onglets) ; rétention (D1, ligne « Données » ci-dessus). |
-| D9-6 | **Stockage durable : options A à D préparées**, choix de l'utilisateur **en attente**, échéance avant le 14/12 (`IDEES.md`, « Stockage durable (09/12) »). Recommandation de l'orchestrateur : voir `IDEES.md`. |
+| D9-6 | **Stockage durable : A puis B choisis par l'utilisateur le 09/12** (A : script des index, par lui, après la remesure du 11 ou 12/12 ; B : lot L7b, avant L9). C (durées de `clips`, `words`, `chan_meta`) et D (palier Pro) en réserve (`IDEES.md`, « Stockage durable (09/12) »). |
 
 ## 5. Décisions remplacées ou obsolètes (historique)
 
