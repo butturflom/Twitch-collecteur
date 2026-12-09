@@ -8,7 +8,11 @@ Le fichier `../twitch-overlap.html` est maintenant **généré** à partir de ce
 npm install        # une seule fois
 npm run dev        # aperçu en direct sur http://localhost:5173 (se recharge à chaque modification)
 npm run build      # vérifie le code, construit, et recopie le résultat dans ../twitch-overlap.html
+npm test           # tests des calculs
+npm run fumee      # test de fumée de la Carte et d'Audiences en démo (Google Chrome doit être installé)
 ```
+
+`npm run fumee` (`scripts/fumee.mjs`) démarre son propre serveur sur un port libre, pilote le Chrome installé sans fenêtre (`playwright-core`, aucun navigateur téléchargé) et bloque tout accès hors de ce serveur. Il échoue si une planète de la Carte n'est pas visible à une position finie, si le bandeau des raids manque en arrivant directement sur Audiences, si `NaN` ou `Infinity` apparaît, ou sur une erreur JavaScript non attrapée. Il compte les 8 chaînes en direct de `seedMap()` et les 5 raids de `tickerDemo()` : si la démo change, ajuster `PLANETES` et `RAIDS`.
 
 Le build produit un seul fichier HTML autonome : le raccourci du Bureau (`ouvrir-twitch-overlap.vbs`) l'ouvre comme avant.
 
