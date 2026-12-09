@@ -11,3 +11,4 @@ date,type,ligne_registre,resume,preuve,auteur
 2026-12-09,lot,L7,"Lancer le script des index (utilisateur), remesurer le 11 ou le 12/12, décider du stockage durable (« à faire » → « en cours » ; validation « non demandée » → « en attente »)","Recoupé : branche l7-retention (1.6.15, 2.0.56) ; build et 13/13 tests ; script scripts/reindex-index-gonfles.sql essayé sur PGlite seulement",non précisé
 2026-12-09,décision,DEC-D1,Choix durable du stockage : suivi par L7 (« à faire » → « terminé techniquement »),"Recoupé : défauts 7, 1, 3, 3 et alerte réécrite (L7, 1.6.15)",non précisé
 2026-12-09,décision,DEC-RETENTION,"7, 1, 3, 3 confirmé ; CLAUDE.md corrigé avec L7 (statut « terminé techniquement »)",Recoupé : réglages déclarés par le collecteur (séance D8 du 09/12) et défauts alignés (L7),non précisé
+2026-12-09,lot,L7,statut « en cours »,"Recoupé : PR #197 (1.6.15, 2.0.56) ; build et 13/13 tests ; script des index essayé sur PGlite seulement",non précisé
