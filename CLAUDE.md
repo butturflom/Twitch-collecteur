@@ -45,7 +45,7 @@ node scripts/audit-projet.mjs
 docker compose up -d
 ```
 
-Pas de lint. Seul le contrôle de types `tsc --noEmit` se lance tout seul, avec `npm run build` ; `npm test` (calculs) et `npm run fumee` (rendu de la Carte et d'Audiences en démo) se lancent à la main. Ils ne couvrent ni le collecteur, ni SQL, ni les données réelles. Les scripts racine `diagnostic_phase1.mjs` et `calculate_limit.mjs` sont des outils de diagnostic et de charge lancés à la main avec `node`, après un `npm install` à la racine (`@supabase/supabase-js`). Ce ne sont pas des suites de tests. `scripts/rapport-mensuel.mjs` (rapport d'un client) recopie les chiffres et le style de `app/src/components/rosters/roster-report.ts` : les garder alignés.
+Pas de lint. Seul le contrôle de types `tsc --noEmit` se lance tout seul, avec `npm run build` ; `npm test` (calculs) et `npm run fumee` (rendu de la Carte et d'Audiences en démo) se lancent à la main ; depuis le 09/12, la CI GitHub (`.github/workflows/ci.yml`, job `verifier`) les lance aussi à chaque PR, avec `tsc`, `scripts/verifier-version.mjs` et `node --check` du collecteur. Ils ne couvrent ni le collecteur, ni SQL, ni les données réelles. Les scripts racine `diagnostic_phase1.mjs` et `calculate_limit.mjs` sont des outils de diagnostic et de charge lancés à la main avec `node`, après un `npm install` à la racine (`@supabase/supabase-js`). Ce ne sont pas des suites de tests. `scripts/rapport-mensuel.mjs` (rapport d'un client) recopie les chiffres et le style de `app/src/components/rosters/roster-report.ts` : les garder alignés.
 
 
 ## Plan directeur Overlap — audits et évolution

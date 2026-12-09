@@ -28,3 +28,5 @@ date,type,ligne_registre,resume,preuve,auteur
 2026-12-09,lot,L10,Script de ménage livré ; reste à le lancer (utilisateur) (« en cours » → « terminé techniquement »),"Recoupé : PR #201 : scripts/menage-git.mjs ; simulation relancée par l'orchestrateur (10 worktrees, 16 branches, 35 à décider) ; test --appliquer sur dépôt jetable par l'agent ; aucune suppression réelle",Orchestrateur
 2026-12-09,lot,L7b,« à faire » → « en cours »,,Orchestrateur
 2026-12-09,lot,L7b,Option B livrée en code ; mise en production par l'utilisateur (« en cours » → « terminé techniquement »),"Recoupé : PR #202 : rebuild_bloated_indexes, 4 jobs cron, script du doublon ; essai PGlite rejoué par l'orchestrateur ; rien appliqué en production",Orchestrateur
+2026-12-09,lot,L9,« à faire » → « en cours »,,Orchestrateur
+2026-12-09,lot,L9,CI livrée ; protection de main exigeant verifier (« en cours » → « terminé techniquement »),"Recoupé : PR #203 : job verifier vert sur ubuntu-latest (40 s) : npm ci, tsc, 13 tests, fumée, versions, node --check ; protection de main posée après la fusion",Orchestrateur
