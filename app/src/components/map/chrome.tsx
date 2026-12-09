@@ -40,7 +40,7 @@ export function LegendRows({ d }: { d: MapData }) {
   return (
     <ul className="grid gap-2">
       <li className={row}><span aria-hidden className={sw}><i className="size-2 rounded-full bg-zinc-300" /><i className="size-3.5 rounded-full bg-zinc-300" /></span><span>taille = viewers en direct</span></li>
-      <li className={row}><span aria-hidden className={sw}><i className="size-4 rounded-full bg-[radial-gradient(circle,var(--star-core)_0_35%,var(--star-gold)_36%_60%,transparent_62%)]" /></span><span>étoile = le plus de viewers actifs du système · plus près d’elle = plus de viewers en commun</span></li>
+      <li className={row}><span aria-hidden className={cn(sw, "text-[12px] font-semibold text-(--map-ink)")}>Aa</span><span>nom en gras = étoile, le plus de viewers actifs du système · plus près d’elle = plus de viewers en commun</span></li>
       <li className={row}><span aria-hidden className="flex flex-col items-center gap-1.5"><i className="h-[2px] w-5 rounded-full bg-map-link" /><i className="h-[4.5px] w-5 rounded-full bg-map-link" /></span><span>trait de 10 % à 50 % et plus : part des viewers de la plus petite aussi vus chez l’autre{d.since && `, depuis le ${d.since}`}</span></li>
       {d.groups && <li className={row}><span aria-hidden className={sw}>{d.groups.slice(0, 3).map((g) => <i key={g.i} className="size-2 rounded-full" style={{ background: g.color }} />)}</span><span>couleur = groupe</span></li>}
     </ul>
@@ -62,7 +62,7 @@ export function MapLegend({ d, open, onOpen, sheet, hidden }: { d: MapData; open
   const toggle = (v: boolean) => { setFocus(true); onOpen(v) }
   const take = (el: HTMLButtonElement | null) => { if (el && focus) { el.focus({ preventScroll: true }); setFocus(false) } }
   return (
-    <aside aria-label="Légende de la carte" className={cn("map-legend", hidden && "invisible")} data-open={open || undefined} data-sheet={sheet || undefined}>
+    <aside data-hud-zone="legend" aria-label="Légende de la carte" className={cn("map-legend", hidden && "invisible")} data-open={open || undefined} data-sheet={sheet || undefined}>
       {open ? (
         <div className="map-glass map-legend-panel max-h-[calc(100cqh-60px)] overflow-y-auto rounded-2xl px-3.5 py-3 text-[12.5px]">
           <div className="mb-2 flex items-center justify-between gap-3">
@@ -128,7 +128,7 @@ export function MapStatus({ d, radar, scope, open, onOpenChange }: { d: MapData;
   const view = [...(narrow ? [lang, d.live.on ? "" : "hors ligne comprises", ...filters] : []), r.view, r.hidden].filter(Boolean).join(" · ")
   const sep = <i aria-hidden className="h-4 w-px shrink-0 bg-white/20" />
   return (
-    <div className="pointer-events-none absolute top-2.5 right-[66px] left-2.5 z-10 flex flex-col items-start gap-1.5 text-[13px] tabular-nums max-[600px]:right-2 max-[600px]:left-2">
+    <div data-hud-zone="status" className="pointer-events-none absolute top-2.5 right-[66px] left-2.5 z-10 flex flex-col items-start gap-1.5 text-[13px] tabular-nums max-[600px]:right-2 max-[600px]:left-2">
       <div className="flex w-full flex-wrap items-center gap-1.5">
         <div className="map-glass flex h-8 max-w-full min-w-0 items-center gap-2.5 rounded-full ps-3 pe-1 whitespace-nowrap max-[600px]:gap-2 max-[600px]:text-[12.5px]">
           <i aria-hidden className="size-2 shrink-0 rounded-full bg-primary max-[360px]:hidden" />

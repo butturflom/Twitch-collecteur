@@ -42,9 +42,9 @@ function MapHelp({ d, onClose }: { d: MapData; onClose: () => void }) {
             <li>{scopeText(d)}.</li>
             <li><b>Une planète</b> est une chaîne ; sa <b>taille</b> dit ses viewers en direct. Hors ligne, elle est petite et éteinte. Au centre, la planète Twitch.</li>
             <li><b>Traits, groupes et passages</b> ne disent pas l’instant : ils sont calculés sur tout le détail gardé{d.since && <>, <b>depuis le {d.since}</b></>}.</li>
-            <li>Les chaînes qui partagent leurs viewers forment un <b>système</b> : l’<b>étoile</b> (couronne dorée) est celle qui a le plus de viewers actifs (pas forcément la plus grosse planète), les autres tournent autour d’elle, d’autant plus près qu’elles ont de viewers en commun avec elle. Les chaînes sans groupe restent seules.</li>
+            <li>Les chaînes qui partagent leurs viewers forment un <b>système</b> : l’<b>étoile</b> (nom en gras) est celle qui a le plus de viewers actifs (pas forcément la plus grosse planète), les autres tournent autour d’elle, d’autant plus près qu’elles ont de viewers en commun avec elle. Les chaînes sans groupe restent seules.</li>
             <li>Un <b>trait</b> relie deux chaînes qui partagent des viewers actifs (les {links} liens les plus forts de chaque chaîne). Plus il est épais, plus la part en commun est grande, jusqu’à 50 % et plus.</li>
-            <li>Au repos, cette part est vue du côté de la plus petite des deux chaînes. Une chaîne choisie prend sa part à elle : le même chiffre que sur le trait, dans sa fiche et dans la bulle.</li>
+            <li>L’épaisseur d’un trait se lit du côté de la plus petite des deux chaînes. Les chiffres, eux, sont toujours la part de la chaîne choisie : la part de ses viewers actifs qui écrivent aussi chez l’autre, le même chiffre sur ses traits, dans sa fiche (« plus proche » : son trait le plus épais) et dans la bulle.</li>
             <li><b>Noms</b> : jusqu’à 30 chaînes, chacun s’affiche dès qu’il a la place (les étoiles d’abord) ; au-delà, seuls restent ceux des étoiles, de la chaîne choisie et de ses voisines.</li>
           </ul>
         </Tabs.Content>
@@ -62,7 +62,7 @@ function MapHelp({ d, onClose }: { d: MapData; onClose: () => void }) {
             <li><b>Déplacer la carte</b> : glisser (un doigt sur téléphone). <b>Zoomer</b> : molette, pincement, boutons + et −, ou double-clic sur un endroit.</li>
             <li><b>Tourner en 3D</b> : bouton Globe (<Kbd>G</Kbd>), ou <Kbd>Alt</Kbd> enfoncé en glissant. Lâché en mouvement, le globe garde son élan ; un clic l’arrête. <b>Tourner à plat</b> : <Kbd>Maj</Kbd> + glisser autour du logo.</li>
             <li><b>Déplacer une chaîne ou un système</b> : glisser avec le clic droit. « Remettre les chaînes à leur place » remet tout en place.</li>
-            <li><b>Choisir une chaîne</b> : un clic affiche sa fiche, avec son nom et ceux de ses voisines ; un double-clic l’ouvre dans Par chaîne.</li>
+            <li><b>Choisir une chaîne</b> : un clic affiche sa fiche (viewers en direct, chaîne la plus proche, courbe du jour) et les noms de ses voisines ; « Voir la chaîne » ou un double-clic l’ouvre dans Par chaîne.</li>
           </ul>
           <dl className="mt-3 grid grid-cols-[auto_1fr] items-center gap-x-3 gap-y-1.5 border-t border-white/10 pt-3">
             {([
@@ -94,18 +94,23 @@ export function MapView() {
   const [help, setHelp] = useState(false)
   // menu façon jeu vidéo, par-dessus la carte : fermé au départ, la carte garde toute la largeur
   const [menu, setMenu] = useState(() => import.meta.env.DEV && new URLSearchParams(location.search).has("menu"))
-  // fiche d'une chaîne : dépliée sur ordinateur, repliée sur téléphone où elle couvrait presque toute la carte (critique du 25/11/2026)
-  const [sheetOpen, setSheetOpen] = useState(() => !matchMedia("(max-width: 639px)").matches)
-  const [allLinks, setAllLinks] = useState(false)
   // bulle ⓘ du statut ; légende repliable ; sur petit écran les commandes passent sous la carte
   const [about, setAbout] = useState(false)
   const [legend, setLegend] = useLegend()
   const narrow = useNarrow()
   const [st, setSt] = useState<Required<MapNotice>>({ info: null, pins: 0, grp: null, paused: false, globe: false, log: [] })
   // sans animation demandée par le système, la carte ne bouge pas : le bouton lecture / pause n’a pas lieu d’être
-  const infoName = st.info?.c
-  useEffect(() => setAllLinks(false), [infoName])
   const still = useMemo(() => matchMedia("(prefers-reduced-motion: reduce)").matches, [])
+  // Ouverture en deux temps (2.1.2, D9-16) : la carte d'abord, le HUD (statut, commandes, légende) 0,9 s plus tard, en fondu.
+  // Mouvements réduits : tout est posé tout de suite. Une fois par visite de la Carte (pas à chaque filtre), à partir de la
+  // première carte dessinée ; une carte vide (message à la place, données pas encore là) n'est pas retenue (voir data-hud).
+  const [hud, setHud] = useState(still)
+  const drawn = !!d?.mount
+  useEffect(() => {
+    if (hud || !drawn) return
+    const t = window.setTimeout(() => setHud(true), 900)
+    return () => clearTimeout(t)
+  }, [hud, drawn])
   // vue du moteur (globe, zoom, déplacement), lue par le fond en volume à chaque image ; sans re-rendu React
   const skyView = useRef<MapViewState | null>(null)
 
@@ -166,7 +171,17 @@ export function MapView() {
     if (!d || !stage.current || !radar.current || !box.current) return
     setSt((s) => ({ info: null, pins: d.pins, grp: null, paused: s.paused, globe: s.globe, log: s.log }))
     if (!d.mount) { box.current.innerHTML = ""; radar.current.innerHTML = ""; setApi(null); return }
-    const a = d.mount({ stage: stage.current, radar: radar.current, box: box.current, notify: (n) => setSt((s) => ({ ...s, ...n })), view: (v) => { skyView.current = v } })
+    // zones du HUD (2.1.2, DESIGN.md §10) : le moteur garde planètes, « Tout voir » et noms hors de ces rectangles ([data-hud-zone]) ;
+    // la ligne de statut compte toujours deux lignes (le journal des passages apparaît et disparaît)
+    const st0 = stage.current
+    const zones = () => {
+      const s = st0.getBoundingClientRect(), fr = st0.closest(".map-frame")
+      return fr ? [...fr.querySelectorAll<HTMLElement>("[data-hud-zone]")].map((el) => {
+        const r = el.getBoundingClientRect(), k = el.dataset.hudZone || ""
+        return { x: r.left - s.left, y: r.top - s.top, w: r.width, h: k === "status" ? Math.max(r.height, 70) : r.height, k }
+      }) : []
+    }
+    const a = d.mount({ stage: stage.current, radar: radar.current, box: box.current, notify: (n) => setSt((s) => ({ ...s, ...n })), view: (v) => { skyView.current = v }, zones })
     setApi(a)
     // Le SVG de la carte est le premier enfant du conteneur .chart.mapbox
     const svg = box.current.querySelector("svg") as SVGSVGElement | null
@@ -226,14 +241,12 @@ export function MapView() {
   return (
     <Tooltip.Provider delayDuration={300}>
     <div className={frame}>
-      <div className="map-frame relative min-h-0 flex-1 overflow-hidden rounded-2xl border border-white/10 shadow-2xl shadow-black/50">
+      <div className="map-frame relative min-h-0 flex-1 overflow-hidden rounded-2xl border border-white/10 shadow-2xl shadow-black/50" data-hud={hud || d.empty ? "on" : "off"}>
         {/* zone du moteur : styles de l’ancienne interface (.legacy) pour le radar et le dessin SVG */}
         <div className="legacy h-full">
           <div className="panel mappanel h-full">
             <div className="mapstage" ref={stage}>
-              <Galaxy view={skyView} paused={st.paused} />
-              {/* voile très doux entre le ciel et la carte, plus dense au centre : les traits restent lisibles sur le cœur clair de la galaxie (le ciel lui-même ne change pas) */}
-              <div aria-hidden className="pointer-events-none absolute inset-0 bg-(image:--map-veil-gradient)" />
+              <Galaxy view={skyView} />
               <div className="radar" ref={radar} />
               <div className="chart mapbox" ref={box} />
             </div>
@@ -256,19 +269,19 @@ export function MapView() {
             <MapStatus d={d} radar={radar} scope={scopeText(d)} open={about} onOpenChange={(v) => { if (v) { setMenu(false); setHelp(false) } setAbout(v) }} />
             {narrow ? (
               // sous la ligne de statut, là où le moteur réserve déjà la place des boutons (aucun nom dessous)
-              <div className="pointer-events-none absolute top-[50px] right-2 z-10 flex flex-col items-end">{group(cIn, cOut, cPins)}</div>
+              <div data-hud-zone="tools" className="pointer-events-none absolute top-[50px] right-2 z-10 flex flex-col items-end">{group(cIn, cOut, cPins)}</div>
             ) : (
-              <div className={column}>{group(cMenu)}{group(cPause, cGlobe)}{group(cIn, cOut, cFit, cCenter, cPins)}{group(cHelp)}</div>
+              <div data-hud-zone="tools" className={column}>{group(cMenu)}{group(cPause, cGlobe)}{group(cIn, cOut, cFit, cCenter, cPins)}{group(cHelp)}</div>
             )}
             {!narrow && <MapLegend d={d} open={legend} onOpen={setLegend} sheet={!!info} hidden={menu || help} />}
             {help && <MapHelp d={d} onClose={() => setHelp(false)} />}
-            <p className="sr-only" aria-live="polite">{info ? `Fiche ${deC(info.c)} : ${info.sub}${d.status.gameOf(info.c) ? ` · jeu en cours : ${d.status.gameOf(info.c)}` : ""}` : ""}</p>
-            {info && <MapSheet info={info} game={d.status.gameOf(info.c)} api={api} open={sheetOpen} onToggle={() => setSheetOpen((o) => !o)} allLinks={allLinks} onAllLinks={() => setAllLinks((v) => !v)} />}
+            <p className="sr-only" aria-live="polite">{info ? `Fiche ${deC(info.c)} : ${info.live ? `${info.v.toLocaleString("fr-FR")} viewers en direct` : "hors ligne"}${info.near ? ` · plus proche : ${info.near.c}, ${Math.round(info.near.share * 100)} % de ses viewers actifs y écrivent aussi` : ""}` : ""}</p>
+            {info && <MapSheet info={info} api={api} />}
           </>
         )}
       </div>
       {narrow && !d.empty && (
-        <div role="group" aria-label="Commandes de la carte" className="mt-1.5 flex h-12 shrink-0 gap-0.5 max-[360px]:-mx-2 max-[360px]:gap-0">
+        <div role="group" aria-label="Commandes de la carte" data-hud={hud ? "on" : "off"} className="map-hud-bar mt-1.5 flex h-12 shrink-0 gap-0.5 max-[360px]:-mx-2 max-[360px]:gap-0">
           {[cMenu, cPause, cGlobe, cFit, cCenter, cHelp].map((c) => cmd(c, "top", true))}
         </div>
       )}

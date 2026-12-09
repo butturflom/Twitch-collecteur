@@ -205,8 +205,8 @@ Déjà en place, rien à construire : autorisations limitées à une action et u
 | Phase | Lot | Modèle, effort | Vérification | Critère de fin ou d'abandon |
 |---|---|---|---|---|
 | 0 | Décisions consignées : `SUIVI.md`, `DESIGN.md` v2.0, `PRODUCT.md`, `IDEES.md`, registre | session + Sonnet medium (`DESIGN.md`) | relecture, ratios de contraste recalculés | **fait le 09/12** (cette PR) |
-| 1 | Socle + prototype de la Vue d'ensemble ; Carte en ouverture | Opus high (direction, 2 opacités de verre), puis Sonnet high | `/verifier`, contraste mesuré au pire point, 1440×900 et 390×844 sans défilement, `prefers-reduced-motion`, coût du flou, poids du HTML | abandon du verre si le contraste ne tient pas : repli opaque 85 % |
-| 1 | Carte 2D (planètes agrandies, étiquettes, fiche à 3 infos, ouverture en deux temps) | Sonnet high (`legacy.js`, `map.tsx`) | `npm run fumee`, captures | 55 i/s à 100 planètes |
+| 1 | **Fait le 09/12** (2.1.0, PR #213 ; palette des rapports 2.1.1, PR #214) : Socle + prototype de la Vue d'ensemble ; Carte en ouverture | Opus high (direction, 2 opacités de verre), puis Sonnet high | `/verifier`, contraste mesuré au pire point, 1440×900 et 390×844 sans défilement, `prefers-reduced-motion`, coût du flou, poids du HTML | abandon du verre si le contraste ne tient pas : repli opaque 85 % |
+| 1 | Carte 2D (planètes agrandies, étiquettes, fiche à 3 infos, ouverture en deux temps) | Sonnet high (`legacy.js`, `map.tsx`) | `npm run fumee`, captures | **fait le 09/12** (2.1.2, PR #215) : 138 à 144 i/s à 100 planètes ; 3 passes Sonnet high (estimé : 1) |
 | 1 | Pages : Par chaîne, Audiences, Chat (avec les tableaux venus de la Vue d'ensemble), Clip, Par jeu, Rosters, Réglages | Opus high pour Par chaîne et Audiences, Sonnet medium à high sinon | `/verifier` par page | PDF et rapports sortent toujours toutes les sections |
 | 2 | Ma Constellation | Sonnet high | démo + vraies données | recommandations issues des recoupements, jamais inventées |
 | 2 | Faits marquants : prototype du détecteur (lecture seule) | Sonnet high | une semaine de données (accord N2) | go/no-go ci-dessus (R1) |

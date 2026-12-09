@@ -879,7 +879,9 @@ function communities(nodes,edges){
 let mapRelayout=false;const mapLayouts={};
 // Rayon de la planète Twitch au centre de la carte (zoom 1, plus petite sur téléphone) ; mapLogo : place gardée libre
 // autour d'elle (diamètre), pour la disposition comme pour le dessin.
-const mapTwR=W=>W<600?28:38,mapLogo=W=>2*mapTwR(W)*1.75;
+// 2.1.2 (D9-16, DESIGN.md §6) : planète Twitch agrandie (28/38 → 34/48 px) et sans halo ni liseré ; la place gardée autour
+// d'elle passe de 1,75 à 1,45 fois son diamètre (le halo de 2,1 rayons n'est plus là), soit presque la même place qu'avant.
+const mapTwR=W=>W<600?34:48,mapLogo=W=>2*mapTwR(W)*1.45;
 function layoutMap(nodes,edges,gl,R,LW,W,H,full,view){
   const st=mapLayouts[view]||(mapLayouts[view]={pos:new Map(),key:''}),mapPos=st.pos;
   const n=nodes.length,ids=nodes.map(nd=>nd.id),idx=new Map(ids.map((c,i)=>[c,i]));
@@ -991,7 +993,10 @@ let mapGlobeOn=false;delete cfg.mapGlobe;delete cfg.mapPause;delete cfg.mapLive;
 const mapPassLog=[]; // les 5 derniers passages vus sur la carte (gardés quand la carte se redessine), affichés dans le menu
 let mapIntroKey='',mapIntroAt=-1e9; // filtres et langue du dernier tracé des liens à l'apparition (vidé à l'ouverture de l'onglet Carte), et son heure
 // Vues « Toutes les chaînes » et « Ma sélection » : une seule couleur pour les ronds (violet de l'application) et pour les liens
-const MAP_COL='#8b7cff',MAP_LINK='#e6e1ff'; // liens : lavande presque blanche, pour ressortir sur le ciel violet
+// 2.1.2 : liens en neutre de la rampe bleu nuit (data-1 #C3CCEB, DESIGN.md §8) sur le fond espace profond ; le cyan est gardé
+// pour les liens de la chaîne choisie (HLS, dans renderMap). MAP_COL (groupe hors vue Groupes, plus dessiné depuis le retrait de
+// l'écho .ping) suit la rampe (data-2).
+const MAP_COL='#8796c8',MAP_LINK='#c3cceb';
 // Menu de la carte : ouvert d'office sur ordinateur, fermé sur téléphone (il passe alors par-dessus la carte) ; choix gardé
 const mapSideOpen=()=>cfg.mapSide==null?(window.innerWidth||1200)>760:!!cfg.mapSide;
 // Actions du menu de la carte (React, app/src/components/map/) : menu replié, langue, vue, chaînes cochées, disposition
@@ -1024,7 +1029,8 @@ function textWidth(s,weight=500,family=getComputedStyle(document.body).fontFamil
 // de la chaîne collée sur une planète à facettes (lib/planet.ts, la même que partout ailleurs), et l'anneau des chaînes les plus
 // fortes. Sa lumière est peinte dans l'image (elle ne suit plus l'étoile du système). col : sa couleur (colorOf). L'image ne
 // reçoit aucun clic : le rond .h les prend. Quand la composition arrive, lib/planet.ts remplace l'image seule, sans redessiner la Carte.
-function planetSvg(c,col){return `<g class="pl">${window.planetSvgBody?window.planetSvgBody(c,col,avUrl(c),ringOf(c)):`<circle r="1" fill="${col}"/>`}</g>`}
+// 2.1.2 (D9-16) : sur la Carte, plus d'anneau (ring à false) ; ailleurs (av()), l'anneau reste.
+function planetSvg(c,col){return `<g class="pl">${window.planetSvgBody?window.planetSvgBody(c,col,avUrl(c),false):`<circle r="1" fill="${col}"/>`}</g>`}
 // Planète Twitch en globe low-poly : icosphère de 320 facettes en cinq violets (rayon 1), posée dans l'univers. Elle est
 // éclairée d'en haut à gauche et de face (TW_L, vue de départ), avec une faible lumière d'appoint de l'autre côté (TW_FL)
 // pour que sa face cachée garde ses facettes. L'éclairage est fixe dans l'univers : quand on fait tourner le globe, on la
@@ -1121,10 +1127,16 @@ function renderMap(q){
   // ---------- positions de base (zoom 1), en pixels du cadre ----------
   // le cadre fait toute la place laissée par le menu, sur toute la hauteur de la fenêtre
   const {box,stage}=els,W=Math.max(box.clientWidth||900,300),H=Math.max(stage.clientHeight||600,360);
-  // Taille d'une planète = viewers en direct (racine, par rapport à la chaîne la plus regardée de la carte) : de 12 à 26 px
-  // de rayon. Hors ligne : plus petite que toute chaîne en direct, et éteinte (classe « asleep », voir draw).
+  // Taille d'une planète = viewers en direct (racine, par rapport à la chaîne la plus regardée de la carte) : de 16 à 68 px
+  // de rayon (2.1.2, D9-16 : planètes agrandies, les plus grosses deux fois plus que le premier essai à 34 ; avant 2.1.2, de 12
+  // à 26). Sur téléphone, rScale (0,7) garde le même rapport. Hors ligne : 11 px (avant 8,5), plus petite que toute
+  // chaîne en direct, et éteinte (classe « asleep », voir draw). Seule la taille change : la disposition reste la même.
+  // Carte très chargée : si les ronds prennent plus de 11,4 % du cadre, ils rapetissent d'autant (dens), chacun jamais sous sa taille
+  // d'avant 2.1.2 (r1 : 12 à 26 px, 8,5 hors ligne) ; mesuré en démo à 100 chaînes : sans cette réduction, des planètes se
+  // recouvraient et sortaient du cadre (avec un plancher dens ≥ 0,75, encore 11 à 20 recouvrements une fois le plafond à 68 px).
   const rScale=Math.max(Math.min(1,W/900),.7);
-  const liveR=()=>{const mv=Math.max(1,...ids.map(liveV));return ids.map(c=>(isLive(c)?12+14*Math.sqrt(liveV(c)/mv):8.5)*rScale)};
+  const liveR=()=>{const mv=Math.max(1,...ids.map(liveV)),k=c=>Math.sqrt(liveV(c)/mv),r0=ids.map(c=>(isLive(c)?16+52*k(c):11)*rScale),
+    r1=ids.map(c=>(isLive(c)?12+14*k(c):8.5)*rScale),dens=Math.min(1,Math.sqrt(.114*W*H/(r0.reduce((s,r)=>s+Math.PI*r*r,0)||1)));return r0.map((r,i)=>Math.max(r1[i],r*dens))};
   const R=liveR();
   const LW=ids.map(c=>textWidth(c)),LWb=ids.map(c=>textWidth(c,600)); // largeur des noms (normal, gras)
   const B=layoutMap(nodes,edges,gl,R,LW,W,H,mapRelayout,view);mapRelayout=false;
@@ -1213,7 +1225,7 @@ function renderMap(q){
         // dans l'ellipse du cadre où il tient en tournant autour du logo (la carte tourne d'un bloc, voir home)
         const u=(p.x-W/2)/(W/2),v=(p.y-H/2)/(H/2),r=Math.hypot(u,v),mx=Math.max(.15,1-(o.R+12)/(Math.min(W,H)/2));if(r>mx){p.x=W/2+u*mx/r*W/2;p.y=H/2+v*mx/r*H/2;moved=true}}
       if(!moved)break}}
-  if(mapView.w!==W){mapView.k=1;mapView.tx=0;mapView.ty=0;mapView.rot=0;mapView.q=[1,0,0,0];mapView.w=W} // largeur changée : on repart de la vue d'ensemble
+  if(mapView.w!==W){mapView.k=1;mapView.tx=0;mapView.ty=0;mapView.rot=0;mapView.q=[1,0,0,0];mapView.w=W;mapView.auto=true} // largeur changée : on repart de la vue d'ensemble (auto : 2.1.2, voir fitView)
   // Le logo Twitch est le centre de la carte (CX,CY dans la carte de base) : il suit le zoom et le déplacement, et toute la
   // carte tourne autour de lui. Il est à l'écran en logoAt() = (tx + k·CX, ty + k·CY) ; un point b de la carte est à
   // logoAt() + rotation(k·(b − centre)).
@@ -1304,37 +1316,35 @@ function renderMap(q){
   // et le logo Twitch posé sur sa surface. Dessinée pour un rayon 1 ; placée et mise à l'échelle à chaque dessin (draw) :
   // elle suit la carte quand on la déplace ou la zoome, et tourne avec l'univers (twDraw). Elle est rangée parmi les
   // planètes selon la profondeur (z = 0).
-  const twDefs='<radialGradient id="twh">'+glowStops(.45,.17,['#d6c2ff','#9146ff','#4c1d95'],6)+'</radialGradient>'
+  const twDefs='' // 2.1.2 : plus de dégradé de halo (twh)
     // bord du globe : assombri vers le contour (le logo y est pris aussi, il épouse la sphère), puis un fin liseré de lumière
     +'<radialGradient id="twlimb"><stop offset=".62" stop-color="#1a063c" stop-opacity="0"/><stop offset=".9" stop-color="#1a063c" stop-opacity=".32"/><stop offset="1" stop-color="#1a063c" stop-opacity=".6"/></radialGradient>'
     +'<clipPath id="twclip"><circle r=".985"/></clipPath>'; // le logo ne dépasse jamais du globe, même tout près du bord
-  const twG=`<g class="tw"><circle r="2.1" fill="url(#twh)"/><circle r=".995" fill="#2a0f66"/><g class="twf">`
+  // 2.1.2 (D9-16) : sans halo (cercle de 2,1 rayons) ni liseré de lumière autour du globe : la planète seule
+  const twG=`<g class="tw"><circle r=".995" fill="#2a0f66"/><g class="twf">`
     +TW_MESH.map(f=>`<path fill="${f.col}" stroke="${f.col}" stroke-width=".012" stroke-linejoin="round"/>`).join('')+'</g>'
     +`<g clip-path="url(#twclip)"><g class="twl"><g transform="scale(.05) translate(-11.5,-12)"><path class="tw-in" d="M6.857 1.714h13.714v9.429l-3.428 3.428h-3.429l-3 3v-3H6.857z"/>`
     +`<path class="tw-out" d="M11.571 4.714h1.715v5.143H11.57zm4.715 0H18v5.143h-1.714zM6 0L1.714 4.286v15.428h5.143V24l4.286-4.286h3.428L22.286 12V0zm14.571 11.143l-3.428 3.428h-3.429l-3 3v-3H6.857V1.714h13.714Z"/></g></g></g>`
-    +`<circle r="1" fill="url(#twlimb)"/><ellipse class="twg" rx=".2" ry=".1" fill="#fff" fill-opacity=".75"/>`
-    +`<circle r="1" fill="none" stroke="#d6c2ff" stroke-opacity=".38" stroke-width=".022"/></g>`;
+    +`<circle r="1" fill="url(#twlimb)"/><ellipse class="twg" rx=".2" ry=".1" fill="#fff" fill-opacity=".75"/></g>`;
   // ---------- éléments SVG, créés une fois puis déplacés à chaque zoom ----------
   const shareOf=e=>e.n/Math.max(1,Math.min(by.get(e.a).size,by.get(e.b).size)),wAbs=sh=>Math.min(1,sh/.5);
-  const chanCols=[...new Set(ids.map(colorOf))]; // couleurs de chaîne présentes (halos des planètes)
   box.innerHTML=`<svg viewBox="0 0 ${W} ${H}" height="${H}" tabindex="0" class="mapsvg" role="img" aria-label="Carte des chaînes selon leurs viewers actifs communs"><defs>`
     // liens : dégradé de la couleur d'une chaîne à celle de l'autre, et halo flou (un seul flou pour tous les halos)
     +edges.map((e,i)=>`<linearGradient id="mapg${i}" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="${lcol(e.a)}"/><stop offset="1" stop-color="${lcol(e.b)}"/></linearGradient>`).join('')
     +`<filter id="mapblur" filterUnits="userSpaceOnUse" x="0" y="0" width="${W}" height="${H}"><feGaussianBlur stdDeviation="4"/></filter>`
-    // couronne des étoiles : lumière chaude qui déborde autour de l'icône et s'éteint en douceur
-    +'<radialGradient id="mapsun">'+glowStops(.38,.24,['#fff3d1','#ffc46b','#f97316'],7.5)+'</radialGradient>'
-    // halo ambiant de chaque planète, très faible, à la couleur exacte de sa chaîne (un dégradé par couleur)
-    +chanCols.map((c,k)=>`<radialGradient id="mapglow${k}">${glowStops(.35,.16,[c,c,c],5)}</radialGradient>`).join('')
+    // 2.1.2 (D9-16) : plus de couronne ni de lueur d'étoile (mapsun), plus de halo par couleur de chaîne (mapglow)
     +'<radialGradient id="mapdot"><stop offset="0" stop-color="#fff"/><stop offset=".3" stop-color="#fff" stop-opacity=".85"/><stop offset="1" stop-color="#e6e1ff" stop-opacity="0"/></radialGradient>'
     +twDefs+'</defs>'
     +'<g class="meg" filter="url(#mapblur)">'+edges.map((e,i)=>`<path stroke="url(#mapg${i})"/>`).join('')+'</g>'
     +'<g class="mec" fill="none" stroke="#020202" stroke-width="1.2">'+edges.map(()=>'<path/>').join('')+'</g>'
     +'<g class="me">'+edges.map((e,i)=>`<path stroke="url(#mapg${i})"/>`).join('')+'</g>'
     +'<g class="mar" fill="none" stroke="'+MAP_LINK+'" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><!-- chevrons directionnels supprimés --></g><g class="mel"></g><g class="mfx"></g><g class="mn">'+twG
-    +nodes.map((nd,i)=>{const col=gcol.get(nd.id);return `<g data-n="${esc(nd.id)}" class="mapn${isStar[i]?' star':''}">${isStar[i]?'<circle class="sun" fill="url(#mapsun)"/><circle class="crown" fill="none" stroke="#ffc46b" stroke-width="1.6" stroke-opacity=".9"/>':`<circle class="glow" fill="url(#mapglow${chanCols.indexOf(colorOf(nd.id))})"/>`}<circle class="ping" stroke="${col}" style="color:${col}"/><circle class="h"/>`
-      +planetSvg(nd.id,colorOf(nd.id))+'</g>'}).join('')
-    +'</g><g class="ml">'+ids.map(c=>`<g class="mlg" visibility="hidden"><rect class="lp"/><text class="mapl" text-anchor="middle">${esc(c)}</text></g>`).join('')+'</g><g class="mtop"></g></svg>';
-  const svg=box.querySelector('svg'),lines=[...svg.querySelectorAll('.me path')],cases=[...svg.querySelectorAll('.mec path')],halos=[...svg.querySelectorAll('.meg path')],grads=edges.map((e,i)=>svg.querySelector('#mapg'+i)),G=[...svg.querySelectorAll('g.mapn')],T=[...svg.querySelectorAll('.ml text')],LG=[...svg.querySelectorAll('.ml .mlg')],LR=[...svg.querySelectorAll('.ml rect')],elab=svg.querySelector('.mel'),twEl=svg.querySelector('.tw'),arrows=[...svg.querySelectorAll('.mar path')];
+    // 2.1.2 (D9-16) : une planète, sans décoration : ni couronne ni lueur (étoiles), ni halo, ni écho radar (.ping) ; .h reste
+    // (zone de clic, et disque cyan derrière la chaîne choisie). L'étoile d'un système se reconnaît à son nom en gras.
+    +nodes.map((nd,i)=>`<g data-n="${esc(nd.id)}" class="mapn${isStar[i]?' star':''}"><circle class="h"/>`+planetSvg(nd.id,colorOf(nd.id))+'</g>').join('')
+    // noms : pilule, texte, et un trait fin (.mll) vers la planète quand le nom est posé à l'écart (placeLabels, 2.1.2)
+    +'</g><g class="ml">'+ids.map(c=>`<g class="mlg" visibility="hidden"><line class="mll" visibility="hidden"/><rect class="lp"/><text class="mapl" text-anchor="middle">${esc(c)}</text></g>`).join('')+'</g><g class="mtop"></g></svg>';
+  const svg=box.querySelector('svg'),lines=[...svg.querySelectorAll('.me path')],cases=[...svg.querySelectorAll('.mec path')],halos=[...svg.querySelectorAll('.meg path')],grads=edges.map((e,i)=>svg.querySelector('#mapg'+i)),G=[...svg.querySelectorAll('g.mapn')],T=[...svg.querySelectorAll('.ml text')],LG=[...svg.querySelectorAll('.ml .mlg')],LR=[...svg.querySelectorAll('.ml rect')],LL=[...svg.querySelectorAll('.ml line')],elab=svg.querySelector('.mel'),twEl=svg.querySelector('.tw'),arrows=[...svg.querySelectorAll('.mar path')];
   // planète Twitch : elle tourne avec l'univers (globe et rotation à plat). Seules les facettes tournées vers soi sont
   // tracées ; le reflet se pose là où la lumière se renvoie vers soi ; le logo est posé sur la surface, raccourci vers le
   // bord et caché de dos. Recalculée seulement quand la vue tourne.
@@ -1361,12 +1371,15 @@ function renderMap(q){
   // Au repos les liens se lisent sans rien survoler (opacité 0,3 à 0,65, 1 à 4,5 px en racine de la force du lien, sur un
   // liseré sombre qui les détache du ciel) ; ceux de la
   // chaîne survolée ou choisie s'allument d'un seul ton lavande clair (HL), plus épais (à la part de la chaîne choisie), avec leur halo.
-  const HL=['#f1edff','#f1edff'],EW=edges.map(e=>wAbs(shareOf(e))),EK=new Array(edges.length).fill('');
+  // 2.1.2 (DESIGN.md §3 et §6) : les liens de la chaîne choisie s'allument en cyan (HLS, élément sélectionné) ; ceux de la chaîne
+  // seulement survolée en clair neutre (HL, texte primaire de la charte), le cyan restant réservé à la sélection.
+  const HL=['#e6e8f5','#e6e8f5'],HLS=['#75dff5','#75dff5'],EW=edges.map(e=>wAbs(shareOf(e))),EK=new Array(edges.length).fill('');
   edges.forEach((e,i)=>{const w=EW[i],same=gnum.get(e.a)&&gnum.get(e.a)===gnum.get(e.b);
     const lw=1+3.5*w;setA(lines[i],{'stroke-width':lw.toFixed(2)});setA(cases[i],{'stroke-width':(lw+3).toFixed(2)});setA(halos[i],{'stroke-width':(3+5*w).toFixed(1)});lines[i].dataset.o=(!grouped?.45+.25*w:same?.45+.2*w:.22+.15*w).toFixed(3)}); // plancher à 0,45 : un trait fin reste lisible sur le cœur clair de la galaxie
   // couleur et épaisseur d'un lien selon son état (n : normal, a/b : allumé depuis la chaîne a ou b) ; changées seulement quand l'état change
-  const edgeLook=(i,k)=>{if(EK[i]===k)return;EK[i]=k;const e=edges[i],st=grads[i].children,w=k==='n'?EW[i]:wAbs(e.n/Math.max(1,by.get(k==='a'?e.a:e.b).size));
-    const c=k==='n'?[lcol(e.a),lcol(e.b)]:k==='a'?HL:[HL[1],HL[0]];st[0].setAttribute('stop-color',c[0]);st[1].setAttribute('stop-color',c[1]);
+  // k : 'n', ou 'a'/'b' (allumé depuis a ou b), suivi de 's' quand c'est la chaîne choisie (2.1.2 : cyan)
+  const edgeLook=(i,k)=>{if(EK[i]===k)return;EK[i]=k;const e=edges[i],st=grads[i].children,w=k==='n'?EW[i]:wAbs(e.n/Math.max(1,by.get(k[0]==='a'?e.a:e.b).size)),H=k[1]==='s'?HLS:HL;
+    const c=k==='n'?[lcol(e.a),lcol(e.b)]:k[0]==='a'?H:[H[1],H[0]];st[0].setAttribute('stop-color',c[0]);st[1].setAttribute('stop-color',c[1]);
     const lw=1+3.5*w;lines[i].setAttribute('stroke-width',lw.toFixed(2));cases[i].setAttribute('stroke-width',(lw+3).toFixed(2))};
   const TWR=mapTwR(W),LOGO=mapLogo(W); // rayon de la planète Twitch au centre (zoom 1) ; LOGO : place gardée libre autour d'elle
   const HUD=`Carte · ${n} chaînes${view==='sel'?' · sélection':(({fr:' francophones',en:' anglophones',autre:' (autres langues)'})[cfg.lang]||'')+(grouped?' · groupes':'')}${gameSel!=='*'?' · '+gameSel:''}${showOff?' · hors ligne comprises':' · en direct'}${since?' · liens depuis le '+since:''}`,
@@ -1378,7 +1391,7 @@ function renderMap(q){
   function focusSet(){const f=mapView.sel||hover;if(f)return {f,s:new Set([f,...nb[idx.get(f)]])};
     if(mapView.grp!=null)return {f:null,s:new Set(gl[mapView.grp].map(x=>x.id))};return null}
   function draw(){
-    const k=mapView.k,rk=Math.min(Math.sqrt(k),2.2),F=focusSet();
+    const k=mapView.k,rk=rkOf(k),F=focusSet();
     if(els.view)els.view({k,tx:mapView.tx,ty:mapView.ty,rot:mapView.rot,q:mapView.q}); // le fond en volume suit le globe, le zoom et le déplacement (galaxy.tsx)
     const cap=els.radar.querySelector('.cap');
     if(cap){const d=Math.round(((mapView.rot*180/Math.PI)%360+360)%360)%360,g=Math.round(2*Math.acos(Math.min(1,Math.abs(mapView.q[0])))*180/Math.PI);
@@ -1393,6 +1406,9 @@ function renderMap(q){
     // de la plus au fond à la plus devant ; la planète Twitch (profondeur 0) entre celles de derrière et celles de devant
     const depth=[...ids.keys()].sort((a,b)=>S[a].z-S[b].z),cut=depth.findIndex(i=>S[i].z>0),key=depth.join(',')+'|'+cut;
     if(key!==zOrder){zOrder=key;const mn=twEl.parentNode;depth.forEach((i,j)=>{if(j===cut)mn.appendChild(twEl);mn.appendChild(G[i])});if(cut<0)mn.appendChild(twEl)}
+    // 2.1.2 (fluidité) : le calque flou des halos (.meg, feGaussianBlur sur tout le cadre) n'est rendu que s'il y a des liens
+    // allumés (chaîne survolée ou choisie) ; au repos tous ses halos sont à 0 et le flou coûtait à chaque image.
+    const megOn=!!(F&&F.f);if(halos[0]&&halos[0].parentNode.style.display!==(megOn?'':'none'))halos[0].parentNode.style.display=megOn?'':'none';
     edges.forEach((e,i)=>{const a=S[idx.get(e.a)],b=S[idx.get(e.b)],on=!F||(F.f?e.a===F.f||e.b===F.f:F.s.has(e.a)&&F.s.has(e.b));
       // sens de la courbe choisi sur la carte de base (il ne change pas en zoomant) : vers l'extérieur du radar, sauf si
       // elle sortait du cadre ; dans ce cas vers l'intérieur, ou à peine bombée si aucun des deux ne tient. Les icônes
@@ -1407,7 +1423,7 @@ function renderMap(q){
       lines[i].setAttribute('d',d);halos[i].setAttribute('d',d);cases[i].setAttribute('d',d);
       setA(grads[i],{x1:a.x.toFixed(1),y1:a.y.toFixed(1),x2:b.x.toFixed(1),y2:b.y.toFixed(1)});
       const o=+lines[i].dataset.o,lit=!!(F&&F.f&&on),co=(!on?.03:lit?.9:F?Math.min(o+.12,1):o)*Math.min(a.al,b.al);
-      edgeLook(i,lit?(e.a===F.f?'a':'b'):'n');EB[i]={c:co,g:lit?co*.55:0,on};edgeOp(i);
+      edgeLook(i,lit?(e.a===F.f?'a':'b')+(F.f===mapView.sel?'s':''):'n');EB[i]={c:co,g:lit?co*.55:0,on};edgeOp(i);
       if(EDIR[i]){const m=bz(c,.5),an=Math.atan2(c.by-c.ay,c.bx-c.ax)*180/Math.PI+(EDIR[i]<0?180:0),room=len-a.r-b.r>40; // au milieu d'une courbe de Bézier, la tangente est parallèle à a→b
         setA(arrows[i],{transform:`translate(${m.x.toFixed(1)} ${m.y.toFixed(1)}) rotate(${an.toFixed(1)})`,'stroke-opacity':room?Math.min(.95,co*1.6+.05).toFixed(3):'0'})}});
     parts.forEach((p,i)=>{const {x,y,r}=S[i],X=x.toFixed(1),Y=y.toFixed(1);
@@ -1422,8 +1438,10 @@ function renderMap(q){
   const NAMES_ALL=50;
   function placeLabels(F){
     // la zone des boutons + − ⤢ compte comme occupée
-    const Lg=logoAt(),lz=LOGO*Math.min(Math.sqrt(mapView.k),2.2); // la planète Twitch et son anneau, là où ils sont à l'écran
-    const placed=[{x:W-50,y:0,w:50,h:Object.keys(cfg.mapPins||{}).length?324:286} /* colonne de boutons : pause, globe, +, −, tout afficher, recentrer, aide (et remettre en place) */,{x:0,y:0,w:hudW,h:els.radar.querySelector('.radar-log.on')?58:30},{x:Lg.x-lz/2,y:Lg.y-lz*.32,w:lz,h:lz*.64}],rank=i=>(ids[i]===mapView.sel||ids[i]===hover?2:F&&F.s.has(ids[i])?1:0);
+    const Lg=logoAt(),lz=LOGO*rkOf(mapView.k); // la planète Twitch et son anneau, là où ils sont à l'écran
+    const placed=[{x:W-50,y:0,w:50,h:Object.keys(cfg.mapPins||{}).length?324:286} /* colonne de boutons : pause, globe, +, −, tout afficher, recentrer, aide (et remettre en place) */,{x:0,y:0,w:hudW,h:els.radar.querySelector('.radar-log.on')?58:30},{x:Lg.x-lz/2,y:Lg.y-lz*.32,w:lz,h:lz*.64},
+      // 2.1.2 : zones mesurées du HUD (statut, commandes, légende, fiche affichée) et, chaîne choisie, la place de la fiche
+      ...zones(),...(mapView.sel?[(b=>({x:0,y:H-b.h,w:b.w,h:b.h}))(sheetBox())]:[])],rank=i=>(ids[i]===mapView.sel||ids[i]===hover?2:F&&F.s.has(ids[i])?1:0);
     const order=[...ids.keys()].sort((a,b)=>rank(b)-rank(a)||isStar[b]-isStar[a]||nodes[b].size-nodes[a].size);let hidden=0;
     const back=i=>S[i].z<-.45; // au fond de l'univers (globe tourné à la main) : pas de nom (sauf survolée ou choisie), et les noms de devant peuvent passer dessus
     const hitsNode=(x,y,w,h,self)=>S.some((s,j)=>{if(j===self||back(j))return false;const cx=Math.max(x,Math.min(s.x,x+w)),cy=Math.max(y,Math.min(s.y,y+h));return Math.hypot(s.x-cx,s.y-cy)<s.r+5});
@@ -1443,8 +1461,12 @@ function renderMap(q){
       // survolée ou choisie, ses voisines, les étoiles, puis les plus grosses) ; au-delà, seulement les étoiles, la chaîne
       // survolée ou choisie et ses voisines, les autres gardant leur nom pour le survol (une carte de 100 noms ne se lit plus)
       if(!(rank(i)>0||isStar[i]||n<=NAMES_ALL)||(back(i)&&rank(i)<2)){LG[i].setAttribute('visibility','hidden');LP[i]=null;continue}
-      const {x,y,r}=S[i],strong=rank(i)>0||!!isStar[i], /* étoiles en gras : elles restent repérables parmi tous les noms */ w=(strong?LWb[i]:LW[i])+16,h=20,d=r+6,dd=r*.72+5,t=T[i]; // w, h : la pilule (8 px de marge de chaque côté)
-      const C=[[x+d,y-h/2],[x-d-w,y-h/2],[x-w/2,y+r+6],[x-w/2,y-r-6-h],[x+dd,y-dd-h+4],[x+dd,y+dd-4],[x-dd-w,y-dd-h+4],[x-dd-w,y+dd-4]];
+      const {x,y,r}=S[i],strong=rank(i)>0||!!isStar[i], /* étoiles en gras : elles restent repérables parmi tous les noms */ w=(strong?LWb[i]:LW[i])+16,h=20,t=T[i]; // w, h : la pilule (8 px de marge de chaque côté)
+      // 2.1.2 (D9-16, étiquettes décalées sans chevauchement) : huit places collées au rond (à 6 px), puis, dans un groupe serré,
+      // les mêmes directions plus à l'écart (à 22 puis 40 px), reliées à la planète par un trait fin (.mll). Aucun nom ne se pose
+      // sur un autre nom ni sur une planète ; la chaîne survolée ou choisie ne passe sur un rond qu'en tout dernier recours.
+      const ring=g=>{const d=r+g,dd=r*.72+g-1;return [[x+d,y-h/2],[x-d-w,y-h/2],[x-w/2,y+r+g],[x-w/2,y-r-g-h],[x+dd,y-dd-h+4],[x+dd,y+dd-4],[x-dd-w,y-dd-h+4],[x-dd-w,y+dd-4]]};
+      const C=[...ring(6),...ring(22),...ring(40)];
       const inView=([cx,cy])=>cx>=4&&cy>=2&&cx+w<=W-4&&cy+h<=H-2;
       // la place prise au dessin précédent d'abord : les icônes bougent, le nom ne saute pas d'un côté à l'autre sans raison
       const free=c=>inView(c)&&!hitsLab(c[0],c[1],w,h)&&!hitsNode(c[0],c[1],w,h,i);
@@ -1454,7 +1476,11 @@ function renderMap(q){
       if(!pos){LG[i].setAttribute('visibility','hidden');if(x+r>0&&x-r<W&&y+r>0&&y-r<H&&(!F||F.s.has(ids[i])))hidden++;continue}
       placed.push({x:pos[0],y:pos[1],w,h});
       setA(t,{x:(pos[0]+w/2).toFixed(1),y:(pos[1]+14.2).toFixed(1)});setA(LR[i],{x:pos[0].toFixed(1),y:pos[1].toFixed(1),width:w.toFixed(1),height:h,rx:h/2});
-      LG[i].setAttribute('visibility','visible');t.classList.toggle('strong',strong);LR[i].classList.toggle('strong',strong);LG[i].style.opacity=!F||F.s.has(ids[i])?1:.2}
+      // trait vers la planète pour un nom posé à l'écart : du bord du rond au point de la pilule le plus proche
+      if(C.indexOf(pos)>=8){const px=Math.max(pos[0],Math.min(x,pos[0]+w)),py=Math.max(pos[1],Math.min(y,pos[1]+h)),a=Math.atan2(py-y,px-x);
+        setA(LL[i],{x1:(x+Math.cos(a)*(r+2)).toFixed(1),y1:(y+Math.sin(a)*(r+2)).toFixed(1),x2:px.toFixed(1),y2:py.toFixed(1),visibility:'inherit'})} // inherit : caché avec son nom
+      else LL[i].setAttribute('visibility','hidden');
+      LG[i].setAttribute('visibility','visible');t.classList.toggle('strong',strong);LR[i].classList.toggle('strong',strong);LR[i].classList.toggle('on',ids[i]===mapView.sel);LG[i].style.opacity=!F||F.s.has(ids[i])?1:.2}
     if(!edgesDone)elab.innerHTML=edgeLabels();
     // noms masqués : dits dans le bandeau (« · 4 noms masqués »), l'explication en infobulle ; plus de pilule flottante (critique du 25/11/2026)
     if(hidden!==lastHidden){lastHidden=hidden;const hid=els.radar.querySelector('.hid'),hud=els.radar.querySelector('.radar-hud');
@@ -1468,51 +1494,75 @@ function renderMap(q){
   // (spin : vitesse de rotation autour des axes de l'écran, en radians par seconde ; arrêté par un clic ou une vue animée)
   let spin=null;
   const spinGlobe=(gx,gy)=>{const a=Math.hypot(gx,gy);if(a<1e-6)return;const s=Math.sin(a/2)/a;mapView.q=qNorm(qMul([Math.cos(a/2),-gy*s,gx*s,0],mapView.q))};
-  const touch=()=>{mapView.touched=Date.now()};
+  const touch=()=>{mapView.touched=Date.now();mapView.auto=false}; // 2.1.2 : auto à false (la vue n'est plus la vue d'ensemble)
+  // 2.1.2 : grossissement des ronds selon le zoom k. Au-dessus de 1, comme avant (racine, au plus 2,2) ; en dessous (vue d'ensemble
+  // réduite dans le cadre utile, ou dézoom), comme les distances (k) : sinon deux ronds écartés à la bonne distance dans la carte de
+  // base se recouvraient une fois la carte réduite (mesuré : 1 à 11 recouvrements à 100 chaînes).
+  const rkOf=k=>k<1?k:Math.min(Math.sqrt(k),2.2);
   function zoomAt(px,py,f){cancelAnimationFrame(anim);const k=Math.min(Math.max(mapView.k*f,.5),8),q=toBase({x:px,y:py}); // le point sous la souris ne bouge pas
     Object.assign(mapView,txFor(q,px,py,k),{k});touch();draw()}
   // Déplacement vu à l'écran (le logo suit la souris), limité : quand toute la carte tient dans le cadre, elle ne peut pas
   // en sortir ; quand elle est plus grande (zoom), on ne peut pas la tirer au-delà de ses bords. Si elle déborde déjà (après
   // un zoom ou une rotation), on peut toujours la ramener, jamais l'éloigner davantage.
-  function panBy(dx,dy){const rk=Math.min(Math.sqrt(mapView.k),2.2),L=logoAt();
+  function panBy(dx,dy){const rk=rkOf(mapView.k),L=logoAt();
     let x0=L.x-LOGO,x1=L.x+LOGO,y0=L.y-LOGO,y1=L.y+LOGO;
     for(let i=0;i<n;i++){const s=toScreen(Pos(i)),r=R[i]*rk+10;x0=Math.min(x0,s.x-r);x1=Math.max(x1,s.x+r);y0=Math.min(y0,s.y-r);y1=Math.max(y1,s.y+r)}
     const lim=(d,a0,a1,size)=>{const fits=a1-a0<=size,lo=fits?-a0:size-a1,hi=fits?size-a1:-a0;return Math.min(Math.max(d,Math.min(lo,0)),Math.max(hi,0))};
-    mapView.tx+=lim(dx,x0,x1,W);mapView.ty+=lim(dy,y0,y1,H);touch();draw()}
+    const f=fitView(!!mapView.sel); // 2.1.2 : bornes = cadre utile (hors HUD et fiche), plus le cadre entier
+    mapView.tx+=lim(dx,x0-f.x0,x1-f.x0,f.x1-f.x0);mapView.ty+=lim(dy,y0-f.y0,y1-f.y0,f.y1-f.y0);touch();draw()}
   function animateTo(k,tx,ty,rot=mapView.rot,q=mapView.q){cancelAnimationFrame(anim);spin=null;touch();const a={k:mapView.k,tx:mapView.tx,ty:mapView.ty,rot:mapView.rot,q:mapView.q},t0=performance.now(),D=matchMedia('(prefers-reduced-motion: reduce)').matches?0:q===mapView.q?300:600;
     let dr=((rot-a.rot)%(2*Math.PI)+3*Math.PI)%(2*Math.PI)-Math.PI; // tourne par le plus court chemin (le globe aussi)
     const step=now=>{const u=D?Math.min((now-t0)/D,1):1,e=1-Math.pow(1-u,3);mapView.k=a.k+(k-a.k)*e;mapView.tx=a.tx+(tx-a.tx)*e;mapView.ty=a.ty+(ty-a.ty)*e;mapView.rot=a.rot+dr*e;mapView.q=qSlerp(a.q,q,e);draw();if(u<1)anim=requestAnimationFrame(step)};
     anim=requestAnimationFrame(step)}
   // Cadre un ensemble de chaînes en gardant la rotation : les dimensions sont mesurées telles qu'on les voit à l'écran
   // (après rotation), les ronds et les noms ajoutés en pixels fixes, et on peut dézoomer (jusqu'à 0,5) si le groupe est grand.
-  function fitIds(list){if(!list)return animateTo(1,0,0,0,[1,0,0,0]); // vue d'ensemble : carte à plat, de face, sans rotation
+  // vue d'ensemble : carte à plat, de face, sans rotation, réduite dans le cadre utile (2.1.2 : hors HUD, et hors fiche si ouverte)
+  function fitIds(list,kmax=4){if(!list){const f=fitView(!!mapView.sel);animateTo(f.k,f.tx,f.ty,0,[1,0,0,0]);mapView.auto=true;return}
     const I=list.map(c=>idx.get(c)).filter(i=>i!=null);if(!I.length)return;
     const P=[];for(const i of I)P[i]=Pos(i); // là où elles sont sur leur orbite en ce moment
     const c0={x:I.reduce((s,i)=>s+P[i].x,0)/I.length,y:I.reduce((s,i)=>s+P[i].y,0)/I.length};
     let bx0=Infinity,bx1=-Infinity,by0=Infinity,by1=-Infinity,mL=0,mR=0,mT=0;
     for(const i of I){const v=rotV(P[i].x-c0.x,P[i].y-c0.y,mapView.rot);bx0=Math.min(bx0,v.x);bx1=Math.max(bx1,v.x);by0=Math.min(by0,v.y);by1=Math.max(by1,v.y);
       mL=Math.max(mL,R[i]+12);mR=Math.max(mR,R[i]+LW[i]+18);mT=Math.max(mT,R[i]+14)}
-    const k=Math.min(Math.max(Math.min((W-24-mL-mR)/((bx1-bx0)||1),(H-24-2*mT)/((by1-by0)||1)),.5),4);
-    // milieu du contenu (ronds + noms) placé au centre de l'écran ; o = décalage vu à l'écran, ramené dans le repère non tourné
-    const o={x:(k*bx0-mL+k*bx1+mR)/2,y:k*(by0+by1)/2},t=txFor(c0,W/2-o.x,H/2-o.y,k);
+    const f=fitView(!!mapView.sel); // 2.1.2 : un groupe se cadre dans le cadre utile (hors HUD et fiche), plus dans tout l'écran
+    const k=Math.min(Math.max(Math.min((f.x1-f.x0-mL-mR)/((bx1-bx0)||1),(f.y1-f.y0-2*mT)/((by1-by0)||1)),.5),kmax);
+    // milieu du contenu (ronds + noms) placé au centre du cadre utile ; o = décalage vu à l'écran, ramené dans le repère non tourné
+    const o={x:(k*bx0-mL+k*bx1+mR)/2,y:k*(by0+by1)/2},t=txFor(c0,f.cx-o.x,f.cy-o.y,k);
     animateTo(k,t.tx,t.ty)}
-  // La fiche de la chaîne choisie (React, map.tsx) couvre le bas à gauche : 380 px de large et 46 % de la hauteur au plus. On garde
-  // la chaîne choisie hors de cette zone (critique du 25/11/2026). Sur écran étroit (téléphone), la fiche est repliée : rien à éviter.
-  const sheetBox=()=>innerWidth<640?null:{w:Math.min(380,W-24)+12,h:Math.min(.46*H,H-70)+12};
-  function freeCenter(){const b=sheetBox();if(!b)return{x:W/2,y:H/2};
-    return W-b.w>=260?{x:(b.w+W)/2,y:H/2}:{x:W/2,y:(H-b.h)/2}} // à droite de la fiche s'il y a la place, sinon au-dessus
+  // La fiche de la chaîne choisie (React, sheet.tsx) couvre le bas à gauche. On garde la chaîne choisie hors de cette zone
+  // (critique du 25/11/2026). 2.1.2 : la fiche n'a plus que trois informations et sa micro-courbe (340 px de large, 230 de haut
+  // au plus) et elle n'est plus repliée sur téléphone : elle est évitée partout.
+  const sheetBox=()=>({w:Math.min(340,W-24)+12,h:Math.min(280,H-70)+12});
+  // 2.1.2 (DESIGN.md §10 : rien ne se chevauche) : zones occupées par le HUD de React (els.zones : ligne de statut sur deux
+  // lignes, colonne de commandes ou zoom du téléphone, légende, fiche affichée), en pixels du cadre ; relues au plus toutes les 500 ms
+  // (une mesure force la mise en page). « sheet » ne sert qu'aux étiquettes : pour le cadre, la fiche est sheetBox (connue avant d'être affichée).
+  let zc=null,zt=-1e9;const zones=()=>{const t=performance.now();if(!zc||t-zt>500){zc=els.zones?els.zones():[];zt=t}return zc};
+  // Cadre utile : chaque zone réserve le bord dont elle est le plus près (bandeau large : haut ou bas ; colonne : gauche ou droite),
+  // plus 8 px ; withSheet : la fiche réserve le bas ou la gauche, ce qui garde la plus grande échelle. Renvoie le rectangle (x0..x1,
+  // y0..y1), l'échelle k et le déplacement (tx,ty) qui y posent le cadre entier, centré : la disposition ne change pas, elle rapetisse.
+  function fitView(withSheet){const m={t:0,r:0,b:0,l:0};
+    for(const z of zones()){if(z.k==='sheet'||!(z.w>0&&z.h>0))continue;
+      if(z.w>=z.h){if(z.y<=H-z.y-z.h)m.t=Math.max(m.t,z.y+z.h);else m.b=Math.max(m.b,H-z.y)}
+      else if(W-z.x-z.w<=z.x)m.r=Math.max(m.r,W-z.x);else m.l=Math.max(m.l,z.x+z.w)}
+    const at=o=>{const x0=o.l+8,x1=W-o.r-8,y0=o.t+8,y1=H-o.b-8,k=Math.max(.3,Math.min(1,(x1-x0)/W,(y1-y0)/H));return {x0,x1,y0,y1,k,cx:(x0+x1)/2,cy:(y0+y1)/2}};
+    let f=at(m);if(withSheet){const b=sheetBox(),A=at({...m,b:Math.max(m.b,b.h)}),Bv=at({...m,l:Math.max(m.l,b.w)});f=A.k>=Bv.k?A:Bv}
+    return {...f,tx:f.cx-f.k*CX,ty:f.cy-f.k*CY}}
+  function freeCenter(){const f=fitView(true);return {x:f.cx,y:f.cy}} // 2.1.2 : milieu du cadre utile, fiche comprise
   function centerOn(id){const i=idx.get(id),k=Math.max(mapView.k,1.6),fc=freeCenter(),t=txFor(Pos(i),fc.x,fc.y,k);animateTo(k,t.tx,t.ty)}
   // chaîne choisie d'un clic sur la carte (sans recentrage) : si la fiche va la couvrir, on décale la vue du minimum
   function reveal(id){const b=sheetBox(),i=idx.get(id);if(!b||i==null||!S[i])return;
     const s=S[i],r=s.r+14,hit=s.x-r<b.w&&s.y+r>H-b.h;if(!hit)return;
     const right=b.w+r-s.x,up=s.y+r-(H-b.h),nx=right<=up?s.x+right:s.x,ny=right<=up?s.y:s.y-up,t=txFor(Pos(i),nx,ny,mapView.k);animateTo(mapView.k,t.tx,t.ty)}
-  function select(id,center){mapView.sel=id||null;touch();if(id&&center)centerOn(id);else{draw();if(id)reveal(id)}renderInfo()}
+  // 2.1.2 : dans la vue d'ensemble (auto), ouvrir la fiche recadre les chaînes là où elles sont (le mouvement s'arrête tant qu'une
+  // chaîne est choisie) dans le cadre utile hors fiche, sans grossir plus que la vue d'ensemble ; la fermer rend la vue d'ensemble
+  function select(id,center){const auto=mapView.auto;mapView.sel=id||null;touch();if(id&&center)centerOn(id);
+    else if(auto){if(id)fitIds(ids,fitView(false).k);else fitIds(null);mapView.auto=true}else{draw();if(id)reveal(id)}renderInfo()}
   const markGroups=()=>notify({grp:mapView.grp});
   function setGroup(g){mapView.grp=g;mapView.grpId=g==null?null:gl[g][0].id;mapView.sel=null;renderInfo();markGroups();fitIds(g==null?null:gl[g].map(x=>x.id))}
   // Recentrer (toujours possible) : la chaîne choisie revient au centre (zoom gardé, au moins 1,6) ; sinon le groupe mis en
   // avant est recadré ; sinon le centre de la carte (logo) revient au milieu de l'écran, zoom et rotation gardés
   function recenter(){if(mapView.sel&&idx.has(mapView.sel))centerOn(mapView.sel);else if(mapView.grp!=null)fitIds(gl[mapView.grp].map(x=>x.id));
-    else{const k=mapView.k;animateTo(k,W/2-k*W/2,H/2-k*H/2)}}
+    else if(mapView.auto)fitIds(null);else{const k=mapView.k,f=fitView(false);animateTo(k,f.cx-k*CX,f.cy-k*CY)}} // 2.1.2 : centre du cadre utile
   // fiche de la chaîne choisie (affichée par React) : ses voisines, avec la part de ses viewers actifs qu'on voit aussi chez elles
   // place dans les systèmes : étoile (et combien de planètes), planète (et de quelle étoile), ou seule
   const roleTxt=id=>{const i=idx.get(id);if(sysOf[i]<0)return 'seule';const Sy=SYS[sysOf[i]],np=Sy.rings.reduce((a,g)=>a+g.m.length,0);
@@ -1523,9 +1573,15 @@ function renderMap(q){
   // voisines d'une chaîne : celles qui lui sont reliées par un trait, de la plus partagée à la moins partagée
   // (pour une chaîne donnée, la part partagée suit le nombre de viewers communs)
   const neighbours=id=>{const A=by.get(id);return [...nb[idx.get(id)]].map(o=>({o,n:sharedCount(A,by.get(o))})).sort((a,b)=>b.n-a.n)};
+  // 2.1.2 (D9-18, fiche à trois informations) : v, viewers en direct (0 hors ligne) ; near, la chaîne la plus proche = son lien le plus
+  // épais (shareOf : communs ÷ la plus petite des deux), dont la fiche donne la part de la chaîne choisie (communs ÷ ses viewers
+  // actifs, le chiffre de l'étiquette du lien, voir edgeLabels : une seule convention à l'écran) ; spark, les relevés de
+  // viewers du jour déjà chargés (DB.snaps depuis minuit à Paris, viewerSeries), pour la micro-courbe. Aucun calcul ni requête neufs.
+  const nearest=id=>{let best=null,bs=-1;for(const e of edges)if(e.a===id||e.b===id){const s=shareOf(e);if(s>bs){bs=s;best=e}}
+    return best?{...who(best.a===id?best.b:best.a),share:best.n/by.get(id).size,n:best.n}:null};
   function renderInfo(){const id=mapView.sel;if(!id){notify({info:null});return}
-    const A=by.get(id),links=neighbours(id).slice(0,6);
-    notify({info:{...who(id),sub:roleTxt(id)+' · '+(grouped?(gnum.get(id)?'groupe '+gnum.get(id):'isolée')+' · ':'')+(liveV(id)?fmt(liveV(id))+' en live · ':'hors live · ')+fmt(A.size)+' viewers actifs',
+    const A=by.get(id),links=neighbours(id).slice(0,6),d0=parisMidnight(Date.now());
+    notify({info:{...who(id),v:liveV(id),live:isLive(id),near:nearest(id),spark:viewerSeries(DB.snaps.filter(s=>s.c===id&&s.t>=d0),id),sub:roleTxt(id)+' · '+(grouped?(gnum.get(id)?'groupe '+gnum.get(id):'isolée')+' · ':'')+(liveV(id)?fmt(liveV(id))+' en live · ':'hors live · ')+fmt(A.size)+' viewers actifs',
       links:links.map(l=>({...who(l.o),share:l.n/A.size,n:l.n,out:passN(id,l.o),inn:passN(l.o,id)}))}})}
   const tipHtml=id=>{const A=by.get(id),links=id===mapView.sel?[]:neighbours(id).slice(0,3); // chaîne déjà choisie : la fiche donne les voisines, la bulle ne les répète pas
     return `<div class="tiph">${av(id,'md')}<div><b>${esc(id)}</b><div class="lbl">${roleTxt(id)} · ${grouped?'groupe '+(gnum.get(id)||'—')+' · ':''}${liveV(id)?fmt(liveV(id))+' en live · ':'hors live · '}${fmt(by.get(id).size)} viewers actifs</div></div></div>`
@@ -1586,7 +1642,7 @@ function renderMap(q){
             drag.vg={x:gx/dt*.6+(drag.vg?drag.vg.x*.4:0),y:gy/dt*.6+(drag.vg?drag.vg.y*.4:0)};
             if(Math.hypot(gx,gy)>1e-6){spinGlobe(gx,gy);touch();draw()}}
           else if(drag.mode==='pan')panBy(p.x-drag.last.x,p.y-drag.last.y);
-          else{const i=drag.ti,q=toBase(p),s=toScreen({x:q.x+drag.off.x,y:q.y+drag.off.y}),m=R[i]*Math.min(Math.sqrt(mapView.k),2.2)+6,
+          else{const i=drag.ti,q=toBase(p),s=toScreen({x:q.x+drag.off.x,y:q.y+drag.off.y}),m=R[i]*rkOf(mapView.k)+6,
               cl=(v,a,b)=>Math.min(Math.max(v,a),b); // une chaîne déplacée reste dans la partie visible de la carte
             place(i,toBase({x:cl(s.x,m,W-m),y:cl(s.y,m,H-m)}));touch();draw()}
           drag.last=p}
@@ -1628,6 +1684,7 @@ function renderMap(q){
   const api={togglePause,toggleGlobe,zoomIn:()=>zoomAt(W/2,H/2,1.5),zoomOut:()=>zoomAt(W/2,H/2,1/1.5),fit:()=>fitIds(mapView.grp==null?null:gl[mapView.grp].map(x=>x.id)),recenter,
     select:id=>select(id||null,true),find:id=>{mapView.grp=null;mapView.grpId=null;markGroups();select(id,true)},group:g=>setGroup(g),
     stop:()=>{cancelAnimationFrame(radarRaf);radarRaf=0;cancelAnimationFrame(anim)}};
+  if(mapView.auto)Object.assign(mapView,(f=>({k:f.k,tx:f.tx,ty:f.ty}))(fitView(!!mapView.sel))); // 2.1.2 : vue d'ensemble dans le cadre utile
   svg.classList.toggle('globe',mapGlobeOn);markGroups();draw();renderInfo();notify({paused:!!cfg.mapPause,globe:mapGlobeOn,log:mapPassLog.map(x=>({...x}))});
   // Largeur des noms mesurée avec la police de la page : si Roboto n'est pas encore chargée, on redessine une fois qu'elle l'est,
   // sinon les noms seraient placés avec la largeur d'une autre police et pourraient se toucher.
@@ -1716,9 +1773,6 @@ function renderMap(q){
       const m=R[i]+4;off[i].x+=(Math.min(Math.max(p.x,m),W-m)-p.x)*e;off[i].y+=(Math.min(Math.max(p.y,m),H-m)-p.y)*e}
   }
 
-  // Balayage invisible (le faisceau n'est plus dessiné) : un tour toutes les 10 s. Quand il passe sur une chaîne,
-  // un écho (anneau fin et pâle, à la couleur de son groupe) s'étend un peu et s'efface.
-  const TURN=10000,ECHO=2200;
   // Tracé à l'apparition : quand on ouvre l'onglet ou qu'on change de filtre ou de langue (pas aux rafraîchissements
   // automatiques), les liens se dessinent du centre du radar vers l'extérieur, puis leur halo s'allume.
   // (un tracé en cours est repris si la carte se redessine pendant ce temps, par exemple une fois la police chargée)
@@ -1835,10 +1889,7 @@ function renderMap(q){
     const sig=hover+'|'+mapView.sel+'|'+mapView.k+'|'+mapView.tx+'|'+mapView.ty+'|'+mapView.rot+'|'+mapView.q.join(',')+'|'+pv+'|'+mapGlobeOn;
     const idle=cfg.mapPause&&!drag&&!spin&&!intro&&!items.length&&sig===drawnSig&&!R.some((r,i)=>Math.abs(Rt[i]-r)>.01);
     if(now-lastDraw>33&&!idle){lastDraw=now;drawnSig=sig;draw()}
-    const A=(now%TURN)/TURN*360;
-    for(let i=0;i<n;i++){const s=S[i],p=parts[i].ping,age=((A-s.a+360)%360)/360*TURN;
-      if(age<ECHO){const u=age/ECHO;setA(p,{cx:s.x.toFixed(1),cy:s.y.toFixed(1),r:(s.r+3+u*9).toFixed(1),'stroke-opacity':(.22*(1-u)*(1-u)).toFixed(3)});p.dataset.on='1'}
-      else if(p.dataset.on){p.setAttribute('stroke-opacity','0');p.dataset.on=''}}
+    // 2.1.2 (D9-16) : plus d'écho radar autour des planètes (anneau décoratif .ping retiré, avec sa boucle)
     act.ch.forEach((c,i)=>{if(c.rate&&Math.random()<c.rate*dt)fire(i,now,Math.random()<c.pNew?'new':'msg')});
     for(let q=queue.length-1;q>=0;q--)if(queue[q].at<=now){const e=queue.splice(q,1)[0];(e.pass?mapSeenPass:mapSeenEv).add(e.key);fire(e.i,now,e.kind,e)}
     // trafic mesuré : lueurs le long des traits, dans chaque sens, au rythme des passages mesurés (arrêtées par la pause)

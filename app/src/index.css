@@ -50,7 +50,7 @@
   /* notes, en-têtes de tableau, indications : le texte discret de la charte */
   --dusk: var(--text-muted);
   /* Carte : traits, couronne des étoiles, voile (inchangés, lot suivant). */
-  --map-link: #e6e1ff;
+  --map-link: #c3cceb; /* 2.1.2 : neutre de la rampe (data-1), comme MAP_LINK dans legacy.js */
   --star-gold: #ffc46b;
   --star-core: #fff3d1;
   --map-veil: rgba(9, 9, 11, 0.34);
@@ -413,12 +413,15 @@ body { background: var(--space); }
    pas concernés. Verre sombre réservé aux petits panneaux ; un bouton pressé a un fond et un liseré, pas de lueur.
    --map-ink-muted sur le verre posé sur la zone la plus claire du ciel reste au-dessus de 4,5:1. */
 :root {
-  --map-ink: #e9e4fa;
-  --map-ink-muted: #c9c2de;
-  --map-glass: rgba(14, 12, 27, 0.86);
-  --map-glass-solid: rgba(14, 12, 27, 0.94);
-  --map-press: #3a2c5c;
-  --map-press-edge: #8f7bd8;
+  /* 2.1.2 : verre sombre de la charte (DESIGN.md §2). Des planètes passent sous le HUD : on prend le verre dense (85 %), le repli
+     prévu par la charte quand le fond peut s'éclaircir, avec son flou ; textes primaire et secondaire de la charte ; bouton actif
+     sur fond indigo avec liseré cyan (§3 : l'indigo ne marque jamais seul). */
+  --map-ink: var(--text-primary);
+  --map-ink-muted: var(--text-secondary);
+  --map-glass: var(--glass-dense);
+  --map-glass-solid: rgba(19, 21, 48, 0.94);
+  --map-press: var(--accent-indigo);
+  --map-press-edge: var(--accent-cyan);
   --map-mood: rgba(117, 223, 245, 0.14);
   --map-mood-ink: #bff3fc;
 }
@@ -433,8 +436,8 @@ body { background: var(--space); }
 .scroll-cue:focus-visible { outline-offset: -2px; }
 @layer components {
   .map-glass {
-    border: 1px solid var(--white-12); background-color: var(--map-glass); color: var(--map-ink);
-    box-shadow: 0 12px 32px -12px var(--black-70); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    border: 1px solid var(--glass-edge); background-color: var(--map-glass); color: var(--map-ink);
+    box-shadow: 0 12px 32px -12px var(--black-70); backdrop-filter: blur(var(--glass-blur)); -webkit-backdrop-filter: blur(var(--glass-blur));
   }
   /* commandes : 40 px sur ordinateur, 48 px sur petit écran (classes posées par map.tsx) */
   .map-tool {
@@ -466,10 +469,16 @@ body { background: var(--space); }
 }
 /* statut : sur une carte étroite, « liens depuis le… » reste dans la bulle ⓘ (et la légende de l'aide) */
 @container mapframe (max-width: 599px) { .map-since { display: none; } }
-.map-state { background: radial-gradient(ellipse at 50% 40%, var(--c-2a1d5e) 0%, var(--map-solid) 55%, var(--c-090914) 100%); }
+.map-state { background: var(--space); }
 
-/* Carte : galaxie en volume dessinée par <Galaxy /> (components/map/galaxy.tsx), qui suit le globe ; couleur de secours tant qu'elle n'est pas dessinée. */
-.legacy .mapstage { background: var(--c-241d5c); }
+/* Carte (2.1.2, D9-16) : fond espace profond de la charte (#080918), nébuleuse subtile et étoiles discrètes dessinées par <Galaxy />
+   (components/map/galaxy.tsx), qui suit le zoom et le globe ; le fond uni reste dessous tant qu'elle n'est pas dessinée. */
+.legacy .mapstage { background: var(--space); }
+/* Ouverture en deux temps (map.tsx, data-hud) : la carte d'abord, puis le HUD (statut, commandes, légende, barre du bas) en fondu.
+   Mouvements réduits : data-hud vaut « on » dès le départ, aucune transition ne joue. */
+.map-frame > :not(.legacy), .map-hud-bar { transition: opacity 0.45s ease, visibility 0.45s; }
+.map-frame[data-hud="off"] > :not(.legacy), .map-hud-bar[data-hud="off"] { opacity: 0; visibility: hidden; }
+@media (prefers-reduced-motion: reduce) { .map-frame > :not(.legacy), .map-hud-bar { transition: none; } }
 .legacy .radar::after { background: radial-gradient(ellipse at center, transparent 62%, var(--rgb-5-4-20-30) 100%); }
 /* le moteur écrit toujours son bandeau et son journal ; React les recopie dans la ligne de statut (components/map/chrome.tsx) */
 .legacy .radar-hud, .legacy .radar-log { visibility: hidden; }
@@ -479,15 +488,19 @@ body { background: var(--space); }
 .legacy .mapn .glow { pointer-events: none; }
 .legacy .mapn .glow { transition: opacity 0.2s; }
 .legacy .mapn { transition: opacity 0.2s ease; }
-.legacy .mapn.sel .h { fill: var(--white-90); }
+.legacy .mapn.sel .h { fill: var(--accent-cyan); } /* chaîne choisie : disque cyan derrière la planète (élément sélectionné) */
 
 /* Noms : petites pilules sombres semi-transparentes, lisibles par-dessus les liens. */
-.legacy .ml .lp, .legacy .mel .lp { fill: var(--rgb-9-9-11-80); stroke: var(--white-10); stroke-width: 1; pointer-events: none; transition: opacity 0.2s; }
-.legacy .ml .lp.strong { fill: var(--rgb-24-24-27-92); stroke: var(--rgb-168-85-247-55); }
-.legacy .chart .mapl { fill: var(--c-e4e4e7); font: 500 12px var(--sans); stroke: none; paint-order: normal; letter-spacing: -0.005em; transition: opacity 0.2s; }
-.legacy .chart .mapl.strong { font-weight: 600; fill: var(--c-ffffff); }
-.legacy .chart .mapel { fill: var(--c-e9d5ff); font: 600 11px var(--mono); stroke: none; paint-order: normal; font-variant-numeric: tabular-nums; }
-.legacy .mel .lp { stroke: var(--rgb-168-85-247-45); }
+/* 2.1.2 : verre dense de la charte (85 %), texte primaire ; la chaîne choisie a un liseré cyan (.on) ; un nom posé à l'écart est relié
+   à sa planète par un trait fin (.mll). Contraste mesuré : voir CHANGELOG 2.1.2. */
+.legacy .ml .lp, .legacy .mel .lp { fill: var(--glass-dense); stroke: var(--glass-edge); stroke-width: 1; pointer-events: none; transition: opacity 0.2s; }
+.legacy .ml .lp.strong { stroke: rgba(199, 210, 254, 0.3); }
+.legacy .ml .lp.on { stroke: var(--accent-cyan); }
+.legacy .ml .mll { stroke: var(--data-2); stroke-width: 1; stroke-opacity: 0.7; pointer-events: none; }
+.legacy .chart .mapl { fill: var(--text-primary); font: 500 12px var(--sans); stroke: none; paint-order: normal; letter-spacing: -0.005em; transition: opacity 0.2s; }
+.legacy .chart .mapl.strong { font-weight: 600; fill: var(--text-primary); }
+.legacy .chart .mapel { fill: var(--text-primary); font: 600 11px var(--mono); stroke: none; paint-order: normal; font-variant-numeric: tabular-nums; }
+.legacy .mel .lp { stroke: rgba(117, 223, 245, 0.45); }
 
 /* Infobulle (carte et graphiques) : même verre que les panneaux. */
 .legacy #tip {
@@ -498,8 +511,8 @@ body { background: var(--space); }
 .legacy #tip .lbl { color: var(--muted-foreground); }
 .legacy #tip b { color: var(--foreground); }
 
-/* Planète Twitch au centre : sans anneau ; lueur en deux couches (liseré serré + diffusion large et faible). */
-.legacy .tw { filter: drop-shadow(0 0 2px var(--rgb-214-194-255-22)) drop-shadow(0 0 10px var(--rgb-145-70-255-12)); }
+/* Planète Twitch au centre (2.1.2) : sans anneau ni lueur. */
+.legacy .tw { filter: none; }
 
 /* Lueurs : halo des planètes un peu plus présent au survol ; impulsions d'activité et points lumineux plus fins et plus doux. */
 .legacy .mapn .glow { opacity: 0.85; }

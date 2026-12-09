@@ -390,8 +390,10 @@ export interface MapApi {
 }
 /** Ce que le moteur signale à React : fiche de la chaîne choisie, noms masqués, chaînes déplacées, groupe mis en avant. */
 export interface MapNotice {
-  /** links : voisines reliées par un trait ; share : part des viewers actifs de la chaîne vue chez la voisine ; out / inn : passages mesurés vers elle / depuis elle */
-  info?: (Who & { sub: string; links: (Who & { share: number; n: number; out: number; inn: number })[] }) | null
+  /** links : voisines reliées par un trait ; share : part des viewers actifs de la chaîne vue chez la voisine ; out / inn : passages mesurés vers elle / depuis elle.
+   *  Fiche à trois informations (2.1.2) : v, viewers en direct (0 hors ligne) ; near, la chaîne la plus proche (lien le plus épais ;
+   *  share = communs ÷ viewers actifs de la chaîne choisie, le chiffre de l’étiquette du lien) ; spark, relevés de viewers du jour [heure, viewers ou null]. */
+  info?: (Who & { sub: string; v: number; live: boolean; near: (Who & { share: number; n: number }) | null; spark: [number, number | null][]; links: (Who & { share: number; n: number; out: number; inn: number })[] }) | null
   pins?: number; grp?: number | null
   /** mouvement des orbites mis en pause par l'utilisateur */
   paused?: boolean
@@ -418,7 +420,8 @@ export interface MapData {
   find: string[]
   groups: { i: number; color: string; members: Who[]; viewers: number }[] | null
   solo: Who[]
-  mount: ((els: { stage: HTMLElement; radar: HTMLElement; box: HTMLElement; notify: (n: MapNotice) => void; view?: (v: MapViewState) => void }) => MapApi) | null
+  /** zones : rectangles occupés par le HUD (statut, commandes, légende, fiche), en pixels de la scène ; k = « sheet » pour la fiche (2.1.2) */
+  mount: ((els: { stage: HTMLElement; radar: HTMLElement; box: HTMLElement; notify: (n: MapNotice) => void; view?: (v: MapViewState) => void; zones?: () => { x: number; y: number; w: number; h: number; k: string }[] }) => MapApi) | null
 }
 /**
  * Vue de la carte, envoyée par le moteur à chaque dessin (le fond en volume la suit) : zoom k, déplacement tx/ty (pixels de

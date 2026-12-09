@@ -558,21 +558,29 @@ function byDayDemo(nDays: number): NonNullable<FlowsData["byDay"]> {
 // ?demo=map : la Carte a besoin de vraies présences pour que son moteur calcule la disposition. On remplit la base locale
 // EN MÉMOIRE (rien n'est enregistré) : 12 chaînes, 3 000 viewers fictifs répartis en 3 communautés qui se recoupent un peu.
 // ?demo=map&dense : beaucoup de chevauchements entre groupes, pour qu'une chaîne ait plus de 4 voisines (fiche : « Voir les N autres »)
+// ?demo=map&planetes=100 : jusqu'à 100 chaînes en direct (les 12 de la démo, puis « planete_13 »… par groupes de 5), pour mesurer
+// la fluidité de la Carte (images par seconde) sur une carte chargée. Développement seulement, comme tout ce fichier.
 function seedMap() {
   const s = document.createElement("script")
+  const extra = Math.max(0, Math.min(200, Number(new URLSearchParams(location.search).get("planetes")) || 0) - 12)
   s.textContent = `(()=>{const chans=['etoiles','xari','gotaga','kamet0','zerator','mynthos','jbzz','ponce','antoinedaniel','domingo','sardoche','rivenzi'];
-    for(const c of chans)if(!cfg.chans.includes(c))cfg.chans.push(c);
     const grp={etoiles:0,zerator:0,mynthos:0,jbzz:0,xari:1,ponce:1,antoinedaniel:1,domingo:1,gotaga:2,kamet0:2,sardoche:2,rivenzi:2};
+    const extra=${extra},nG=3+Math.ceil(extra/5);for(let k=0;k<extra;k++){const c='planete_'+(13+k);chans.push(c);grp[c]=3+Math.floor(k/5)}
+    for(const c of chans)if(!cfg.chans.includes(c))cfg.chans.push(c);
     const d=dayKey(Date.now()),now=Date.now();let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
-    for(let u=0;u<3000;u++){const g=u%3,mine=chans.filter(c=>grp[c]===g),set=new Set([mine[Math.floor(rnd()*4)]]);
-      if(rnd()<.35)set.add(mine[Math.floor(rnd()*4)]);if(rnd()<${new URLSearchParams(location.search).has("dense") ? 0.35 : 0.08})set.add(chans[Math.floor(rnd()*chans.length)]);
+    for(let u=0;u<3000+extra*120;u++){const g=u%nG,mine=chans.filter(c=>grp[c]===g),set=new Set([mine[Math.floor(rnd()*mine.length)]]);
+      if(rnd()<.35)set.add(mine[Math.floor(rnd()*mine.length)]);if(rnd()<${new URLSearchParams(location.search).has("dense") ? 0.35 : 0.08})set.add(chans[Math.floor(rnd()*chans.length)]);
       for(const c of set){const t=now-rnd()*5*3600e3;DB.presence['demo'+u+'|'+c+'|'+d+'|x']={u:'demo'+u,c,d,g:'Just Chatting',f:t,l:t+rnd()*1800e3,n:1+Math.floor(rnd()*20)}}}
     // chaînes en live (viewers du moment, pour la taille des ronds) ; les autres sont hors live
     const lv={zerator:21040,etoiles:14520,xari:6230,ponce:9800,mynthos:3120,jbzz:1840,sardoche:4400,domingo:900};
+    for(let k=0;k<extra;k++)lv['planete_'+(13+k)]=200+Math.round(rnd()*8000);
+    if(extra)for(const c of chans)if(!lv[c])lv[c]=700; // carte chargée : toutes en direct
     // jeu de chaque chaîne : en cours pour les lives (filtre « Jeu en cours » du menu de la Carte) et dans ses relevés
     const gm={etoiles:'Teamfight Tactics',xari:'Just Chatting',gotaga:'VALORANT',kamet0:'VALORANT',zerator:'Just Chatting',mynthos:'League of Legends',jbzz:'Teamfight Tactics',ponce:'Just Chatting',antoinedaniel:'Just Chatting',domingo:'League of Legends',sardoche:'League of Legends',rivenzi:'VALORANT'};
-    for(const c of chans)info[c]=lv[c]?{live:true,v:lv[c],g:gm[c],since:now-2*3600e3}:{live:false};
-    for(const c of chans)for(let k=0;k<3;k++)DB.snaps.push({t:now-(k+1)*1800e3,c,live:1,v:lv[c]||600,g:gm[c]})})();`
+    for(const c of chans)info[c]=lv[c]?{live:true,v:lv[c],g:gm[c]||'Just Chatting',since:now-2*3600e3}:{live:false};
+    // relevés de viewers : toutes les 4 min depuis 3 h (la micro-courbe de la fiche les lit ; au-delà de 6 min, viewerSeries voit
+    // un trou), qui montent vers la valeur du moment
+    for(const c of chans)for(let k=0;k<45;k++){const v=lv[c]||600;DB.snaps.push({t:now-(k+1)*240e3,c,live:1,v:Math.round(v*(1-k*.01)*(.94+.12*rnd())),g:gm[c]||'Just Chatting'})}})();`
   document.body.appendChild(s)
 }
 
