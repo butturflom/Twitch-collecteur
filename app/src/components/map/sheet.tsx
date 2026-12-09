@@ -55,7 +55,7 @@ function Spark({ pts }: { pts: Info["spark"] }) {
 export function MapSheet({ info, api }: { info: Info; api: MapApi | null }) {
   const near = info.near
   return (
-    <div role="region" aria-label={`Fiche ${deC(info.c)}`} className="map-glass absolute bottom-3 left-3 z-20 flex max-h-[calc(100%-70px)] w-[min(340px,calc(100%-24px))] flex-col overflow-y-auto rounded-[20px] px-3.5 py-3 animate-in fade-in-0 slide-in-from-bottom-2 duration-200 motion-reduce:animate-none">
+    <div role="region" data-hud-zone="sheet" aria-label={`Fiche ${deC(info.c)}`} className="map-glass absolute bottom-3 left-3 z-20 flex max-h-[calc(100%-70px)] w-[min(340px,calc(100%-24px))] flex-col overflow-y-auto rounded-[20px] px-3.5 py-3 animate-in fade-in-0 slide-in-from-bottom-2 duration-200 motion-reduce:animate-none">
       <div className="flex items-center gap-2.5">
         <ChannelAvatar {...info} size={32} />
         {/* 1. le nom */}

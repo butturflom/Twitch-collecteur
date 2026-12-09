@@ -62,7 +62,7 @@ export function MapLegend({ d, open, onOpen, sheet, hidden }: { d: MapData; open
   const toggle = (v: boolean) => { setFocus(true); onOpen(v) }
   const take = (el: HTMLButtonElement | null) => { if (el && focus) { el.focus({ preventScroll: true }); setFocus(false) } }
   return (
-    <aside aria-label="Légende de la carte" className={cn("map-legend", hidden && "invisible")} data-open={open || undefined} data-sheet={sheet || undefined}>
+    <aside data-hud-zone="legend" aria-label="Légende de la carte" className={cn("map-legend", hidden && "invisible")} data-open={open || undefined} data-sheet={sheet || undefined}>
       {open ? (
         <div className="map-glass map-legend-panel max-h-[calc(100cqh-60px)] overflow-y-auto rounded-2xl px-3.5 py-3 text-[12.5px]">
           <div className="mb-2 flex items-center justify-between gap-3">
@@ -128,7 +128,7 @@ export function MapStatus({ d, radar, scope, open, onOpenChange }: { d: MapData;
   const view = [...(narrow ? [lang, d.live.on ? "" : "hors ligne comprises", ...filters] : []), r.view, r.hidden].filter(Boolean).join(" · ")
   const sep = <i aria-hidden className="h-4 w-px shrink-0 bg-white/20" />
   return (
-    <div className="pointer-events-none absolute top-2.5 right-[66px] left-2.5 z-10 flex flex-col items-start gap-1.5 text-[13px] tabular-nums max-[600px]:right-2 max-[600px]:left-2">
+    <div data-hud-zone="status" className="pointer-events-none absolute top-2.5 right-[66px] left-2.5 z-10 flex flex-col items-start gap-1.5 text-[13px] tabular-nums max-[600px]:right-2 max-[600px]:left-2">
       <div className="flex w-full flex-wrap items-center gap-1.5">
         <div className="map-glass flex h-8 max-w-full min-w-0 items-center gap-2.5 rounded-full ps-3 pe-1 whitespace-nowrap max-[600px]:gap-2 max-[600px]:text-[12.5px]">
           <i aria-hidden className="size-2 shrink-0 rounded-full bg-primary max-[360px]:hidden" />

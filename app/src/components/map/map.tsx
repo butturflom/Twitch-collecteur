@@ -171,7 +171,17 @@ export function MapView() {
     if (!d || !stage.current || !radar.current || !box.current) return
     setSt((s) => ({ info: null, pins: d.pins, grp: null, paused: s.paused, globe: s.globe, log: s.log }))
     if (!d.mount) { box.current.innerHTML = ""; radar.current.innerHTML = ""; setApi(null); return }
-    const a = d.mount({ stage: stage.current, radar: radar.current, box: box.current, notify: (n) => setSt((s) => ({ ...s, ...n })), view: (v) => { skyView.current = v } })
+    // zones du HUD (2.1.2, DESIGN.md §10) : le moteur garde planètes, « Tout voir » et noms hors de ces rectangles ([data-hud-zone]) ;
+    // la ligne de statut compte toujours deux lignes (le journal des passages apparaît et disparaît)
+    const st0 = stage.current
+    const zones = () => {
+      const s = st0.getBoundingClientRect(), fr = st0.closest(".map-frame")
+      return fr ? [...fr.querySelectorAll<HTMLElement>("[data-hud-zone]")].map((el) => {
+        const r = el.getBoundingClientRect(), k = el.dataset.hudZone || ""
+        return { x: r.left - s.left, y: r.top - s.top, w: r.width, h: k === "status" ? Math.max(r.height, 70) : r.height, k }
+      }) : []
+    }
+    const a = d.mount({ stage: stage.current, radar: radar.current, box: box.current, notify: (n) => setSt((s) => ({ ...s, ...n })), view: (v) => { skyView.current = v }, zones })
     setApi(a)
     // Le SVG de la carte est le premier enfant du conteneur .chart.mapbox
     const svg = box.current.querySelector("svg") as SVGSVGElement | null
@@ -259,9 +269,9 @@ export function MapView() {
             <MapStatus d={d} radar={radar} scope={scopeText(d)} open={about} onOpenChange={(v) => { if (v) { setMenu(false); setHelp(false) } setAbout(v) }} />
             {narrow ? (
               // sous la ligne de statut, là où le moteur réserve déjà la place des boutons (aucun nom dessous)
-              <div className="pointer-events-none absolute top-[50px] right-2 z-10 flex flex-col items-end">{group(cIn, cOut, cPins)}</div>
+              <div data-hud-zone="tools" className="pointer-events-none absolute top-[50px] right-2 z-10 flex flex-col items-end">{group(cIn, cOut, cPins)}</div>
             ) : (
-              <div className={column}>{group(cMenu)}{group(cPause, cGlobe)}{group(cIn, cOut, cFit, cCenter, cPins)}{group(cHelp)}</div>
+              <div data-hud-zone="tools" className={column}>{group(cMenu)}{group(cPause, cGlobe)}{group(cIn, cOut, cFit, cCenter, cPins)}{group(cHelp)}</div>
             )}
             {!narrow && <MapLegend d={d} open={legend} onOpen={setLegend} sheet={!!info} hidden={menu || help} />}
             {help && <MapHelp d={d} onClose={() => setHelp(false)} />}

@@ -1225,7 +1225,7 @@ function renderMap(q){
         // dans l'ellipse du cadre où il tient en tournant autour du logo (la carte tourne d'un bloc, voir home)
         const u=(p.x-W/2)/(W/2),v=(p.y-H/2)/(H/2),r=Math.hypot(u,v),mx=Math.max(.15,1-(o.R+12)/(Math.min(W,H)/2));if(r>mx){p.x=W/2+u*mx/r*W/2;p.y=H/2+v*mx/r*H/2;moved=true}}
       if(!moved)break}}
-  if(mapView.w!==W){mapView.k=1;mapView.tx=0;mapView.ty=0;mapView.rot=0;mapView.q=[1,0,0,0];mapView.w=W} // largeur changée : on repart de la vue d'ensemble
+  if(mapView.w!==W){mapView.k=1;mapView.tx=0;mapView.ty=0;mapView.rot=0;mapView.q=[1,0,0,0];mapView.w=W;mapView.auto=true} // largeur changée : on repart de la vue d'ensemble (auto : 2.1.2, voir fitView)
   // Le logo Twitch est le centre de la carte (CX,CY dans la carte de base) : il suit le zoom et le déplacement, et toute la
   // carte tourne autour de lui. Il est à l'écran en logoAt() = (tx + k·CX, ty + k·CY) ; un point b de la carte est à
   // logoAt() + rotation(k·(b − centre)).
@@ -1391,7 +1391,7 @@ function renderMap(q){
   function focusSet(){const f=mapView.sel||hover;if(f)return {f,s:new Set([f,...nb[idx.get(f)]])};
     if(mapView.grp!=null)return {f:null,s:new Set(gl[mapView.grp].map(x=>x.id))};return null}
   function draw(){
-    const k=mapView.k,rk=Math.min(Math.sqrt(k),2.2),F=focusSet();
+    const k=mapView.k,rk=rkOf(k),F=focusSet();
     if(els.view)els.view({k,tx:mapView.tx,ty:mapView.ty,rot:mapView.rot,q:mapView.q}); // le fond en volume suit le globe, le zoom et le déplacement (galaxy.tsx)
     const cap=els.radar.querySelector('.cap');
     if(cap){const d=Math.round(((mapView.rot*180/Math.PI)%360+360)%360)%360,g=Math.round(2*Math.acos(Math.min(1,Math.abs(mapView.q[0])))*180/Math.PI);
@@ -1438,8 +1438,10 @@ function renderMap(q){
   const NAMES_ALL=50;
   function placeLabels(F){
     // la zone des boutons + − ⤢ compte comme occupée
-    const Lg=logoAt(),lz=LOGO*Math.min(Math.sqrt(mapView.k),2.2); // la planète Twitch et son anneau, là où ils sont à l'écran
-    const placed=[{x:W-50,y:0,w:50,h:Object.keys(cfg.mapPins||{}).length?324:286} /* colonne de boutons : pause, globe, +, −, tout afficher, recentrer, aide (et remettre en place) */,{x:0,y:0,w:hudW,h:els.radar.querySelector('.radar-log.on')?58:30},{x:Lg.x-lz/2,y:Lg.y-lz*.32,w:lz,h:lz*.64}],rank=i=>(ids[i]===mapView.sel||ids[i]===hover?2:F&&F.s.has(ids[i])?1:0);
+    const Lg=logoAt(),lz=LOGO*rkOf(mapView.k); // la planète Twitch et son anneau, là où ils sont à l'écran
+    const placed=[{x:W-50,y:0,w:50,h:Object.keys(cfg.mapPins||{}).length?324:286} /* colonne de boutons : pause, globe, +, −, tout afficher, recentrer, aide (et remettre en place) */,{x:0,y:0,w:hudW,h:els.radar.querySelector('.radar-log.on')?58:30},{x:Lg.x-lz/2,y:Lg.y-lz*.32,w:lz,h:lz*.64},
+      // 2.1.2 : zones mesurées du HUD (statut, commandes, légende, fiche affichée) et, chaîne choisie, la place de la fiche
+      ...zones(),...(mapView.sel?[(b=>({x:0,y:H-b.h,w:b.w,h:b.h}))(sheetBox())]:[])],rank=i=>(ids[i]===mapView.sel||ids[i]===hover?2:F&&F.s.has(ids[i])?1:0);
     const order=[...ids.keys()].sort((a,b)=>rank(b)-rank(a)||isStar[b]-isStar[a]||nodes[b].size-nodes[a].size);let hidden=0;
     const back=i=>S[i].z<-.45; // au fond de l'univers (globe tourné à la main) : pas de nom (sauf survolée ou choisie), et les noms de devant peuvent passer dessus
     const hitsNode=(x,y,w,h,self)=>S.some((s,j)=>{if(j===self||back(j))return false;const cx=Math.max(x,Math.min(s.x,x+w)),cy=Math.max(y,Math.min(s.y,y+h));return Math.hypot(s.x-cx,s.y-cy)<s.r+5});
@@ -1492,52 +1494,75 @@ function renderMap(q){
   // (spin : vitesse de rotation autour des axes de l'écran, en radians par seconde ; arrêté par un clic ou une vue animée)
   let spin=null;
   const spinGlobe=(gx,gy)=>{const a=Math.hypot(gx,gy);if(a<1e-6)return;const s=Math.sin(a/2)/a;mapView.q=qNorm(qMul([Math.cos(a/2),-gy*s,gx*s,0],mapView.q))};
-  const touch=()=>{mapView.touched=Date.now()};
+  const touch=()=>{mapView.touched=Date.now();mapView.auto=false}; // 2.1.2 : auto à false (la vue n'est plus la vue d'ensemble)
+  // 2.1.2 : grossissement des ronds selon le zoom k. Au-dessus de 1, comme avant (racine, au plus 2,2) ; en dessous (vue d'ensemble
+  // réduite dans le cadre utile, ou dézoom), comme les distances (k) : sinon deux ronds écartés à la bonne distance dans la carte de
+  // base se recouvraient une fois la carte réduite (mesuré : 1 à 11 recouvrements à 100 chaînes).
+  const rkOf=k=>k<1?k:Math.min(Math.sqrt(k),2.2);
   function zoomAt(px,py,f){cancelAnimationFrame(anim);const k=Math.min(Math.max(mapView.k*f,.5),8),q=toBase({x:px,y:py}); // le point sous la souris ne bouge pas
     Object.assign(mapView,txFor(q,px,py,k),{k});touch();draw()}
   // Déplacement vu à l'écran (le logo suit la souris), limité : quand toute la carte tient dans le cadre, elle ne peut pas
   // en sortir ; quand elle est plus grande (zoom), on ne peut pas la tirer au-delà de ses bords. Si elle déborde déjà (après
   // un zoom ou une rotation), on peut toujours la ramener, jamais l'éloigner davantage.
-  function panBy(dx,dy){const rk=Math.min(Math.sqrt(mapView.k),2.2),L=logoAt();
+  function panBy(dx,dy){const rk=rkOf(mapView.k),L=logoAt();
     let x0=L.x-LOGO,x1=L.x+LOGO,y0=L.y-LOGO,y1=L.y+LOGO;
     for(let i=0;i<n;i++){const s=toScreen(Pos(i)),r=R[i]*rk+10;x0=Math.min(x0,s.x-r);x1=Math.max(x1,s.x+r);y0=Math.min(y0,s.y-r);y1=Math.max(y1,s.y+r)}
     const lim=(d,a0,a1,size)=>{const fits=a1-a0<=size,lo=fits?-a0:size-a1,hi=fits?size-a1:-a0;return Math.min(Math.max(d,Math.min(lo,0)),Math.max(hi,0))};
-    mapView.tx+=lim(dx,x0,x1,W);mapView.ty+=lim(dy,y0,y1,H);touch();draw()}
+    const f=fitView(!!mapView.sel); // 2.1.2 : bornes = cadre utile (hors HUD et fiche), plus le cadre entier
+    mapView.tx+=lim(dx,x0-f.x0,x1-f.x0,f.x1-f.x0);mapView.ty+=lim(dy,y0-f.y0,y1-f.y0,f.y1-f.y0);touch();draw()}
   function animateTo(k,tx,ty,rot=mapView.rot,q=mapView.q){cancelAnimationFrame(anim);spin=null;touch();const a={k:mapView.k,tx:mapView.tx,ty:mapView.ty,rot:mapView.rot,q:mapView.q},t0=performance.now(),D=matchMedia('(prefers-reduced-motion: reduce)').matches?0:q===mapView.q?300:600;
     let dr=((rot-a.rot)%(2*Math.PI)+3*Math.PI)%(2*Math.PI)-Math.PI; // tourne par le plus court chemin (le globe aussi)
     const step=now=>{const u=D?Math.min((now-t0)/D,1):1,e=1-Math.pow(1-u,3);mapView.k=a.k+(k-a.k)*e;mapView.tx=a.tx+(tx-a.tx)*e;mapView.ty=a.ty+(ty-a.ty)*e;mapView.rot=a.rot+dr*e;mapView.q=qSlerp(a.q,q,e);draw();if(u<1)anim=requestAnimationFrame(step)};
     anim=requestAnimationFrame(step)}
   // Cadre un ensemble de chaînes en gardant la rotation : les dimensions sont mesurées telles qu'on les voit à l'écran
   // (après rotation), les ronds et les noms ajoutés en pixels fixes, et on peut dézoomer (jusqu'à 0,5) si le groupe est grand.
-  function fitIds(list){if(!list)return animateTo(1,0,0,0,[1,0,0,0]); // vue d'ensemble : carte à plat, de face, sans rotation
+  // vue d'ensemble : carte à plat, de face, sans rotation, réduite dans le cadre utile (2.1.2 : hors HUD, et hors fiche si ouverte)
+  function fitIds(list,kmax=4){if(!list){const f=fitView(!!mapView.sel);animateTo(f.k,f.tx,f.ty,0,[1,0,0,0]);mapView.auto=true;return}
     const I=list.map(c=>idx.get(c)).filter(i=>i!=null);if(!I.length)return;
     const P=[];for(const i of I)P[i]=Pos(i); // là où elles sont sur leur orbite en ce moment
     const c0={x:I.reduce((s,i)=>s+P[i].x,0)/I.length,y:I.reduce((s,i)=>s+P[i].y,0)/I.length};
     let bx0=Infinity,bx1=-Infinity,by0=Infinity,by1=-Infinity,mL=0,mR=0,mT=0;
     for(const i of I){const v=rotV(P[i].x-c0.x,P[i].y-c0.y,mapView.rot);bx0=Math.min(bx0,v.x);bx1=Math.max(bx1,v.x);by0=Math.min(by0,v.y);by1=Math.max(by1,v.y);
       mL=Math.max(mL,R[i]+12);mR=Math.max(mR,R[i]+LW[i]+18);mT=Math.max(mT,R[i]+14)}
-    const k=Math.min(Math.max(Math.min((W-24-mL-mR)/((bx1-bx0)||1),(H-24-2*mT)/((by1-by0)||1)),.5),4);
-    // milieu du contenu (ronds + noms) placé au centre de l'écran ; o = décalage vu à l'écran, ramené dans le repère non tourné
-    const o={x:(k*bx0-mL+k*bx1+mR)/2,y:k*(by0+by1)/2},t=txFor(c0,W/2-o.x,H/2-o.y,k);
+    const f=fitView(!!mapView.sel); // 2.1.2 : un groupe se cadre dans le cadre utile (hors HUD et fiche), plus dans tout l'écran
+    const k=Math.min(Math.max(Math.min((f.x1-f.x0-mL-mR)/((bx1-bx0)||1),(f.y1-f.y0-2*mT)/((by1-by0)||1)),.5),kmax);
+    // milieu du contenu (ronds + noms) placé au centre du cadre utile ; o = décalage vu à l'écran, ramené dans le repère non tourné
+    const o={x:(k*bx0-mL+k*bx1+mR)/2,y:k*(by0+by1)/2},t=txFor(c0,f.cx-o.x,f.cy-o.y,k);
     animateTo(k,t.tx,t.ty)}
   // La fiche de la chaîne choisie (React, sheet.tsx) couvre le bas à gauche. On garde la chaîne choisie hors de cette zone
   // (critique du 25/11/2026). 2.1.2 : la fiche n'a plus que trois informations et sa micro-courbe (340 px de large, 230 de haut
   // au plus) et elle n'est plus repliée sur téléphone : elle est évitée partout.
-  const sheetBox=()=>({w:Math.min(340,W-24)+12,h:Math.min(230,H-70)+12});
-  function freeCenter(){const b=sheetBox();if(!b)return{x:W/2,y:H/2};
-    return W-b.w>=260?{x:(b.w+W)/2,y:H/2}:{x:W/2,y:(H-b.h)/2}} // à droite de la fiche s'il y a la place, sinon au-dessus
+  const sheetBox=()=>({w:Math.min(340,W-24)+12,h:Math.min(280,H-70)+12});
+  // 2.1.2 (DESIGN.md §10 : rien ne se chevauche) : zones occupées par le HUD de React (els.zones : ligne de statut sur deux
+  // lignes, colonne de commandes ou zoom du téléphone, légende, fiche affichée), en pixels du cadre ; relues au plus toutes les 500 ms
+  // (une mesure force la mise en page). « sheet » ne sert qu'aux étiquettes : pour le cadre, la fiche est sheetBox (connue avant d'être affichée).
+  let zc=null,zt=-1e9;const zones=()=>{const t=performance.now();if(!zc||t-zt>500){zc=els.zones?els.zones():[];zt=t}return zc};
+  // Cadre utile : chaque zone réserve le bord dont elle est le plus près (bandeau large : haut ou bas ; colonne : gauche ou droite),
+  // plus 8 px ; withSheet : la fiche réserve le bas ou la gauche, ce qui garde la plus grande échelle. Renvoie le rectangle (x0..x1,
+  // y0..y1), l'échelle k et le déplacement (tx,ty) qui y posent le cadre entier, centré : la disposition ne change pas, elle rapetisse.
+  function fitView(withSheet){const m={t:0,r:0,b:0,l:0};
+    for(const z of zones()){if(z.k==='sheet'||!(z.w>0&&z.h>0))continue;
+      if(z.w>=z.h){if(z.y<=H-z.y-z.h)m.t=Math.max(m.t,z.y+z.h);else m.b=Math.max(m.b,H-z.y)}
+      else if(W-z.x-z.w<=z.x)m.r=Math.max(m.r,W-z.x);else m.l=Math.max(m.l,z.x+z.w)}
+    const at=o=>{const x0=o.l+8,x1=W-o.r-8,y0=o.t+8,y1=H-o.b-8,k=Math.max(.3,Math.min(1,(x1-x0)/W,(y1-y0)/H));return {x0,x1,y0,y1,k,cx:(x0+x1)/2,cy:(y0+y1)/2}};
+    let f=at(m);if(withSheet){const b=sheetBox(),A=at({...m,b:Math.max(m.b,b.h)}),Bv=at({...m,l:Math.max(m.l,b.w)});f=A.k>=Bv.k?A:Bv}
+    return {...f,tx:f.cx-f.k*CX,ty:f.cy-f.k*CY}}
+  function freeCenter(){const f=fitView(true);return {x:f.cx,y:f.cy}} // 2.1.2 : milieu du cadre utile, fiche comprise
   function centerOn(id){const i=idx.get(id),k=Math.max(mapView.k,1.6),fc=freeCenter(),t=txFor(Pos(i),fc.x,fc.y,k);animateTo(k,t.tx,t.ty)}
   // chaîne choisie d'un clic sur la carte (sans recentrage) : si la fiche va la couvrir, on décale la vue du minimum
   function reveal(id){const b=sheetBox(),i=idx.get(id);if(!b||i==null||!S[i])return;
     const s=S[i],r=s.r+14,hit=s.x-r<b.w&&s.y+r>H-b.h;if(!hit)return;
     const right=b.w+r-s.x,up=s.y+r-(H-b.h),nx=right<=up?s.x+right:s.x,ny=right<=up?s.y:s.y-up,t=txFor(Pos(i),nx,ny,mapView.k);animateTo(mapView.k,t.tx,t.ty)}
-  function select(id,center){mapView.sel=id||null;touch();if(id&&center)centerOn(id);else{draw();if(id)reveal(id)}renderInfo()}
+  // 2.1.2 : dans la vue d'ensemble (auto), ouvrir la fiche recadre les chaînes là où elles sont (le mouvement s'arrête tant qu'une
+  // chaîne est choisie) dans le cadre utile hors fiche, sans grossir plus que la vue d'ensemble ; la fermer rend la vue d'ensemble
+  function select(id,center){const auto=mapView.auto;mapView.sel=id||null;touch();if(id&&center)centerOn(id);
+    else if(auto){if(id)fitIds(ids,fitView(false).k);else fitIds(null);mapView.auto=true}else{draw();if(id)reveal(id)}renderInfo()}
   const markGroups=()=>notify({grp:mapView.grp});
   function setGroup(g){mapView.grp=g;mapView.grpId=g==null?null:gl[g][0].id;mapView.sel=null;renderInfo();markGroups();fitIds(g==null?null:gl[g].map(x=>x.id))}
   // Recentrer (toujours possible) : la chaîne choisie revient au centre (zoom gardé, au moins 1,6) ; sinon le groupe mis en
   // avant est recadré ; sinon le centre de la carte (logo) revient au milieu de l'écran, zoom et rotation gardés
   function recenter(){if(mapView.sel&&idx.has(mapView.sel))centerOn(mapView.sel);else if(mapView.grp!=null)fitIds(gl[mapView.grp].map(x=>x.id));
-    else{const k=mapView.k;animateTo(k,W/2-k*W/2,H/2-k*H/2)}}
+    else if(mapView.auto)fitIds(null);else{const k=mapView.k,f=fitView(false);animateTo(k,f.cx-k*CX,f.cy-k*CY)}} // 2.1.2 : centre du cadre utile
   // fiche de la chaîne choisie (affichée par React) : ses voisines, avec la part de ses viewers actifs qu'on voit aussi chez elles
   // place dans les systèmes : étoile (et combien de planètes), planète (et de quelle étoile), ou seule
   const roleTxt=id=>{const i=idx.get(id);if(sysOf[i]<0)return 'seule';const Sy=SYS[sysOf[i]],np=Sy.rings.reduce((a,g)=>a+g.m.length,0);
@@ -1617,7 +1642,7 @@ function renderMap(q){
             drag.vg={x:gx/dt*.6+(drag.vg?drag.vg.x*.4:0),y:gy/dt*.6+(drag.vg?drag.vg.y*.4:0)};
             if(Math.hypot(gx,gy)>1e-6){spinGlobe(gx,gy);touch();draw()}}
           else if(drag.mode==='pan')panBy(p.x-drag.last.x,p.y-drag.last.y);
-          else{const i=drag.ti,q=toBase(p),s=toScreen({x:q.x+drag.off.x,y:q.y+drag.off.y}),m=R[i]*Math.min(Math.sqrt(mapView.k),2.2)+6,
+          else{const i=drag.ti,q=toBase(p),s=toScreen({x:q.x+drag.off.x,y:q.y+drag.off.y}),m=R[i]*rkOf(mapView.k)+6,
               cl=(v,a,b)=>Math.min(Math.max(v,a),b); // une chaîne déplacée reste dans la partie visible de la carte
             place(i,toBase({x:cl(s.x,m,W-m),y:cl(s.y,m,H-m)}));touch();draw()}
           drag.last=p}
@@ -1659,6 +1684,7 @@ function renderMap(q){
   const api={togglePause,toggleGlobe,zoomIn:()=>zoomAt(W/2,H/2,1.5),zoomOut:()=>zoomAt(W/2,H/2,1/1.5),fit:()=>fitIds(mapView.grp==null?null:gl[mapView.grp].map(x=>x.id)),recenter,
     select:id=>select(id||null,true),find:id=>{mapView.grp=null;mapView.grpId=null;markGroups();select(id,true)},group:g=>setGroup(g),
     stop:()=>{cancelAnimationFrame(radarRaf);radarRaf=0;cancelAnimationFrame(anim)}};
+  if(mapView.auto)Object.assign(mapView,(f=>({k:f.k,tx:f.tx,ty:f.ty}))(fitView(!!mapView.sel))); // 2.1.2 : vue d'ensemble dans le cadre utile
   svg.classList.toggle('globe',mapGlobeOn);markGroups();draw();renderInfo();notify({paused:!!cfg.mapPause,globe:mapGlobeOn,log:mapPassLog.map(x=>({...x}))});
   // Largeur des noms mesurée avec la police de la page : si Roboto n'est pas encore chargée, on redessine une fois qu'elle l'est,
   // sinon les noms seraient placés avec la largeur d'une autre police et pourraient se toucher.

@@ -420,7 +420,8 @@ export interface MapData {
   find: string[]
   groups: { i: number; color: string; members: Who[]; viewers: number }[] | null
   solo: Who[]
-  mount: ((els: { stage: HTMLElement; radar: HTMLElement; box: HTMLElement; notify: (n: MapNotice) => void; view?: (v: MapViewState) => void }) => MapApi) | null
+  /** zones : rectangles occupés par le HUD (statut, commandes, légende, fiche), en pixels de la scène ; k = « sheet » pour la fiche (2.1.2) */
+  mount: ((els: { stage: HTMLElement; radar: HTMLElement; box: HTMLElement; notify: (n: MapNotice) => void; view?: (v: MapViewState) => void; zones?: () => { x: number; y: number; w: number; h: number; k: string }[] }) => MapApi) | null
 }
 /**
  * Vue de la carte, envoyée par le moteur à chaque dessin (le fond en volume la suit) : zoom k, déplacement tx/ty (pixels de
