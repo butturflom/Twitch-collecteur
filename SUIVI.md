@@ -30,22 +30,18 @@ Ordre : audit → propositions et validation → tokens/thèmes → assets → c
 4. **L9 : fait le 09/12** (PR #203, job `verifier` vert sur Linux) ; protection de `main` : D9-7.
 5. **L8 : fait le 09/12** (PR #204), **en base**. Restes : lecture du code non comptée, `record_board_code_attempt` à 8, IP non salée.
 6. **L11 : fait le 09/12** (PR #205, 2.0.57) : médiane alignée (décision de l'utilisateur), personnes-jours, `pct()` unique, 24 tests.
-7. **Agences** : rapport mensuel avec les analyses récentes, essai sur une vraie base (jamais fait), rendez-vous avec 3 à 5 agences (`VALIDATION-AGENCES.md`), trajectoire à 30 jours.
-8. **S1 puis S2** (S2 absorbe L12), avant la purge de `ecoute` (vers le 22/01 si l'écoute date du 23/11 : déduit, non vérifié).
-9. **L5, L6, puis S3 à S5** (S4 absorbe P6, les petites chaînes). L5 ne répond pas au dépassement des journaux Supabase.
+7. **Chantiers actifs, ordre à fixer avec l'utilisateur** : design restant (mobile, accessibilité L6, restes de D4 à D6, autres idées), **S1 puis S2** (S2 absorbe L12 ; avant ~22/01 si l'écoute date du 23/11 : déduit, non vérifié), L5, puis S3 à S5 (S4 absorbe P6). L5 ne répond pas au dépassement des journaux Supabase.
 
-Dormant : chantier D (hébergement), après un premier contrat. En parallèle de tout cela, une séance unique de verdict à l'écran sur les vraies données (ATT-00).
+Repoussés : **Agences** (rapport mensuel avec analyses récentes, essai sur vraie base, rendez-vous, trajectoire à 30 jours) jusqu'au début réel de la prospection (D9-9) ; chantier D (hébergement), après un premier contrat. En parallèle, une séance unique de verdict à l'écran sur les vraies données (ATT-00).
 
 **Échéances**
 - **10/12, après 05:10 UTC** : premier passage des jobs ; remesure de la base (267 Mo le 09/12).
-- **Janvier** : trajectoire à 30 jours (pente, écart à la moyenne, jamais une prédiction), dans « Agences » et dans le rapport mensuel ; glissée du 23/12 à janvier le 09/12.
 - **Avant ~22/01** : S2 (purge de `ecoute`).
-- **Fin décembre à janvier** : Agences (analyses récentes, essai sur vraie base, rendez-vous).
 
 **Attend l'utilisateur**
 - **Base, demain après 05:10 UTC** : lire `cron.job_run_details` (jobs `daily-index-rebuild*` et `purge-*` en `succeeded`, **durée du job de `presence` à noter**) ; remesurer la taille (267,0 Mo le 09/12). Requêtes : `IDEES.md`.
 - **Une séance unique de verdict à l'écran sur les vraies données** (ATT-00) : 2.0.52 (Vue d'ensemble, Audiences, Par chaîne, Réglages), 2.0.43 à 2.0.49 (planètes hors ligne, Par jeu, Chat, Clip, Réglages sur téléphone, graphique de chevauchement, PDF de roster, rapport mensuel), logo, intro et planète de la 2.0.50, alertes de rythme sur 14 journées, carte des migrations gardée, Control Center (CC1, CC2), Audiences de L1.
-- **Rendez-vous** avec 3 à 5 agences ; projet Supabase d'un premier client (coût, RGPD).
+- **Rendez-vous** avec 3 à 5 agences et projet Supabase d'un premier client : repoussés avec Agences (D9-9).
 - Décisions : une paire n'est retenue qu'avec au moins une journée à 10 personnes en commun (lot C) ; écriture des `kind_*` du 24 au 30/11 en base.
 
 **Ouvert** (les points de confidentialité et de sécurité sont dans L8)
@@ -196,6 +192,7 @@ Audit complet du 08/12 (5 domaines en lecture seule, synthèse : 28 constats, 0 
 | D9-6 | **Stockage durable : A puis B choisis le 09/12** (A : script des index, par l'utilisateur ; B : L7b). C et D en réserve (`IDEES.md`). |
 | D9-7 | **CI et protection de `main` (D6, L9)** : job `verifier` (PR #203) requis, PR exigée, administrateurs non soumis, ni force-push ni suppression. |
 | D9-8 | **L8 (PR #204)** : D2 arrondi à la minute accepté (« délai médian » des trajets ±1 min) ; D3 filtres de forme + purge nocturne des mots rares ; D4 plancher de 16 caractères, un code court n'est jamais régénéré ; garde-fous posés. |
+| D9-9 | **Agences repoussé** jusqu'au début réel de la prospection (décision du 09/12) : rapport mensuel avec analyses récentes, essai sur vraie base, rendez-vous, trajectoire à 30 jours. Priorité au design restant et au reste important. |
 
 ## 5. Décisions remplacées ou obsolètes (historique)
 
