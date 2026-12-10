@@ -74,10 +74,32 @@ export function unsafeText(texts: string[], forbidden: string[] = []): string | 
   return null
 }
 
-/** Nom du fichier : neutre, daté du jour de Paris. */
-export function shareFileName(now: Date): string {
+/** Nom du fichier : neutre, daté du jour de Paris (overlap-carte-, overlap-roster-, overlap-versus-AAAA-MM-JJ.png). */
+export function shareFileName(now: Date, kind: "carte" | "roster" | "versus" = "carte"): string {
   const p = Object.fromEntries(new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(now).map((x) => [x.type, x.value]))
-  return `overlap-carte-${p.year}-${p.month}-${p.day}.png`
+  return `overlap-${kind}-${p.year}-${p.month}-${p.day}.png`
+}
+
+/** Date de fabrication écrite sur l'image, heure de Paris : « Image du 10 décembre 2026 à 14 h 32 ». */
+export function shareStamp(now: Date): string {
+  const d = new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", day: "numeric", month: "long", year: "numeric" }).format(now)
+  const h = Object.fromEntries(new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", hour: "2-digit", minute: "2-digit", hour12: false }).formatToParts(now).map((x) => [x.type, x.value]))
+  return `Image du ${d} à ${h.hour} h ${h.minute}`
+}
+
+/** Longueur maximale d'un texte saisi par l'utilisateur dans l'image (nom de roster), en caractères. */
+export const SHARE_LABEL_MAX = 60
+/**
+ * Texte saisi par l'utilisateur (nom de roster) prêt pour l'image : caractères de contrôle et invisibles retirés, espaces resserrés,
+ * coupé proprement à max caractères (au dernier mot entier s'il est proche, puis « … »). Il passe ensuite, comme tous les textes de
+ * l'image, par unsafeText : une adresse ou un chemin dans le nom bloque l'image.
+ */
+export function cleanLabel(s: string, max = SHARE_LABEL_MAX): string {
+  const t = [...(s ?? "").replace(/[\p{C}]/gu, " ").replace(/\s+/g, " ").trim()]
+  if (t.length <= max) return t.join("")
+  const cut = t.slice(0, max - 1).join("")
+  const sp = cut.lastIndexOf(" ")
+  return `${(sp >= max - 16 ? cut.slice(0, sp) : cut).replace(/[\s,;:·–-]+$/u, "")}…`
 }
 
 /** Morceaux PNG gardés : image et couleur. Tout le reste (tEXt, iTXt, zTXt, eXIf, tIME…) est retiré : aucune métadonnée. */
@@ -226,9 +248,7 @@ export function shareCopy(scene: MapScene, sel: ShareSelection, now: Date, hidde
   const notes = [`Liens de moins de ${SHARE_MIN_COMMON} viewers actifs en commun non dessinés${sel.dropped ? ` (${sel.dropped} ici)` : ""}.`]
   if (sel.sharedN) notes.push(`Pointillés : chat partagé (plus de 80 % de viewers actifs en commun, rapporté à la plus petite chaîne) ; épaisseur non significative.`)
   if (hiddenNames) notes.push(`${hiddenNames} ${plural(hiddenNames, "nom omis", "noms omis")} faute de place.`)
-  const d = new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", day: "numeric", month: "long", year: "numeric" }).format(now)
-  const h = Object.fromEntries(new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", hour: "2-digit", minute: "2-digit", hour12: false }).formatToParts(now).map((x) => [x.type, x.value]))
-  return { title, subtitle, method, notes, brand: SHARE_BRAND, stamp: `Image du ${d} à ${h.hour} h ${h.minute}` }
+  return { title, subtitle, method, notes, brand: SHARE_BRAND, stamp: shareStamp(now) }
 }
 
 // ---------------------------------------------------------------- disposition

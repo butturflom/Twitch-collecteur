@@ -12,14 +12,18 @@ import { Kpis } from "@/components/shared/blocks"
 import { Segmented } from "@/components/shared/segmented"
 import { Input } from "@/components/ui/input"
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/state"
+import { ShareButton, ShareDialog } from "@/components/shared/share-dialog"
 import { DUP_MARGIN, estimatedDup, fmt } from "@/lib/format"
+import { OVERLAP_MIN_DAYS } from "@/lib/overlap-days"
+import { bestOf, VERSUS_ROWS, type VersusShareIn, type VersusStat } from "@/lib/share-cards"
 import { cn } from "@/lib/utils"
 import type { ChannelHistory, Kpi, PeriodReach, RosterChannel } from "@/legacy/bridge"
+import { composeVersus } from "./share-versus"
 
 const MAX = 4
 
-type Stat = { c: string; avg: number | null; peak: number; msgs: number; uniq: number | null; sticky: number | null }
-type Result = { stats: Stat[]; net: number | null; sum: number | null; covered: number }
+type Stat = VersusStat
+type Result = { stats: Stat[]; net: number | null; sum: number | null; covered: number; from: string | null; to: string | null }
 type State = { s: "idle" } | { s: "loading" } | { s: "none" } | { s: "error"; msg: string } | { s: "ok"; r: Result }
 
 const nOf = (c: string, p: PeriodReach) => p.chans.find((x) => x.c === c)?.n ?? null
@@ -49,21 +53,18 @@ async function load(sel: string[], days: number): Promise<Result | null> {
   })
   const uniqs = stats.map((s) => s.uniq)
   const sum = uniqs.every((u) => u != null) ? (uniqs as number[]).reduce((s, u) => s + u, 0) : null
-  return { stats, net: reach.net, sum, covered: reach.days }
+  return { stats, net: reach.net, sum, covered: reach.days, from: reach.from, to: reach.to }
 }
 
-type Row = { label: string; vals: (number | null)[]; f: (v: number) => string }
+type Row = { label: string; vals: (number | null)[]; best: boolean[]; f: (v: number) => string }
 
 function Table({ r }: { r: Result }) {
   const s = r.stats
-  const rows: Row[] = [
-    { label: "Viewers moyens (moyenne des jours)", vals: s.map((x) => x.avg), f: fmt },
-    { label: "Pic de viewers", vals: s.map((x) => x.peak || null), f: fmt },
-    { label: "Viewers actifs uniques ≈", vals: s.map((x) => x.uniq), f: fmt },
-    { label: "Messages", vals: s.map((x) => x.msgs), f: fmt },
-    { label: "Messages par viewer actif", vals: s.map((x) => (x.uniq ? x.msgs / x.uniq : null)), f: (v) => v.toFixed(1).replace(".", ",") },
-    { label: "Fidélité du chat, sur 100", vals: s.map((x) => x.sticky), f: (v) => String(Math.round(v)) },
-  ]
+  // lignes, formats et meilleure valeur partagés avec l'image « Partager cette vue » (lib/share-cards.ts)
+  const rows: Row[] = VERSUS_ROWS.map((row) => {
+    const vals = s.map((x) => row.val(x))
+    return { label: row.label, vals, best: bestOf(vals), f: row.f }
+  })
   const cols: Col<Row>[] = [
     { head: "Mesure", key: "mesure", left: true, cell: (row) => <span className="font-sans">{row.label}</span> },
     ...s.map((x, i): Col<Row> => ({
@@ -72,8 +73,7 @@ function Table({ r }: { r: Result }) {
       cell: (row) => {
         const v = row.vals[i]
         if (v == null) return <span className="text-dusk">—</span>
-        const known = row.vals.filter((y): y is number => y != null)
-        const best = known.length > 1 && v === Math.max(...known) && Math.max(...known) > Math.min(...known)
+        const best = row.best[i]
         // valeur gagnante de la ligne : en cyan et en gras (DESIGN.md §5, Versus Grid ; la graisse la distingue sans la couleur)
         return <span className={best ? "font-semibold text-accent-cyan" : "text-muted-foreground"}>{row.f(v)}</span>
       },
@@ -105,6 +105,19 @@ export function Compare({ chans }: { chans: RosterChannel[] }) {
 
   // même lecture et même calcul que le « Chevauchement sur la durée » d'un roster, sur la durée choisie ici
   const ov = useOverlap(sel, days)
+  const [share, setShare] = useState(false)
+  // l'image reprend la comparaison affichée ; pendant la lecture des journées en commun, pas d'image (elle n'aurait pas le même bloc)
+  const canShare = st.s === "ok" && ov?.s !== "loading"
+  const takeShare = (): VersusShareIn | null => {
+    if (st.s !== "ok") return null
+    const r = st.r
+    const o = ov?.s === "ok" ? ov.r : null
+    return {
+      stats: r.stats, colors: Object.fromEntries(r.stats.map((x) => [x.c, by.get(x.c)?.color ?? ""])),
+      days, covered: r.covered, from: r.from, to: r.to, stickyMin: STICKY_MIN,
+      overlap: !o ? { s: "none" } : o.days < OVERLAP_MIN_DAYS ? { s: "few", days: o.days } : { s: "ok", days: o.days, pairs: o.pairs, excluded: o.excluded },
+    }
+  }
 
   const toggle = (c: string) => setSel((cur) => (cur.includes(c) ? cur.filter((x) => x !== c) : cur.length < MAX ? [...cur, c] : cur))
   const f = q.trim().toLowerCase()
@@ -123,7 +136,12 @@ export function Compare({ chans }: { chans: RosterChannel[] }) {
   return (
     <Section
       title="Comparer des chaînes"
-      action={<Segmented value={days} onChange={setDays} label="Durée de la comparaison" options={[[30, "30 jours"], [90, "90 jours"]]} />}
+      action={
+        <div className="flex flex-wrap items-center gap-2">
+          <Segmented value={days} onChange={setDays} label="Durée de la comparaison" options={[[30, "30 jours"], [90, "90 jours"]]} />
+          <ShareButton onClick={() => setShare(true)} disabled={!canShare} label="Partager cette vue : image PNG de la comparaison" className="max-sm:min-h-11" />
+        </div>
+      }
       wrapAction
       // ce qui change la lecture des chiffres reste visible ; la méthode passe dans le « ⓘ » (DESIGN.md §5, Notes)
       hint="La fidélité n'est pas donnée pour une chaîne de moins de 200 personnes-jours de viewers actifs (une personne qui écrit 3 jours compte 3 fois). Une même personne n'est comptée qu'une fois par chaîne. Viewers moyens : moyenne des moyennes de chaque jour avec du live ; un jour court pèse autant qu'un long."
@@ -176,6 +194,7 @@ export function Compare({ chans }: { chans: RosterChannel[] }) {
           )}
         </>
       )}
+      <ShareDialog open={share} onOpenChange={setShare} take={takeShare} compose={composeVersus} takeError="La comparaison n’a pas pu être lue. Réessaie quand elle est affichée." />
     </Section>
   )
 }

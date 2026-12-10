@@ -664,10 +664,33 @@ function statusDemo(err: boolean): StatusData {
 
 // Rosters : des viewers fictifs (v0, v1…) répartis sur les 4 chaînes avec des recouvrements connus
 // (v0-v3999 : etoiles ; v3000-v6999 : xari ; v6500-v9999 : gotaga ; v0-v499 + v9500-v10999 : kamet0)
+// 2.5.0, « Partager cette vue » : trois chaînes de plus pour éprouver les garde-fous de l'image. domingo partage son chat avec
+// antoinedaniel (300 de ses 320 viewers actifs y écrivent aussi : 94 %, au-dessus des 80 % du chat partagé) ; ponce n'a que 6 viewers
+// actifs en commun avec etoiles (sous le seuil de 10).
+const EXTRA: [string, string][] = [["antoinedaniel", "#e0559a"], ["domingo", "#9b8cf0"], ["ponce", "#e8615a"]]
 function rostersDemo(): RostersData {
   const range = (a: number, b: number) => Array.from({ length: b - a }, (_, i) => "v" + (a + i))
-  const U = [range(0, 4000), range(3000, 7000), range(6500, 10000), [...range(0, 500), ...range(9500, 11000)]]
-  return { chans: CH.map(([c, color], i) => ({ c, color, img: "", users: new Set(U[i]), msgs: U[i].length * (3 + i) })) }
+  const U = [range(0, 4000), range(3000, 7000), range(6500, 10000), [...range(0, 500), ...range(9500, 11000)],
+    range(20000, 21500), [...range(21000, 21300), ...range(22000, 22020)], [...range(30000, 30600), ...range(0, 6)]]
+  return { chans: [...CH, ...EXTRA].map(([c, color], i) => ({ c, color, img: "", users: new Set(U[i]), msgs: U[i].length * (3 + (i % 4)) })) }
+}
+
+// Rosters de démo (2.5.0), posés dans ce navigateur au premier passage sur ?demo=rosters (&exemples=non : aucun, pour voir l'état
+// vide) : un nom long avec le chat partagé domingo · antoinedaniel, et un duo sous 10 viewers actifs en commun.
+function seedRosters() {
+  const KEY = "twitch-overlap-rosters-v2"
+  if (new URLSearchParams(location.search).get("exemples") === "non") return
+  try {
+    const cur = JSON.parse(localStorage.getItem(KEY) || "[]") as { id: string }[]
+    const t = Date.now()
+    const mk = (id: string, name: string, description: string, channels: string[]) => ({ id, name, description, channels, created_at: t, updated_at: t })
+    const demo = [
+      mk("demo-partage", "Les soirées co-stream du jeudi soir avec toute la bande de la scène francophone et leurs invités", "Roster de démo : nom long, chat partagé.", ["etoiles", "xari", "gotaga", "kamet0", "antoinedaniel", "domingo"]),
+      mk("demo-duo", "Duo ponce · etoiles", "Roster de démo : moins de 10 viewers actifs en commun.", ["ponce", "etoiles"]),
+    ]
+    const missing = demo.filter((d) => !cur.some((r) => r.id === d.id))
+    if (missing.length) localStorage.setItem(KEY, JSON.stringify([...cur, ...missing]))
+  } catch { /* localStorage indisponible */ }
 }
 
 // Historique : n jours agrégés fictifs (courbes qui montent avec un creux le week-end), pour voir la section « Historique » de Par chaîne
@@ -713,7 +736,10 @@ function overlapRowsDemo(chans: string[], days: number, mode: string | null) {
         const [a, b] = [day[i], day[j]].sort((x, y) => (x.c < y.c ? -1 : 1))
         const rate = (1 + (hash(a.c + b.c) % 14)) / 100
         const edge = ({ "etoiles gotaga": 19, "etoiles xari": 20 } as Record<string, number>)[a.c + " " + b.c]
-        const v = edge ? edge + ((back % 3) - 1) : Math.round(Math.min(a.u, b.u) * rate * (0.7 + ((back * 7 + hash(b.c)) % 10) / 16))
+        // 2.5.0 : antoinedaniel · domingo au chat partagé (90 % de la plus petite chaque jour) ; etoiles · ponce : 6 en commun par jour
+        const v = a.c + " " + b.c === "antoinedaniel domingo" ? Math.round(Math.min(a.u, b.u) * 0.9)
+          : a.c + " " + b.c === "etoiles ponce" ? 6
+          : edge ? edge + ((back % 3) - 1) : Math.round(Math.min(a.u, b.u) * rate * (0.7 + ((back * 7 + hash(b.c)) % 10) / 16))
         if (v > 0) shared.push({ d, a: a.c, b: b.c, shared_viewers: v })
       }
   }
@@ -877,6 +903,7 @@ export function installDemo() {
       Object.defineProperty(window, "planetRing", { get: () => ring, set: () => {}, configurable: true })
     }
     if (t === "map") seedMap()
+    if (t === "rosters") seedRosters()
     // ?demo=settings&chaines=40 : ajoute des chaînes fictives pour voir la liste défiler
     const n = Number(new URLSearchParams(location.search).get("chaines"))
     if (t === "settings" && n > 0) window.addChanList?.(Array.from({ length: n }, (_, i) => `chaine_demo_${i + 1}`).join(" "))
