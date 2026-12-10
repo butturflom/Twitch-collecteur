@@ -5,7 +5,7 @@ import { rhythmOf } from "./rhythm.ts"
 import { chanSizes, readByLots } from "./reach.ts"
 import { moderationRange, moderationRows } from "./moderation.ts"
 import { estimatedDup, pct, signedPct } from "./format.ts"
-import { constellationRecs, RECO_MAX, RECO_MIN_DAY } from "./calculs.ts"
+import { constellationRecs, RECO_MAX, RECO_MIN_DAY, raidFactPhrase, raidFacts, raidFactWhen, RAID_FACT_GARDE, type RaidBilanLine } from "./calculs.ts"
 
 describe("overlapDays (chevauchement sur la durée)", () => {
   const days7 = ["2026-11-24", "2026-11-25", "2026-11-26", "2026-11-27", "2026-11-28", "2026-11-29", "2026-11-30"]
@@ -259,5 +259,60 @@ describe("constellationRecs (Ma Constellation, recommandations)", () => {
     assert.deepEqual(constellationRecs([], [r("2026-12-01", "etoiles", "xari", 80)]), [])
     assert.deepEqual(constellationRecs(["etoiles"], []), [])
     assert.deepEqual(constellationRecs(["etoiles"], [r("2026-12-01", "etoiles", "xari", 9), r("2026-12-01", "etoiles", "gotaga", 0)]), [])
+  })
+})
+
+describe("raidFacts (faits marquants « raid », 03-raids-v2.sql)", () => {
+  const T = Date.UTC(2026, 11, 8, 22, 10) // mardi 8 décembre 2026, 23 h 10 à Paris
+  const l = (o: Partial<RaidBilanLine> = {}): RaidBilanLine => ({ ts: T, from: "hiro_llol", to: "ricadam_lol", viewers: 2688, before: 1648.4, peak: 3002, readable: true, ...o })
+
+  it("garde un raid lisible dont la hausse reste sous 1,5 fois la taille du raid, avant arrondi", () => {
+    assert.deepEqual(raidFacts([l()]), [{ ts: T, from: "hiro_llol", to: "ricadam_lol", viewers: 2688, before: 1648, peak: 3002 }])
+  })
+
+  it("écarte le raid si pic10 − avant dépasse 1,5 fois la taille du raid (garde)", () => {
+    assert.equal(RAID_FACT_GARDE, 1.5)
+    // hausse 1 501 pour un raid de 1 000
+    assert.deepEqual(raidFacts([l({ viewers: 1000, before: 2000, peak: 3501 })]), [])
+  })
+
+  it("garde le cas limite : hausse exactement égale à 1,5 fois la taille du raid", () => {
+    const res = raidFacts([l({ viewers: 1000, before: 2000, peak: 3500 })])
+    assert.equal(res.length, 1)
+    assert.equal(res[0].peak - res[0].before, 1500)
+  })
+
+  it("ne compte qu'une fois une même paire à une minute ou moins, mais garde une autre paire au même instant", () => {
+    const res = raidFacts([
+      l(),
+      l({ ts: T + 40_000 }), // doublon à 40 s
+      l({ ts: T + 60_000 + 40_000 }), // à 60 s de la ligne précédente de la paire (même écartée) : doublon aussi, comme lag() en SQL
+      l({ ts: T + 30_000, from: "autre_chaine" }), // autre paire : gardée
+      l({ ts: T + 200_000 }), // à plus d'une minute de la précédente : un nouveau raid
+    ])
+    assert.deepEqual(res.map((f) => [f.from, f.ts - T]), [["hiro_llol", 200_000], ["autre_chaine", 30_000], ["hiro_llol", 0]])
+  })
+
+  it("compte un doublon même quand la première ligne n'est pas lisible", () => {
+    assert.deepEqual(raidFacts([l({ readable: false }), l({ ts: T + 20_000 })]), [])
+  })
+
+  it("écarte un bilan non lisible, ou sans moyenne avant ni pic", () => {
+    assert.deepEqual(raidFacts([l({ readable: false }), l({ ts: T + 3_600_000, before: null }), l({ ts: T + 7_200_000, peak: null })]), [])
+  })
+
+  it("rend une liste vide sans ligne, et range le plus récent d'abord", () => {
+    assert.deepEqual(raidFacts([]), [])
+    const res = raidFacts([l({ ts: T - 86_400_000 }), l({ ts: T, from: "b" }), l({ ts: T, from: "a" })])
+    assert.deepEqual(res.map((f) => f.from + "@" + (f.ts - T)), ["a@0", "b@0", "hiro_llol@-86400000"])
+  })
+
+  it("dit la journée et l'heure de Paris, et la phrase de l'échantillon", () => {
+    assert.equal(raidFactWhen(T, T + 3 * 3_600_000), "hier, 23 h 10") // le 9 à 2 h 10
+    assert.equal(raidFactWhen(T, T + 20 * 60_000), "aujourd’hui, 23 h 10")
+    assert.equal(raidFactWhen(Date.UTC(2026, 11, 5, 20, 30), T), "samedi 5, 21 h 30")
+    assert.equal(raidFactWhen(Date.UTC(2026, 11, 7, 8, 5), T), "hier, 9 h 05")
+    const nb = (s: string) => s.replace(/[\u202f\u00a0]/g, " ")
+    assert.equal(nb(raidFactPhrase(raidFacts([l()])[0])), "hiro_llol a raidé ricadam_lol avec 2 688 viewers ; ricadam_lol est passé de 1 648 à 3 002 viewers en 10 minutes")
   })
 })

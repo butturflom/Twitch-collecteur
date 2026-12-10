@@ -989,7 +989,7 @@ function layoutMap(nodes,edges,gl,R,LW,W,H,full,view){
 // le rafraîchissement automatique ne remet pas la carte à zéro sous les yeux de quelqu'un qui l'explore.
 // rot : rotation autour du centre du radar (radians). grp : numéro du groupe mis en avant dans le dessin en cours ;
 // grpId : une chaîne de ce groupe, qui sert à le retrouver après un rafraîchissement (les numéros peuvent changer d'ordre).
-const mapView={k:1,tx:0,ty:0,rot:0,q:[1,0,0,0],w:0,sel:null,grp:null,grpId:null,touched:0};
+const mapView={k:1,tx:0,ty:0,rot:0,q:[1,0,0,0],w:0,sel:null,grp:null,grpId:null,touched:0,pair:null}; // pair (2.3.0) : les deux chaînes du fait marquant choisi
 // Mouvement des planètes, gardé quand la carte se redessine (rien ne saute à un rafraîchissement) :
 // mapAng : angle parcouru par chaque système (ou chaîne seule) autour de la planète Twitch, chacun à sa vitesse ;
 // mapKep : où en est chaque planète sur son ellipse (anomalie moyenne, en radians) ; mapRing : planètes de chaque anneau
@@ -1026,6 +1026,7 @@ function mapAction(a,v,on){
   // 2.2.0, Ma Constellation : 1 à 3 chaînes suivies, gardées d'une visite à l'autre ; un calque de surbrillance, pas un filtre :
   // la carte n'est pas redessinée, le moteur en place change seulement ce qu'il met en avant (mapStarsHook)
   if(a==='stars'){cfg.mapStars=starsOk([].concat(v||[]));saveCfg();if(mapStarsHook)mapStarsHook();return}
+  if(a==='facts'){cfg.mapFacts=!!v;saveCfg();return} // 2.3.0 : bandeau des faits marquants déplié (défaut) ou replié ; rien à redessiner
   if(a==='pick'){const S=new Set(cfg.mapSel||[]);for(const c of [].concat(v))on?S.add(c):S.delete(c);cfg.mapSel=[...S];saveCfg();mapIntroKey='';render();return}
   if(a==='pins'){delete cfg.mapPins;saveCfg();mapView.touched=Date.now();render();return} // chaînes déplacées remises à leur place calculée
   if(a==='relayout'){delete cfg.mapPins;saveCfg();mapRelayout=true;[mapAng,mapKep,mapRing,mapOff,mapSysOff].forEach(m=>m.clear());/* orbites reprises au début */Object.assign(mapView,{k:1,tx:0,ty:0,rot:0,q:[1,0,0,0]});mapIntroKey='';mapView.touched=Date.now();render();return} // tout recalculé, vue d'ensemble, liens retracés
@@ -1104,7 +1105,8 @@ function renderMap(q){
     pick:view==='sel'?[...cfg.chans].sort((a,b)=>a.localeCompare(b)).map(c=>({...who(c),langs:langsOf(c),n:by.get(c)?by.get(c).size:0,on:picked.has(c)})):null,
     pins:Object.keys(cfg.mapPins||{}).length,empty:'',find:[],groups:null,solo:[],mount:null,
     // Ma Constellation (2.2.0) : chaînes choisies, chaînes suivies (recherche), et jour de début des liens (fenêtre des recommandations)
-    stars:mapStarsList(),chans:[...cfg.chans].sort((a,b)=>a.localeCompare(b)).map(who),sinceDay:q.t0?dayKey(q.t0):''};
+    stars:mapStarsList(),chans:[...cfg.chans].sort((a,b)=>a.localeCompare(b)).map(who),sinceDay:q.t0?dayKey(q.t0):'',
+    facts:cfg.mapFacts!==false}; // 2.3.0 : bandeau des faits marquants déplié
   const send=()=>window.dispatchEvent(new CustomEvent('legacy:map',{detail:panel}));
   // pas assez de chaînes : dire pourquoi (sélection vide, filtres trop serrés, personne en direct ou pas encore de données)
   const need=view==='sel'?2:3;
@@ -1413,7 +1415,12 @@ function renderMap(q){
   let ST=new Set(),STS=new Set(),starV=0;
   const readStars=()=>{ST=new Set(mapStarsList().filter(c=>idx.has(c)));STS=new Set([...ST].flatMap(c=>[c,...nb[idx.get(c)]]));starV++};
   readStars();
+  // 2.3.0, Faits marquants : les deux chaînes d'un fait choisi dans le bandeau (mapView.pair, gardé si la carte est redessinée) restent
+  // en avant, avec le seul trait qui les relie s'il existe ; un clic sur la carte, un groupe ou Échap l'effacent
+  let PR=null;const readPair=()=>{const l=(mapView.pair||[]).filter(c=>idx.has(c));PR=l.length?new Set(l):null};
+  readPair();
   function focusSet(){const f=mapView.sel||hover;if(f)return {f,s:new Set([f,...nb[idx.get(f)]])};
+    if(PR)return {f:null,s:PR};
     if(mapView.grp!=null)return {f:null,s:new Set(gl[mapView.grp].map(x=>x.id))};
     if(ST.size)return {f:null,s:STS,st:ST};return null}
   // opacité d'une chaîne hors de ce qui est mis en avant : atténuée, jamais masquée (un peu moins sous une constellation, qui dure)
@@ -1469,7 +1476,7 @@ function renderMap(q){
     const Lg=logoAt(),lz=LOGO*rkOf(mapView.k); // la planète Twitch et son anneau, là où ils sont à l'écran
     const placed=[{x:W-50,y:0,w:50,h:Object.keys(cfg.mapPins||{}).length?324:286} /* colonne de boutons : pause, globe, +, −, tout afficher, recentrer, aide (et remettre en place) */,{x:0,y:0,w:hudW,h:els.radar.querySelector('.radar-log.on')?58:30},{x:Lg.x-lz/2,y:Lg.y-lz*.32,w:lz,h:lz*.64},
       // 2.1.2 : zones mesurées du HUD (statut, commandes, légende, fiche affichée) et, chaîne choisie, la place de la fiche
-      ...zones(),...(mapView.sel?[(b=>({x:0,y:H-b.h,w:b.w,h:b.h}))(sheetBox())]:[])],rank=i=>(ids[i]===mapView.sel||ids[i]===hover?3:ST.has(ids[i])?2:F&&F.s.has(ids[i])?1:0); // 2.2.0 : 2, chaîne de la constellation (son nom reste affiché)
+      ...zones(),...(mapView.sel?[(b=>({x:0,y:H-b.h,w:b.w,h:b.h}))(sheetBox())]:[])],rank=i=>(ids[i]===mapView.sel||ids[i]===hover?3:ST.has(ids[i])||(PR&&PR.has(ids[i]))?2:F&&F.s.has(ids[i])?1:0); // 2.2.0 : 2, chaîne de la constellation (son nom reste affiché) ; 2.3.0 : ou d'un fait marquant
     const order=[...ids.keys()].sort((a,b)=>rank(b)-rank(a)||isStar[b]-isStar[a]||nodes[b].size-nodes[a].size);let hidden=0;
     const back=i=>S[i].z<-.45; // au fond de l'univers (globe tourné à la main) : pas de nom (sauf survolée ou choisie), et les noms de devant peuvent passer dessus
     const hitsNode=(x,y,w,h,self)=>S.some((s,j)=>{if(j===self||back(j))return false;const cx=Math.max(x,Math.min(s.x,x+w)),cy=Math.max(y,Math.min(s.y,y+h));return Math.hypot(s.x-cx,s.y-cy)<s.r+5});
@@ -1508,7 +1515,7 @@ function renderMap(q){
       if(C.indexOf(pos)>=8){const px=Math.max(pos[0],Math.min(x,pos[0]+w)),py=Math.max(pos[1],Math.min(y,pos[1]+h)),a=Math.atan2(py-y,px-x);
         setA(LL[i],{x1:(x+Math.cos(a)*(r+2)).toFixed(1),y1:(y+Math.sin(a)*(r+2)).toFixed(1),x2:px.toFixed(1),y2:py.toFixed(1),visibility:'inherit'})} // inherit : caché avec son nom
       else LL[i].setAttribute('visibility','hidden');
-      LG[i].setAttribute('visibility','visible');t.classList.toggle('strong',strong);LR[i].classList.toggle('strong',strong);LR[i].classList.toggle('on',ids[i]===mapView.sel||ST.has(ids[i]));LG[i].style.opacity=!F||F.s.has(ids[i])?1:dimOf(F)}
+      LG[i].setAttribute('visibility','visible');t.classList.toggle('strong',strong);LR[i].classList.toggle('strong',strong);LR[i].classList.toggle('on',ids[i]===mapView.sel||ST.has(ids[i])||!!(PR&&PR.has(ids[i])));LG[i].style.opacity=!F||F.s.has(ids[i])?1:dimOf(F)}
     if(!edgesDone)elab.innerHTML=edgeLabels();
     // noms masqués : dits dans le bandeau (« · 4 noms masqués »), l'explication en infobulle ; plus de pilule flottante (critique du 25/11/2026)
     if(hidden!==lastHidden){lastHidden=hidden;const hid=els.radar.querySelector('.hid'),hud=els.radar.querySelector('.radar-hud');
@@ -1588,10 +1595,17 @@ function renderMap(q){
     const right=b.w+r-s.x,up=s.y+r-(H-b.h),nx=right<=up?s.x+right:s.x,ny=right<=up?s.y:s.y-up,t=txFor(Pos(i),nx,ny,mapView.k);animateTo(mapView.k,t.tx,t.ty)}
   // 2.1.2 : dans la vue d'ensemble (auto), ouvrir la fiche recadre les chaînes là où elles sont (le mouvement s'arrête tant qu'une
   // chaîne est choisie) dans le cadre utile hors fiche, sans grossir plus que la vue d'ensemble ; la fermer rend la vue d'ensemble
-  function select(id,center){const auto=mapView.auto;mapView.sel=id||null;touch();if(id&&center)centerOn(id);
+  function select(id,center){dropPair();const auto=mapView.auto;mapView.sel=id||null;touch();if(id&&center)centerOn(id);
     else if(auto){if(id)fitIds(ids,fitView(false).k);else fitIds(null);mapView.auto=true}else{draw();if(id)reveal(id)}renderInfo()}
   const markGroups=()=>notify({grp:mapView.grp});
-  function setGroup(g){mapView.grp=g;mapView.grpId=g==null?null:gl[g][0].id;mapView.sel=null;renderInfo();markGroups();fitIds(g==null?null:gl[g].map(x=>x.id))}
+  // 2.3.0, Faits marquants : met en avant et cadre les deux chaînes d'un fait (celles qui sont sur la carte ; aucune : rien ne bouge).
+  // Ferme la fiche et le groupe mis en avant ; renvoie les chaînes trouvées sur la carte. null : efface la paire.
+  function dropPair(){if(!mapView.pair)return;mapView.pair=null;PR=null;notify({pair:null})}
+  function pair(list){if(!list){if(mapView.pair){dropPair();draw()}return []}
+    const on=[...new Set(list)].filter(c=>idx.has(c));if(!on.length){dropPair();draw();return on}
+    mapView.sel=null;hover=null;if(mapView.grp!=null){mapView.grp=null;mapView.grpId=null;markGroups()}
+    mapView.pair=[...list];readPair();renderInfo();notify({pair:mapView.pair});fitIds(on,1.6);return on} // 1,6 au plus : le zoom de « Recentrer »
+  function setGroup(g){dropPair();mapView.grp=g;mapView.grpId=g==null?null:gl[g][0].id;mapView.sel=null;renderInfo();markGroups();fitIds(g==null?null:gl[g].map(x=>x.id))}
   // Recentrer (toujours possible) : la chaîne choisie revient au centre (zoom gardé, au moins 1,6) ; sinon le groupe mis en
   // avant est recadré ; sinon le centre de la carte (logo) revient au milieu de l'écran, zoom et rotation gardés
   function recenter(){if(mapView.sel&&idx.has(mapView.sel))centerOn(mapView.sel);else if(mapView.grp!=null)fitIds(gl[mapView.grp].map(x=>x.id));
@@ -1706,7 +1720,7 @@ function renderMap(q){
   svg.addEventListener('keydown',e=>{const k=e.key;let done=true;
     if(k==='+'||k==='=')zoomAt(W/2,H/2,1.4);else if(k==='-'||k==='_')zoomAt(W/2,H/2,1/1.4);else if(k==='0')fitIds(null);else if(k==='c'||k==='C')recenter();
     else if(k.startsWith('Arrow'))panBy(k==='ArrowLeft'?60:k==='ArrowRight'?-60:0,k==='ArrowUp'?60:k==='ArrowDown'?-60:0);
-    else if(k==='Escape'&&(mapView.sel||mapView.grp!=null)){if(mapView.sel)select(null);else setGroup(null)}
+    else if(k==='Escape'&&(mapView.sel||mapView.grp!=null||mapView.pair)){if(mapView.sel)select(null);else if(mapView.grp!=null)setGroup(null);else pair(null)}
     else if(k==='p'||k==='P'||k===' ')togglePause();else if(k==='g'||k==='G')toggleGlobe();else done=false;
     if(done)e.preventDefault()});
   // commandes appelées par React : boutons + − ⤢ ◎, « Aller à une chaîne », groupes, fiche
@@ -1715,13 +1729,13 @@ function renderMap(q){
   // mode Globe : glisser fait tourner l'univers en 3D au lieu de déplacer la vue (gardé d'une visite à l'autre)
   const toggleGlobe=()=>{mapGlobeOn=!mapGlobeOn;svg.classList.toggle('globe',mapGlobeOn);notify({globe:mapGlobeOn});draw()};
   const api={togglePause,toggleGlobe,zoomIn:()=>zoomAt(W/2,H/2,1.5),zoomOut:()=>zoomAt(W/2,H/2,1/1.5),fit:()=>fitIds(mapView.grp==null?null:gl[mapView.grp].map(x=>x.id)),recenter,
-    select:id=>select(id||null,true),find:id=>{mapView.grp=null;mapView.grpId=null;markGroups();select(id,true)},group:g=>setGroup(g),
+    select:id=>select(id||null,true),find:id=>{mapView.grp=null;mapView.grpId=null;markGroups();select(id,true)},group:g=>setGroup(g),pair,
     // 2.2.0 : le HUD a changé de taille (Ma Constellation) : zones relues, et la vue d'ensemble recadrée dans le cadre utile
     zonesChanged:()=>{zt=-1e9;if(mapView.auto&&!mapView.sel)fitIds(null)},
     stop:()=>{cancelAnimationFrame(radarRaf);radarRaf=0;cancelAnimationFrame(anim);if(mapStarsHook===starsHook)mapStarsHook=null}};
   const starsHook=()=>{readStars();draw()};mapStarsHook=starsHook;
   if(mapView.auto)Object.assign(mapView,(f=>({k:f.k,tx:f.tx,ty:f.ty}))(fitView(!!mapView.sel))); // 2.1.2 : vue d'ensemble dans le cadre utile
-  svg.classList.toggle('globe',mapGlobeOn);markGroups();draw();renderInfo();notify({paused:!!cfg.mapPause,globe:mapGlobeOn,log:mapPassLog.map(x=>({...x}))});
+  svg.classList.toggle('globe',mapGlobeOn);markGroups();draw();renderInfo();notify({paused:!!cfg.mapPause,globe:mapGlobeOn,log:mapPassLog.map(x=>({...x})),pair:mapView.pair||null});
   // Largeur des noms mesurée avec la police de la page : si Roboto n'est pas encore chargée, on redessine une fois qu'elle l'est,
   // sinon les noms seraient placés avec la largeur d'une autre police et pourraient se toucher.
   if(document.fonts&&document.fonts.status!=='loaded'&&!renderMap.fontWait){renderMap.fontWait=true;
@@ -2942,6 +2956,28 @@ async function raidBilans(c){
   return {state:'ok',rows:out.reverse(),truncated:rows.length>=RAID_BILAN_MAX};
 }
 window.raidBilans = raidBilans
+// Faits marquants de la Carte (2.3.0, phase 2, pilier A, famille « raid » seulement) : bilans des raids reçus par les chaînes suivies
+// (raid_bilan, calculé chaque nuit vers 03:30 UTC) des 7 dernières journées résumées, de minuit (Paris) il y a 7 jours à minuit
+// aujourd'hui : les raids du jour n'ont pas encore de bilan. Même lecture que raidBilans (clé publique, en-tête x-board-code, board_ok()).
+// Lignes brutes, du plus ancien au plus récent ; la règle (lisible, garde, doublons) est dans app/src/lib/calculs.ts (raidFacts).
+// 1 000 lignes au plus (plafond de la base) : lues du plus récent au plus ancien, c'est le début de la fenêtre qui manquerait (truncated).
+const RAID_FACT_MAX=1000;
+async function raidFactRows(){
+  if(!isCloud())return {state:'local'};
+  const key=sbBase()+'|'+(cfg.sbCode||'');
+  if(bilanAbsent.key===key&&Date.now()-bilanAbsent.at<600000)return {state:'absent'};
+  const hi=parisMidnight(Date.now()),lo=parisMidnight(hi-7*864e5+6*3600e3); // + 6 h : toujours dans la bonne journée, changement d'heure compris
+  let rows;
+  try{rows=await sbReq('raid_bilan?select=ts,from_channel,to_channel,viewers,avant,pic10,lisible&ts=gte.'+lo+'&ts=lt.'+hi+'&order=ts.desc,from_channel.asc,to_channel.asc&limit='+RAID_FACT_MAX)||[]}
+  catch(e){
+    if(/PGRST205|42P01|Supabase 404/.test(e.message)){bilanAbsent={key,at:Date.now()};return {state:'absent'}}
+    if(/Supabase 40[13]|42501/.test(e.message))return {state:'denied'};
+    throw e}
+  const num=x=>x==null?null:nn(+x);
+  return {state:'ok',lo,hi,truncated:rows.length>=RAID_FACT_MAX,rows:rows.reverse().map(r=>({ts:+r.ts,from:String(r.from_channel||'').toLowerCase(),to:String(r.to_channel||'').toLowerCase(),
+    viewers:+r.viewers||0,before:num(r.avant),peak:num(r.pic10),readable:r.lisible===true}))};
+}
+window.raidFactRows = raidFactRows
 window.showTab = showTab
 window.openAddStreamer = openAddStreamer
 window.renderFlows = renderFlows

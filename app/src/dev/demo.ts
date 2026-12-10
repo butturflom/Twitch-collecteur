@@ -1,7 +1,7 @@
 // Mode démo, en développement seulement : http://localhost:5173/?demo
 // Remplace les données de la vue d'ensemble par un jeu fictif, pour travailler le design sans vraie base.
 // N'est jamais inclus dans le build (main.tsx ne l'importe que si import.meta.env.DEV).
-import type { PeriodInfo, ClipTabData, LiveRun, LiveToday, ChannelHistory, ChannelSticky, NetworkHistory, PeriodReach, LineSpec, RostersData, ChannelData, ChatData, FlowsData, GameData, OverlapData, OverviewData, StatusData, TopStreamerRow, InvestedCommunityRow, RaidExchanges, RaidPartner, RaidBilans, RaidBilanRow } from "@/legacy/bridge"
+import type { PeriodInfo, ClipTabData, LiveRun, LiveToday, ChannelHistory, ChannelSticky, NetworkHistory, PeriodReach, LineSpec, RostersData, ChannelData, ChatData, FlowsData, GameData, OverlapData, OverviewData, StatusData, TopStreamerRow, InvestedCommunityRow, RaidExchanges, RaidPartner, RaidBilans, RaidBilanRow, RaidFactRows } from "@/legacy/bridge"
 
 declare global { interface Window { renderOverview?: (q: unknown) => void; renderChannel?: (q: unknown) => void; renderChat?: (q: unknown) => void; renderClip?: (q: unknown) => void; renderGame?: (q: unknown) => void; renderOverlap?: (q: unknown) => void; renderFlows?: (q: unknown) => void; renderRosters?: (q: unknown) => void; channelHistory?: (c: string, days: number) => Promise<ChannelHistory | null>; periodReach?: (chans: string[], days: number) => Promise<PeriodReach | null>; networkHistory?: (days: number) => Promise<NetworkHistory | null>; statusOf?: () => StatusData; periodInfo?: () => PeriodInfo } }
 
@@ -382,6 +382,37 @@ async function raidBilansDemo(c: string): Promise<RaidBilans> {
   ]
   if (m === "vide") return { state: "ok", rows: [], truncated: false }
   return { state: "ok", rows: m === "ecartes" ? rows.filter((r) => r.etat !== "complet") : rows, truncated: false }
+}
+
+// Faits marquants de la Carte (2.3.0) : lignes de raid_bilan des 7 dernières journées résumées, cohérentes avec seedMap (chaînes en
+// direct : zerator, etoiles, xari, ponce, mynthos, jbzz, sardoche, domingo ; hors ligne : gotaga, kamet0, antoinedaniel, rivenzi).
+// Retenus par raidFacts : 5 (dont un à exactement 1,5 fois, un dont la cible est hors ligne, un venu d'une chaîne non suivie) ;
+// écartés : un doublon à 40 s, un par la garde, un non lisible, un incomplet.
+// &faits=vide (aucun bilan), =ecartes (aucun fait retenu), =local (sans base), =absent (table pas créée), =refus, =erreur, =lent (3 s)
+async function raidFactRowsDemo(): Promise<RaidFactRows> {
+  const m = new URLSearchParams(location.search).get("faits")
+  if (m === "lent") await new Promise((r) => setTimeout(r, 3000))
+  if (m === "local") return { state: "local" }
+  if (m === "absent") return { state: "absent" }
+  if (m === "refus") return { state: "denied" }
+  if (m === "erreur") throw new Error("Supabase 500 (démo)")
+  const mid = new Date(); mid.setHours(0, 0, 0, 0)
+  const hi = mid.getTime(), lo = hi - 7 * 86400e3
+  const at = (back: number, h: number, mi: number, s = 0) => hi - back * 86400e3 + (h * 60 + mi) * 60e3 + s * 1000
+  const r = (ts: number, from: string, to: string, viewers: number, before: number | null, peak: number | null, readable = true) => ({ ts, from, to, viewers, before, peak, readable })
+  const rows = [
+    r(at(6, 21, 0), "kamet0", "zerator", 1900, 19020.6, 21100), // retenu (kamet0 hors ligne)
+    r(at(5, 22, 40), "un_raider_non_suivi", "jbzz", 420, 1498.2, 1980), // retenu (chaîne d'origine non suivie)
+    r(at(4, 18, 20), "sardoche", "domingo", 600, null, null, false), // bilan incomplet : écarté
+    r(at(3, 19, 0), "ponce", "gotaga", 3000, 2000, 6500), // retenu : hausse exactement 1,5 fois le raid (gotaga hors ligne)
+    r(at(3, 20, 45), "jbzz", "ponce", 800, 9010, 9150, false), // pas distinguable des variations : écarté
+    r(at(2, 22, 5), "zerator", "xari", 5000, 4800, 12600), // garde : hausse 7 800 > 1,5 × 5 000, écarté
+    r(at(1, 21, 30), "domingo", "sardoche", 1150, 3903.5, 5100), // retenu
+    r(at(1, 23, 10), "mynthos", "etoiles", 2688, 12400.4, 15600), // retenu
+    r(at(1, 23, 10, 40), "mynthos", "etoiles", 2688, 12400.4, 15600), // doublon à 40 s : écarté
+  ]
+  if (m === "vide") return { state: "ok", lo, hi, rows: [], truncated: false }
+  return { state: "ok", lo, hi, rows: m === "ecartes" ? rows.filter((x) => !x.readable || x.from === "zerator") : rows, truncated: false }
 }
 
 function MOMENTS(c: string): ClipTabData["moments"] {
@@ -823,6 +854,7 @@ export function installDemo() {
     }
     window.raidExchanges = raidExchangesDemo
     window.raidBilans = raidBilansDemo
+    window.raidFactRows = raidFactRowsDemo
     window.raidSuggestions = async () => {
       const m = new URLSearchParams(location.search).get("raids")
       if (m === "non") return null

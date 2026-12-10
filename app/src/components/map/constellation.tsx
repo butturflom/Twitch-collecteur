@@ -50,7 +50,7 @@ function useRecs(stars: string[], d0: string, allowed: string[], retry: number):
 
 const listNames = (l: string[]) => (l.length < 2 ? l.join("") : `${l.slice(0, -1).join(", ")} et ${l[l.length - 1]}`)
 
-export function Constellation({ d, api, narrow, sheet, hidden }: {
+export function Constellation({ d, api, narrow, sheet, hidden, onOver }: {
   d: MapData; api: MapApi | null
   /** petit écran : cibles de 44 px au moins, recommandations repliées d’office, bloc effacé pendant la fiche */
   narrow: boolean
@@ -58,6 +58,8 @@ export function Constellation({ d, api, narrow, sheet, hidden }: {
   sheet: boolean
   /** menu ou aide ouverts par-dessus */
   hidden: boolean
+  /** 2.3.0 : vrai quand les recommandations dépliées passent par-dessus la carte (téléphone) ; le bandeau des faits s'efface dessous */
+  onOver?: (v: boolean) => void
 }) {
   // chaînes choisies : la configuration fait foi (d.stars, relue à chaque carte) ; entre deux cartes, l’état local
   const starsKey = d.stars.join(",")
@@ -112,6 +114,8 @@ export function Constellation({ d, api, narrow, sheet, hidden }: {
   // sur téléphone, la fiche d’une chaîne prend la place : le bloc s’efface tant qu’elle est ouverte (la surbrillance reste)
   const away = narrow && sheet
   const absent = stars.filter((c) => !onMap.has(c))
+  const over = narrow && showRecs && !away && !hidden
+  useEffect(() => { onOver?.(over) }, [over, onOver])
 
   // la carte cadre sa vue d’ensemble hors du HUD : quand ce bloc change de taille, le moteur relit les zones
   const root = useRef<HTMLDivElement>(null)
