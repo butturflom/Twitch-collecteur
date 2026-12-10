@@ -13,7 +13,12 @@ rapport du 10/12/2026 sont hors dépôt (`overlap-archives/faits-marquants-2026-
 | `03-raids.sql` | Raids qui font monter les viewers | `raid_events`, `raid_bilan` | depuis fin novembre (bilan calculé la nuit) |
 | `04-changements-de-jeu.sql` | Gains au changement de jeu | `snaps` | 3 jours |
 
-Les seuils sont écrits en tête de chaque fichier, tels qu'ils ont été fixés avant le premier passage.
+| `02-pics-de-chat-v2.sql` | Pics de chat, second passage : au moins 50 écrivains dans la minute, 3 pics par jour au plus | `minutes`, `raid_events` | 7 jours |
+| `03-raids-v2.sql` | Raids, second passage : garde (hausse en 10 min au plus 1,5 × la taille du raid) | `raid_events`, `raid_bilan` | depuis fin novembre |
+
+Les seuils sont écrits en tête de chaque fichier, tels qu'ils ont été fixés avant le passage. Les fichiers `-v2`
+suivent le verdict de l'utilisateur du 10/12/2026 sur l'échantillon du premier passage : migrations et changements
+de jeu écartés, raids et pics de chat repassés avec les seuils qu'il a fixés.
 Vocabulaire : « viewers actifs du chat » = personnes qui ont écrit ; « viewers » = nombre annoncé par Twitch.
 
 ## Relancer
