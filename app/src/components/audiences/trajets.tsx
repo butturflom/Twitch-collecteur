@@ -1,10 +1,11 @@
 // Onglets « Migrations » et « Raids et parcours » d'Audiences : les passages d'une chaîne à une autre, où le sens compte, et les
-// raids reçus. Données : legacy:flows. Phase 1 « Deep Space » : la carte des migrations en grand, la liste des trajets à côté
-// (synchronisées au survol, au toucher et au clavier) ; les définitions dans les « ⓘ » des titres, les notes qui changent la
-// lecture d'un chiffre restent visibles, en une ligne.
+// raids reçus. Données : legacy:flows. Phase 1 « Deep Space » : la carte des migrations en grand, la liste des trajets dessous,
+// en largeur, sur plusieurs colonnes quand la place le permet (2.2.1 ; synchronisées au survol, au toucher et au clavier) ; les
+// définitions dans les « ⓘ » des titres, les notes qui changent la lecture d'un chiffre restent visibles, en une ligne.
 import { useEffect, useMemo, useState } from "react"
 import { ArrowRight, ChevronDown, Info } from "lucide-react"
 import { ChannelAvatar } from "@/components/channel-avatar"
+import { useWidth } from "@/components/charts/frame"
 import { daysFromByDay, FlowsMap, longDay, mapOrder, routeKey, useReducedMotion, type FlowDay } from "@/components/flows/flows-map"
 import { ChannelCell, DataTable, Empty, Section, ShowMore, heat, muted, panel, type Col } from "@/components/overview/parts"
 import { fmt, pct } from "@/lib/format"
@@ -19,7 +20,10 @@ type TopRow = FlowsData["top"][number]
 /** En dessous de ce nombre de journées passées, la page dit que la lecture jour par jour est encore courte. */
 const ENOUGH_DAYS = 14
 
-/** La carte des migrations et, à côté, les trajets de la journée choisie en chiffres. */
+/** Largeur minimale d'une colonne de la liste des trajets ; sous 440 px, chaque ligne passe sur deux étages (RankList). */
+const COL_MIN = 300
+
+/** La carte des migrations et, dessous, les trajets de la journée choisie en chiffres. */
 function Migrations({ d, period }: { d: FlowsData; period: string }) {
   const reduced = useReducedMotion()
   // journée choisie : sa date, ou null pour suivre la dernière (la journée en cours)
@@ -63,13 +67,17 @@ function Migrations({ d, period }: { d: FlowsData; period: string }) {
   // trajet mis en avant, commun à la carte et à la liste ; oublié s'il n'existe pas ce jour-là
   const [hotRaw, setHot] = useState<string | null>(null)
   const hot = hotRaw && routes.some((r) => routeKey(r) === hotRaw) ? hotRaw : null
+  // la liste se répartit sur 1 à 3 colonnes selon sa largeur (32 px entre deux colonnes, 16 px de marge intérieure)
+  const [listBox, listW] = useWidth()
+  const columns = Math.max(1, Math.min(3, Math.floor((listW - 16 + 32) / (COL_MIN + 32))))
+  const stacked = (listW - 16 - (columns - 1) * 32) / columns < 440
 
   return (
     <Section
       title="Carte des migrations"
       hint={
         <>
-          Une flèche = des viewers actifs qui écrivent chez A, puis chez B moins de 3 h après, <b>le même jour</b>, comptés une fois par trajet. À droite, vers une chaîne placée plus bas ; à gauche, vers une chaîne placée plus haut. Épaisseur : même échelle pour toutes les journées.
+          Une flèche = des viewers actifs qui écrivent chez A, puis chez B moins de 3 h après, <b>le même jour</b>, comptés une fois par trajet. Les chaînes sont rangées de gauche à droite, la plus active à gauche : au-dessus de la ligne, vers une chaîne placée plus à droite ; en dessous, vers une chaîne placée plus à gauche ; la pointe marque l’arrivée. Sur un écran étroit, elles sont rangées de haut en bas : à droite, vers une chaîne placée plus bas ; à gauche, vers une chaîne placée plus haut. Épaisseur : même échelle pour toutes les journées.
           {!reduced && <> Les points qui avancent sur une flèche figurent ce passage : leur nombre suit le nombre de personnes, ce ne sont pas des personnes réelles.</>}
           {" "}« raid » : un raid a eu lieu sur ce trajet ce jour-là ; on ne sait pas quels passages en viennent, aucune part due aux raids n’est calculée.
           {days.length <= 16 && <> Le chiffre au-dessus de chaque journée additionne les trajets dessinés (quelqu’un sur deux trajets y compte deux fois).</>}
@@ -82,12 +90,12 @@ function Migrations({ d, period }: { d: FlowsData; period: string }) {
           <Info aria-hidden className="mt-0.5 size-3.5 shrink-0 text-primary-soft" strokeWidth={1.75} />{few}
         </p>
       )}
-      {/* plein cadre : la carte prend la largeur, la liste des trajets la suit à droite (dessous sous 1024 px) */}
-      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(300px,380px)]">
+      {/* plein cadre : la carte prend toute la largeur, la liste des trajets la suit dessous (2.2.1 : avant, à droite) */}
+      <div className="grid items-start gap-4">
         <div className={cn(panel, "min-w-0 p-4 sm:p-5")}>
           <FlowsMap days={days} order={order} idx={idx} onMove={onMove} hot={hot} onHot={setHot} />
         </div>
-        <div className="min-w-0">
+        <div ref={listBox} className="min-w-0">
           <h3 className="mb-2 flex items-baseline justify-between gap-3 px-0.5 text-[13px] font-semibold">
             Trajets de la journée
             <span className="text-xs font-normal text-dusk">personnes{day.today ? " · délai médian" : ""}</span>
@@ -95,6 +103,8 @@ function Migrations({ d, period }: { d: FlowsData; period: string }) {
           {routes.length ? (
             <RankList
               label="Trajets de la journée choisie"
+              columns={columns}
+              stacked={stacked}
               hot={hot}
               onHot={setHot}
               rows={routes.map((r) => ({
