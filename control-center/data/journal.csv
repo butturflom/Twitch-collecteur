@@ -53,3 +53,4 @@ date,type,ligne_registre,resume,preuve,auteur
 2026-12-10,chantier,CH-09,Faits marquants : go pour les raids ; choix du lot suivant (statut « en cours »),Recoupé : PR #213 à #220. Verdicts des échantillons 1 et 2 de l'utilisateur (10/12),non précisé
 2026-12-10,chantier,CH-09,Bandeau des raids en revue (« en cours » → « en revue »),"Rapporté : branche phase2-bandeau-raids (2.3.0), build, 37 tests, fumée verts",non précisé
 2026-12-10,chantier,CH-09,"Phase 3 : Partager cette vue, lot 3a (Carte), sur « lance » (« en revue » → « en cours » ; validation « en attente » → « validée »)",Recoupé : PR #213 à #221 (2.1.0 à 2.3.0). Évaluation R2 (10/12),non précisé
+2026-12-10,chantier,CH-09,Partager cette vue (Carte) en revue (« en cours » → « en revue » ; validation « validée » → « en attente »),"Rapporté : branche phase3a-partager-carte (2.4.0), build, 50 tests, fumée verts",non précisé
