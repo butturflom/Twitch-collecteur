@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { Share2, Check, Copy } from "lucide-react"
+import { Share2, Check } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { usePeriodInfo } from "@/legacy/bridge"
 
@@ -8,14 +8,8 @@ export function ShareButton({ title, kpis }: { title: string; kpis?: { label: st
   const period = usePeriodInfo()
 
   const handleShare = async () => {
-    // 1. Générer le lien de partage avec paramètres
-    const params = new URLSearchParams({
-      t: window.location.pathname.split("/").pop() || "overview",
-      p: period?.key || "all",
-    })
-    const shareUrl = `${window.location.origin}${window.location.pathname}?${params.toString()}`
-
-    // 2. Copier les informations dans le presse-papier
+    // Texte seulement (titre, période, chiffres) : jamais d'adresse. En file://, window.location contient le chemin local du PC
+    // (C:/Users/<nom>/…) ; l'adresse calculée ici jusqu'à la 2.3.0, jamais copiée, est retirée en 2.4.0 avec ShareLink qui la copiait.
     const shareText = period
       ? `${title}\n\nPériode: ${period.label}\n\nKPIs:\n${kpis?.map(k => `• ${k.label}: ${k.value}`).join("\n") || ""}`
       : `${title}\n\n${kpis?.map(k => `• ${k.label}: ${k.value}`).join("\n") || ""}`
@@ -58,54 +52,6 @@ export function ShareButton({ title, kpis }: { title: string; kpis?: { label: st
           <Share2 className="size-3.5" />
           <span>Partager</span>
         </>
-      )}
-    </button>
-  )
-}
-
-/** Bouton mini de partage pour les titres de section (sans KPI) */
-export function ShareLink({ title }: { title: string }) {
-  const [copied, setCopied] = useState(false)
-  const period = usePeriodInfo()
-
-  const handleShare = async () => {
-    const params = new URLSearchParams({
-      t: window.location.pathname.split("/").pop() || "overview",
-      p: period?.key || "all",
-    })
-    const shareUrl = `${window.location.origin}${window.location.pathname}?${params.toString()}`
-    const shareText = period
-      ? `${title}\n\nPériode: ${period.label}\n${shareUrl}`
-      : `${title}\n\n${shareUrl}`
-
-    try {
-      await navigator.clipboard.writeText(shareText)
-      setCopied(true)
-      setTimeout(() => setCopied(false), 2000)
-    } catch {
-      const ta = document.createElement("textarea")
-      ta.value = shareText
-      document.body.appendChild(ta)
-      ta.select()
-      document.execCommand("copy")
-      document.body.removeChild(ta)
-      setCopied(true)
-      setTimeout(() => setCopied(false), 2000)
-    }
-  }
-
-  return (
-    <button
-      type="button"
-      onClick={handleShare}
-      className={cn(
-        "ml-auto inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-      )}
-      title="Partager cette section">
-      {copied ? (
-        <Check className="size-3 text-green-500" />
-      ) : (
-        <Copy className="size-3" />
       )}
     </button>
   )

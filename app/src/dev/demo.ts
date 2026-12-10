@@ -610,6 +610,10 @@ function seedMap() {
     for(let u=0;u<3000+extra*120;u++){const g=u%nG,mine=chans.filter(c=>grp[c]===g),set=new Set([mine[Math.floor(rnd()*mine.length)]]);
       if(rnd()<.35)set.add(mine[Math.floor(rnd()*mine.length)]);if(rnd()<${new URLSearchParams(location.search).has("dense") ? 0.35 : 0.08})set.add(chans[Math.floor(rnd()*chans.length)]);
       for(const c of set){const t=now-rnd()*5*3600e3;DB.presence['demo'+u+'|'+c+'|'+d+'|x']={u:'demo'+u,c,d,g:'Just Chatting',f:t,l:t+rnd()*1800e3,n:1+Math.floor(rnd()*20)}}}
+    // 2.4.0, « Partager cette vue » : domingo et antoinedaniel partagent leur chat (co-stream) : 92 % des viewers actifs de domingo
+    // écrivent aussi chez antoinedaniel, au-dessus des 80 % du chat partagé (trait en pointillé dans l'image) ; les liens faits du
+    // hasard entre groupes (« 8 % ») restent sous 10 viewers en commun (traits non dessinés dans l'image)
+    for(const p of Object.values(DB.presence).filter(p=>p.c==='domingo'&&p.d===d)){if(rnd()<.92){const k=p.u+'|antoinedaniel|'+d+'|x';if(!DB.presence[k])DB.presence[k]={...p,c:'antoinedaniel'}}}
     // chaînes en live (viewers du moment, pour la taille des ronds) ; les autres sont hors live
     const lv={zerator:21040,etoiles:14520,xari:6230,ponce:9800,mynthos:3120,jbzz:1840,sardoche:4400,domingo:900};
     for(let k=0;k<extra;k++)lv['planete_'+(13+k)]=200+Math.round(rnd()*8000);

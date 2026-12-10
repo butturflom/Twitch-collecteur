@@ -10,6 +10,7 @@ import legacySrc from "./legacy.js?raw"
 import legacyMarkup from "./legacy-markup.html?raw"
 import type { ActiveRow, SharedRow } from "@/lib/overlap-days"
 import type { RaidBilanLine } from "@/lib/calculs"
+import type { MapScene } from "@/lib/share-image"
 
 export type TabId = "overview" | "channel" | "game" | "chat" | "clip" | "audiences" | "map" | "settings" | "rosters"
 
@@ -402,6 +403,8 @@ export interface MapApi {
   zonesChanged: () => void
   /** Faits marquants (2.3.0) : met en avant et cadre ces chaînes (celles qui sont sur la carte, renvoyées) ; null : efface */
   pair: (list: string[] | null) => string[]
+  /** « Partager cette vue » (2.4.0) : la scène montrée à cet instant (planètes, liens, mise en avant), pour l'image composée en React */
+  scene: () => MapScene
 }
 /** Ce que le moteur signale à React : fiche de la chaîne choisie, noms masqués, chaînes déplacées, groupe mis en avant. */
 export interface MapNotice {
@@ -540,6 +543,8 @@ declare global {
     resetDb?: () => Promise<void>
     forceFullResync?: () => Promise<boolean>
     // Carte
+    /** « Partager cette vue » (2.4.0) : adresse de la base, clé, code du tableau de cette installation, à chercher dans le texte de l'image */
+    shareForbidden?: () => string[]
     mapAction?: (a: "side" | "lang" | "game" | "view" | "live" | "pick" | "pins" | "relayout" | "min" | "reset" | "stars" | "facts", v?: string | string[] | boolean, on?: boolean) => void
     __legacyLoaded?: boolean
   }

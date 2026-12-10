@@ -85,24 +85,34 @@ const mix = (a: number[], b: number[], t: number) => a.map((v, i) => Math.round(
 
 function composer(ph: HTMLImageElement | null, color: string, lettre: string): HTMLCanvasElement {
   const [c, x] = toile()
+  peindre(x, RES / 2, RES / 2, RES / (2 * HALF), color, ph, lettre)
+  return c
+}
+
+/** Planète d'une chaîne sur une toile quelconque, sans photo : sphère à sa couleur et son initiale (image « Partager cette vue », 2.4.0). */
+export function drawPlanet(x: CanvasRenderingContext2D, cx: number, cy: number, r: number, color: string, lettre: string) {
+  peindre(x, cx, cy, r, planetColor(lettre, color), null, lettre)
+}
+
+/** La sphère (et la photo si elle est là) de centre (mx, my) et de rayon r. */
+function peindre(x: CanvasRenderingContext2D, mx: number, my: number, r: number, color: string, ph: HTMLImageElement | null, lettre: string) {
   const col = rgb(color)
   const light = mix(col, [255, 255, 255], 0.42)
   const dark = mix(col, [9, 9, 20], 0.62)
-  const m = RES / 2
-  const r = RES / (2 * HALF)
+  const m = mx
 
   x.save()
   x.beginPath()
-  x.arc(m, m, r, 0, Math.PI * 2)
+  x.arc(mx, my, r, 0, Math.PI * 2)
   x.clip()
 
   // 1. Sphère de base aux tons de la chaîne
-  const base = x.createRadialGradient(m - r * 0.36, m - r * 0.42, r * 0.08, m, m, r)
+  const base = x.createRadialGradient(m - r * 0.36, my - r * 0.42, r * 0.08, m, my, r)
   base.addColorStop(0, `rgb(${light.join(",")})`)
   base.addColorStop(0.5, `rgb(${col.join(",")})`)
   base.addColorStop(1, `rgb(${dark.join(",")})`)
   x.fillStyle = base
-  x.fillRect(m - r, m - r, r * 2, r * 2)
+  x.fillRect(m - r, my - r, r * 2, r * 2)
 
   // 2. Photo de profil fusionnée sur la sphère (recadrée au carré, adoucie par l'éclairage 3D)
   if (ph) {
@@ -110,29 +120,29 @@ function composer(ph: HTMLImageElement | null, color: string, lettre: string): H
     x.save()
     x.globalAlpha = 0.88
     x.imageSmoothingQuality = "high"
-    x.drawImage(ph, (w - s) / 2, (h - s) / 2, s, s, m - r, m - r, r * 2, r * 2)
+    x.drawImage(ph, (w - s) / 2, (h - s) / 2, s, s, m - r, my - r, r * 2, r * 2)
     x.restore()
 
     // Ombrage sphérique pour galber la photo
-    const shade = x.createRadialGradient(m - r * 0.34, m - r * 0.38, r * 0.15, m + r * 0.1, m + r * 0.1, r * 1.05)
+    const shade = x.createRadialGradient(m - r * 0.34, my - r * 0.38, r * 0.15, m + r * 0.1, my + r * 0.1, r * 1.05)
     shade.addColorStop(0, "rgba(255,255,255,0.06)")
     shade.addColorStop(0.55, "rgba(9,9,20,0.08)")
     shade.addColorStop(1, "rgba(9,9,20,0.58)")
     x.fillStyle = shade
-    x.fillRect(m - r, m - r, r * 2, r * 2)
+    x.fillRect(m - r, my - r, r * 2, r * 2)
   }
 
   // 3. Bord coloré de la chaîne (anneau interne doux)
-  const rim = x.createRadialGradient(m, m, r * 0.66, m, m, r)
+  const rim = x.createRadialGradient(m, my, r * 0.66, m, my, r)
   rim.addColorStop(0, `rgba(${col.join(",")},0)`)
   rim.addColorStop(0.65, `rgba(${col.join(",")},0.34)`)
   rim.addColorStop(1, `rgba(${col.join(",")},0.92)`)
   x.fillStyle = rim
-  x.fillRect(m - r, m - r, r * 2, r * 2)
+  x.fillRect(m - r, my - r, r * 2, r * 2)
 
   // 4. Reflet spéculaire Y2K (en haut à gauche)
   x.save()
-  x.translate(m - r * 0.34, m - r * 0.42)
+  x.translate(m - r * 0.34, my - r * 0.42)
   x.rotate(-0.45)
   const spec = x.createRadialGradient(0, 0, 0, 0, 0, r * 0.42)
   spec.addColorStop(0, "rgba(255,255,255,0.62)")
@@ -154,11 +164,10 @@ function composer(ph: HTMLImageElement | null, color: string, lettre: string): H
     x.shadowBlur = r * 0.14
     x.shadowOffsetY = r * 0.05
     x.fillStyle = "#fafafa"
-    x.fillText(lettre, m, m + r * 0.05)
+    x.fillText(lettre, m, my + r * 0.05)
   }
 
   x.restore()
-  return c
 }
 
 // ---------------------------------------------------------------- cache, file par tranches, remplacement des images
