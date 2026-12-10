@@ -2,7 +2,7 @@
 // La carte elle-même (radar, disposition, rotation, glisser, zoom, activité en direct) est dessinée image par image par le
 // moteur de l’ancien code, dans les éléments que React lui fournit (mount) ; il renvoie ses commandes (MapApi).
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode } from "react"
-import { CircleQuestionMark, Crosshair, Globe, Maximize2, Menu, Minus, Pause, Play, Plus, RotateCcw, X } from "lucide-react"
+import { CircleQuestionMark, Crosshair, Globe, Maximize2, Menu, Minus, Pause, Play, Plus, RotateCcw, Share2, X } from "lucide-react"
 import { Tabs, Tooltip } from "radix-ui"
 import { Button } from "@/components/ui/button"
 import { Kbd, LegendRows, MapLegend, MapStatus, Tool, useLegend, useNarrow } from "@/components/map/chrome"
@@ -11,6 +11,7 @@ import { Constellation } from "@/components/map/constellation"
 import { RaidFactsBand } from "@/components/map/facts"
 import { GameMenu } from "@/components/map/menu"
 import { deC, MapSheet } from "@/components/map/sheet"
+import { ShareDialog } from "@/components/map/share-view"
 import { useMapData, type MapApi, type MapData, type MapNotice, type MapViewState } from "@/legacy/bridge"
 
 const act = (...a: Parameters<NonNullable<Window["mapAction"]>>) => window.mapAction?.(...a)
@@ -95,6 +96,8 @@ export function MapView() {
   const svgRef = useRef<SVGSVGElement>(null)
   const [api, setApi] = useState<MapApi | null>(null)
   const [help, setHelp] = useState(false)
+  // « Partager cette vue » (2.4.0) : fenêtre d'aperçu et de téléchargement de l'image
+  const [share, setShare] = useState(false)
   // menu façon jeu vidéo, par-dessus la carte : fermé au départ, la carte garde toute la largeur
   const [menu, setMenu] = useState(() => import.meta.env.DEV && new URLSearchParams(location.search).has("menu"))
   // bulle ⓘ du statut ; légende repliable ; sur petit écran les commandes passent sous la carte
@@ -124,7 +127,7 @@ export function MapView() {
     if (!api) return
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as Element | null
-      if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || t?.closest?.(".mapsvg, input, select, textarea, [contenteditable]")) return
+      if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || t?.closest?.(".mapsvg, input, select, textarea, [contenteditable], [data-share-dialog]")) return
       const k = e.key
       if (k === "p" || k === "P") api.togglePause()
       else if (k === "g" || k === "G") api.toggleGlobe()
@@ -236,6 +239,7 @@ export function MapView() {
   const cFit: Cmd = { id: "fit", icon: <Maximize2 />, label: narrow ? "Tout voir : tout afficher" : "Tout afficher", short: "Tout voir", tip: "Tout afficher, sans rotation", k: "0", ks: "0", props: { onClick: () => api?.fit() } }
   const cCenter: Cmd = { id: "center", icon: <Crosshair />, label: "Recentrer la carte", short: "Recentrer", tip: "Recentrer : la chaîne choisie, le groupe mis en avant, ou sinon le centre de la carte", k: "C", ks: "c", props: { onClick: () => api?.recenter() } }
   const cPins: Cmd | null = st.pins > 0 ? { id: "pins", icon: <RotateCcw />, label: "Remettre les chaînes à leur place", short: "Remettre", tip: "Remettre à leur place les chaînes déplacées", props: { onClick: () => act("pins") } } : null
+  const cShare: Cmd = { id: "share", icon: <Share2 />, label: "Partager cette vue : fabriquer une image", short: "Partager", tip: "Partager cette vue : une image PNG de la carte, à relire puis télécharger", on: share, props: { "aria-haspopup": "dialog", "aria-expanded": share, disabled: !api, onClick: () => { setAbout(false); setMenu(false); setHelp(false); setShare(true) } } }
   const cHelp: Cmd = { id: "help", icon: <CircleQuestionMark />, label: "Aide de la carte", short: "Aide", tip: "Aide : lire, signaux, manipuler", k: "?", ks: "?", on: help, props: { "aria-haspopup": "dialog", "aria-expanded": help, onClick: openHelp } }
   const cmd = (c: Cmd | null, side: "left" | "top" = "left", bar = false) => c && (
     <Tool key={c.id} side={side} tip={c.tip} k={c.k} aria-label={c.label} aria-keyshortcuts={c.ks} data-on={c.on || undefined} className={bar ? "map-tool-bar" : "max-[600px]:size-12"} {...c.props}>
@@ -277,7 +281,7 @@ export function MapView() {
               // sous la ligne de statut, là où le moteur réserve déjà la place des boutons (aucun nom dessous)
               <div data-hud-zone="tools" className="pointer-events-none absolute top-[50px] right-2 z-10 flex flex-col items-end">{group(cIn, cOut, cPins)}</div>
             ) : (
-              <div data-hud-zone="tools" className={column}>{group(cMenu)}{group(cPause, cGlobe)}{group(cIn, cOut, cFit, cCenter, cPins)}{group(cHelp)}</div>
+              <div data-hud-zone="tools" className={column}>{group(cMenu)}{group(cPause, cGlobe)}{group(cIn, cOut, cFit, cCenter, cPins)}{group(cShare)}{group(cHelp)}</div>
             )}
             <Constellation d={d} api={api} narrow={narrow} sheet={!!info} hidden={menu || help} onOver={setStarsOver} />
             <RaidFactsBand d={d} api={api} narrow={narrow} sheet={!!info} hidden={menu || help || starsOver} legend={legend && !narrow} pair={st.pair} />
@@ -285,12 +289,13 @@ export function MapView() {
             {help && <MapHelp d={d} onClose={() => setHelp(false)} />}
             <p className="sr-only" aria-live="polite">{info ? `Fiche ${deC(info.c)} : ${info.live ? `${info.v.toLocaleString("fr-FR")} viewers en direct` : "hors ligne"}${info.near ? ` · plus proche : ${info.near.c}, ${Math.round(info.near.share * 100)} % de ses viewers actifs y écrivent aussi` : ""}` : ""}</p>
             {info && <MapSheet info={info} api={api} />}
+            <ShareDialog api={api} open={share} onOpenChange={setShare} />
           </>
         )}
       </div>
       {narrow && !d.empty && (
         <div role="group" aria-label="Commandes de la carte" data-hud={hud ? "on" : "off"} className="map-hud-bar mt-1.5 flex h-12 shrink-0 gap-0.5 max-[360px]:-mx-2 max-[360px]:gap-0">
-          {[cMenu, cPause, cGlobe, cFit, cCenter, cHelp].map((c) => cmd(c, "top", true))}
+          {[cMenu, cPause, cGlobe, cFit, cCenter, cShare, cHelp].map((c) => cmd(c, "top", true))}
         </div>
       )}
     </div>

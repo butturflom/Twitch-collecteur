@@ -1049,6 +1049,10 @@ function textWidth(s,weight=500,family=getComputedStyle(document.body).fontFamil
 // fortes. Sa lumière est peinte dans l'image (elle ne suit plus l'étoile du système). col : sa couleur (colorOf). L'image ne
 // reçoit aucun clic : le rond .h les prend. Quand la composition arrive, lib/planet.ts remplace l'image seule, sans redessiner la Carte.
 // 2.1.2 (D9-16) : sur la Carte, plus d'anneau (ring à false) ; ailleurs (av()), l'anneau reste.
+// 2.4.0, « Partager cette vue » : valeurs propres à cette installation qui ne doivent jamais entrer dans l'image (adresse et
+// identifiant du projet, clé publique, code du tableau) ; lues par React seulement pour les chercher dans le texte de l'image.
+window.shareForbidden=()=>{const u=String(cfg.sbUrl||''),ref=u.replace(/^https?:\/\//,'').split(/[./]/)[0];
+  return [u,ref.length>=6?ref:'',cfg.sbKey,cfg.sbCode].filter(x=>typeof x==='string'&&x.length>=4)};
 function planetSvg(c,col){return `<g class="pl">${window.planetSvgBody?window.planetSvgBody(c,col,avUrl(c),false):`<circle r="1" fill="${col}"/>`}</g>`}
 // Planète Twitch en globe low-poly : icosphère de 320 facettes en cinq violets (rayon 1), posée dans l'univers. Elle est
 // éclairée d'en haut à gauche et de face (TW_L, vue de départ), avec une faible lumière d'appoint de l'autre côté (TW_FL)
@@ -1728,7 +1732,23 @@ function renderMap(q){
   const togglePause=()=>{cfg.mapPause=!cfg.mapPause;draw();notify({paused:!!cfg.mapPause})}; // draw : le bandeau dit « en pause »
   // mode Globe : glisser fait tourner l'univers en 3D au lieu de déplacer la vue (gardé d'une visite à l'autre)
   const toggleGlobe=()=>{mapGlobeOn=!mapGlobeOn;svg.classList.toggle('globe',mapGlobeOn);notify({globe:mapGlobeOn});draw()};
-  const api={togglePause,toggleGlobe,zoomIn:()=>zoomAt(W/2,H/2,1.5),zoomOut:()=>zoomAt(W/2,H/2,1/1.5),fit:()=>fitIds(mapView.grp==null?null:gl[mapView.grp].map(x=>x.id)),recenter,
+  // 2.4.0, « Partager cette vue » : la scène que la carte montre à cet instant, pour l'image que React compose (lib/share-image.ts).
+  // Positions vues de face à l'échelle 1 (globe et rotation à plat compris, ni zoom ni déplacement), rayons, couleurs, liens et leurs
+  // viewers actifs en commun, ce qui est mis en avant (même ordre que focusSet, sans le survol). Ni photo, ni adresse, ni code.
+  // Paire d'un fait marquant sans trait sur la carte (lien hors des plus forts de chaque chaîne) : ses communs sont ajoutés, pour
+  // que l'image dise le vrai chiffre (ou son absence) ; les garde-fous (10 en commun, chat partagé) s'appliquent ensuite.
+  function shareScene(){const turn=Math.min(1,2*Math.acos(Math.min(1,Math.abs(mapView.q[0])))/(20*Math.PI/180));
+    const planets=ids.map((c,i)=>{const p=Pos(i),v=rotV(p.x-CX,p.y-CY,mapView.rot);
+      return {name:c,x:CX+v.x,y:CY+v.y,r:R[i]*Math.pow(DP[i],.8*turn),color:colorOf(c),viewers:liveV(c),live:isLive(c),active:by.get(c).size,star:!!isStar[i]}});
+    const links=edges.map(e=>({a:e.a,b:e.b,n:e.n})),sel=mapView.sel&&idx.has(mapView.sel)?mapView.sel:null;
+    if(!sel&&PR&&PR.size===2){const [a,b]=[...PR];if(!eIdx.has(a+'>'+b))links.push({a,b,n:sharedCount(by.get(a),by.get(b))})}
+    const focus=sel?{kind:'chaine',core:[sel],set:[sel,...nb[idx.get(sel)]]}
+      :PR?{kind:'paire',core:[...PR],set:[...PR]}
+      :mapView.grp!=null&&gl[mapView.grp]?{kind:'groupe',core:[gl[mapView.grp][0].id],set:gl[mapView.grp].map(x=>x.id)}
+      :ST.size?{kind:'constellation',core:[...ST],set:[...STS]}
+      :{kind:'carte',core:[],set:[...ids]};
+    return {w:W,h:H,view,live:!showOff,lang:view==='sel'?'':(cfg.lang||'*'),game:gameSel==='*'?'':gameSel,since,planets,links,focus}}
+  const api={scene:shareScene,togglePause,toggleGlobe,zoomIn:()=>zoomAt(W/2,H/2,1.5),zoomOut:()=>zoomAt(W/2,H/2,1/1.5),fit:()=>fitIds(mapView.grp==null?null:gl[mapView.grp].map(x=>x.id)),recenter,
     select:id=>select(id||null,true),find:id=>{mapView.grp=null;mapView.grpId=null;markGroups();select(id,true)},group:g=>setGroup(g),pair,
     // 2.2.0 : le HUD a changé de taille (Ma Constellation) : zones relues, et la vue d'ensemble recadrée dans le cadre utile
     zonesChanged:()=>{zt=-1e9;if(mapView.auto&&!mapView.sel)fitIds(null)},

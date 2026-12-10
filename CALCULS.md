@@ -191,6 +191,7 @@ La page ne porte que sur les chaînes suivies et affichées (voir « Chaînes co
 | Carte : Ma Constellation, surbrillance (2.2.0) | les 1 à 3 chaînes choisies et leurs voisines reliées par un trait de la carte restent en avant, le reste est atténué ; aucun chiffre nouveau | ✅ affichage seulement ; une chaîne choisie absente de la carte (hors ligne non affichée, filtrée) est dite telle |
 | Carte : Ma Constellation, chaînes proches à découvrir (2.2.0) | score d'une chaîne suivie non choisie = Σ, sur les chaînes choisies, des `shared_viewers` de `daily_overlap_matrix` pour la paire (choisie, elle), sur les journées depuis le début des liens de la carte (`d ≥ jour de q.t0`, « liens depuis le … ») ; une paire n'entre que si l'une de ses journées a au moins 10 en commun ; 5 au plus, ex æquo par ordre alphabétique (`constellationRecs`, `app/src/lib/calculs.ts`) | ⚠️ **personnes-jours**, cumulées sur les chaînes choisies ; détail ci-dessous |
 | Carte : Faits marquants, famille « raid » (2.3.0) | raids reçus des 7 dernières journées résumées dont le bilan est « lisible » (`raid_bilan`), sauf si pic10 − avant > 1,5 × viewers annoncés ; une même paire à 1 min ou moins ne compte qu'une fois ; le plus récent d'abord (`raidFacts`, `app/src/lib/calculs.ts`) | ⚠️ un constat, pas une cause ; nombres annoncés par Twitch ; détail plus bas |
+| Carte : image « Partager cette vue » (2.4.0) | ce que la Carte met en avant (chaîne choisie, paire d'un fait marquant, groupe, Ma Constellation) ou toute la vue ; traits = liens de la carte, épaisseur = communs ÷ la plus petite (comme la carte) ; **aucun trait sous 10 viewers actifs en commun** ; **chat partagé** si communs ÷ la plus petite > 80 % : pointillé, sans chiffre (`pickShare`, `isSharedChat`, `app/src/lib/share-image.ts`) ; détail plus bas | ✅ aucun chiffre nouveau ; ⚠️ la paire d'un fait marquant sans trait sur la carte reçoit ses communs (même calcul que les liens) |
 
 ### Chevauchement sur la durée (Rosters, 2.0.17 ; comparaison de chaînes, 2.0.21)
 
@@ -274,6 +275,21 @@ Bandeau posé sur la Carte (`app/src/components/map/facts.tsx`). Une seule famil
 Définition identique au prototype `scripts/prototypes/faits-marquants/03-raids-v2.sql` : les changer ensemble. Tests : `calculs.test.ts` (garde, cas limite à 1,5 fois, doublon, non lisible, vide, phrase).
 
 Limites : celles du bilan (le pic comprend les viewers du raid ; c'est un constat sur le passé, pas la preuve que le raid a tout causé ; environ 1 moment sans raid sur 10 dépasse le seuil) ; seuls les raids reçus par une chaîne suivie existent ; 1 000 bilans lus au plus sur la semaine (les plus anciens manqueraient, c'est dit). Viewers = nombres annoncés par Twitch, pas des viewers actifs du chat. Règle validée sur deux échantillons, pas sur une plus longue période.
+
+### Image « Partager cette vue » de la Carte (2.4.0)
+
+Image PNG fabriquée dans la page (`app/src/components/map/share-view.tsx`), à partir de la scène du moteur (`api.scene()`, `legacy.js`). Aucune requête, aucun chiffre nouveau. Décisions de l'utilisateur D10-1 et D10-2 (`SUIVI.md` §4).
+
+| Élément | Règle |
+|---|---|
+| Ce qui entre | la mise en avant de la carte, dans l'ordre du moteur (`focusSet`, sans le survol) : chaîne choisie et ses voisines reliées ; paire d'un fait marquant ; groupe mis en avant ; Ma Constellation (chaînes choisies et voisines reliées) ; sinon toute la vue. Traits : ceux que la carte allume (touchant la chaîne choisie ou une chaîne de la constellation ; entre deux chaînes de la paire ou du groupe ; tous dans la vue d'ensemble) |
+| Viewers actifs en commun (n) | ceux des liens de la carte : personnes (empreintes) vues dans le chat des deux chaînes sur tout le détail gardé, « liens depuis le … » (`sharedCount`). Paire d'un fait marquant sans trait sur la carte : n calculé de la même façon et ajouté à la scène |
+| Seuil des 10 | un lien avec n < 10 n'est pas dessiné ; le nombre de liens écartés est écrit sur l'image. Chaîne choisie, constellation, groupe : une voisine sans aucun trait restant est retirée de l'image |
+| Chat partagé | n ÷ min(viewers actifs de A, viewers actifs de B) > 0,8 (strictement ; viewers actifs = empreintes du chat de la chaîne sur la même fenêtre) ; même rapport que l'épaisseur des traits de la carte (`shareOf`). Source du seuil : `IDEES.md`, « En vrac » du 10/12 (19 paires-jours au-dessus de 80 % sur une semaine) et D10-2. Trait en pointillé d'épaisseur fixe, aucun chiffre (paire : « Chat partagé : plus de 80 % … »), une ligne de l'image l'explique |
+| Épaisseur | min(1, (n ÷ la plus petite) ÷ 0,5), comme la carte |
+| Taille des planètes | celle de la carte à l'échelle 1 (viewers en direct), mise à l'échelle de l'image ; planètes écartées si elles se recouvrent |
+
+Limites : la fenêtre des liens est celle de la carte (rétention de `config.json`) ; l'image ne dit pas les trous de collecte de cette fenêtre ; le chat partagé est repéré sur la fenêtre entière, pas jour par jour. Tests : `app/src/lib/share-image.test.ts`.
 
 ### Live du jour (Par chaîne, 2.0.10)
 
