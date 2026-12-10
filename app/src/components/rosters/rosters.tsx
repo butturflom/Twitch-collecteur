@@ -24,6 +24,9 @@ import { Segmented } from "@/components/shared/segmented"
 import { Hint } from "@/components/ui/hint"
 import { PageTabs } from "@/components/ui/page-tabs"
 import { OVERLAP_MIN_ACTIVES, OVERLAP_MIN_DAYS, OVERLAP_SCREEN_PAIRS, barMax, overlapDays, overlapText, type OverlapDays } from "@/lib/overlap-days"
+import { ShareButton, ShareDialog } from "@/components/shared/share-dialog"
+import type { RosterShareIn } from "@/lib/share-cards"
+import { composeRoster } from "./share-roster"
 
 /** Types pour les rosters */
 export interface Roster {
@@ -773,6 +776,21 @@ function RosterCard({ roster, byChan, ready, period, win, onEdit, onDelete, onPi
   const ov = useOverlap(followed, win)
   // pendant la lecture des journées, pas d'export : le PDF et le CSV doivent montrer le même bloc que l'écran
   const canExport = !!r && r.rows.length > 0 && ov?.s !== "loading"
+  // « Partager cette vue » (2.5.0) : l'image du Net Reach affiché, prise au clic (lib/share-cards.ts, garde-fous de la Carte)
+  const [share, setShare] = useState(false)
+  const takeShare = (): RosterShareIn | null => {
+    if (!r) return null
+    const o = ov?.s === "ok" && ov.r.days >= OVERLAP_MIN_DAYS ? ov.r : null
+    return {
+      name: roster.name,
+      chans: r.rows.map((x) => ({ c: x.who.c, color: x.who.color, viewers: x.viewers })),
+      net: r.net, gross: r.gross, cannibal: r.cannibal, multi: r.multi,
+      estimated: r.estimated ? { days: r.estimated.days, from: r.estimated.from, to: r.estimated.to, cutTotal: r.estimated.cut?.total ?? null } : null,
+      period, missing: r.missing.length,
+      pairs: r.pairs.map((p) => ({ a: p.a.c, b: p.b.c, n: p.shared })),
+      dayPairs: o ? o.pairs.map((p) => ({ a: p.a, b: p.b, median: p.median, shared: p.shared })) : [],
+    }
+  }
   return (
     <Card className="flex min-w-0 flex-col [overflow-wrap:anywhere]">
       <CardHeader className="pb-3">
@@ -821,7 +839,9 @@ function RosterCard({ roster, byChan, ready, period, win, onEdit, onDelete, onPi
             <Download className="h-4 w-4 mr-1.5" />
             CSV
           </Button>
+          <ShareButton onClick={() => setShare(true)} disabled={!canExport} label={`Partager cette vue : image PNG du roster « ${roster.name} »`} />
         </div>
+        <ShareDialog open={share} onOpenChange={setShare} take={takeShare} compose={composeRoster} takeError="Le roster n’a pas pu être lu. Réessaie quand son Net Reach est affiché." />
       </CardContent>
     </Card>
   )

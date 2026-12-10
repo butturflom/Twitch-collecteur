@@ -291,6 +291,22 @@ Image PNG fabriquée dans la page (`app/src/components/map/share-view.tsx`), à 
 
 Limites : la fenêtre des liens est celle de la carte (rétention de `config.json`) ; l'image ne dit pas les trous de collecte de cette fenêtre ; le chat partagé est repéré sur la fenêtre entière, pas jour par jour. Tests : `app/src/lib/share-image.test.ts`.
 
+### Images « Partager cette vue » des Rosters et du Comparateur (2.5.0)
+
+Images PNG fabriquées dans la page (`app/src/components/rosters/share-roster.ts`, `app/src/components/compare/share-versus.ts`, socle commun `app/src/components/shared/share-dialog.tsx`). Aucune requête, aucun chiffre nouveau : l'image reprend ce que la carte du roster ou le Comparateur affichent au moment du clic. Logique et garde-fous : `app/src/lib/share-cards.ts`. Décisions D10-1 et D10-2 (`SUIVI.md` §4).
+
+| Élément | Règle |
+|---|---|
+| Roster : chiffres | Net Reach, somme des chaînes (« audience brute » à l'écran : le mot « audience » n'entre pas dans les images, D9-18), cannibalisation, « Sur 2 chaînes ou plus » (calcul exact seulement), viewers actifs de chaque chaîne comptée : ceux de la carte, sur la fenêtre affichée (période de la page, calcul exact ; ou 7, 30, 90 jours, estimation, avec « ≈ ») |
+| Roster : seuil des 10 | si somme − Net Reach < 10, ou « Sur 2 chaînes ou plus » < 10 : ni somme, ni cannibalisation, ni ce nombre (« moins de 10 »), ni les viewers de chaque chaîne (leur somme moins le Net Reach donnerait le recoupement), planètes de même taille. Une seule chaîne : aucun chiffre de recoupement |
+| Roster : chat partagé | calcul exact : n ÷ min(viewers actifs de A, de B) > 0,8 sur la fenêtre (règle de la Carte), avec n ≥ 10 ; estimation : médiane de la part par jour du chevauchement sur la durée > 0,8, avec au moins 10 en commun par jour. La paire est nommée dans une note, sans chiffre ; une paire sous 10 n'est jamais nommée |
+| Roster : limites dites | plus de 30 chaînes suivies (chiffres sur les 30 premières, ordre d'ajout) ; chaînes plus suivies, non comptées ; marges des estimations |
+| Comparateur : lignes | 5 des 6 lignes du tableau, mêmes libellés, valeurs, formats et meilleure valeur (`VERSUS_ROWS`, `bestOf`, partagés avec l'écran) : viewers moyens, pic, viewers actifs uniques ≈, messages par viewer actif, fidélité du chat. « Messages » (total) est laissé à l'écran. L'« audience nette du groupe » et les « viewers comptés plusieurs fois » n'entrent pas dans l'image : différences d'estimations HyperLogLog (± 3 points) ; le chevauchement exact par jour les remplace |
+| Comparateur : en commun | les paires de la carte « Viewers actifs en commun par jour, deux à deux » (même ordre) : part médiane et médiane des communs par jour. Communs par jour (arrondis) < 10 : « moins de 10 », sans part ; part médiane > 0,8 : « chat partagé », sans part ; fragile (< 20) : dit. Moins de 7 journées, ou chevauchement non lu : dit, sans chiffre |
+| Textes | nom de roster saisi : caractères de contrôle retirés, coupé à 60 caractères ; tous les textes vérifiés comme pour la Carte (adresses, chemins, clés, code du tableau, adresse de la page) : un seul suspect et l'image n'est pas fabriquée |
+
+Limites : celles du Net Reach, de la comparaison et du chevauchement (ci-dessus) ; l'image ne dit pas les trous de collecte. Tests : `app/src/lib/share-cards.test.ts`.
+
 ### Live du jour (Par chaîne, 2.0.10)
 
 Calculé sur tous les relevés gardés dans le navigateur (`snaps`, un toutes les 2 min environ), jamais sur la période choisie. Le code (`liveRuns` dans `legacy.js`) et la fonction SQL `build_lives` (historique) suivent la même définition : les changer ensemble.
