@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button"
 import { Kbd, LegendRows, MapLegend, MapStatus, Tool, useLegend, useNarrow } from "@/components/map/chrome"
 import { Galaxy } from "@/components/map/galaxy"
 import { Constellation } from "@/components/map/constellation"
+import { RaidFactsBand } from "@/components/map/facts"
 import { GameMenu } from "@/components/map/menu"
 import { deC, MapSheet } from "@/components/map/sheet"
 import { useMapData, type MapApi, type MapData, type MapNotice, type MapViewState } from "@/legacy/bridge"
@@ -100,7 +101,9 @@ export function MapView() {
   const [about, setAbout] = useState(false)
   const [legend, setLegend] = useLegend()
   const narrow = useNarrow()
-  const [st, setSt] = useState<Required<MapNotice>>({ info: null, pins: 0, grp: null, paused: false, globe: false, log: [] })
+  const [st, setSt] = useState<Required<MapNotice>>({ info: null, pins: 0, grp: null, paused: false, globe: false, log: [], pair: null })
+  // téléphone : les recommandations de Ma Constellation dépliées passent par-dessus la carte ; le bandeau des faits s'efface dessous
+  const [starsOver, setStarsOver] = useState(false)
   // sans animation demandée par le système, la carte ne bouge pas : le bouton lecture / pause n’a pas lieu d’être
   const still = useMemo(() => matchMedia("(prefers-reduced-motion: reduce)").matches, [])
   // Ouverture en deux temps (2.1.2, D9-16) : la carte d'abord, le HUD (statut, commandes, légende) 0,9 s plus tard, en fondu.
@@ -160,18 +163,19 @@ export function MapView() {
   }, [st.globe])
 
   useEffect(() => {
-    if (!st.info) return
+    if (!st.info && !st.pair) return
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape" || e.defaultPrevented || (e.target as Element | null)?.closest?.(".mapsvg")) return
-      api?.select(null)
+      // la fiche d'abord ; sinon les deux chaînes d'un fait marquant mises en avant (2.3.0)
+      if (st.info) api?.select(null); else api?.pair(null)
     }
     document.addEventListener("keydown", onKey)
     return () => document.removeEventListener("keydown", onKey)
-  }, [st.info, api])
+  }, [st.info, st.pair, api])
 
   useLayoutEffect(() => {
     if (!d || !stage.current || !radar.current || !box.current) return
-    setSt((s) => ({ info: null, pins: d.pins, grp: null, paused: s.paused, globe: s.globe, log: s.log }))
+    setSt((s) => ({ info: null, pins: d.pins, grp: null, paused: s.paused, globe: s.globe, log: s.log, pair: null }))
     if (!d.mount) { box.current.innerHTML = ""; radar.current.innerHTML = ""; setApi(null); return }
     // zones du HUD (2.1.2, DESIGN.md §10) : le moteur garde planètes, « Tout voir » et noms hors de ces rectangles ([data-hud-zone]) ;
     // la ligne de statut compte toujours deux lignes (le journal des passages apparaît et disparaît)
@@ -275,7 +279,8 @@ export function MapView() {
             ) : (
               <div data-hud-zone="tools" className={column}>{group(cMenu)}{group(cPause, cGlobe)}{group(cIn, cOut, cFit, cCenter, cPins)}{group(cHelp)}</div>
             )}
-            <Constellation d={d} api={api} narrow={narrow} sheet={!!info} hidden={menu || help} />
+            <Constellation d={d} api={api} narrow={narrow} sheet={!!info} hidden={menu || help} onOver={setStarsOver} />
+            <RaidFactsBand d={d} api={api} narrow={narrow} sheet={!!info} hidden={menu || help || starsOver} legend={legend && !narrow} pair={st.pair} />
             {!narrow && <MapLegend d={d} open={legend} onOpen={setLegend} sheet={!!info} hidden={menu || help} />}
             {help && <MapHelp d={d} onClose={() => setHelp(false)} />}
             <p className="sr-only" aria-live="polite">{info ? `Fiche ${deC(info.c)} : ${info.live ? `${info.v.toLocaleString("fr-FR")} viewers en direct` : "hors ligne"}${info.near ? ` · plus proche : ${info.near.c}, ${Math.round(info.near.share * 100)} % de ses viewers actifs y écrivent aussi` : ""}` : ""}</p>

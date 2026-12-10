@@ -190,6 +190,7 @@ La page ne porte que sur les chaînes suivies et affichées (voir « Chaînes co
 | Carte : liens, groupes, étoile, passages | viewers actifs de tout le détail gardé, depuis le début commun (sans période) ; liens choisis par ressemblance, épaisseur = communs ÷ la plus petite (2.0.7) ; fiche (2.1.2) : « plus proche » = le lien le plus épais de la chaîne ; le pourcentage affiché (fiche, étiquettes des liens, bulle) est toujours la part de la chaîne choisie : communs ÷ ses viewers actifs | ⚠️ la profondeur dépend de la rétention de `config.json` |
 | Carte : Ma Constellation, surbrillance (2.2.0) | les 1 à 3 chaînes choisies et leurs voisines reliées par un trait de la carte restent en avant, le reste est atténué ; aucun chiffre nouveau | ✅ affichage seulement ; une chaîne choisie absente de la carte (hors ligne non affichée, filtrée) est dite telle |
 | Carte : Ma Constellation, chaînes proches à découvrir (2.2.0) | score d'une chaîne suivie non choisie = Σ, sur les chaînes choisies, des `shared_viewers` de `daily_overlap_matrix` pour la paire (choisie, elle), sur les journées depuis le début des liens de la carte (`d ≥ jour de q.t0`, « liens depuis le … ») ; une paire n'entre que si l'une de ses journées a au moins 10 en commun ; 5 au plus, ex æquo par ordre alphabétique (`constellationRecs`, `app/src/lib/calculs.ts`) | ⚠️ **personnes-jours**, cumulées sur les chaînes choisies ; détail ci-dessous |
+| Carte : Faits marquants, famille « raid » (2.3.0) | raids reçus des 7 dernières journées résumées dont le bilan est « lisible » (`raid_bilan`), sauf si pic10 − avant > 1,5 × viewers annoncés ; une même paire à 1 min ou moins ne compte qu'une fois ; le plus récent d'abord (`raidFacts`, `app/src/lib/calculs.ts`) | ⚠️ un constat, pas une cause ; nombres annoncés par Twitch ; détail plus bas |
 
 ### Chevauchement sur la durée (Rosters, 2.0.17 ; comparaison de chaînes, 2.0.21)
 
@@ -255,6 +256,24 @@ Source : table `raid_bilan`, remplie chaque nuit par la fonction SQL `build_raid
 | Raids écartés | bilan incomplet : comptés par cause (la première dans l'ordre : pas assez de direct avant, live coupé, relevés manquants, écoute partielle). Leurs valeurs sont partielles et ne sont pas affichées |
 
 Limites : c'est un constat sur le passé, pas une preuve que le raid a causé la hausse (un moment fort ou un changement de jeu peut tomber au même instant), et par construction environ 1 moment sans raid sur 10 dépasse aussi le seuil. Rien n'est dit sur les viewers au-delà de 30 min ni les jours suivants. Les moments de comparaison ne viennent que des relevés encore en base (`joursReleves`, 3 jours par défaut : une chaîne qui a peu été en live sur ces jours n'a pas de seuil), toutes heures confondues, et leurs fenêtres se touchent. Relevés environ toutes les 2 min. Les raids du jour apparaissent après le calcul de nuit, rien avant fin novembre ; avec `joursReleves` = 1, environ une heure de raids par jour est perdue. Un bilan complet n'est jamais recalculé. Le calcul SQL n'écarte que les doublons à moins d'une seconde : un doublon plus espacé compterait comme « autre raid ». Avec un mauvais code du tableau, la base rend zéro ligne, comme s'il n'y avait aucun bilan.
+
+### Faits marquants de la Carte, famille « raid » (2.3.0)
+
+Bandeau posé sur la Carte (`app/src/components/map/facts.tsx`). Une seule famille en service : les raids. Migrations, pics de chat et changements de jeu sont écartés (verdict de l'utilisateur du 10/12/2026 sur deux échantillons du prototype ; raids : 14 vrais sur 14 avec la règle ci-dessous, 4,4 faits par jour en moyenne).
+
+| Élément | Règle |
+|---|---|
+| Source | `raid_bilan` (voir « Bilan des viewers après les raids reçus » ci-dessus), lue par `raidFactRows` (`legacy.js`) avec la clé publique et le code du tableau (`board_ok()`) ; aucune table ni fonction SQL nouvelle |
+| Fenêtre | les 7 dernières journées résumées : de minuit (Paris) il y a 7 jours à minuit aujourd'hui, exclu. Les raids du jour n'ont pas encore de bilan (calcul de nuit, 03:30 UTC) ; avant ce calcul, la veille peut être incomplète |
+| Doublons | lignes rangées par paire (de, vers) et par heure : une ligne à 60 s ou moins de la ligne précédente de sa paire, gardée ou non, est écartée (`lag()` du SQL) |
+| Retenu | bilan « lisible » (colonne `lisible`), **et** pic10 − avant ≤ 1,5 × viewers annoncés (garde d'attribution : exactement 1,5 fois est gardé) |
+| Ordre | le plus récent d'abord ; ex æquo d'heure : chaîne d'origine, puis cible, par ordre alphabétique |
+| Phrase | « Hier, 23 h 10 : A a raidé B avec N viewers ; B est passé de « avant » (arrondi) à « pic10 » viewers en 10 minutes ». La journée est toujours écrite (« hier », « samedi 6 ») : jamais « en direct » |
+| Clic | les deux chaînes sont mises en avant et cadrées sur la Carte (`api.pair`) ; une chaîne absente (hors ligne non affichée, filtrée, ou pas suivie) est dite en une ligne |
+
+Définition identique au prototype `scripts/prototypes/faits-marquants/03-raids-v2.sql` : les changer ensemble. Tests : `calculs.test.ts` (garde, cas limite à 1,5 fois, doublon, non lisible, vide, phrase).
+
+Limites : celles du bilan (le pic comprend les viewers du raid ; c'est un constat sur le passé, pas la preuve que le raid a tout causé ; environ 1 moment sans raid sur 10 dépasse le seuil) ; seuls les raids reçus par une chaîne suivie existent ; 1 000 bilans lus au plus sur la semaine (les plus anciens manqueraient, c'est dit). Viewers = nombres annoncés par Twitch, pas des viewers actifs du chat. Règle validée sur deux échantillons, pas sur une plus longue période.
 
 ### Live du jour (Par chaîne, 2.0.10)
 

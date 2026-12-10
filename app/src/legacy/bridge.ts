@@ -9,6 +9,7 @@ import { useSyncExternalStore } from "react"
 import legacySrc from "./legacy.js?raw"
 import legacyMarkup from "./legacy-markup.html?raw"
 import type { ActiveRow, SharedRow } from "@/lib/overlap-days"
+import type { RaidBilanLine } from "@/lib/calculs"
 
 export type TabId = "overview" | "channel" | "game" | "chat" | "clip" | "audiences" | "map" | "settings" | "rosters"
 
@@ -384,6 +385,10 @@ export interface RaidBilanRow extends Who {
 }
 /** local : pas de base Supabase ; absent : table pas encore créée (schema.sql) ; denied : accès refusé. rows : le plus récent d'abord. */
 export type RaidBilans = { state: "local" | "absent" | "denied" } | { state: "ok"; rows: RaidBilanRow[]; truncated: boolean }
+/** Faits marquants de la Carte (2.3.0) : bilans de raid des 7 dernières journées résumées, toutes chaînes suivies (raidFactRows dans
+ *  legacy.js, table raid_bilan). lo..hi : la fenêtre lue (ms, minuit à Paris, hi exclu) ; rows : du plus ancien au plus récent ;
+ *  truncated : plafond de lignes atteint, le début de la fenêtre manque. */
+export type RaidFactRows = { state: "local" | "absent" | "denied" } | { state: "ok"; lo: number; hi: number; rows: RaidBilanLine[]; truncated: boolean }
 
 /** Commandes du moteur de la Carte (dessin image par image, dans legacy.js). */
 export interface MapApi {
@@ -395,6 +400,8 @@ export interface MapApi {
   toggleGlobe: () => void
   /** le HUD a changé de taille (Ma Constellation, 2.2.0) : zones relues, vue d’ensemble recadrée */
   zonesChanged: () => void
+  /** Faits marquants (2.3.0) : met en avant et cadre ces chaînes (celles qui sont sur la carte, renvoyées) ; null : efface */
+  pair: (list: string[] | null) => string[]
 }
 /** Ce que le moteur signale à React : fiche de la chaîne choisie, noms masqués, chaînes déplacées, groupe mis en avant. */
 export interface MapNotice {
@@ -409,6 +416,8 @@ export interface MapNotice {
   globe?: boolean
   /** derniers passages vus en direct (le plus récent d'abord) : heure, de, vers, nombre */
   log?: { t: number; from: string; to: string; n: number }[]
+  /** Faits marquants (2.3.0) : les deux chaînes du fait mis en avant sur la carte ; null : aucun */
+  pair?: string[] | null
 }
 export interface MapData {
   open: boolean // menu de gauche déplié
@@ -433,6 +442,8 @@ export interface MapData {
   stars: string[]
   chans: Who[]
   sinceDay: string
+  /** Faits marquants (2.3.0) : bandeau déplié (gardé dans la configuration, mapAction("facts")) */
+  facts: boolean
   /** zones : rectangles occupés par le HUD (statut, commandes, légende, fiche), en pixels de la scène ; k = « sheet » pour la fiche (2.1.2) */
   mount: ((els: { stage: HTMLElement; radar: HTMLElement; box: HTMLElement; notify: (n: MapNotice) => void; view?: (v: MapViewState) => void; zones?: () => { x: number; y: number; w: number; h: number; k: string }[] }) => MapApi) | null
 }
@@ -504,6 +515,7 @@ declare global {
     /** null : pas de base Supabase (mode local) ou base sans la table raid_events */
     raidExchanges?: (c: string) => Promise<RaidExchanges | null>
     raidBilans?: (c: string) => Promise<RaidBilans>
+    raidFactRows?: () => Promise<RaidFactRows>
     showTab?: (t: TabId) => void
     openAddStreamer?: () => void
     setOverlapFilter?: (f: string) => void
@@ -528,7 +540,7 @@ declare global {
     resetDb?: () => Promise<void>
     forceFullResync?: () => Promise<boolean>
     // Carte
-    mapAction?: (a: "side" | "lang" | "game" | "view" | "live" | "pick" | "pins" | "relayout" | "min" | "reset" | "stars", v?: string | string[], on?: boolean) => void
+    mapAction?: (a: "side" | "lang" | "game" | "view" | "live" | "pick" | "pins" | "relayout" | "min" | "reset" | "stars" | "facts", v?: string | string[] | boolean, on?: boolean) => void
     __legacyLoaded?: boolean
   }
 }
