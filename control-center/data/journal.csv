@@ -49,3 +49,4 @@ date,type,ligne_registre,resume,preuve,auteur
 2026-12-09,chantier,CH-09,"Lot Pages fusionné (PR #216), choix par défaut gardés (statut « en cours »)",,Orchestrateur
 2026-12-10,chantier,CH-09,Ma Constellation en revue ; ensuite prototype des Faits marquants (accord N2) (statut « en cours »),"Recoupé : PR #213 à #216 (2.1.0 à 2.1.3). Rapporté : branche phase2-constellation (2.2.0), build, 29 tests et fumée verts",non précisé
 2026-12-10,chantier,CH-09,Verdict de l'utilisateur sur l'échantillon des Faits marquants ; puis phase 3 (statut « en cours »),Recoupé : PR #213 à #217 (2.1.0 à 2.2.0). Rapporté : prototype des Faits marquants passé le 10/12 (lecture seule),non précisé
+2026-12-10,chantier,CH-09,Échantillon 2 des Faits marquants à juger par l'utilisateur (statut « en cours »),Recoupé : PR #213 à #219 (2.1.0 à 2.2.1). Rapporté : second passage des Faits marquants le 10/12 (lecture seule),non précisé
