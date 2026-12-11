@@ -549,3 +549,41 @@ Une ligne par correction faite dans le texte ci-dessus. « Avant » cite S1 ; «
 | 14 | §6, A10, coût | « un calcul ponctuel » | précisé : les `kind_*` ne lisent que `words`, le calcul de nuit les recalcule sans présences ; écriture N3 ; le 24/11 est gonflé | `schema.sql:950-953`, `:1073-1085` |
 
 Ajouts sans correction : la synthèse en tête ; les fenêtres sans chat partagé (§1, point 5) ; la relecture du classement (§4.9).
+
+---
+
+## 9. Séance de lecture seule du 11/12/2026 (accord N2 de l'utilisateur, base `twitch-overlap`)
+
+Quatre requêtes de la §5, lancées une par une à 18:08–18:20 UTC. Rien n'a été écrit. Ces mesures remplacent les dates « déduites » (D) correspondantes.
+
+| Requête | Résultat | Effet sur l'étude |
+|---|---|---|
+| **R8** followers | 100 chaînes, 54 935 relevés de followers, **premier relevé le 18/11/2026**, dernier le 11/12 à 18:08 UTC | La purge glissante à 60 jours **n'a pas encore commencé** : elle commencera le **17/01/2027** (18/11 + 60 j). A2 : un résumé créé **avant le 17/01** garde tout l'historique depuis le 18/11 ; il n'y a donc pas de perte quotidienne en cours, contrairement à ce que laissait craindre la §6 (« chaque jour d'attente perd un jour »). |
+| **R15** mots du 24 au 30/11 | `words` présente les 9 jours du 23/11 au 01/12 (78 à 87 chaînes par jour, aucun manquant) | A10 est **faisable** : les `kind_*` du 24 au 30/11 sont recalculables. Échéance inchangée : avant le 25/12 (un jour J est purgé à J+31). |
+| **R10** (lecture de 18:14 UTC) | Fuseau de la session : **UTC**. `presence` contient **deux jours** à cet instant : le 10/12 (264 687 lignes) et le 11/12 (213 786) | La fenêtre où J−1 et J coexistent est large l'après-midi. **Lecture décisive encore à faire entre 23:00 et 23:59 UTC** (voir A4 a). |
+| **R11** couverture d'écoute | Voir ci-dessous ; **la requête R11 de la §5 est fausse** : elle attribue toute une période continue au jour où elle commence (77 h par chaîne le 26/11). | Requête corrigée ci-dessous. |
+
+**R11 corrigée** (périodes découpées par jour de Paris ; 100 % = 100 chaînes × 24 h) :
+
+```sql
+with j as (select generate_series(date '2026-11-18', (now() at time zone 'Europe/Paris')::date, interval '1 day')::date as jour),
+p as (select c, to_timestamp(s / 1000.0) as s, to_timestamp(e / 1000.0) as e from ecoute),
+x as (select j.jour, p.c,
+        greatest(extract(epoch from least(p.e, ((j.jour + 1)::timestamp at time zone 'Europe/Paris')) - greatest(p.s, (j.jour::timestamp at time zone 'Europe/Paris'))), 0) as sec
+      from j join p on p.s < ((j.jour + 1)::timestamp at time zone 'Europe/Paris') and p.e > (j.jour::timestamp at time zone 'Europe/Paris'))
+select jour, count(distinct c) as chaines, round(sum(sec) / 3600.0, 1) as heures_ecoutees,
+       round(100 * sum(sec) / 3600.0 / (24.0 * 100), 1) as pct_couverture_sur_100_chaines
+from x group by jour order by jour;
+```
+
+Couverture par jour (jours de Paris) :
+- **Du 21/11 au 08/12 : au moins 96 %, avec les exceptions suivantes.** 18/11 : 0,4 % (démarrage), 19/11 : 28,5 %, 20/11 : 75,3 % (montée de 30 à 86 puis 100 chaînes), 23/11 : 83,7 %, **24/11 : 61,6 %**, **26/11 : 51,8 %**, 02/12 : 88,1 % (trou connu de 15:09 à 17:53, soit environ 11 %).
+- **09/12 : 73,3 %** : un trou d'environ 6 h 25 **qui n'était pas listé** parmi les trous connus (probablement la mise en service de la 1.6.17 et les opérations de base du 09/12 ; cause non vérifiée).
+- 10/12 : 100 % ; 11/12 : 79,9 % (journée en cours à 18:20 UTC, soit 19:20 à Paris : près de 80 % du jour écoulé, donc couverture complète sur le temps écoulé).
+- **29/11 : 105,5 %** : plus de 100 % veut dire que des périodes d'une même chaîne se chevauchent (deux collecteurs ou un redémarrage avec reprise), comme la « double écoute » déjà connue du 24/11. À traiter dans S2 : borner la couverture à 100 % par chaîne.
+
+Conséquences pour S2 et A9 :
+1. Ajouter à la liste des journées à marquer : **24/11, 26/11 et 09/12** (couverture sous 75 %), en plus de 23/11, 01/12 et 02/12 (A9).
+2. **Échéance d'`ecoute`** : la purge est `e < maintenant − 60 j` (`schema.sql:552`), donc une période disparaît 60 jours après sa **fin**. Premier relevé le 18/11 : les premières périodes terminées (le 18 et le 19/11, avant les redémarrages) disparaissent **à partir du 17/01/2027**, les suivantes au fil des jours. L'« avant ~22/01 » de la §6 et de `SUIVI.md` devient **« avant ~17/01 »**. R11 corrigée sert de base à S2.
+3. Les périodes de `ecoute` couvrent des durées de plusieurs jours d'affilée : toute métrique de couverture doit découper par jour comme ci-dessus.
+
