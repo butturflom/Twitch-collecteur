@@ -295,6 +295,15 @@ En parallèle, à l'utilisateur : remesure de la base le 11 ou 12/12 (335 Mo le 
 
 **Coût estimé** : 12 à 14 sessions d'agent, presque tout en Sonnet, Opus en recours seulement. **On ne fait pas** : sel quotidien (§4), proxy du code, `@ts-check` de `legacy.js`, minification, correctifs Docker (rien n'est déployé).
 
+### Suites de l'étude statistique (11/12 ; lancé par l'utilisateur : « les étapes a à d une par une »)
+
+| Étape | Contenu | État |
+|---|---|---|
+| a · A10 | `kind_*` du 24 au 30/11 écrits en base (écriture N3, accord du 11/12) | **Fait le 11/12** (99,3 à 100 % des messages ; fonction contournée à cause d'une ligne de test) |
+| b · A1 + A2 | Résumés quotidiens des événements et des followers (`schema.sql`, 2.5.3), correctif de `build_daily_participation` | **En revue le 11/12** ; rejeu en base sur « oui » avant le 17/01 pour les followers |
+| c · S2 | Indice de confiance : couverture d'écoute par jour (requête R11 corrigée, `ETUDE-STATISTIQUE.md` §9), complétude, volume, fraîcheur | à faire, avant ~17/01 (purge d'`ecoute`) |
+| d | Resynchronisation du registre (lignes en retard : D2, D3, D4, D6, D7, ATT-12, L6…) | à faire |
+
 ### Étude statistique S1 à S5 (ordre validé le 05/12 ; S1 ne dépend plus que de l'audit, qui est fait)
 
 Ordre d'origine : design (fait), audit complet (fait le 08/12), puis étude statistique. **S1 dépend seulement de l'audit, fait ; elle ne dépend pas de la fin des lots L.** Un seul document « étude statistique », à la racine, créé à S1. Aucun nouvel agent ni skill. **S2 absorbe L12** (complétude des journées). **S4 absorbe P6** (petites chaînes : seuils adaptés à la taille, comparaison aux chaînes voisines ; jamais livré, aucune trace au `CHANGELOG.md` ; critère d'abandon de P6 gardé : chiffres trop bruités, écrire « pas assez de données »).
