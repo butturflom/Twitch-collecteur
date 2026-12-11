@@ -61,3 +61,6 @@ jobs:
 
       - name: "Chat partagé, copies ignorées, deux collecteurs alignés"
         run: node scripts/test-chat-partage.mjs
+
+      - name: "Envois retenus : aucune perte, aucun double compte, deux collecteurs alignés"
+        run: node scripts/test-envois-retenus.mjs
