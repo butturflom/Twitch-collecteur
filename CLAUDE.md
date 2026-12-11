@@ -110,6 +110,7 @@ Un fichier, un rôle. Quand un fait change, mets à jour le fichier qui le porte
 - `DESIGN.md` et `PRODUCT.md` (racine) : design et produit, ils font foi. `.impeccable/` garde les anciens rapports de l'outil Impeccable (retiré le 26/11) : historique seulement, ne pas s'y fier sans comparaison.
 - `IDEES.md` : boîte à idées et plans, tenue par l'orchestrateur.
 - `control-center/` et `lancer-control-center.bat` : tableau de bord de suivi du projet, **vue dérivée** de `SUIVI.md` et `IDEES.md` (décision D5 du 08/12), lancé en local par double-clic. Le registre `control-center/data/registry.csv` est mis à jour dans la même PR que `SUIVI.md` ; la règle d'état est dans `control-center/README.md`, les spécifications dans `control-center/SPECIFICATIONS.md`.
+- `ETUDE-STATISTIQUE.md` : étude statistique (S1 à S5) : inventaire des données et des chiffres, six thèmes classés possible, partiel ou impossible, échéances de données, arbitrages. Tenu par l'orchestrateur, un lot à la fois.
 - `CALCULS.md` : chaque chiffre du tableau de bord (formule, source, limite) et la hiérarchie des données. À mettre à jour quand un calcul change.
 - `CONFORMITE.md`, `COUTS-CLIENTS.md`, `VALIDATION-AGENCES.md` : vie privée et conditions Twitch, coûts par client, kit de validation des agences.
 - `ROADMAP-COMPLET.txt` : analyses prévues. Les sections 4 et 5 ne sont pas commencées.

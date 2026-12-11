@@ -1,0 +1,551 @@
+# Étude statistique d'Overlap
+
+## Synthèse (après relecture contradictoire, 11/12/2026)
+
+**En une phrase.** Sans donnée nouvelle, Overlap mesure la **participation** et le **réseau de chaînes** au grain chaîne × jour. La **fidélité**, la **croissance** et les **interactions** ne se mesurent qu'en partie. La **résilience** ne se mesure pas en l'état. Trois limites valent partout : seuls ceux qui écrivent sont vus ; l'historique compte 18 journées ; tout ce qui précède le 12/12 est gonflé pour les chaînes en chat partagé. La relecture a vérifié 52 preuves contre leur source : 38 sont confirmées, 14 étaient fausses ou imprécises et sont corrigées dans le texte (§8).
+
+**(a) Mesurable dès maintenant** (rollups jamais purgés ; exact sauf mention)
+- Participation : écrivent chaque minute de live (P1, `live_*`, depuis le 01/12 au mieux, à vérifier par R3), messages par viewer actif (P2), actifs de la période ÷ viewers moyens (P3, estimé à ± 2,3 %).
+- Réseau de chaînes : part en commun par paire et par jour (S1), flux dirigés et asymétrie (S5), densité, groupes et centralité à construire sur la matrice (S2, S3). La multi-appartenance existe en borne haute exacte (somme des communs du jour).
+- Fidélité agrégée : jours actifs moyens par viewer actif (F2 = Σ actifs du jour ÷ uniques estimés de la fenêtre).
+- Croissance descriptive : viewers moyens et pic (C1 : nombre annoncé par Twitch, ce qui échappe au biais « seuls ceux qui écrivent »), viewers actifs (C2), heures de live (C5). C'est une description, pas une tendance.
+- Raids reçus : nombre, réciprocité (I1), bilan à 30 min (I2 : un constat, pas une cause).
+
+**(b) Partiel, et ce qui manque**
+- Répartition par personne (concentration de la parole, 1 / 2 / 3 chaînes ou plus) : aucun agrégat (A3).
+- Nouveaux venus, subs, bits : événements gardés 3 j, sans résumé (A1).
+- Followers : `chan_meta`, 60 j glissants, sans résumé (A2).
+- Types de messages fins (vers le streamer ou entre viewers) et ambiance : 30 j de `words` ; le rollup fusionne ad et co (A5).
+- Retour d'un jour à l'autre (F3) : pas d'agrégat. Faisable sans toucher à la rétention si la fenêtre de 23 h à 24 h UTC se confirme (A4 a, R10).
+
+**(c) Impossible, et pourquoi**
+- Cohortes, rétention sur des semaines (F4) : il faudrait garder les empreintes des semaines entières. Cela rouvrirait D1 et aggraverait la zone grise de la règle de 24 h de Twitch (`CONFORMITE.md:34`).
+- Structure sociale entre viewers (S6) : elle lierait des empreintes entre elles (`PRODUCT.md:68`).
+- Résilience aux chocs (changement de jeu, fin de live, concurrence : R3, R4, R6) : aucun agrégat horaire. L'heure des passages n'existe qu'en mémoire du collecteur.
+- Intersection d'esquisses HLL (retour, communs sur une période) : erreur médiane de 100 % sous 100 communs (`CALCULS.md:202`).
+- Spectateurs silencieux, chaînes non suivies, intentions (« migration de découverte »), saisonnalité (historique trop court).
+
+**(d) Échéances de données.** D = déduit du code de `cleanup()` (`schema.sql:539-552`), à confirmer par la requête indiquée.
+
+| Quand | Ce qui disparaît | À décider avant |
+|---|---|---|
+| Chaque jour | présences de J−1 (le surlendemain à 00:00 UTC), événements et relevés de plus de 3 j : nouveaux venus, subs, bits, jeux, répartitions par personne | A1, A3, A4, A6 : leur historique ne commence qu'à leur création |
+| Chaque jour, dès que `chan_meta` a 60 j (début inconnu, R8) | un jour de followers | A2 : un résumé créé maintenant rattrape les 60 derniers jours |
+| Du 24/12 au 31/12 (D) | `words` des 23 au 30/11 (un jour J est purgé à J+31) : seule source des `kind_*` manquants des 24 au 30/11 | A10, **avant le 25/12** (R15) |
+| Glissant, 30 j | `words` : ad et co ne sont séparables que sur les 30 derniers jours | A5 |
+| Vers le 22/01/2027 (D) | `ecoute` du 23/11 (60 j) : couverture d'écoute des premiers rollups, base de S2 | R11 (A11), ou un résumé quotidien de la couverture. La durée de conservation d'`ecoute` est un choix que D1 laisse ouvert (`SUIVI.md:174`) : la modifier ne rouvre pas D1 |
+| Repère, pas une purge | première fenêtre de 30 journées sans chat partagé : du 12/12 au 10/01, lisible le 11/01/2027 ; 90 journées : le 12/03/2027 (D) | rien ; base de comparaison pour S4 |
+
+**(e) Ordre recommandé pour S2 à S5**
+- **S2 d'abord, en petit** : couverture d'écoute par chaîne et par jour, complétude du traitement de nuit, marques des journées connues (A9) et du chat partagé. Afficher la couverture plutôt qu'un score. S2 doit lire `ecoute` avant le 22/01.
+- **S3 sur une liste courte** : P1, P2, P3, F2, S1, S5, C1, C2, C5, I1, I2 ; S2 et S3 du réseau si tu les veux. Aucune définition pour F3, P4, P6, I4 ni pour la multi-appartenance complète tant que leur agrégat n'existe pas.
+- **S4** : bases de comparaison à partir du 12/12. Priorités : F2 (dépend du nombre de jours de live ; dénominateur estimé), stabilité des groupes du réseau quand la liste suivie change (retraits non datés, A7), sensibilité à la règle « un message suffit ».
+- **S5** : un chiffre à la fois, avec sa période, sa couverture et ses limites.
+- **À ne pas construire** : un indice composite. Trois dimensions sur six sont non ou mal mesurées ; les pondérations seraient arbitraires ; il mêlerait exact et estimé ; on a moins de 30 journées propres. Ne pas construire non plus de taux de retour ou de cohortes par intersection HLL (trop de bruit), de graphe social, de tendance ou de prévision avant mars 2027, ni rien qui demande plus d'un jour de présences.
+
+**(f) Les trois décisions les plus urgentes**
+1. **A1 et A2 en un seul lot de `schema.sql`** : résumé quotidien des événements `sub`, `gift`, `bits`, `first`, et dernier relevé de followers par chaîne et par jour. Chaque jour d'attente perd un jour d'historique (événements : 3 j glissants ; followers : 60 j glissants). Aucune identité, quelques colonnes. **Recommandation : oui, maintenant** (N3, rejeu sur « oui »), après avoir mesuré la place avec R14.
+2. **A11 : une séance de lecture seule (N2) pour R1 à R15**, en commençant par R8 (premiers followers), R15 (mots des 24 au 30/11), R10 (fenêtre de A4 a) et R11 (couverture avant le 22/01). **Recommandation : oui.** Sans elle, toutes les dates ci-dessus restent déduites.
+3. **A10 : écrire les `kind_*` des 24 au 30/11 avant le 25/12** (décision déjà ouverte, `SUIVI.md:52`). Il suffit d'un appel ponctuel du calcul de participation pour ces 7 jours : les `kind_*` ne lisent que `words` (`schema.sql:1073-1085`, D). C'est une écriture en base (N3). **Recommandation : oui**, en marquant le 24/11 comme gonflé (double écoute).
+
+Pour A4 (retour d'un jour à l'autre), je recommande la voie (a), une fois R10 passée. J'écarte la voie (b) : elle **rouvrirait la décision D1** (`SUIVI.md:174`), ajouterait 80 à 90 Mo de présences (base à 333,8 Mo le 11/12, alerte à 400 Mo) et garderait les empreintes au-delà des deux jours actuels environ.
+
+---
+
+**Statut : S1, inventaire** (11/12/2026). Document unique de l'étude : S2 (indice de confiance), S3 (définitions), S4 (robustesse) et S5 (restitution) le compléteront. Plan validé par l'utilisateur : `IDEES.md`, « Étude statistique S1 à S5 » (lignes 298 à 312).
+
+**But de S1** : dire, chiffre par chiffre et thème par thème, ce qu'Overlap peut mesurer avec ses propres données, avec quelle source, sur quelle fenêtre, avec quelle précision et quelles limites. S1 ne change aucune règle, aucun calcul, aucun libellé : c'est un relevé. Les choix qui reviennent à l'utilisateur sont rassemblés en §6.
+
+**Méthode** : lecture du dépôt seulement (`CALCULS.md`, `PRODUCT.md`, `ROADMAP-COMPLET.txt`, `IDEES.md`, `SUIVI.md`, `schema.sql`, `collecteur.mjs`, `CHANGELOG.md`, quelques lignes de `app/src/legacy/legacy.js` lues par recherche). **Aucun accès à la base** : les questions qui demandent la base sont en §5, avec leur requête, non lancées.
+
+**Repères de lecture**
+- **C** = constaté dans le code ou la documentation (la preuve est citée, `fichier:ligne` ou section) ; **D** = déduit par lecture, non vérifié en base.
+- **Exact** = compte d'empreintes ou de compteurs ; **estimé** = esquisse HyperLogLog (± 2,3 % à 1 écart type en général, un peu plus entre 4 000 et 6 000 : `CALCULS.md:34`) ou heuristique.
+- « Brut » = tables purgées en quelques jours ; « rollup » = résumés quotidiens `daily_*` et tables d'historique (`lives`, `raid_bilan`, `raid_events`), jamais purgés (`SUIVI.md:301`, `schema.sql:533-558`).
+- Dates : heure de Paris pour les journées (`d`), comme partout dans le projet.
+
+---
+
+## 1. Limites générales (à lire avant tout chiffre)
+
+1. **Seuls ceux qui écrivent sont vus.** Le collecteur lit le chat IRC en anonyme (`collecteur.mjs:445`) : une personne n'existe pour Overlap que si elle a écrit au moins un message chez une chaîne suivie (`CALCULS.md:31`, « un message suffit »). Les spectateurs silencieux sont invisibles. « Viewers » désigne le nombre annoncé par Twitch (API Helix, un relevé toutes les 2 min, `collecteur.mjs:23`) ; « viewers actifs » désigne les personnes qui ont écrit. Les deux ne s'additionnent ni ne se divisent sans le dire (`CALCULS.md:46`). Tout thème « audience » de cette étude porte donc sur **la part écrivante de l'audience**, jamais sur l'audience entière. (C)
+2. **Seulement les chaînes suivies.** 100 au plus, choisies par l'utilisateur (`collecteur.mjs:23`, `MAX_CHANS`). Un viewer qui part vers une chaîne non suivie, un raid envoyé vers une chaîne non suivie : invisibles (`CALCULS.md:33`, `:256`). La liste change dans le temps et seuls les ajouts sont datés (`channels.added`, `schema.sql:124-127`) : un retrait ne laisse pas de trace. (C)
+3. **Pseudonymisation.** Pseudo remplacé par une empreinte SHA-256 salée, tronquée à 12 caractères (`collecteur.mjs:150`) ; le sel n'est jamais recréé (`CLAUDE.md`, invariants). Aucun texte de message stocké (`PRODUCT.md:51`, `:68`). Les esquisses HLL, la matrice de recoupements, les lives et les bilans de raid ne contiennent aucune empreinte (`schema.sql:205`, `:1595`). **Conséquence pour l'étude** : aucune métrique ne peut demander le texte, un pseudo en clair, ni un suivi individuel au-delà de la rétention des présences. (C)
+4. **Rétention courte du brut** (défauts depuis le collecteur 1.6.15, décision D1, `SUIVI.md:298-299`) : détail minute 7 j, présences et passages 1 j (plus le jour en cours ; une journée est effacée à partir de 00:00 UTC le surlendemain, `CALCULS.md:40`), événements 3 j, relevés 3 j. Durées fixes dans `cleanup()` : mots 30 j, replays 30 j, clips 30 j, états de chaîne 60 j, périodes d'écoute 60 j (`schema.sql:548-552`). **Un agrégat jugé nécessaire ne commencera son historique qu'à sa création** (`IDEES.md:312`), sauf si sa source est encore en base à ce moment-là (mots : 30 j ; états de chaîne et écoute : 60 j). (C)
+5. **Historique jeune.** Les rollups existent depuis le 23/11 (`CALCULS.md:38`) : au 11/12, environ 18 journées terminées. Les fenêtres « 30 jours » ne seront pleines que vers le 23/12, « 90 jours » vers le 21/02/2027 (D, simple calcul de dates ; `SUIVI.md:245`). Les fenêtres **sans chat partagé** (à partir du 12/12, point 7) seront pleines le 11/01/2027 (30 j) et le 12/03/2027 (90 j) (D). Plusieurs colonnes sont plus jeunes encore (§2).
+6. **Trous et journées douteuses connus** (`SUIVI.md:66`, `:256-258` ; `CALCULS.md:42`) : trou de collecte le 02/12 de 15:09 à 17:53 ; participation du 01/12 sans doute partielle ; 23 et 24/11 probablement gonflés (deux écoutes en même temps : messages, mots, emotes, passages ; les viewers actifs distincts ne semblent pas touchés) ; 47 doublons de raids du 23 au 25/11 ; journées du 24 au 30/11 sans `live_*` ni `kind_*`. Un trou au milieu d'une plage n'est pas retranché des rollups (`SUIVI.md:256`). (C)
+7. **Chat partagé de Twitch** (`CALCULS.md:44`, `:224-237`) : avant le collecteur 1.6.18 (en service le 11/12 à 16:53, `SUIVI.md:47`), un message recopié comptait chez chaque chaîne de la session. Viewers actifs, messages et communs de ces chaînes sont **surestimés** avant le 12/12. Chez hiro_llol, le 11/12, 155 des 252 viewers actifs comptés (62 %) et 297 des 524 messages venaient d'autres salons : le compte était environ 2,6 fois trop haut. C'est une mesure unique, pas un maximum ; les communs des paires touchées sont gonflés jusqu'à ~100 % (`CALCULS.md:226`). Depuis le tableau de bord 2.5.1, seules les paires-jours à plus de 50 % en commun sont **signalées** ; les viewers actifs, messages et Net Reach gonflés ne le sont pas. Les rollups déjà écrits ne sont pas corrigés. (C)
+8. **Règle « un message suffit »** : le niveau des chiffres en dépend beaucoup (seuil à 2 messages : −38 à −40 % de viewers actifs, −50 à −53 % de communs), l'ordre des paires très peu (corrélation 0,99) (`CALCULS.md:56`). Comparer des paires est plus sûr que citer un effectif. (C, mesure du 29/11)
+9. **Bots** : une liste fixe, plus les pseudos en « …bot » modérateurs ou VIP (`collecteur.mjs:151-154`) ; les autres bots comptent comme viewers actifs. Les commandes `!` sont comptées comme messages (`CALCULS.md:30`). (C)
+
+---
+
+## 2. Inventaire des données
+
+Une ligne par source. « Historique disponible » = ce qu'on peut lire aujourd'hui dans la base, d'après la documentation ; les dates exactes demandent les requêtes de §5.
+
+### 2.1 Tables brutes (purgées)
+
+| Source | Grain et clé | Contenu utile | Rétention | Historique disponible | Exact / estimé | Preuve |
+|---|---|---|---|---|---|---|
+| `presence` | empreinte × chaîne × jour × jeu (`u, c, d, g`) | 1er et dernier message (à la minute depuis 1.6.17), nombre de messages `n` | `joursPresence` = 1 (+ jour en cours) | ~2 jours glissants (10/12 et 11/12 au 11/12) | exact | `schema.sql:8-26`, `:544` ; `SUIVI.md:23` ; `collecteur.mjs:349-357` |
+| `switches` | empreinte × jour × (a → b) | nombre de passages a → b (message suivant chez une autre chaîne suivie, moins de 3 h après) | comme `presence` | ~2 jours | exact (compté message par message depuis 1.5) | `schema.sql:112-122`, `:545` ; `collecteur.mjs:333-348` ; `CHANGELOG.md:102-107` |
+| `minutes` | chaîne × minute (`c, t`) ; **une ligne seulement si au moins un message** | messages `m`, auteurs distincts de la minute `u`, ambiances `r h n q` (rire, hype, négatif, question), 3 emotes principales `e`, types de messages `k`, jeu `g` | `joursDetailMinute` = 7 j | 7 jours | exact (classements `k`, ambiances : règles non vérifiées) | `schema.sql:28-38`, `:543` ; `collecteur.mjs:325-328`, `:359-365` |
+| `snaps` | chaîne × relevé (`c, t`), toutes les 2 min | en live, viewers annoncés `v`, jeu `g` | `joursReleves` = 3 j | 3 jours | exact au relevé (pic entre deux relevés manqué) | `schema.sql:40-45`, `:546` ; `collecteur.mjs:23`, `:565` |
+| `events` | ligne par événement (modération : regroupée par chaîne × minute × type) | `sub`, `gift`, `bits`, `first` (premier message de la personne dans ce chat, tag Twitch `first-msg`), `ban`, `timeout`, `clear` (depuis 1.6), `del` (depuis 1.6.1) | `joursEvenements` = 3 j | 3 jours | exact (annonces du chat) | `schema.sql:47-58`, `:547` ; `collecteur.mjs:370-371`, `:380-402` ; `CHANGELOG.md:112-125` |
+| `words` | chaîne × jour | compteurs de mots `w` (forme filtrée depuis 1.6.17, mots < 3 retirés des jours terminés), emotes `e`, ambiances `moods`, types `k`, messages `n` | 30 j (`cleanup`) | 30 jours glissants : un jour J est purgé à J+31, à 00:00 UTC (`schema.sql:540`, D) ; au 11/12, d ≥ 11/11 si la collecte est plus ancienne (R6) | exact pour les compteurs ; `w` amputé des mots rares | `schema.sql:60-69`, `:548`, `:579-592` ; `collecteur.mjs:166-187`, `:366-369` |
+| `chan_meta` | chaîne × relevé (1 par heure ou à chaque changement) | followers `fol` (relevé horaire), pub déclarée `br`, labels, tags, langue, réglages du chat `cs` | 60 j | depuis le collecteur 1.2 (date non écrite) ; **purge glissante** à 60 j : si la collecte a plus de 60 j, un jour de followers est perdu chaque jour (R8) | exact (valeurs du moment) | `schema.sql:77-88`, `:550` ; `collecteur.mjs:612-616` ; `CHANGELOG.md:11-20` |
+| `clips` | chaîne × clip | début, durée, vues, titre (jamais l'auteur) | 30 j | 30 jours | exact (vues au dernier relevé) | `schema.sql:90-101`, `:551` ; `collecteur.mjs:623-640` |
+| `vods` | chaîne × replay | heure de début | 30 j | 30 jours | exact | `schema.sql:71-75`, `:549` |
+| `ecoute` | chaîne × période d'écoute | début, fin (prolongée toutes les 30 s ; envoi retenu 1 min depuis 1.6.19) | 60 j | depuis 1.4 ; purge vers le 22/01 si elle commence le 23/11 (`IDEES.md:288`, D) | exact (coupures < 3 min ignorées à l'affichage) | `schema.sql:103-110`, `:552` ; `CHANGELOG.md:49-54` ; `collecteur.mjs:671` |
+| `collector_status` | une ligne | dernier signe de vie, version, durées de conservation annoncées, taille de la base, temps d'écoute cumulé | écrasée à chaque envoi | état courant seulement | exact | `schema.sql:129-142`, `:406-417` |
+| `channels` | chaîne | date d'ajout `added` ; **pas de date de retrait** | ligne supprimée au retrait | liste courante | exact | `schema.sql:124-127` |
+
+### 2.2 Rollups et historiques (jamais purgés)
+
+| Source | Grain et clé | Colonnes | Calcul | Historique disponible | Exact / estimé | Preuve |
+|---|---|---|---|---|---|---|
+| `daily_streamer_rollup` (base) | jour × chaîne ; **ligne seulement si la chaîne a des présences ce jour-là** | `unique_chatters` (viewers actifs distincts), `total_messages`, `minutes_live`, `peak_viewers`, `avg_viewers` | nuit, depuis `presence`, `minutes`, `snaps` | depuis le 23/11 | exact | `schema.sql:171-180`, `:979-991` ; `CALCULS.md:38` |
+| `daily_streamer_rollup.leavers` | idem | partants distincts vers une autre chaîne suivie | depuis `switches` | journées à partir du 26/11 ; null avant (`channel_stickiness` prend alors la somme des trajets, « approx ») | exact | `schema.sql:181-183`, `:1231-1235` ; `CALCULS.md:19` |
+| `daily_streamer_rollup.live_*` | idem | `live_snaps`, `live_vsum`, `live_min`, `live_writers`, `live_msgs` | depuis `snaps` et `minutes`, si la journée est encore entière | créées le 04/12 ; 24 au 30/11 sans `live_*` (`SUIVI.md:256`) ; début exact à lire (§5, R3) | exact | `schema.sql:1033-1037`, `:1042-1072` ; `CHANGELOG.md:549-562` |
+| `daily_streamer_rollup.kind_*` | idem | `kind_react` (re + va), `kind_inter` (ad + co), `kind_total` | depuis `words.k` | 24 au 30/11 non écrites, **décision en attente** (`SUIVI.md:52`) ; les mots de ces jours seront purgés du 25 au 31/12 (D) | exact pour les compteurs, classement non vérifié | `schema.sql:1038-1040`, `:1073-1085` |
+| `daily_streamer_rollup.mod_*` | idem | bans, timeouts, `/clear`, messages comptés, messages supprimés | depuis `events` et `minutes` | depuis le rejeu du 04/12 (veille et avant-veille rattrapables) ; null = inconnu, 0 = mesuré | exact | `schema.sql:1108-1171` ; `CHANGELOG.md:611-613` ; `CALCULS.md:128-131` |
+| `daily_overlap_matrix` | jour × paire (a < b), paires non vides | `shared_viewers`, `a_only`, `b_only` | depuis `presence` | depuis le 23/11 (14 190 paires-jours du 23/11 au 10/12, `CALCULS.md:235`) | exact (gonflé par le chat partagé avant le 12/12) | `schema.sql:188-199`, `:993-1003` |
+| `daily_switches_rollup` | jour × (a → b) | `viewers` (distincts), `switches` (passages), `organic_switch_count`, `raid_switch_count` (borne haute) | depuis `switches` et `raid_events` | depuis le 23/11 (D : même calcul que la matrice) | exact pour `viewers` et `switches` ; part raid = borne haute, surestimée du 23 au 25/11 | `schema.sql:156-168`, `:961-972` ; `SUIVI.md:257` |
+| `daily_hll` | jour × chaîne, plus `c = '*'` (réseau) | esquisse HLL de 2 048 registres | depuis `presence` | table créée le 25/11 ; esquisse réseau `*` lue depuis le 27/11 (`schema.sql:1443-1444`) ; première journée à lire (§5) | **estimé**, ± 2,3 % | `schema.sql:201-211`, `:1280-1308` |
+| `daily_network_rollup` | jour | pic de viewers simultanés du réseau et son heure | depuis `snaps` | depuis le 27/11 (journées encore entières alors rattrapées) | exact au relevé ; places de spectateur, pas personnes | `schema.sql:213-220`, `:694-716` ; `CALCULS.md:133-139` |
+| `lives` | chaîne × live | début, fin, relevés, somme et moyenne des viewers, pic et heure, minimum, jeux (sans durée par jeu), début et fin observés | depuis `snaps`, chaque nuit | depuis le 24/11 (`IDEES.md:30`) ; table du 27/11 avec rattrapage des relevés alors en base | exact au relevé | `schema.sql:222-239`, `:718-805` ; `CALCULS.md:327-344` |
+| `raid_events` | raid | heure, origine, cible (suivie), viewers annoncés ; `unique_raiders` **toujours 1** (le collecteur écrit 1) | à la réception | depuis le 23/11 (471 raids reçus d'après une mesure non datée, `CALCULS.md:256`) ; jamais purgée | exact (raids reçus seulement) ; 45 à 47 doublons anciens écartés à l'affichage | `schema.sql:259-272`, `:1536-1564` ; `collecteur.mjs:373-389` |
+| `raid_bilan` | raid reçu | état, avant, pic à 10 min, vers +30 min, msg/min avant et après, seuil (90e centile des témoins), `lisible` | chaque nuit, depuis `snaps`, `minutes`, `ecoute` | depuis le 29/11 (« rien avant fin novembre », `CALCULS.md:276`) | exact (constat, pas cause) | `schema.sql:274-297`, `:807-916` ; `CALCULS.md:258-276` |
+| `daily_processing_status` | jour | lignes source et résultats, statuts, essais, erreurs | job de reprise de nuit | depuis le 02/12 au plus tôt (versionnée ce jour-là) ; illisible par la clé publique | exact | `schema.sql:1310-1403` |
+| `rosters`, `roster_streamers` | roster × chaîne | composition et dates | à la main | sans objet | exact | `schema.sql:241-257` |
+
+**Écarts relevés en lisant les sources** (à trancher par l'utilisateur ou par S3, non corrigés ici) :
+- `minutes_live` : le commentaire de `schema.sql:975` dit « minutes où le chat de la chaîne a été lu » ; en fait une ligne de `minutes` n'existe que si un message a été écrit dans la minute (`collecteur.mjs:358-359`), ce que dit bien `CALCULS.md:352` (« Heures avec messages »). (C)
+- `raid_events.unique_raiders` : commentaire « viewers uniques ayant participé au raid » (`schema.sql:266`), mais le collecteur envoie toujours 1 (`collecteur.mjs:374`). Colonne inutilisable. (C)
+- « Premiers messages », « Bits », « Abonnements », « Followers », « Interactions » de la fiche Par chaîne sont affichés (`legacy.js:2310-2318`) mais absents du dictionnaire de `CALCULS.md` (ou seulement en partie : abonnements, `CALCULS.md:73`). (C)
+- `IDEES.md:206` (05/12) dit « fidélité, structure et résilience non mesurables à ce jour ». S1 trouve la structure **du réseau de chaînes** mesurable (matrice et passages quotidiens) ; seule la structure **sociale entre viewers** ne l'est pas. Divergence de définition, à trancher (§6, A8).
+
+---
+
+## 3. Chiffres actuels du tableau de bord
+
+Une ligne par chiffre du dictionnaire (`CALCULS.md` §3 et sections suivantes), plus les chiffres affichés non documentés (fin du tableau). « Fenêtre max » = la plus longue fenêtre que la source permet aujourd'hui. Abréviations : **brut P** = présences (~2 j), **brut M** = minutes (7 j), **brut S** = relevés (3 j), **brut E** = événements (3 j), **R** = rollups (depuis le 23/11, 366 j au plus lus).
+
+### 3.1 Vue d'ensemble et Chat
+
+| # | Chiffre | Source | Exact / estimé | Fenêtre max | Limite principale | Preuve |
+|---|---|---|---|---|---|---|
+| 1 | Viewers actifs uniques (période courte) | brut P | exact | ~2 j | silencieux invisibles ; chat partagé avant 12/12 | `CALCULS.md:69` |
+| 2 | Messages | brut M | exact | 7 j | commandes comprises ; trous d'écoute | `CALCULS.md:70` |
+| 3 | Viewers actifs uniques et messages sur 7 j, 30 j, Tout | `daily_hll` (`*`) + `daily_streamer_rollup` + brut M (jour) | actifs **estimés** ; messages exacts | depuis la 1re esquisse réseau | tout le réseau collecté, chaînes retirées comprises, sans filtre de langue | `CALCULS.md:71` |
+| 4 | Actifs dans 2 chats ou plus | brut P | exact | ~2 j | aucune série historique | `CALCULS.md:72` |
+| 5 | Abonnements et subs offerts | brut E | exact | 3 j | **aucun rollup** : rien au-delà de 3 j | `CALCULS.md:73` ; `schema.sql:1108-1171` (seule la modération est résumée) |
+| 6 | Les chaînes : viewers max | brut S | exact au relevé | 3 j | pic entre deux relevés manqué | `CALCULS.md:74` |
+| 7 | Avec ou sans pub déclarée | `chan_meta`, brut M, brut S | exact | 3 j (relevés) | constat, pas cause ; 15 min par côté | `CALCULS.md:75` |
+| 8 | Viewers ÷ followers | `chan_meta`, brut S | exact | 3 j | followers du dernier relevé | `CALCULS.md:76` |
+| 9 | Part qui écrit (actifs du live ÷ viewers moyens) | brut P, brut S | exact | ~2 j | peut dépasser 100 % sur un long live | `CALCULS.md:77` |
+| 10 | Écrivent chaque minute (brut) | brut M, brut S | exact | 3 j | lives seulement | `CALCULS.md:78` |
+| 11 | Actifs de la période ÷ viewers moyens (brut) | brut P, brut S | exact | ~2 j | > 100 % possible | `CALCULS.md:79` |
+| 12 | Participation 7 j, 30 j, Tout (écriture, réactions) | R `live_*`, `kind_*` | exact | depuis le 1er `live_*` (§5) | trou non retranché ; 24-30/11 vides | `CALCULS.md:80`, `:118-124` |
+| 13 | Actifs de la période ÷ viewers moyens (R) | `daily_hll`, R | **estimé** | idem | actifs hors live compris (+1 %) | `CALCULS.md:81` |
+| 14 | Bouton « Partager » (participation) | brut S | exact | 3 j | chaque chaîne pèse autant | `CALCULS.md:82` |
+| 15 | Modération : compteurs (brut) | brut E | exact | 3 j | sanctions annoncées par Twitch | `CALCULS.md:83` |
+| 16 | Sanctions et supprimés pour 1 000 messages (brut) | brut E, brut M | exact | 3 j | à partir de 200 messages | `CALCULS.md:84` |
+| 17 | Modération 7 j, 30 j, Tout | R `mod_*` | exact | depuis ~02-04/12 | chat muet sans ligne : `/clear` non compté | `CALCULS.md:85`, `:126-131` |
+| 18 | Heures, heures cumulées | brut S | exact (tranches de 2 min) | 3 j | début et fin à ± 2 min | `CALCULS.md:86` |
+| 19 | Croissance des followers | `chan_meta` | exact | 60 j | 20 h d'écart minimum ; pas de rollup au-delà de 60 j | `CALCULS.md:87` ; `schema.sql:550` |
+| 20 | Communautés investies | brut M, brut S | exact | 3 j | ≥ 10 min de live, ≥ 50 viewers | `CALCULS.md:88` |
+| 21 | Subs pour 1 000 viewers moyens | brut E, brut S | exact | 3 j | croît avec la durée de la période | `CALCULS.md:89` |
+| 22 | Rythme des chaînes | R (`channels_rhythm`) | exact | 120 j au plus lus | 14 journées agrégées, ≥ 30 actifs/j | `CALCULS.md:90` ; `schema.sql:1255-1266` |
+| 23 | Réseau : viewers actifs par jour | `daily_hll` `*` | **estimé** | depuis la 1re esquisse réseau | jours non additionnables | `CALCULS.md:91` |
+| 24 | Réseau : pic simultané par jour | `daily_network_rollup` | exact au relevé | depuis le 27/11 | places, pas personnes ; minimum si trou | `CALCULS.md:92`, `:133-139` |
+| 25 | Activité : pic simultané | brut S | exact au relevé | 3 j | minimum s'il manque des relevés | `CALCULS.md:93` |
+| 26 | Activité : chaînes passées en live | brut S | exact | 3 j | — | `CALCULS.md:94` |
+| 27 | Activité : couverture et trous | brut S, M, P, `ecoute` | exact | 3 j | panne de l'API seule non détectée | `CALCULS.md:95` |
+| 28 | Jour par jour : aujourd'hui | brut P, M, S | exact | jour en cours | journée incomplète | `CALCULS.md:96` |
+| 29 | Jeux du moment | direct, brut P | exact | instant | chaînes suivies, pas l'audience du jeu | `CALCULS.md:97` |
+| 30 | Streamers montants | brut S, M, E | exact | instant (30 min) | un raid fait monter d'un coup | `CALCULS.md:98` |
+| 31 | « En ce moment » : direct refusé | `collector_status`, brut S | exact | instant | — | `CALCULS.md:99` |
+
+### 3.2 Audiences
+
+| # | Chiffre | Source | Exact / estimé | Fenêtre max | Limite principale | Preuve |
+|---|---|---|---|---|---|---|
+| 32 | Répartition 1 / 2 / 3 chaînes ou plus | brut P | exact | ~2 j | 38 % n'ont écrit qu'un message | `CALCULS.md:146`, `:162` |
+| 33 | N'ont écrit qu'un seul message | brut P | exact | ~2 j | aucune série | `CALCULS.md:147` |
+| 34 | Au moins 3 messages (et 1 chaîne) | brut P | exact | ~2 j | aucune série | `CALCULS.md:148` |
+| 35 | Paires les plus proches (7) | brut P | exact | ~2 j | 7 paires seulement | `CALCULS.md:149` |
+| 36 | Matrice | brut P | exact | ~2 j | 7 chaînes | `CALCULS.md:150` |
+| 37 | Ont changé de stream, changent souvent | `switches` | exact | ~2 j | chaînes suivies seulement | `CALCULS.md:151` |
+| 38 | Chaîne par chaîne (arrivées, départs, solde) | brut P, `switches` | exact | ~2 j | un viewer sur deux trajets compte deux fois | `CALCULS.md:152` |
+| 39 | Carte des migrations : journées passées | `daily_switches_rollup` (`flows_by_day`) | exact | depuis le 23/11, 90 j par lecture | jours non additionnables | `CALCULS.md:153` ; `schema.sql:1532-1534` |
+| 40 | Carte des migrations : aujourd'hui | brut P, `switches` | exact | jour en cours | délai médian à la minute près | `CALCULS.md:154` |
+| 41 | Points sur un arc | dérivé de 39-40 | — | — | ce ne sont pas des personnes | `CALCULS.md:155` |
+| 42 | Raids reçus, viewers apportés | `raid_events` | exact | depuis le 23/11 | reçus par des chaînes suivies seulement | `CALCULS.md:156` |
+| 43 | Bandeau des raids | `raid_events` | exact | depuis le 23/11 | 15 derniers | `CALCULS.md:157` |
+| 44 | Trajets les plus fréquents, dernier raid | `switches`, brut P, `raid_events` | exact | ~2 j | toujours sur le brut | `CALCULS.md:158` |
+| 45 | Paires (En commun, brut) | brut P | exact | ~2 j | 25 chaînes, 10 communs | `CALCULS.md:159` |
+| 46 | Paires en personnes-jours (7, 30, Tout) | `daily_overlap_matrix`, R | exact (personnes-jours) | depuis le 23/11 | pas des personnes ; chat partagé signalé avant 12/12 | `CALCULS.md:160`, `:101-108` |
+
+### 3.3 Par chaîne, Par jeu, Chat, Carte, Rosters, Comparaison
+
+| # | Chiffre | Source | Exact / estimé | Fenêtre max | Limite principale | Preuve |
+|---|---|---|---|---|---|---|
+| 47 | Viewers max, moyenne | brut S | exact au relevé | 3 j | — | `CALCULS.md:167` |
+| 48 | msg/min sur les minutes avec message | brut M | exact | 7 j | plus haut que sur la durée du live | `CALCULS.md:168` |
+| 49 | Viewers actifs fidèles (vus 2 jours ou plus) | brut P | exact | ~2 j | **presque vide** avec les 2 jours de présences gardés (veille entière et jour en cours) | `CALCULS.md:169` |
+| 50 | Messages du top 10 % | brut P | exact | ~2 j | aucune série | `CALCULS.md:170` |
+| 51 | Jeux streamés | brut S | exact | 3 j | — | `CALCULS.md:171` |
+| 52 | Avant et après un changement de jeu | brut S, M | exact | 3 j | **aucun historique** ; trou d'écoute fait baisser | `CALCULS.md:172` |
+| 53 | Son univers (uniques sur 30 j) | `daily_hll` | **estimé** | depuis la 1re esquisse | lot en échec : pas de classement | `CALCULS.md:173` |
+| 54 | Historique « Où vont », « D'où viennent » | `daily_switches_rollup` | exact (passages) | depuis le 23/11 | passages, pas personnes | `CALCULS.md:174` ; `schema.sql:1189-1204` |
+| 55 | Fidélité du chat | R (`channel_stickiness`) | exact | depuis le 23/11 (approx avant le 26/11) | somme de personnes-jours ; départ après raid compris | `CALCULS.md:175` ; `schema.sql:1227-1248` |
+| 56 | Recommandations de raid | brut P, `switches` | exact, score relatif | ~2 j | relatif à la première | `CALCULS.md:176` |
+| 57 | Rang d'implication | brut M, S | exact | 3 j | relatif aux chaînes classées | `CALCULS.md:177`, `:239-243` |
+| 58 | Échanges de raids | `raid_events` | exact | 30 j lus (depuis le 23/11) | raids envoyés vers non suivies invisibles | `CALCULS.md:178`, `:245-256` |
+| 59 | Bilan des viewers après les raids reçus | `raid_bilan` | exact, verdict statistique | depuis le 29/11 | constat ; ~1 témoin sur 10 dépasse le seuil | `CALCULS.md:179`, `:258-276` |
+| 60 | Par jeu : viewers moyens | brut S | exact | 3 j | pas l'audience de la catégorie | `CALCULS.md:180` |
+| 61 | Par jeu : catégories et chevauchement entre jeux | brut P (`g`) | exact | ~2 j | 8 jeux ; un viewer compte dans deux jeux | `CALCULS.md:181` |
+| 62 | Types de messages, ambiance | brut M (`k`, `r h n q`) | règles | 7 j (`words.k` : 30 j) | **précision non mesurée** | `CALCULS.md:182` |
+| 63 | Mots les plus utilisés | `words` | exact, amputé | 30 j | mots < 3 par jour retirés | `CALCULS.md:183` |
+| 64 | Moments à clipper | brut M | exact | 7 j | — | `CALCULS.md:184` |
+| 65 | Net Reach, cannibalisation (période affichée) | brut P | exact | ~2 j | chaînes suivies du roster | `CALCULS.md:185` |
+| 66 | Net Reach, cannibalisation (7, 30, 90 j, PDF, CSV, mensuel) | `period_reach` | **estimé** | depuis la 1re esquisse | ± 2,3 % ; cannibalisation ± 3 points ; 30 chaînes au plus | `CALCULS.md:186` ; `schema.sql:1418-1439` |
+| 67 | Comparaison : audience nette, comptés plusieurs fois | `period_reach` | **estimé** | idem | ± 3 points | `CALCULS.md:187` |
+| 68 | Comparaison : communs par jour (médiane) | `daily_overlap_matrix`, R | exact (médiane journalière) | depuis le 23/11 | ≥ 7 journées | `CALCULS.md:188` |
+| 69 | Chevauchement sur la durée (Rosters, mensuel) | idem | exact (médiane) | depuis le 23/11 | seuil 20, fragile sous 20 | `CALCULS.md:189`, `:198-222` |
+| 70 | Viewers moyens (moyenne des jours) | R `avg_viewers` | exact au relevé | depuis le 23/11 | un jour court pèse autant | `CALCULS.md:190` |
+| 71 | Carte : taille | direct | exact | instant | — | `CALCULS.md:191` |
+| 72 | Carte : liens, groupes, passages | brut P | exact | ~2 j | profondeur = rétention | `CALCULS.md:192` |
+| 73 | Ma Constellation : surbrillance | — | affichage | — | aucun chiffre | `CALCULS.md:193` |
+| 74 | Ma Constellation : recommandations | `daily_overlap_matrix` | exact (personnes-jours) | depuis le 1er jour du détail en pratique | journées en chat partagé exclues | `CALCULS.md:194`, `:110-116` |
+| 75 | Faits marquants « raid » | `raid_bilan` | exact, filtré | 7 journées | 1 000 bilans lus au plus | `CALCULS.md:195`, `:278-294` |
+| 76 | Images « Partager cette vue » (Carte, Rosters, Comparateur) | reprises des chiffres 46, 65-69, 72 | idem | idem | seuil de 10 ; chat partagé > 80 % | `CALCULS.md:196`, `:296-325` |
+| 77 | Live du jour : début, fin, durée | brut S, `ecoute` | exact à ~2 min | 3 j | coupure Twitch = deux lives | `CALCULS.md:333-336` |
+| 78 | Live du jour : max, moyenne, minimum, jeux | brut S | exact au relevé | 3 j | minimum après 10 min | `CALCULS.md:337-341` |
+| 79 | Lives précédents | `lives` | exact | depuis le 24/11 | calculés la nuit | `CALCULS.md:342` |
+| 80 | Mensuel : heures avec messages | R `minutes_live` | exact | depuis le 23/11 | pas la durée du live | `CALCULS.md:352` |
+| 81 | Mensuel : fidélité située (quartiles) | R | exact | depuis le 23/11 | ≥ 5 chaînes à 200 personnes-jours | `CALCULS.md:353` |
+| 82 | Mensuel : viewers actifs uniques ≈ | `period_reach` | **estimé** | depuis la 1re esquisse | — si aucune esquisse | `CALCULS.md:354` |
+| 83 | Mensuel : passages entre chaînes | `channel_history` | exact (minimum) | depuis le 23/11 | 8 destinations seulement | `CALCULS.md:355` |
+| 84 | Mensuel : cannibalisation | `period_reach` | **estimé** | idem | ± 3 points | `CALCULS.md:356` |
+| 85 | Chat partagé probable (signal) | `daily_overlap_matrix` | heuristique | 23/11 au 11/12 | ni détection ni correction | `CALCULS.md:224-237` |
+
+### 3.4 Chiffres affichés sans entrée propre dans `CALCULS.md`
+
+| # | Chiffre (fiche Par chaîne) | Source | Exact / estimé | Fenêtre max | Limite principale | Preuve |
+|---|---|---|---|---|---|---|
+| 86 | Premiers messages (« nouveaux venus dans le chat ») | brut E, type `first` | exact (tag Twitch) | 3 j | aucun rollup ; définition Twitch non vérifiée | `legacy.js:2316` ; `collecteur.mjs:371` |
+| 87 | Bits | brut E | exact | 3 j | aucun rollup | `legacy.js:2318` |
+| 88 | Followers et « % en moyenne devant le live » | `chan_meta`, brut S | exact | 60 j / 3 j | dernier relevé | `legacy.js:2310` |
+| 89 | Interactions (part ad + co) | brut M `k` | règles | 7 j | classement non vérifié | `legacy.js:2313` |
+
+**Total : 89 lignes** (85 du dictionnaire, 4 affichées sans entrée propre). Bilan (décompte de ce tableau, C) : 29 lignes lisent des rollups ou des historiques conservés (fenêtre jusqu'à 366 j, en pratique une vingtaine de jours au 11/12) ; 8 reposent en tout ou partie sur une estimation HyperLogLog (lignes 3, 13, 23, 53, 66, 67, 82, 84) ; la ligne 85 est une heuristique ; les autres lisent le brut (1 à 7 jours), l'instant ou le direct, et n'ont donc aucune série.
+
+---
+
+## 4. Six thèmes d'analyse
+
+Pour chaque thème : métriques candidates (formule en une phrase), données requises, disponibles, manque précis, puis classement. Aucune métrique ne demande le texte des messages ni un pseudo en clair. **Ce sont des candidates pour S3, pas des décisions** : aucune n'entre dans l'application sans S3 à S5 et l'accord de l'utilisateur.
+
+Légende « disponible » : **oui** (source en place avec historique), **partiel** (source présente mais courte, jeune ou incomplète), **non** (donnée non collectée ou non agrégée).
+
+### 4.1 Participation (qui écrit, combien, comment)
+
+| Métrique candidate | Formule | Données requises | Disponible | Manque précis |
+|---|---|---|---|---|
+| P1 · Taux d'écriture par minute de live | Σ `live_writers` ÷ Σ `live_min` ÷ viewers moyens | auteurs par minute, minutes de live, viewers | **oui** (`daily_streamer_rollup.live_*`) | historique depuis ~01-04/12 ; 24-30/11 null (C : `SUIVI.md:256`) |
+| P2 · Messages par viewer actif et par jour | `total_messages` ÷ `unique_chatters` | messages, actifs distincts du jour | **oui** (`daily_streamer_rollup`) | 23-24/11 gonflés ; chat partagé avant 12/12 |
+| P3 · Part de viewers actifs du live (actifs de la période ÷ viewers moyens) | `period_reach` par chaîne ÷ (Σ `live_vsum` ÷ Σ `live_snaps`) | actifs distincts sur la fenêtre, viewers moyens | **oui** (estimé) | ± 2,3 % ; inclut ceux qui écrivent hors live |
+| P4 · Concentration de la parole | part des messages écrits par les 10 % les plus bavards, ou part des actifs à 1 message | messages par personne et par jour | **partiel** (`presence.n`, ~2 j) | **aucun agrégat** : la distribution n'est pas gardée ; elle commencerait à sa création (§6, A3) |
+| P5 · Composition des messages | parts de réactions (re + va), d'adresses au streamer (ad), de conversation (co), de commentaires (cm) | compteurs par type | **partiel** : `words.k` 30 j par type ; rollup `kind_*` fusionne ad et co | séparer ad et co dans un agrégat (rattrapable sur 30 j de `words`, D) ; classement automatique non vérifié sur échantillon (`CALCULS.md:35`) |
+| P6 · Nouveaux venus | événements `first` ÷ viewers actifs du jour | événements `first` par chaîne et par jour | **partiel** (brut E, 3 j) | **aucun agrégat** des événements (§6, A1) ; sens exact du tag `first-msg` à vérifier |
+
+**Classement : POSSIBLE** au grain chaîne × jour (P1, P2, P3), avec les limites générales ; **partiel** pour les distributions (P4) et la composition fine (P5, P6). Justification : les rollups `live_*` et la base de `daily_streamer_rollup` portent déjà les sommes nécessaires, exactes et jamais purgées (`schema.sql:1033-1072`) ; seules les distributions par personne et les nouveaux venus n'ont pas d'agrégat.
+
+### 4.2 Fidélité (qui revient, qui reste)
+
+| Métrique candidate | Formule | Données requises | Disponible | Manque précis |
+|---|---|---|---|---|
+| F1 · Fidélité du chat (existante) | 100 × (1 − partants distincts ÷ personnes-jours actives) | actifs et partants par jour | **oui** (`leavers` depuis le 26/11) | mesure le non-départ vers une chaîne suivie, pas le retour : un viewer qui cesse d'écrire ou part vers une chaîne non suivie compte comme resté (`schema.sql:987-988`), ce qui **surévalue la fidélité** |
+| F2 · Jours actifs moyens par viewer actif | Σ `unique_chatters` sur la fenêtre ÷ `period_reach` de la chaîne | actifs exacts par jour, uniques estimés sur la fenêtre | **oui** (exact ÷ estimé) | ± 2,3 % au dénominateur ; dépend du nombre de jours de live (à normaliser en S3) ; historique depuis la 1re esquisse |
+| F3 · Taux de retour J → J+1 | personnes actives chez A le jour J et revues chez A le jour J+1 ÷ actifs de J | identités des jours J et J+1 en même temps | **non historisé** (relu : ce n'est pas « non ») | la fiche Par chaîne montre déjà chaque jour un retour veille → jour en cours, partiel et sans série (`legacy.js:2314`, F5) ; la voie A4 a garderait ce compte sans toucher à la rétention. Au calcul de nuit, J−1 est déjà purgé (`CALCULS.md:40` ; `schema.sql:539`, `:544`) ; une intersection d'esquisses HLL est trop bruitée (`CALCULS.md:202` : erreur médiane de 100 % sous 100 communs). Voir §6, A4 |
+| F4 · Rétention sur 7 ou 30 jours, cohortes | part d'une cohorte (premiers vus une semaine) encore active N semaines après | identité suivie sur des semaines | **non** | demande de garder des empreintes des semaines entières, contraire à D1 et à la règle de 24 h de `CONFORMITE.md` (`IDEES.md:285`) ; aucune esquisse ne permet de suivre une cohorte |
+| F5 · Viewers actifs fidèles (existant) | vus 2 jours ou plus | identités sur plusieurs jours | **partiel** (~2 j) | presque vide (`CALCULS.md:169`) |
+| F6 · Recouvrement de semaine à semaine | `period_reach` (semaine 1 ∪ semaine 2) comparé aux deux semaines seules | esquisses par semaine | **partiel** (estimé) | différence d'estimations : bruit de l'ordre de ± 3 points (`CALCULS.md:186`) ; utilisable seulement sur de grosses chaînes (à vérifier en S4) |
+
+**Classement : PARTIEL.** Un indicateur agrégé de régularité est calculable (F2, F1) ; le retour individuel d'un jour à l'autre et les cohortes sont **impossibles** avec la rétention de 1 jour et sans stocker d'identité plus longtemps. Justification : `schema.sql:539-545` (purge des présences), `CALCULS.md:202` (intersection HLL inutilisable).
+
+### 4.3 Structure (de l'audience et du réseau)
+
+| Métrique candidate | Formule | Données requises | Disponible | Manque précis |
+|---|---|---|---|---|
+| S1 · Part en commun par paire et par jour (existante) | `shared_viewers` ÷ min(actifs de A, actifs de B), médiane sur les jours | communs et actifs par paire et par jour | **oui** (`daily_overlap_matrix`, depuis le 23/11) | chat partagé avant 12/12 (signalé seulement) |
+| S2 · Densité et communautés du réseau | graphe pondéré des paires (poids = part en commun ou ressemblance) : densité au-dessus d'un seuil, modularité, groupes stables d'une semaine à l'autre | matrice quotidienne | **oui** | stabilité dépend des changements de la liste suivie (retraits non datés) |
+| S3 · Centralité d'une chaîne | somme pondérée de ses liens, ou nombre de voisines au-dessus d'un seuil | matrice | **oui** | même limite ; chaînes non suivies absentes du graphe |
+| S4 · Multi-appartenance | part des actifs du jour présents sur 1, 2, 3 chaînes ou plus | nombre de chaînes par personne et par jour | **partiel** (borne haute depuis le 23/11 ; répartition : brut P, ~2 j) | relu : la matrice donne une **borne haute exacte**. Σ `shared_viewers` du jour ≥ nombre de personnes sur 2 chaînes ou plus, car une personne sur k chaînes compte k(k−1)/2 fois (`schema.sql:994`) ; l'écart reste faible tant que les 3 chaînes ou plus sont rares (à vérifier par R9). La matrice ne donne ni la répartition 1 / 2 / 3+, ni le nombre exact ; la différence Σ actifs par chaîne − actifs du réseau (HLL) est trop bruitée (D : bruit ± 2,3 % du réseau, du même ordre que l'écart à mesurer) ; **agrégat à créer** (§6, A3) |
+| S5 · Flux dirigés et asymétrie | viewers A → B ÷ viewers B → A par paire, sur la fenêtre | passages par paire et par jour | **oui** (`daily_switches_rollup`) | jours non additionnables en personnes ; part raid = borne haute |
+| S6 · Structure sociale entre viewers | qui répond à qui | graphe de réponses entre personnes | **non** | non collecté, et le collecter lierait des empreintes entre elles : hors principe de vie privée (`PRODUCT.md:68`) |
+
+**Classement : POSSIBLE** pour le réseau de chaînes (S1, S2, S3, S5), **partiel** pour la multi-appartenance (S4), **impossible** pour la structure sociale entre viewers (S6). Justification : `schema.sql:188-199` et `:156-168` gardent chaque jour les paires et les flux, exacts et jamais purgés. Écart avec `IDEES.md:206`, signalé en §2.
+
+### 4.4 Croissance
+
+| Métrique candidate | Formule | Données requises | Disponible | Manque précis |
+|---|---|---|---|---|
+| C1 · Évolution des viewers moyens et du pic | pente ou variation des `avg_viewers` et `peak_viewers` journaliers (ou par live, `lives`) | viewers par jour ou par live | **oui** (depuis le 23/11 ; `lives` depuis le 24/11) | historique de 18 jours : aucune saisonnalité ; dépend des jours de live |
+| C2 · Évolution des viewers actifs | variation hebdomadaire de `unique_chatters` (exact par jour) ou de `period_reach` sur 7 j (estimé) | actifs par jour, esquisses | **oui** | chat partagé avant 12/12 ; 23-24/11 |
+| C3 · Croissance des followers | followers fin ÷ début − 1, par semaine | followers datés | **partiel** (`chan_meta`, 60 j) | **pas d'agrégat quotidien** : au-delà de 60 j, l'historique disparaît (§6, A2). C'est aujourd'hui la série la plus longue (jusqu'à 60 j, contre 18 pour les rollups), mais elle glisse |
+| C4 · Taux de nouveaux venus | événements `first` ÷ actifs, par semaine | `first` par jour | **non** au-delà de 3 j | aucun agrégat des événements (§6, A1) |
+| C5 · Volume de diffusion | heures de live par semaine (somme des durées de `lives`) | lives | **oui** | une coupure Twitch fait deux lives (`CALCULS.md:333`) |
+| C6 · Rythme (existant) | 7 dernières journées contre les 7 à 21 d'avant, alerte à 15 % et 2 erreurs types | actifs par jour | **oui** | 14 journées minimum |
+
+**Classement : PARTIEL.** Les séries de viewers, de viewers actifs et de lives existent mais sont jeunes ; les followers et les nouveaux venus n'ont pas d'agrégat ; la croissance du réseau se confond avec les changements de la liste suivie (retraits non datés, `schema.sql:124-127`). La tendance sur 90 jours n'est pas vérifiable avant février 2027 (`SUIVI.md:245`).
+
+### 4.5 Interactions (entre chaînes, avec la chaîne)
+
+| Métrique candidate | Formule | Données requises | Disponible | Manque précis |
+|---|---|---|---|---|
+| I1 · Raids reçus et réseau de raids | nombre, viewers annoncés, réciprocité par paire | raids datés | **oui** (`raid_events`, depuis le 23/11) | raids envoyés vers une chaîne non suivie invisibles ; `unique_raiders` inutilisable |
+| I2 · Effet observé d'un raid | (pic à 10 min − avant), v30 ÷ avant, comparés au seuil des témoins | `raid_bilan` | **oui** (depuis le 29/11) | constat, pas cause ; témoins sur 3 j de relevés |
+| I3 · Passages après raid | `raid_switch_count` ÷ viewers annoncés | flux du jour et raids | **partiel** | borne haute (même jour, sans heure) ; surestimée du 23 au 25/11 (`SUIVI.md:257`) |
+| I4 · Soutien financier par 1 000 viewers | (subs + subs offerts + bits ÷ 100) par 1 000 viewers moyens, par jour | événements par jour | **non** au-delà de 3 j | aucun agrégat des événements (§6, A1) |
+| I5 · Adresse au streamer contre conversation entre viewers | ad ÷ total et co ÷ total | types par jour | **partiel** (`words.k`, 30 j) | le rollup `kind_inter` additionne ad et co (`schema.sql:1039`) ; classement non vérifié |
+| I6 · Intensité émotionnelle | messages « rire », « hype », « négatif », « question » pour 1 000 messages | ambiances par jour | **partiel** (`words.moods`, 30 j ; `minutes`, 7 j) | aucun agrégat au-delà de 30 j ; règles de mots non vérifiées |
+
+**Classement : PARTIEL.** Les interactions entre chaînes (raids) sont bien couvertes et jamais purgées ; les interactions avec la chaîne (subs, bits, types de messages, ambiance) sont soit sans historique au-delà de 3 jours (événements), soit limitées à 30 jours (mots), soit fusionnées dans le rollup.
+
+### 4.6 Résilience (tenir face à un choc : raid sortant, changement de jeu, concurrence, absence)
+
+| Métrique candidate | Formule | Données requises | Disponible | Manque précis |
+|---|---|---|---|---|
+| R1 · Stabilité de l'audience | coefficient de variation des `avg_viewers` (ou des `unique_chatters`) sur les jours de live | séries par jour | **oui** | 18 jours d'historique ; sensible au nombre de jours de live (à fixer en S3) |
+| R2 · Tenue après un raid reçu | v30 ÷ pic à 10 min (part gardée 30 min après) | `raid_bilan` | **oui** (bilans complets, depuis le 29/11) | rien au-delà de 30 min (`CALCULS.md:276`) |
+| R3 · Effet d'un changement de jeu | viewers 20 min après ÷ 20 min avant, médiane | relevés autour du changement | **partiel** (brut S, 3 j) | `lives.games` garde l'ordre des jeux, pas leurs heures (`schema.sql:235`) : aucun historique ; agrégat à créer (§6, A6) |
+| R4 · Exposition à la concurrence | minutes de live de A en même temps que ses voisines proches (matrice) et part des départs vers elles ces jours-là | lives datés, matrice, flux | **partiel** | `lives` donne les créneaux (idée « Créneaux », `IDEES.md:30`) ; les flux du rollup sont au jour, sans heure : on ne relie pas un départ à un créneau |
+| R5 · Retour après une absence | viewers actifs du premier jour de live après N jours sans live ÷ moyenne d'avant | lives, actifs par jour | **partiel** | historique trop court pour des absences longues |
+| R6 · Fin de live : où vont les actifs | passages vers les autres chaînes dans l'heure après la fin du live | passages datés à l'heure | **non** | `switches` est par jour (`schema.sql:112-119`) ; l'heure n'est gardée qu'en mémoire (`collecteur.mjs:338-353`) |
+
+**Classement de S1 : PARTIEL** (proche de l'impossible pour les chocs fins). La stabilité et la tenue après un raid reçu sont calculables ; l'effet d'un changement de jeu, d'une fin de live ou d'un créneau concurrent demande des agrégats horaires qui n'existent pas. Aucune lecture causale n'est permise (`CALCULS.md:276`).
+
+**Classement après relecture : IMPOSSIBLE en l'état** (voir §4.9). Les chocs qui définissent le thème (R3, R4, R6) n'ont aucune donnée historisée. R1 mesure la stabilité, pas la réponse à un choc : elle relève de la croissance. R2 ne porte que sur un choc positif, sur 30 min, et son pic comprend les viewers du raid eux-mêmes (`CALCULS.md:266`). R5 deviendra mesurable à terme sans agrégat nouveau (`lives` et rollups jamais purgés), mais 18 journées ne donnent presque aucune absence longue.
+
+### 4.7 Synthèse des six thèmes
+
+| Thème | Classement (après relecture, §4.9) | Ce qui le limite le plus |
+|---|---|---|
+| Participation | **Possible** (chaîne × jour), confirmé | distributions par personne et nouveaux venus non agrégés ; chat partagé avant le 12/12 non signalé au niveau de la chaîne |
+| Fidélité | **Partiel**, confirmé | seul F2 mesure une fidélité aujourd'hui ; F1 la surévalue ; retour J → J+1 non historisé (A4) ; cohortes impossibles |
+| Structure | **Possible** (réseau de chaînes), confirmé ; impossible (social entre viewers) | matrice gonflée par le chat partagé avant le 12/12 ; retraits de chaînes non datés ; multi-appartenance en borne haute seulement |
+| Croissance | **Partiel**, confirmé | historique de 18 j ; followers et nouveaux venus non agrégés |
+| Interactions | **Partiel**, confirmé | événements (subs, bits) gardés 3 j sans agrégat ; ad et co fusionnés |
+| Résilience | **Impossible en l'état** (S1 disait « partiel ») | aucun choc négatif historisé (jeux, passages horaires, fins de live) ; R2 et R5 sont des appoints |
+
+### 4.8 Analyses de `ROADMAP-COMPLET.txt` §4 et §5 (jamais évaluées)
+
+| Analyse | Faisabilité d'après S1 | Raison |
+|---|---|---|
+| Viewers moyens, pic, heures et jours de stream ; taux de disponibilité | possible | `daily_streamer_rollup`, `lives` |
+| Taux de croissance des viewers (7, 30, 90 j) | partiel | historique depuis le 23/11 |
+| Taux d'interaction = messages ÷ viewers moyens | possible | déjà proche de « messages pour 1 000 viewers » (`live_msgs`) |
+| Participation aux « shouts » (mentions de la chaîne) | partiel | le type `ad` compte les mentions du nom de la chaîne, mêlées aux questions et réponses (`collecteur.mjs:209-215`) |
+| Redemptions (points de chaîne) | impossible | non collecté (absent de `collecteur.mjs:380-390`) |
+| Bits | partiel | 3 j, aucun agrégat |
+| Top 10 par viewers, heures, croissance | possible (croissance : partiel) | rollups |
+| Migrations « de sécurité », « de découverte », « de niche » | impossible tel quel | demande une intention ; seuls des flux par taille ou par jeu sont observables |
+| Taux de rotation = nouveaux viewers ÷ viewers moyens | non agrégé | événements `first` 3 j |
+| Index de préférence A → B ÷ B → A | possible | `daily_switches_rollup` |
+| Score de migration (viewers sur 2 chaînes ou plus) | partiel | multi-appartenance non agrégée |
+| Cycles diurnes | partiel | horaires de live dans `lives` ; chat par heure sur 7 j seulement |
+| Tendances saisonnières, prévisions | impossible aujourd'hui | historique trop court |
+| Détection de tendances, « breaking news » | partiel | pics de chat sur 7 j ; verdict de l'utilisateur du 10/12 : un début de live n'est pas un fait (`IDEES.md:262`) |
+| Chaîne d'acquisition des spectateurs | impossible | parcours individuel sur plusieurs jours |
+
+### 4.9 Relecture contradictoire du classement
+
+Pour chaque thème : l'objection la plus forte trouvée à la relecture, puis le verdict.
+
+| Thème | Objection la plus forte | Verdict |
+|---|---|---|
+| Participation | Le chat partagé gonfle `live_writers` et `live_msgs` (copies comptées dans `minutes` avant la 1.6.18), et seules les **paires**-jours sont signalées, jamais une chaîne-jour (`CALCULS.md:237`) ; P1 n'existe que depuis le 01/12 au mieux (R3) ; les 23 et 24/11 gonflent P2. En face : participer, c'est écrire, donc le biais « seuls ceux qui écrivent » ne touche pas ce thème. | **Possible, confirmé**, au grain chaîne × jour. Séries propres à partir du 12/12 pour les chaînes concernées par le chat partagé. |
+| Fidélité | Vers l'impossible : F1 n'est pas une fidélité (il la surévalue) ; F2 mêle fréquence et nombre de jours de live ; F6 a un bruit de ± 3 points ; « un message suffit » fait baisser F2 (passages d'un seul message). Vers le possible : le retour J−1 → J est déjà visible au jour le jour (`legacy.js:2314`) et A4 a l'historiserait sans changer D1. | **Partiel, confirmé.** Seul F2 est utilisable aujourd'hui, à normaliser en S3. F3 dépend de A4 et de R10. |
+| Structure | La matrice est la table la plus touchée par le chat partagé (communs gonflés jusqu'à ~100 %) ; une session sous 50 % n'est pas signalée (`CALCULS.md:237`) ; le graphe est celui des chaînes **choisies**, pas de Twitch, et les retraits ne sont pas datés. En face : S1 et S5 sont déjà en service, exacts et jamais purgés. | **Possible, confirmé** pour le réseau de chaînes, avec des bases de comparaison à partir du 12/12. Multi-appartenance relevée en borne haute (§4.3). |
+| Croissance | Vers le possible : C1 et C5 lisent le nombre de Twitch et les lives, sans biais d'écriture ; les followers sont la série la plus longue (60 j). Vers l'impossible : 18 journées, aucune saisonnalité, une liste suivie qui change. | **Partiel, confirmé** : description possible, tendance non. |
+| Interactions | Vers le possible : les raids (I1, I2) sont bien couverts et jamais purgés. Vers l'impossible : subs, bits et nouveaux venus n'ont que 3 j ; « Elle a raidé » est un minimum ; I3 est une borne haute. | **Partiel, confirmé.** A1 le ferait passer à « possible » pour le soutien financier, à partir de sa création. |
+| Résilience | Aucun choc négatif n'est historisé : jeux sans heure (`schema.sql:235`), passages sans heure (`schema.sql:112-119`), aucun lien entre un départ et un créneau. R1 est une stabilité, R2 un choc positif sur 30 min dont le pic comprend le raid, R5 n'a presque aucun cas en 18 jours. `IDEES.md:206` concluait déjà « non mesurable ». | **Changé : impossible en l'état.** Pour le rendre partiel, il faudrait A6 (jeu × jour) et un compte horaire des passages par paire, sans empreinte. Ce compte demande un changement du collecteur ; ce n'est pas un arbitrage de S1. |
+
+---
+
+## 5. Questions pour la base en direct (requêtes non lancées)
+
+Toutes en **lecture seule**, à lancer seulement avec l'accord de l'utilisateur (niveau N2) dans le SQL Editor ou par le connecteur. Aucune n'a été lancée pour ce document. Les horodatages `t`, `ts`, `s`, `e` sont en millisecondes.
+
+**R1 · Plage réelle de chaque rollup** (première et dernière journée, nombre de journées)
+```sql
+select 'streamer' as t, min(d), max(d), count(distinct d) from daily_streamer_rollup
+union all select 'matrix', min(d), max(d), count(distinct d) from daily_overlap_matrix
+union all select 'switches', min(d), max(d), count(distinct d) from daily_switches_rollup
+union all select 'hll_chaines', min(d), max(d), count(distinct d) from daily_hll where c <> '*'
+union all select 'hll_reseau', min(d), max(d), count(distinct d) from daily_hll where c = '*'
+union all select 'network', min(d), max(d), count(distinct d) from daily_network_rollup;
+```
+
+**R2 · Journées manquantes** entre la première et la veille
+```sql
+select g::date as jour
+from generate_series((select min(d)::date from daily_streamer_rollup), (now() at time zone 'Europe/Paris')::date - 1, interval '1 day') g
+where to_char(g, 'YYYY-MM-DD') not in (select distinct d from daily_streamer_rollup)
+order by 1;
+```
+
+**R3 · Couverture des colonnes ajoutées après coup** (par jour : lignes, `leavers`, `live_*`, `kind_*`, `mod_*`)
+```sql
+select d, count(*) as chaines, count(leavers) as leavers, count(live_snaps) as live, count(kind_total) as kind,
+       count(mod_ban) as mod_sanctions, count(mod_del) as mod_del
+from daily_streamer_rollup group by d order by d;
+```
+
+**R4 · Indices des journées douteuses** (messages par viewer actif, pour 23-24/11, 01/12, 02/12)
+```sql
+select d, sum(total_messages) as msgs, sum(unique_chatters) as actifs_jours,
+       round(sum(total_messages)::numeric / nullif(sum(unique_chatters), 0), 2) as msg_par_actif
+from daily_streamer_rollup group by d order by d;
+```
+
+**R5 · Historique des lives et des raids**
+```sql
+select to_char(to_timestamp(min(s) / 1000.0) at time zone 'Europe/Paris', 'YYYY-MM-DD HH24:MI') as premier_live,
+       count(*) as lives, avg(start_known::int) as debut_observe, avg(end_known::int) as fin_observee from lives;
+select to_char(to_timestamp(min(ts) / 1000.0) at time zone 'Europe/Paris', 'YYYY-MM-DD') as premier_raid, count(*) from raid_events;
+select etat, count(*), sum(lisible::int) as lisibles,
+       to_char(to_timestamp(min(ts) / 1000.0) at time zone 'Europe/Paris', 'YYYY-MM-DD') as depuis
+from raid_bilan group by etat;
+```
+
+**R6 · Profondeur réelle des tables brutes**
+```sql
+select 'presence', min(d), max(d) from presence
+union all select 'switches', min(d), max(d) from switches
+union all select 'words', min(d), max(d) from words
+union all select 'minutes', to_char(to_timestamp(min(t) / 1000.0), 'YYYY-MM-DD HH24:MI'), to_char(to_timestamp(max(t) / 1000.0), 'YYYY-MM-DD HH24:MI') from minutes
+union all select 'snaps', to_char(to_timestamp(min(t) / 1000.0), 'YYYY-MM-DD HH24:MI'), to_char(to_timestamp(max(t) / 1000.0), 'YYYY-MM-DD HH24:MI') from snaps
+union all select 'events', to_char(to_timestamp(min(t) / 1000.0), 'YYYY-MM-DD HH24:MI'), to_char(to_timestamp(max(t) / 1000.0), 'YYYY-MM-DD HH24:MI') from events
+union all select 'chan_meta', to_char(to_timestamp(min(t) / 1000.0), 'YYYY-MM-DD'), to_char(to_timestamp(max(t) / 1000.0), 'YYYY-MM-DD') from chan_meta
+union all select 'ecoute', to_char(to_timestamp(min(s) / 1000.0), 'YYYY-MM-DD'), to_char(to_timestamp(max(e) / 1000.0), 'YYYY-MM-DD') from ecoute
+union all select 'clips', to_char(to_timestamp(min(ts) / 1000.0), 'YYYY-MM-DD'), to_char(to_timestamp(max(ts) / 1000.0), 'YYYY-MM-DD') from clips;
+```
+
+**R7 · Volume des événements non agrégés** (pour dimensionner l'agrégat A1)
+```sql
+select type, count(*) as lignes, sum(n) as total,
+       to_char(to_timestamp(min(t) / 1000.0), 'YYYY-MM-DD') as depuis
+from events group by type order by 2 desc;
+```
+
+**R8 · Followers disponibles** (pour A2 : qui a des relevés, depuis quand)
+```sql
+select count(distinct c) as chaines, count(fol) as releves_fol,
+       to_char(to_timestamp(min(t) filter (where fol is not null) / 1000.0), 'YYYY-MM-DD') as premier_fol
+from chan_meta;
+```
+
+**R9 · Multi-appartenance d'un jour terminé** (taille de l'agrégat A3 ; jour = la veille, encore en base)
+```sql
+with x as (select u, count(distinct c) as k, sum(n) as m from presence
+           where d = to_char((now() at time zone 'Europe/Paris')::date - 1, 'YYYY-MM-DD') group by u)
+select least(k, 3) as chaines, count(*) as personnes, count(*) filter (where m = 1) as un_message
+from x group by 1 order by 1;
+```
+
+**R10 · Coexistence de deux journées dans `presence`** (pour A4 ; à lancer **entre 23:00 et 23:59 UTC**, puis vers 03:30 UTC pour comparer) et fuseau de la session
+```sql
+show timezone;
+select d, count(*) as lignes, to_char(now(), 'YYYY-MM-DD HH24:MI TZ') as maintenant from presence group by d order by d;
+```
+
+**R11 · Couverture d'écoute par jour** (préparation de S2 ; heures écoutées par chaîne et par jour, avant la purge de `ecoute` à 60 j)
+```sql
+select to_char(to_timestamp(s / 1000.0) at time zone 'Europe/Paris', 'YYYY-MM-DD') as jour,
+       count(distinct c) as chaines, round(sum(e - s) / 3600000.0, 1) as heures_ecoutees
+from ecoute group by 1 order by 1;
+```
+
+**R12 · État du traitement de nuit et réglages annoncés**
+```sql
+select day, matrix_status, hll_status, attempts, last_error from daily_processing_health order by day;
+select version, retention, db_mb, to_char(to_timestamp(last_seen / 1000.0), 'YYYY-MM-DD HH24:MI') as vu from collector_status;
+```
+
+**R13 · Composition de la liste suivie et chaînes retirées encore dans les rollups**
+```sql
+select count(*) as suivies, to_char(to_timestamp(min(added) / 1000.0), 'YYYY-MM-DD') as plus_ancien_ajout from channels;
+select r.c, min(r.d), max(r.d) from daily_streamer_rollup r where r.c not in (select c from channels) group by r.c order by 3;
+```
+
+**R14 · Place des tables** (coût des agrégats proposés)
+```sql
+select relname, pg_size_pretty(pg_total_relation_size(relid)) as taille
+from pg_catalog.pg_statio_user_tables order by pg_total_relation_size(relid) desc;
+```
+
+**R15 · Types de messages des 24 au 30/11 encore récupérables** (décision `kind_*` en attente)
+```sql
+select d, count(*) as chaines, sum(n) as messages from words where d between '2026-11-24' and '2026-11-30' group by d order by d;
+```
+
+---
+
+## 6. Arbitrages pour l'utilisateur
+
+Chaque choix est le tien ; rien n'est engagé par S1. Un agrégat nouveau = modification de `schema.sql` (niveau N3, rejeu sur « oui »), éventuellement du collecteur (deux copies). Coûts en place : ordre de grandeur déduit, à mesurer avec R14.
+
+| N° | Choix | Ce que ça ouvre | Ce que ça coûte | Échéance |
+|---|---|---|---|---|
+| A1 | **Résumer chaque nuit les événements par chaîne et par jour** (`sub`, `gift`, `bits`, `first`), comme la modération | historique des abonnements, des bits et des nouveaux venus (P6, C4, I4) ; chiffres 5, 21, 86, 87 sur 7, 30, 90 j | quelques colonnes de `daily_streamer_rollup` ; aucune identité | historique à partir de la création seulement (événements gardés 3 j) |
+| A2 | **Garder un relevé quotidien des followers** (dernier relevé du jour) | croissance des followers au-delà de 60 j (C3, chiffre 19) | une colonne ou une petite table ; aucune identité | **la purge est glissante** (`schema.sql:550`) : si `chan_meta` a déjà 60 j (R8), chaque jour d'attente perd un jour de followers pour de bon ; un résumé créé maintenant rattrape les 60 derniers jours |
+| A3 | **Répartitions quotidiennes par personne** : nombre de chaînes (1, 2, 3+) et nombre de messages (1, 2, 3+) par chaîne et pour le réseau | multi-appartenance (S4) et concentration (P4) en série ; chiffres 4, 32-34, 50 sur 7, 30 j | quelques compteurs par chaîne et par jour ; aucune identité | à partir de la création |
+| A4 | **Taux de retour d'un jour à l'autre** (F3). Trois voies : (a) un calcul dans la fenêtre où J et J+1 coexistent dans `presence` (entre 23:00 et 24:00 UTC en hiver d'après la lecture de `cleanup()` : **déduit, non vérifié**, R10 ; fenêtre étroite, envois retenus 5 min) ; (b) garder les présences 2 jours, ce qui **rouvre la décision D1** (`SUIVI.md:174`, rappelée au §8, l. 298). La règle de 24 h de `CONFORMITE.md:34` est déjà dépassée aujourd'hui (environ 2 jours, jusqu'à environ 50 h, `IDEES.md:285`) : la voie (b) porterait la conservation des empreintes vers 3 jours ; (c) y renoncer | la seule mesure de fidélité individuelle possible sans cohorte | (a) une tâche de plus, placée en fin de soirée UTC, et un risque de journée incomplète ; ni la rétention ni D1 ne changent ; (b) ~1 jour de présences en plus : **80 à 90 Mo** (D : 127 Mo de table et d'index pour 409 009 lignes, soit ≈ 310 o par ligne, × 264 687 lignes pour la journée du 10/12, `SUIVI.md:23`), plus `switches`. Avec 333,8 Mo le 11/12, la base passerait au-dessus de l'alerte de 400 Mo | à partir de la création |
+| A5 | **Séparer « vers le streamer » (ad) et « entre viewers » (co)** dans le rollup des types | I5, P5 | deux colonnes | rattrapable sur les 30 j de `words` encore en base (D) |
+| A6 | **Agrégat par chaîne × jour × jeu** (minutes de live, viewers moyens, viewers actifs) | changements de jeu et « Par jeu » en historique (R3, chiffres 52, 60, 61) | une table du volume de `daily_streamer_rollup` × nombre de jeux | à partir de la création (relevés 3 j) |
+| A7 | **Dater les retraits de chaînes** (journal des ajouts et retraits) | comparer la croissance du réseau à liste constante (C1-C2, S2) | une petite table | à partir de la création |
+| A8 | **Définition de « structure »** : réseau de chaînes (mesurable) ou structure sociale entre viewers (non mesurable sans lier des empreintes) | lever l'écart avec `IDEES.md:206` | aucun | avant S3 |
+| A9 | **Journées exclues de l'étude** : 23-24/11, 01/12, 02/12 (trou), paires-jours « chat partagé probable » avant le 12/12 ; les garder marquées ou les écarter des bases de comparaison de S3 et S4 | des références propres | aucun (règle d'étude, pas d'application) | avant S3 |
+| A10 | **`kind_*` des 24 au 30/11** (décision déjà ouverte, `SUIVI.md:52`) | séries de types complètes depuis le 24/11 (24/11 gonflé : double écoute) | un calcul ponctuel : les `kind_*` ne lisent que `words` (`schema.sql:1073-1085`), et le calcul de nuit les recalcule même sans présences (`schema.sql:950-953`) ; écriture en base (N3) | **avant la purge des mots de ces jours, du 25 au 31/12** (30 j, `schema.sql:540`, `:548` ; D) |
+| A11 | **Accès en lecture seule (N2)** pour lancer les requêtes R1 à R15 | dates exactes, volumes, complétude ; base de S2 | une séance | R11 avant ~22/01 (purge de `ecoute`, `IDEES.md:288`) |
+
+**Ce que S1 ne propose pas** : aucun changement de la règle « un message suffit », d'un seuil, d'une formule ou d'un libellé ; aucune métrique fondée sur le texte des messages, un pseudo en clair ou un suivi individuel au-delà de la rétention ; aucun indice composite (écarté en l'état, `IDEES.md:206`).
+
+---
+
+## 7. Statut des vérifications
+
+- **Documentation et code** : lus pour ce document (sources en tête). `legacy.js` seulement par recherche (lignes 171, 2300-2324).
+- **Base** : **non consultée**. Les dates d'historique viennent de la documentation datée (`CALCULS.md`, `SUIVI.md`, `IDEES.md`, commentaires de `schema.sql`) ; les dates exactes et les volumes attendent R1 à R15.
+- **Points incertains** : date de la première esquisse HLL (par chaîne et réseau) ; premier jour avec `live_*` ; date des premiers relevés de `chan_meta` et d'`ecoute` (donc l'échéance de A2 et de S2) ; fuseau de `now()` dans la base, dont dépend la fenêtre de A4 ; sens exact du tag Twitch `first-msg` (premier message de la personne dans ce chat, à confirmer) ; ampleur réelle du gonflement des 23 et 24/11.
+- **Relecture contradictoire (11/12, Opus)** : 52 preuves revues dans `schema.sql`, `collecteur.mjs`, `CALCULS.md`, `SUIVI.md`, `IDEES.md`, `CONFORMITE.md`, `PRODUCT.md`, `CHANGELOG.md` et `legacy.js` (l. 2308-2320). Priorité aux thèmes fidélité, croissance et résilience, et aux arbitrages A2, A4, A10 et A11. Ni la base ni la copie `collecteur/collecteur.mjs` n'ont été lues par la relecture ; le constat `unique_raiders` = 1 dans cette copie vient de l'orchestrateur. Non vérifiable dans le dépôt : date de début de la collecte (donc de `chan_meta` et d'`ecoute`), fuseau réel de `now()`, heure réelle à laquelle tourne `cleanup()` (c'est le collecteur qui la lance).
+
+---
+
+## 8. Corrections de la relecture
+
+Une ligne par correction faite dans le texte ci-dessus. « Avant » cite S1 ; « après » résume le nouveau texte.
+
+| # | Endroit | Avant | Après | Preuve |
+|---|---|---|---|---|
+| 1 | §1, point 7 | « jusqu'à 62 % de personnes en trop » | 155 actifs sur 252 (62 %) venaient d'autres salons : compte ≈ 2,6 fois trop haut ; une mesure, pas un maximum | `CALCULS.md:44` |
+| 2 | §2.1, `words` | « depuis le 18/11 (`SUIVI.md:23`) ; le 18/11 purgé vers le 18/12 » | 30 j glissants, jour J purgé à J+31 ; d ≥ 11/11 au 11/12 si la collecte est plus ancienne (R6). `SUIVI.md:23` ne parle pas de `words` ; le 18/11 est la date de départ de `pg_stat_statements` (`SUIVI.md:46`) | `schema.sql:540`, `:548` |
+| 3 | §2.1, `chan_meta` | « purge des plus anciens relevés à 60 j » | purge **glissante** : un jour de followers perdu chaque jour dès 60 j de collecte | `schema.sql:550` |
+| 4 | §2.2, `raid_events` | « 471 raids reçus au 29/11 » | mesure non datée | `CALCULS.md:256` (aucune date) |
+| 5 | §3.3, n° 49 | « presque vide avec 1 j de présences » | avec les 2 jours gardés (veille et jour en cours) | `CALCULS.md:169` |
+| 6 | §4.2, F1 | « mesure le non-départ » | ajouté : celui qui cesse d'écrire ou part vers une chaîne non suivie compte comme resté, ce qui surévalue la fidélité | `schema.sql:987-988` |
+| 7 | §4.2, F3 | disponible : **non** | **non historisé** : retour veille → jour en cours déjà affiché sans série ; A4 a le garderait sans changer la rétention | `legacy.js:2314` ; `schema.sql:539`, `:544` |
+| 8 | §4.3, S4 | « ne se déduit pas de la matrice » | borne haute exacte depuis le 23/11 : Σ communs du jour ≥ personnes sur 2 chaînes ou plus (sous-évaluation corrigée) | `schema.sql:994` |
+| 9 | §4.4, C3 | (rien) | précisé : série la plus longue aujourd'hui (60 j), mais glissante | `schema.sql:550` |
+| 10 | §4.6 et §4.7, résilience | **partiel** | **impossible en l'état** : aucun choc négatif historisé ; R1 = stabilité, R2 = choc positif dont le pic comprend le raid | `schema.sql:112-119`, `:235` ; `CALCULS.md:266` ; `IDEES.md:206` |
+| 11 | §6, A2, échéance | « avant la purge des premiers relevés (60 j après le premier) » | purge glissante : chaque jour d'attente perd un jour si `chan_meta` a déjà 60 j ; un résumé créé maintenant rattrape 60 j | `schema.sql:550` |
+| 12 | §6, A4 b, coût | « ≈ 60 Mo » | **80 à 90 Mo** de présences, plus `switches` ; la base passerait l'alerte de 400 Mo | `SUIVI.md:23` (127 Mo pour 409 009 lignes ; 264 687 lignes le 10/12) |
+| 13 | §6, A4 b, conformité | « rouvre D1 (`SUIVI.md:298`) et la règle de 24 h » | D1 se trouve en `SUIVI.md:174` (§4). La règle de 24 h est **déjà dépassée** (environ 2 j) : la voie (b) l'aggraverait (vers 3 j) | `CONFORMITE.md:34` ; `IDEES.md:285` |
+| 14 | §6, A10, coût | « un calcul ponctuel » | précisé : les `kind_*` ne lisent que `words`, le calcul de nuit les recalcule sans présences ; écriture N3 ; le 24/11 est gonflé | `schema.sql:950-953`, `:1073-1085` |
+
+Ajouts sans correction : la synthèse en tête ; les fenêtres sans chat partagé (§1, point 5) ; la relecture du classement (§4.9).
