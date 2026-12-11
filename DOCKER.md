@@ -67,7 +67,7 @@ Il est monté en lecture seule : le conteneur ne peut pas y écrire. Mets-y toi-
 
 ## Avertissement : copie du collecteur à tenir alignée
 
-`collecteur/collecteur.mjs` est une copie de la racine, alignée le 09/12/2026 sur la 1.6.17 (horaires des présences arrondis à la minute, filtres de forme des mots, code du tableau jamais régénéré ; avant : morceaux refusés mis de côté, plafond des données en attente, verrou revérifié, sel protégé ; `retry-handler.mjs` ne réessaie plus les refus 409, 413 et 21000). La racine fait foi. À chaque nouvelle version, avant de lancer le conteneur, reporte dans la copie les changements de la racine, puis vérifie les points propres à la copie Docker (file de relance, `/metrics`, compteur global). Le détail est dans `SUIVI.md` §5.
+`collecteur/collecteur.mjs` est une copie de la racine, alignée le 11/12/2026 sur la 1.6.18 (copies du chat partagé de Twitch ignorées dans la chaîne qui les reçoit, bloc identique vérifié par `node scripts/test-chat-partage.mjs` ; avant : horaires des présences arrondis à la minute, filtres de forme des mots, code du tableau jamais régénéré ; morceaux refusés mis de côté, plafond des données en attente, verrou revérifié, sel protégé ; `retry-handler.mjs` ne réessaie plus les refus 409, 413 et 21000). La racine fait foi. À chaque nouvelle version, avant de lancer le conteneur, reporte dans la copie les changements de la racine, puis vérifie les points propres à la copie Docker (file de relance, `/metrics`, compteur global). Le détail est dans `SUIVI.md` §5.
 
 ## Développement
 

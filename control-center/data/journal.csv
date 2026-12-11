@@ -56,3 +56,4 @@ date,type,ligne_registre,resume,preuve,auteur
 2026-12-10,chantier,CH-09,Partager cette vue (Carte) en revue (« en cours » → « en revue » ; validation « validée » → « en attente »),"Rapporté : branche phase3a-partager-carte (2.4.0), build, 50 tests, fumée verts",non précisé
 2026-12-10,chantier,CH-09,"Partager cette vue (Rosters, Comparateur) en revue (statut « en revue »)","Recoupé : PR #213 à #223. Rapporté : branche phase3b-partager-rosters (2.5.0), 62 tests",non précisé
 2026-12-10,chantier,CH-09,"Phases 1 à 3 livrées ; prochain au choix : 3 bis, 4, chat partagé ; verdict sur vraies données (« en revue » → « en cours »)",Recoupé : PR #213 à #224 (2.1.0 à 2.5.0) ; phases 1 à 3 fusionnées,non précisé
+2026-12-11,chantier,CH-10,Collecteur 1.6.18 : copies du chat partagé ignorées (« à faire » → « en revue »),Rapporté : écoute IRC du 11/12 (297 copies sur 524 messages chez hiro_llol) ; scripts/test-chat-partage.mjs 25/25,Orchestrateur

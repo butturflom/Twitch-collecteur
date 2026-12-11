@@ -9,7 +9,7 @@ import crypto from 'node:crypto';
 import { execFile } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
-const VERSION = '1.6.17';
+const VERSION = '1.6.18';
 const DIR = path.dirname(fileURLToPath(import.meta.url));
 const CFG_PATH = path.join(DIR, 'config.json');
 const PENDING_PATH = path.join(DIR, 'en-attente.json');
@@ -401,6 +401,38 @@ function addMod(c, type, t) {
   const o = buf.mods.get(k); if (o) o.n++; else buf.mods.set(k, { t: mt, c, type, frm: null, n: 1 });
 }
 
+/* ---------- chat partagé (1.6.18) ----------
+   Avec le chat partagé de Twitch, un message écrit chez A est recopié dans le salon IRC des autres chaînes de la session.
+   Pendant une session, chaque message porte source-room-id (salon d'origine) : sur l'original, il est égal à room-id ;
+   sur une copie, il est différent. Une copie est ignorée en entier dans la chaîne qui la reçoit (présence, minutes, mots,
+   événements, raids, modération) ; l'original reste compté dans sa chaîne si elle est suivie. Sans room-id, rien ne
+   prouve que c'est une copie : le message est compté. La règle ne repose que sur source-room-id et room-id (le lien
+   source-id → id du message d'origine n'est pas vérifié). La connexion reste vivante pour le chien de garde : lastData
+   est mis à jour à la réception, avant ce filtre.
+   Ce bloc est identique dans collecteur.mjs et collecteur/collecteur.mjs : scripts/test-chat-partage.mjs le vérifie. */
+// <chat-partage>
+function isSharedEcho(tags) {
+  const src = tags && tags['source-room-id'], room = tags && tags['room-id'];
+  return !!src && !!room && src !== room;
+}
+const sharedEchoes = {}; // chaîne -> copies ignorées depuis la dernière ligne de journal (en mémoire seulement)
+function skipSharedEcho(m) {
+  if (!isSharedEcho(m.tags)) return false;
+  sharedEchoes[m.chan] = (sharedEchoes[m.chan] || 0) + 1;
+  return true;
+}
+// Ligne de journal des copies ignorées depuis la précédente ('' s'il n'y en a pas) ; remet les compteurs à zéro.
+function takeSharedEchoReport() {
+  const list = Object.entries(sharedEchoes).sort((a, b) => b[1] - a[1]);
+  for (const c in sharedEchoes) delete sharedEchoes[c];
+  if (!list.length) return '';
+  const total = list.reduce((s, x) => s + x[1], 0);
+  return `Chat partagé : ${total} copie(s) venue(s) d'autres salons ignorée(s) — ` + list.map(([c, n]) => c + ' ' + n).join(', ') + '.';
+}
+// </chat-partage>
+const SHARED_LOG_MS = 10 * MIN; // une ligne de journal au plus toutes les 10 min, seulement s'il y a eu des copies
+function logSharedEchoes() { const s = takeSharedEchoReport(); if (s) log(s); }
+
 /* ---------- connexion au chat ---------- */
 let backoff = 3000, joined = new Set(), lastData = Date.now(), connStart = Date.now(), reconnTimer = null;
 function joinAll() { let i = 0; for (const c of chans) if (!joined.has(c)) { joined.add(c); setTimeout(() => { if (ws && ws.readyState === 1) ws.send('JOIN #' + c); }, (i++) * 600); } }
@@ -422,6 +454,7 @@ function connect() {
       const m = parseIrc(line);
       if (m.cmd === 'RECONNECT') { restartChat('Twitch demande une reconnexion'); return; } // la commande, pas un message qui contiendrait le mot
       if (!m.chan || !chans.includes(m.chan)) continue;
+      if (skipSharedEcho(m)) continue; // 1.6.18 : copie du chat partagé, comptée seulement dans sa chaîne d'origine
       if (m.cmd === 'PRIVMSG') onChat(m.chan, m.tags.login || m.nick, m.tags, t, m.text);
       else if (m.cmd === 'USERNOTICE') onNotice(m.chan, m.tags, t);
       else if (m.cmd === 'CLEARCHAT') onClearChat(m.chan, m.tags, t, m.text.trim());
@@ -960,7 +993,7 @@ async function shutdown(sig) {
   if (stopping) return; checkLock(); stopping = true; log(`Arrêt (${sig})…`);
   try { ws && ws.close(); } catch {}
   for (let i = 0; i < 100 && sending; i++) await sleep(100); // laisse finir un envoi en cours (10 s au plus)
-  noteListening(); flushMinutes(true); track();
+  noteListening(); flushMinutes(true); track(); logSharedEchoes();
   try { // chaque lot est copié sur disque avant d'être envoyé : un arrêt forcé pendant l'envoi ne perd rien et ne double rien
     for (let i = 0; i < 2 && (inflight || !bufEmpty(buf)); i++) { seal(true); savePending(); await sendInflight(8000); }
   } catch (e) { log('Envoi final impossible :', e.message); }
@@ -990,6 +1023,7 @@ process.on('unhandledRejection', e => log('Erreur inattendue :', (e && e.stack) 
   connect();
   setInterval(watchdog, MIN);
   setInterval(noteListening, 30000);
+  setInterval(logSharedEchoes, SHARED_LOG_MS);
   setInterval(checkDbSize, HOUR); setInterval(registerBoardCode, 15 * MIN); // réessaie si Supabase était injoignable au démarrage
   setInterval(() => flush(), FLUSH_MS);
   setInterval(pollStreams, POLL_MS);
