@@ -79,3 +79,5 @@ date,type,ligne_registre,resume,preuve,auteur
 2026-12-11,lot,S2,Couverture d'écoute appliquée (« en revue » → « terminé techniquement »),"Recoupé : PR #235 fusionnée ; schema.sql appliqué en base le 11/12 (daily_coverage, routine de nuit) ; rattrapage 2 202 lignes sur 23 jours, identique aux mesures en lecture seule, second passage 0 ligne",Orchestrateur
 2026-12-11,lot,S3,« à faire » → « en cours »,,Orchestrateur
 2026-12-11,lot,S3,"13 métriques définies, 1 reportée (« en cours » → « en revue »)","Rapporté : §11 de ETUDE-STATISTIQUE.md ; test PGlite 190/190 sur données d'essai calculées à la main ; P2 recalculée sur une vraie chaîne en lecture seule par deux routes (7,089)",Orchestrateur
+2026-12-11,lot,S4,« à faire » → « en cours »,,Orchestrateur
+2026-12-11,lot,S4,"Protocole fait, essais réels 3 blocs sur 12 (statut « en cours »)",,Orchestrateur

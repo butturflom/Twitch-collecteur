@@ -52,7 +52,7 @@ Pour A4 (retour d'un jour à l'autre), je recommande la voie (a), une fois R10 p
 
 ---
 
-**Statut : S1, inventaire** (11/12/2026) ; **S2, règles de confiance : §10** (11/12/2026) ; **S3, définitions : §11** (11/12/2026, référence `scripts/metriques-reference.sql`, test `scripts/test-definitions.mjs`). Document unique de l'étude : S2 (indice de confiance), S3 (définitions), S4 (robustesse) et S5 (restitution) le compléteront. Plan validé par l'utilisateur : `IDEES.md`, « Étude statistique S1 à S5 » (lignes 298 à 312).
+**Statut : S1, inventaire** (11/12/2026) ; **S2, règles de confiance : §10** (11/12/2026) ; **S3, définitions : §11** (11/12/2026, référence `scripts/metriques-reference.sql`, test `scripts/test-definitions.mjs`) ; **S4, robustesse, protocole écrit : §12** (11/12/2026, requêtes `scripts/essais-robustesse.sql`, script `scripts/analyse-robustesse.mjs` ; **aucun essai lancé sur la base**). Document unique de l'étude : S2 (indice de confiance), S3 (définitions), S4 (robustesse) et S5 (restitution) le compléteront. Plan validé par l'utilisateur : `IDEES.md`, « Étude statistique S1 à S5 » (lignes 298 à 312).
 
 **But de S1** : dire, chiffre par chiffre et thème par thème, ce qu'Overlap peut mesurer avec ses propres données, avec quelle source, sur quelle fenêtre, avec quelle précision et quelles limites. S1 ne change aucune règle, aucun calcul, aucun libellé : c'est un relevé. Les choix qui reviennent à l'utilisateur sont rassemblés en §6.
 
@@ -1019,8 +1019,198 @@ Aucune formule affichée n'est modifiée. Chaque ligne est une différence entre
 4. **Règle de doublon des raids** : trois versions coexistent (E8). S3 retient « 60 s du précédent, gardé ou non ».
 5. **S2 groupes** : choisir un algorithme ou y renoncer.
 
+**Décision de l'utilisateur, 11/12/2026 : « je valide les cinq choix »**, pris comme **validation des propositions ci-dessus, telles qu'écrites** (interprétation de l'orchestrateur, l'utilisateur n'ayant pas détaillé) : (1) règle de jours écartés : celle de §11.1 ; (2) liste des marques : 23/11, 24/11, 29/11 (reste « à confirmer »), 01/12 ; (3) seuils nouveaux : tels qu'écrits ; (4) doublon des raids : « 60 s du précédent, gardé ou non » ; (5) groupes de S2 : **reportés**, aucun algorithme choisi. Ces valeurs sont donc **figées avant les essais de S4** (§12).
+
 ### 11.7 Statut des vérifications
 
 - **Documentation et code** : `CALCULS.md`, `schema.sql` (colonnes des rollups, `build_daily_participation`, `hll_card`, `daily_coverage`, `run_daily_overlap_rollup`) et §1 à §10 de cette étude lus.
 - **Test** : `node scripts/test-definitions.mjs <dossier PGlite>` : **190 vérifications, 0 échec**. Seules les tables nécessaires sont créées depuis `schema.sql` (extraction des `create table`, des colonnes ajoutées à `daily_streamer_rollup` et de `hll_card`). Jeu d'essai : 5 chaînes, 7 journées (1 marquée à la main, 1 lacunaire à 60 %, 1 partielle à 90 %, des journées en chat partagé, une paire à 75 % en commun), une chaîne ajoutée en cours de période, des divisions par zéro (aucun live, flux sans retour, aucun raid, moyenne avant nulle), les bords 95 %, 94,9 %, 80 %, 79,9 %, 0,5 exactement, 20 communs, et le doublon de raid en chaîne. Chaque valeur attendue est écrite en dur avec son calcul en commentaire. Une mutation d'essai (seuil de couverture, fenêtre de doublon) fait échouer le test.
 - **Non vérifié** : aucune requête sur la base réelle ; donc ni la profondeur réelle des `live_*` et des esquisses (R1, R3), ni le fonctionnement de `daily_coverage` en production au-delà du lot S2, ni le temps d'exécution de S2 et S3 sur 100 chaînes, ni les valeurs que ces métriques donneraient aujourd'hui. PGlite n'est pas Supabase : la version de PostgreSQL n'est pas comparée.
+
+---
+
+## 12. S4 · Robustesse : protocole (11/12/2026)
+
+**But.** Pour chacune des 13 métriques définies en §11, mesurer à quel point son résultat change quand on change la période, la taille de la chaîne, le volume et les règles de jours écartés, puis rendre un verdict : **robuste** (affichable avec sa période), **conditionnelle** (affichable sous des conditions écrites) ou **instable** (pas de classement affiché : critère d'abandon du plan). Ce paragraphe est un **protocole écrit avant d'avoir vu un résultat réel** : les seuils de verdict (§12.3) sont figés ici, et le script qui les applique (`scripts/analyse-robustesse.mjs`) les recopie avec la même numérotation. **Aucune requête n'a été lancée sur la base** : `scripts/essais-robustesse.sql` sera exécuté en lecture seule par l'orchestrateur (rollups seulement, jamais de brut), puis une seconde relecture rendra les verdicts. Aucune définition du §11, aucune règle de jours, aucun seuil du §11 n'est modifié : les essais déplacent un seuil pour mesurer l'effet, ils n'en changent aucun.
+
+### 12.1 Principes
+
+1. **Ce qu'on teste** : (a) la **stabilité du classement** des chaînes (ou des paires) pour les métriques de classement, entre fenêtres de même taille qui ne se recouvrent pas ; (b) la **stabilité de la valeur** pour les métriques de niveau ; (c) la **sensibilité aux seuils** du §11 déplacés ; (d) l'**effet de la taille de la chaîne** (strates) ; (e) l'**effet des règles de jours** (journées marquées, chat partagé).
+2. **Ce qu'on ne teste pas** : causalité, tendance, saisonnalité (trop peu de jours : voir §12.5). **L'écart entre deux fenêtres mélange bruit de mesure et variation réelle** ; S4 ne les sépare pas. Un écart faible prouve la stabilité ; un écart fort ne prouve pas que c'est du bruit, mais il interdit de présenter la valeur d'une période comme représentative. Aucun test de significativité : des seuils fixes, écrits d'avance.
+3. **Deux types de métrique.** Classement (C : P1, P2, P3, F2, S1, S5, S3, C1, C2, C5 ; une unité = une chaîne, ou une paire pour S1 et S5) : on teste le classement **et** la valeur. Niveau (N : S2, I1, I2) : une valeur par réseau ou par chaîne à faibles effectifs, on teste la valeur seulement.
+4. **Fenêtres.** Jours de Paris, journées terminées, du 23/11 (premier rollup) au 10/12 : 18 journées. D'après §10.4 et §10.7 (à confirmer par la requête), 12 journées passent la règle des métriques sur le chat (25, 27, 28, 30/11 ; 02 au 08/12 ; 10/12) et 14 celle de C1, C5 et I1, qui gardent les journées marquées (29/11 et 01/12 en plus). Une fenêtre de 7 jours civils contient donc le plus souvent 4 à 6 journées retenues, et le `jours_min` de 7 journées (§11 : P2, F2, S1) n'est atteint que par **une** fenêtre de 7 jours (du 02 au 08/12). D'où la **fenêtre allégée** : une fenêtre est **évaluable** si elle compte au moins la moitié de ses jours en journées retenues (`ceil(taille ÷ 2)`), et **conforme au §11** si elle atteint le `jours_min` du §11. L'asymétrie est voulue : une stabilité observée sur des fenêtres allégées (plus bruitées) vaut a fortiori pour des fenêtres conformes ; une instabilité observée sur elles seules est **provisoire** (marquée « instable (provisoire) ») et à refaire avec des fenêtres conformes.
+5. **Chat partagé.** Toutes les journées de l'étude sont avant le 12/12 : la règle `exclure_cp = vrai` du §11 les écarte **toutes** et ne peut pas être essayée. Deux **proxies d'essai** la remplacent, sans être des règles : `cpp` (les paires-jours à plus de 50 % en commun, base d'au moins 10, avant le 12/12 : la règle existante de S1 et S5) et `cpx` (les chaînes-jours touchées par une telle paire-jour). `cpx` ne voit pas une chaîne gonflée par un chat partagé avec une chaîne non suivie. L'essai avec `exclure_cp = vrai` ne sera possible qu'avec deux fenêtres propres de 7 jours (12/12 au 25/12, donc à partir du 26/12).
+6. **Exact et estimé.** P3 et F2 ont un numérateur ou un dénominateur HyperLogLog (± 2,3 % à 1 écart type, un peu plus entre 4 000 et 6 000) ; leur bruit propre est de l'ordre du seuil S-3. F2 normalisé (F2n = (F2 − 1) ÷ (n − 1)) **amplifie** ce bruit (erreur relative ≈ 2,3 % × F2 ÷ (F2 − 1), soit 10 % pour F2 = 1,3) : F2n peut échouer à E-fen par la seule estimation, ce qui serait un résultat. F2 brut est testé aussi.
+7. **Seuils de volume.** Le SQL renvoie les valeurs **sans** appliquer les seuils de volume du §11 (10 minutes de live, 7 puis 4 journées, 10 personnes-jours, 5 partenaires ou raids) ; il renvoie les effectifs. Le script les applique et les déplace : c'est ainsi qu'on mesure leur effet sans relancer la base.
+
+### 12.2 Épreuves
+
+**Définitions.** « Unité » = une chaîne, une paire, ou le réseau. Écart de deux valeurs : **relatif symétrique** `|a − b| ÷ ((|a| + |b|) ÷ 2)` (0 si a = b, y compris 0 et 0 ; 2 si une seule est nulle) pour les valeurs positives ; **en points** `|a − b|` pour les variations et indices (C1, C2, I2, S5).
+
+| Épreuve | Ce qu'elle mesure | Données | Statistique | Seuils |
+|---|---|---|---|---|
+| **E-fen** | la valeur change-t-elle d'une fenêtre à l'autre ? | fenêtres glissantes de **5, 7 et 10 jours** (pas de 2 jours), variante de référence | pour chaque unité, médiane de l'écart entre toutes les paires de fenêtres **disjointes** de même taille ; puis médiane sur les unités. Le verdict porte sur la taille de **7 jours** (repli sur 10 puis 5 s'il n'y a rien à 7) ; les autres tailles donnent la condition de fenêtre minimale | S-3 ou S-4 ; effectif : 10 unités |
+| **E-ordre** | le classement tient-il ? (type C) | mêmes fenêtres, paires disjointes | Spearman (rangs moyens pour les ex æquo) et recouvrement du top 10 (ex æquo inclus, `\|A ∩ B\| ÷ max(\|A\|, \|B\|)`, absent si le top dépasse 20 unités), médiane sur les paires de fenêtres ; un Spearman minimal sous 0,40 plafonne à « conditionnelle » | S-1, S-2 ; effectif : 20 unités (Spearman), 40 (top 10) |
+| **E-sens** | le signe tient-il ? (S5, C1, C2) | mêmes fenêtres | part des unités de même signe entre deux fenêtres disjointes (valeurs nulles écartées) | S-6 ; effectif : 30 |
+| **E-taille** | l'effet change-t-il avec la taille ? | strates : **terciles de viewers actifs moyens** par chaîne (`S4_STRATES` ; une paire prend la strate de sa plus petite chaîne) | E-fen et E-ordre refaits dans chaque strate (taille 7) ; on donne aussi la médiane de la valeur par strate (lecture, sans seuil) | classes de E-fen et E-ordre ; effectifs : 8 unités, 10 pour le Spearman |
+| **E-seuil (valeur)** | un seuil du §11 déplacé change-t-il le résultat ? | une taille (7 jours, pas de 3), référence et variantes dans la même passe | écart entre référence et variante sur les mêmes unités et fenêtres, médiane des cellules ; le pire des deux sens du déplacement ; pour le type C, aussi Spearman entre les deux classements | S-3 ou S-4 ; S-5 ; effectif : 10 cellules |
+| **E-seuil (volume)** | les seuils de volume décident-ils de ce qui s'affiche ? | mêmes lignes de référence | variation relative du nombre d'unités affichables quand le seuil est déplacé de ± 50 % (± 2 jours pour un nombre de journées, si la fenêtre le permet) ; **plafonnée à « conditionnelle »** | S-7 |
+| **E-jours** | une règle de jours change-t-elle le résultat ? | une taille, référence et règle inversée | mêmes écarts que E-seuil (valeur) ; **plafonnée à « conditionnelle »** : une règle de jours dit sous quelle condition de jours la métrique s'affiche, elle ne la rend pas instable | S-3 ou S-4 ; S-5 |
+| **E-retrait** | une médiane de petit effectif tient-elle à un seul raid ? (I2) | `I2d` : un raid isolé exploitable par ligne | pour chaque chaîne à au moins 5 raids, plus grand déplacement de la médiane quand on retire un raid ; médiane sur au moins 3 chaînes | S-4 |
+
+**Seuils déplacés** (E-seuil, valeur) : couverture lacunaire 80 % → 70 % et 90 % (± 10 points : ± 50 % sortirait de l'échelle) ; viewers actifs minimum par jour : 10 → 5 et 15, 20 → 10 et 30 ; communs de la paire solide : 20 → 10 et 30 ; journées minimum de la paire solide : ± 2 ; fenêtre de doublon des raids : 60 s → 30 s et 90 s. **Règles de jours inversées** (E-jours) : `man` (les journées marquées à la main sont gardées pour une métrique sur le chat, écartées pour C1, C5 et I1) ; `cpp` ; `cpx`.
+
+**Épreuves applicables, métrique par métrique** (« oui » = faite ; E-fen est obligatoire pour toutes, E-ordre pour le type C, E-seuil (valeur) pour toutes) :
+
+| Id | Type | Valeur testée | E-ordre | E-taille | E-seuil (valeur) : seuils déplacés | E-seuil (volume) | E-jours : règles | Autres |
+|---|---|---|---|---|---|---|---|---|
+| P1 | C | `p1` (relatif) | oui | oui | couverture | minutes de live (10) | man, cpx | |
+| P2 | C | `p2` (relatif) | oui | oui | couverture, viewers actifs (10) | journées minimum (7) | man, cpx | |
+| P3 | C | `p3` (relatif, estimé) | oui | oui | couverture | minutes de live (10) | man, cpx | |
+| F2 | C | `f2_norm` puis `f2` (relatif, estimé) ; la pire des deux | oui | oui | couverture, viewers actifs (10) | journées minimum (7) | man, cpx | |
+| S1 | C (paires) | `part_mediane` (relatif) | oui | oui (strate de la plus petite chaîne) | couverture, viewers actifs (20) | journées minimum (7) | man, cpp, cpx | |
+| S5 | C (paires) | `indice` (points) ; classement par valeur absolue | oui | oui | couverture | personnes-jours (10) | man, cpp, cpx | E-sens |
+| S2 | N (réseau) | densité = Σ degrés ÷ 2 ÷ (N (N − 1) ÷ 2), dérivée du bloc S3 (relatif) | non (une valeur par fenêtre) | non | couverture, viewers actifs (20), communs (20), journées de la paire (± 2) | — | man, cpp, cpx | |
+| S3 | C | `degre` (relatif, convention des zéros) | oui | oui | couverture, viewers actifs (20), communs (20), journées de la paire (± 2) | — | man, cpp, cpx | |
+| C1 | C | `c1_moyenne` et `c1_pic` (points) | oui (positions voisines) | oui | couverture | journées minimum par fenêtre (4) | man (écartées) | E-sens ; fenêtres voisines |
+| C2 | C | `c2` (points) | oui (positions voisines) | oui | couverture, viewers actifs (10) | journées minimum par fenêtre (4) | man, cpx | E-sens ; fenêtres voisines ; `exclure_cp` faux |
+| C5 | C | `heures_par_jour` (relatif) | oui | oui | couverture | — | man (écartées) | |
+| I1 | N | `i1` (chaînes) et `i1r` (réseau), relatif | non (effectifs) | non | couverture, doublon des raids | partenaires ou paires (5) | man (écartées) | |
+| I2 | N | `tenue30_mediane` (points) | non | non | doublon des raids | raids exploitables (5) | sans objet (aucune règle de jour) | E-retrait |
+
+**Particularités.**
+- **Fenêtres allégées de S2 et S3.** Une paire solide demande `jmin` journées ; le 7 du §11 est impossible sur des fenêtres de 5 à 10 jours dont des journées sont écartées. Les essais utilisent `jmin = ceil(taille ÷ 2)` (paramètre `jmin`) ; le 7 du §11 se rejoue sur la période entière (`taille` = 18, `jmin` = 7).
+- **C1 et C2.** Deux blocs adjacents de `n` jours occupent 2 n jours : sur 18 journées, aucune paire de fenêtres disjointes n'existe (deux couples disjoints de blocs A et B pour n = 5 demandent 20 jours) et n = 10 ne donne aucune fenêtre. E-fen et E-ordre comparent donc des **positions voisines** (débuts écartés de 1 à 3 jours, pas de 1 jour) : c'est une preuve de sensibilité à la coupure, plus faible qu'une stabilité d'une période à l'autre, **plafonnée à « conditionnelle »**. C2 tourne avec `exclure_cp` faux (la règle du §11 le vide aujourd'hui) ; `cpx` en est le seul substitut.
+- **P3 et F2 sont optionnels, à lancer en dernier et seulement à un moment calme** : ce sont les seuls blocs lourds (registres HyperLogLog dépliés : 9 à 28 millions de lignes en version brute). Ils se lancent par lots : en version brute par lots de chaînes (`nb_lots`, `lot`) ; en version agrégée, qui croise toutes les chaînes et refuse les lots de chaînes, par **taille de fenêtre** (`taille_fen` = 5, 7 puis 10), puis `seuil`, puis `jours` : 5 exécutions chacun. Leur verdict peut attendre ; sans eux, la lecture du reste de S4 reste complète.
+- **P1 et P3** dépendent des `live_*`, créées le 04/12 : au plus 6 journées retenues, donc aucune paire de fenêtres disjointes de 5 ou 7 jours : E-fen et E-ordre y seront très probablement non évaluables (verdict plafonné à « conditionnelle », §12.3). Seuls E-seuil, E-taille et E-jours pourront parler.
+- **I1 et I2** : peu de raids par chaîne (§11.2 : « 2 paires réciproques sur 22 le 29/11 ») ; E-fen par chaîne sera souvent non évaluable ; I1r (réseau) porte l'essentiel. La règle de doublon a trois versions (§11.4, E8) : S4 déplace la version retenue (60 s) à 30 s et 90 s.
+- **S2 groupes** : reportés (§11.5), aucune épreuve.
+
+### 12.3 Seuils de verdict, écrits avant les essais
+
+Une valeur à la borne prend la **meilleure** classe (≥ ou ≤ inclus). La numérotation est celle du script.
+
+| N° | Statistique | Robuste | Conditionnelle | Instable | Justification |
+|---|---|---|---|---|---|
+| S-1 | Spearman entre deux fenêtres disjointes (E-ordre) | ≥ 0,80 | ≥ 0,60 | < 0,60 | à 20 unités l'erreur type de ρ est 1 ÷ √(N − 1) ≈ 0,23 ; 0,6 laisse 36 % de variance de rangs reproduite, 0,8 en laisse 64 % |
+| S-2 | recouvrement du top 10 (E-ordre) | ≥ 0,60 | ≥ 0,40 | < 0,40 | le hasard donne k ÷ N : 25 % à 40 unités ; 0,4 est le plus petit écart défendable au-dessus |
+| S-3 | écart relatif symétrique des valeurs (E-fen, E-seuil, E-jours) | ≤ 0,10 | ≤ 0,25 | > 0,25 | 10 % = trois écarts types de la différence de deux estimations HyperLogLog (2,3 % × √2 = 3,3 %) ; 25 % : un quart, valeurs données par le plan de S4 |
+| S-4 | écart absolu en points des variations et indices (E-fen, E-seuil, E-jours, E-retrait) | ≤ 0,05 | ≤ 0,15 | > 0,15 | 0,15 = l'alerte déjà en service de « Rythme des chaînes » (15 %, §11.4 E6) ; 0,05 = son tiers. Pour S5 : bruit de comptage ≈ 1 ÷ √(F_AB + F_BA), soit 0,3 à 10 personnes-jours |
+| S-5 | Spearman référence contre variante, mêmes données (E-seuil, E-jours) | ≥ 0,90 | ≥ 0,80 | < 0,80 | mêmes données, seul le filtre change : on attend plus que d'une fenêtre à l'autre |
+| S-6 | concordance de signe (E-sens) | ≥ 0,85 | ≥ 0,70 | < 0,70 | le hasard donne 0,5 ; à 30 unités l'écart type est 0,09 : 0,70 est à 2,2 écarts types |
+| S-7 | variation relative du nombre d'unités affichables sous seuil de volume déplacé (E-seuil, volume) | ≤ 0,25 | ≤ 0,50 | > 0,50 → **conditionnelle** | plafond : un seuil de volume décide de ce qui s'affiche, pas de la qualité du chiffre |
+
+**Effectifs minimum** (en dessous : épreuve non évaluable, jamais « robuste ») : E-fen 10 unités (8 par strate ; 3 paires de fenêtres pour une valeur de réseau) ; E-ordre 20 unités (10 par strate) pour le Spearman, 40 pour le top 10 ; E-sens 30 ; E-seuil 10 cellules (3 pour une valeur de réseau) ; E-retrait 3 chaînes de 5 raids au moins.
+
+**Agrégation.**
+1. Une épreuve prend la **pire** classe de ses séries (F2 et F2n, C1 moyenne et pic, I1 et I1r) et de ses dimensions (chaque seuil déplacé, chaque règle de jours). E-fen et E-ordre sont jugées à 7 jours (repli 10 puis 5).
+2. **La pire épreuve applicable fait le verdict.** Exceptions écrites : E-jours et E-seuil (volume) sont plafonnées à « conditionnelle » ; E-fen et E-ordre de C1 et C2 aussi (fenêtres voisines) ; E-taille est « instable » si au moins deux strates sur trois le sont, « conditionnelle » si une l'est ou si l'une est conditionnelle, « robuste » sinon (au moins deux strates évaluables).
+3. Une épreuve **obligatoire** (E-fen, E-ordre pour le type C, E-seuil sur la valeur) non évaluable plafonne le verdict à « conditionnelle », avec la condition « épreuve non faite ». Si **aucune** épreuve n'est évaluable : **non jugeable** (ce n'est pas un quatrième verdict : l'affichage reste à décider en S5, mais jamais « robuste »).
+4. « Instable » est **provisoire** si aucune paire de fenêtres conforme au §11 ne l'a produit (§12.1, point 4).
+5. **Ce que « conditionnelle » doit énoncer** (le script l'écrit épreuve par épreuve) : la fenêtre minimale robuste (« sur au moins 7 jours ») ; la mention « classement indicatif » si E-ordre est en cause ; les strates de taille à ne pas afficher, avec leurs bornes en viewers actifs moyens ; le seuil dont le résultat dépend (« afficher ce réglage avec le chiffre ») ; la mention obligatoire de la règle de jours (journées marquées, chat partagé) ; l'effet d'un seuil de volume (afficher le seuil et le nombre de chaînes écartées) ; l'épreuve qui n'a pas pu être faite. « Robuste » énonce : afficher avec sa période et son nombre de journées. « Instable » : ni classement ni comparaison de deux périodes ; l'affichage de la valeur seule relève de S5.
+
+### 12.4 Format de sortie
+
+**Tableau attendu** (produit par `node scripts/analyse-robustesse.mjs resultats-s4.json verdicts-s4.md`) : (1) une ligne par métrique : verdict, épreuve limitante, conditions d'affichage ; (2) métrique × épreuve → valeur mesurée et classe (E-fen : écart médian à 7 jours ; E-ordre : ρ, top 10, signe ; E-taille : classe par strate ; E-seuil et E-jours : écart par seuil ou règle ; E-seuil volume : nombre d'unités affichables à la référence et sous seuil déplacé ; E-retrait) ; (3) le détail par épreuve (effectifs, paires de fenêtres, paires conformes au §11, cellules perdues) ; (4) le rappel des seuils appliqués.
+
+**`resultats-s4 (fichier JSON de résultats, non versionné)`** (le seul fichier d'entrée du script) : deux schémas sont lus. **`resultats-s4/2` (lignes agrégées) est celui que l'orchestrateur remplit** : les statistiques des épreuves sont calculées dans la base par les blocs `<ID>_AGG` de `scripts/essais-robustesse.sql` (les mêmes CTE que le bloc brut du même nom, aucune métrique redéfinie ; Spearman par `corr()` sur des rangs moyens, recouvrement du top 10, écarts, concordance de signe, effectifs), et le script n'applique plus que les effectifs minimum, les classes S-1 à S-7, les plafonds et la règle « la pire épreuve fait le verdict » : **les mêmes seuils, les mêmes effectifs, les mêmes plafonds** que pour le schéma `resultats-s4/1` (lignes brutes, décrit plus bas, gardé pour les tests et les contrôles). Environ 200 à 350 lignes en tout.
+
+```
+{ "schema": "resultats-s4/2", "meta": { "genere_le": "AAAA-MM-JJ", "d0": "2026-11-23", "d1": "2026-12-10", "cp_avant": "2026-12-12", "base": "texte libre", "remarques": "texte libre" },
+  "requetes": { "<ID>_AGG": { "lignes": [ { <colonne>: <valeur> } ] } } }
+```
+
+Identifiants : `P1_AGG`, `P2_AGG`, `P3_AGG`, `F2_AGG`, `S1_AGG`, `S5_AGG`, `S3_AGG` (séries S3 et S2), `C1_AGG`, `C2_AGG`, `C5_AGG`, `I1_AGG` (séries I1 et I1r), `I2_AGG`, `I2d_AGG`. Les exécutions d'un même bloc (`fen`, `seuil`, `jours` ; pour P3 et F2, les trois tailles) sont concaténées. Toutes les lignes ont les mêmes colonnes ; celles qui ne servent pas à une mesure valent `null`.
+
+| `mesure` | Une ligne par | Colonnes utiles |
+|---|---|---|
+| `fen` (E-fen) | série × taille × strate (0 = toutes les unités ; 1 à 3 = terciles, taille 7 seulement) | `serie`, `taille`, `strate`, `n_unites`, `n_paires` (paires de fenêtres disjointes), `n_paires_conf` (conformes au §11), `ecart` (médiane sur les unités de la médiane de leurs écarts), `mediane_valeur` |
+| `ordre` (E-ordre, E-sens) | série × taille × strate | `n_fenetres` (paires de fenêtres avec Spearman), `n_conf`, `rho` (médiane), `rho_min`, `top` et `n_top` (recouvrement du top 10), `signe` et `n_signe` |
+| `seuil` ou `jours` (E-seuil, E-jours) | série × variante (`vid`) | `vid`, `cellules`, `perdu`, `ref_taille`, `ecart` (médiane des écarts à la référence), `rho_ref` et `n_fenetres_rho` (Spearman référence contre variante, médiane sur les fenêtres) |
+| `dispo` (E-seuil, volume) | série × seuil de volume | `reglage`, `n0`, `n_bas`, `n_haut` (unités affichables à la référence, au seuil bas, au seuil haut ; `null` si le seuil haut est impossible) |
+| `strate` | tercile | `strate`, `n_unites`, `borne_min`, `borne_max` (viewers actifs moyens) |
+| `retrait` (`I2d_AGG`) | une ligne | `n_chaines`, `deplacement` |
+
+**Schéma `resultats-s4/1` (lignes brutes)** :
+
+```
+{ "schema": "resultats-s4/1",
+  "meta": { "genere_le": "AAAA-MM-JJ", "d0": "2026-11-23", "d1": "2026-12-10", "cp_avant": "2026-12-12", "base": "texte libre", "remarques": "texte libre" },
+  "requetes": { "<identifiant>": { "lignes": [ { <colonne>: <valeur> } ] } } }
+```
+
+Une ligne = une ligne renvoyée par le bloc `-- @@ <identifiant>` de `scripts/essais-robustesse.sql`, tel quel (nombre, texte numérique de PostgreSQL ou `null` ; booléens ; dates en `AAAA-MM-JJ`). Les lots (`lot`) et les trois épreuves (`fen`, `seuil`, `jours`) d'un même bloc sont **concaténés** dans le même tableau : la colonne `epreuve` les distingue. Colonnes communes à tous les blocs sauf `S4_STRATES` et `I2d` : `epreuve` (`fen` · `seuil` · `jours`), `taille` (entier), `w0` et `w1` (premier et dernier jour de la fenêtre), `vid` (`ref`, `couv-`, `couv+`, `act-`, `act+`, `comm-`, `comm+`, `jmin-`, `jmin+`, `dbl-`, `dbl+`, `man`, `cpx`, `cpp`).
+
+| Bloc | Colonnes propres | Unité |
+|---|---|---|
+| `S4_STRATES` | `c`, `n_jours`, `moy_actifs`, `tercile` (1 à 3) | chaîne |
+| `P1` | `c`, `n_jours`, `minutes_live`, `viewers_moyens`, `p1` | chaîne |
+| `P2` | `c`, `n_jours`, `messages`, `personnes_jours`, `p2` | chaîne |
+| `P3` | `c`, `n_jours`, `minutes_live`, `uniques_estimes`, `viewers_moyens`, `p3` | chaîne |
+| `F2` | `c`, `n_jours`, `personnes_jours`, `uniques_estimes`, `f2`, `f2_norm` | chaîne |
+| `S1` | `a`, `b`, `n_jours`, `part_mediane`, `min_v`, `max_v`, `communs_mediane` | paire |
+| `S5` | `a`, `b`, `n_jours`, `f_ab`, `f_ba`, `ratio_ab`, `indice`, `part_raid_max` | paire |
+| `S3` (et S2) | `c`, `jmin`, `degre`, `n_chaines`, `n_solides` | chaîne ; S2 en est dérivé |
+| `C1` | `c`, `n_a`, `n_b`, `moyenne_a`, `moyenne_b`, `pic_a`, `pic_b`, `c1_moyenne`, `c1_pic` (`w0` = début de A, `w1` = fin de B, `taille` = n) | chaîne |
+| `C2` | `c`, `n_a`, `n_b`, `moyenne_a`, `moyenne_b`, `c2` | chaîne |
+| `C5` | `c`, `n_jours`, `n_lives`, `heures`, `heures_par_jour`, `n_fin_inconnue`, `n_debut_inconnu` | chaîne |
+| `I1` | `c`, `n_raids_recus`, `n_partenaires`, `n_reciproques` | chaîne |
+| `I1r` | `n_paires`, `n_reciproques` | réseau |
+| `I2` | `c`, `n_bilans`, `n_complets`, `n_lisibles`, `n_isoles`, `n_exploitables`, `tenue30_mediane` | chaîne |
+| `I2d` | `c`, `ts`, `d`, `tenue30`, `lisible`, `ok60` (sans `epreuve`, `taille`, `w0`, `w1`, `vid`) | raid isolé |
+
+**Les requêtes brutes** (`scripts/essais-robustesse.sql`, 15 blocs, lecture seule) reprennent le marquage des journées et les formules de `scripts/metriques-reference.sql` ; elles passent de « une chaîne, une plage » à « toutes les chaînes (ou une liste de paires), des fenêtres glissantes et des variantes » dans **une seule passe par épreuve**. Pour chaque bloc : `epreuve` = `fen`, puis `seuil`, puis `jours` (taille 7, pas 3 pour ces deux derniers) ; P3 et F2 par 5 lots de chaînes (`nb_lots` = 5, `lot` = 0 à 4), optionnels. Coût attendu (détail en tête de chaque bloc) : les rollups lus sont petits (≈ 2 300 lignes de `daily_streamer_rollup`, autant de `daily_coverage`, ≈ 14 000 de `daily_overlap_matrix`) ; seuls P3 et F2 sont lourds (≈ 9 millions de lignes de registres pour P3, ≈ 18 à 28 millions pour F2, en lots de 20 chaînes) ; S1 et S5 sont limitées aux 150 paires qui ont au moins une journée à 10 communs, S3 aux paires candidates exactes (une journée à 10 communs) ; sorties de 1 000 à 3 000 lignes par exécution, soit environ 17 000 lignes pour `fen` et 33 000 pour `seuil` et `jours` ensemble : **trop pour passer par un contexte, d'où les blocs agrégés**.
+
+**Les blocs agrégés** (`-- @@ <ID>_AGG`, 13 blocs, à lancer en trois exécutions — ou en une seule avec les blocs `_TOUT` ci-dessous) renvoient une trentaine de lignes par exécution. Leur lecture de la base est celle du bloc brut du même nom (chaque en-tête donne l'estimation de lignes lues et de lignes intermédiaires) ; aucun produit cartésien de 100 × 100 chaînes (S1 et S5 : les 150 paires retenues ; S3 : les paires candidates exactes). `nb_lots` doit rester à 1 (un lot fausserait les rangs : le bloc le refuse par une division par zéro volontaire) ; le budget de débit disque de la base (alerte Supabase du 11/12) est ménagé par le découpage en exécutions courtes et par l'union des esquisses HyperLogLog appelée par groupe de 2 048 registres. **Blocs « tout » (à utiliser : une seule exécution par bloc).** Chaque `<ID>_TOUT` (sans commentaire, à coller tel quel) rend dans le même résultat les lignes des épreuves `fen` (tailles 5, 7 et 10), `seuil` et `jours` de `<ID>_AGG` : le test prouve que ses lignes sont celles des trois exécutions séparées concaténées (1e-9 près ; colonnes `epreuve` et `taille` inchangées). Paramètres : `d0` = 2026-11-23, `d1` = 2026-12-10, `cp_avant` = 2026-12-12, `pas` (grille de `fen`) et `pas_sj` (grille de `seuil` et `jours`, taille 7) ; défauts : `pas` 2 et `pas_sj` 3 ; `C1` et `C2` : 1 et 1 ; `S3` : 3 et 3. Les fenêtres sont la réunion des deux grilles ; les variantes ne sont calculées que sur la grille `seuil`/`jours`, la référence sur toutes (recopiée sous chaque épreuve qui l'utilise). P3 et F2 n'ont pas de bloc `_TOUT` (optionnels, lourds : voir §12.2). S3 est coupé en deux, à lancer seul chacun.
+
+**Ordre d'exécution** (12 exécutions, du plus léger au plus lourd ; durée visée : moins de 10 secondes chacune sur 100 chaînes, d'après les lignes lues et intermédiaires, non mesurée) :
+
+| N° | Bloc | Octets | Lignes en sortie | Lignes lues | Lignes intermédiaires |
+|---|---|---|---|---|---|
+| 1 | `I2d_AGG` | 2 107 | 1 | ≈ 300 (`raid_bilan`) | < 5 000 |
+| 2 | `I2_TOUT` | 8 814 | ≈ 10 | ≈ 300 (`raid_bilan`) | < 5 000 |
+| 3 | `I1_TOUT` | 12 962 | ≈ 30 | ≈ 500 (`raid_events`), ≈ 2 300 (couverture) | ≈ 6 000 |
+| 4 | `C5_TOUT` | 13 095 | ≈ 20 | ≈ 2 300 (couverture), quelques centaines de lives | ≈ 25 000 |
+| 5 | `P1_TOUT` | 13 347 | ≈ 10 | ≈ 2 300 (rollup), ≈ 2 300 (couverture), ≈ 14 000 (matrice, `cpx`) | ≈ 30 000 |
+| 6 | `P2_TOUT` | 13 255 | ≈ 25 | idem | ≈ 35 000 |
+| 7 | `C1_TOUT` | 15 053 | ≈ 35 | ≈ 2 300 (rollup), ≈ 2 300 (couverture) | ≈ 35 000 |
+| 8 | `C2_TOUT` | 13 774 | ≈ 25 | idem | ≈ 30 000 |
+| 9 | `S1_TOUT` | 14 493 | ≈ 25 | ≈ 14 000 (matrice), ≈ 2 300 (rollup), 150 paires | ≈ 150 000 |
+| 10 | `S5_TOUT` | 14 946 | ≈ 20 | ≈ 14 000 (matrice), ≈ 5 000 (`daily_switches_rollup`), 150 paires | ≈ 170 000 |
+| 11 | `S3_TOUT_1` (fen + jours) | 16 259 | ≈ 25 | ≈ 14 000 (matrice), ≈ 2 300 (rollup, couverture) ; paires candidates exactes ≤ 2 000 | ≈ 650 000 |
+| 12 | `S3_TOUT_2` (seuil) | 15 686 | ≈ 25 | idem | ≈ 600 000 |
+
+Nombres de lignes en sortie mesurés sur le jeu généré de 45 chaînes et 18 journées (le nombre de lignes dépend des séries, des variantes et des tailles de fenêtre, pas du nombre de chaînes) ; P1 en compte peu parce que `live_*` ne commence que le 04/12. **Optionnels, à lancer en dernier et seulement à un moment calme** : `P3_AGG` et `F2_AGG` en 5 exécutions chacun (`taille_fen` = 5, 7 puis 10, puis `seuil`, puis `jours`). Les blocs bruts et les blocs `_AGG` séparés restent disponibles (tests, contrôle).
+
+### 12.5 Points faibles du protocole (ce que 18 journées ne permettent pas de juger)
+
+1. **Peu de journées retenues** (12 pour le chat) : E-fen et E-ordre reposent sur quelques paires de fenêtres disjointes de 7 jours, tirées des mêmes journées donc non indépendantes ; la médiane sur les paires n'est pas un intervalle de confiance.
+2. **Aucune saisonnalité ni tendance.** Une fenêtre de 5 jours n'a pas le même mélange de jours de semaine qu'une de 7 : un écart entre elles peut venir du calendrier. Un classement stable d'une semaine à l'autre ne prouve pas qu'il le reste d'un mois à l'autre.
+3. **P1 et P3** (depuis le 04/12) et **C1, C2** (fenêtres de 2 n jours) ne peuvent pas être jugés sur des fenêtres disjointes aujourd'hui ; I1 et I2 manquent d'effectifs par chaîne.
+4. **Chat partagé** : toutes les journées sont touchées ; les proxies `cpp` et `cpx` sont des approximations, et `exclure_cp = vrai` n'est testable qu'à partir du 26/12.
+5. **Strates de 20 à 30 chaînes** : l'erreur type d'un Spearman y est d'environ 0,2.
+6. **Les seuils sont des ordres de grandeur justifiés d'avance, non calibrés** : si toutes les métriques tombent dans la même classe, c'est que les seuils discriminent mal, pas que les métriques se valent. Ils ne seront pas ajustés après lecture des résultats sans décision datée de l'utilisateur.
+7. **Les épreuves ne jugent pas l'exactitude** : une métrique stable peut être biaisée (seuls ceux qui écrivent sont vus, §1).
+8. Les journées sans ligne de rollup (chat muet **ou** traitement manquant) sont « sans ligne », jamais zéro : une chaîne peu active disparaît de certaines fenêtres, ce qui réduit l'effectif des petites strates.
+
+### 12.6 Statut des vérifications
+
+- **Documentation et code** : §10 et §11 de cette étude, `scripts/metriques-reference.sql` et `scripts/test-definitions.mjs` lus ; `schema.sql` (colonnes des rollups, `hll_card`, `daily_coverage`, `raid_bilan`, `lives`) lu pour les requêtes.
+- **Tests** : `node scripts/test-analyse-robustesse.mjs` : **188 vérifications, 0 échec** (données synthétiques construites à la main : un cas robuste, un conditionnel, un instable pour chaque famille d'épreuves ; valeurs manquantes, effectifs trop petits, divisions par zéro, bloc absent, ligne de commande ; lecture du schéma `resultats-s4/2`). `node scripts/test-essais-robustesse.mjs <dossier PGlite>` : **469 vérifications, 0 échec** (chaque bloc brut de `essais-robustesse.sql` rejoué sur le jeu d'essai de §11.7 et comparé aux requêtes de référence, variantes et lots compris ; **preuve d'équivalence des blocs agrégés** : sur ce jeu et sur un jeu généré de 45 chaînes et 18 journées, chaque statistique d'un bloc `_AGG` est égale à 1e-9 près à celle que le script calcule à partir des lignes brutes, y compris Spearman, top 10, signe, strates, E-seuil, E-jours, E-dispo, E-retrait et les verdicts complets ; une mutation de la requête fait échouer le test ; **les blocs `_TOUT` rendent les mêmes lignes que les exécutions `_AGG` séparées concaténées**, sur les deux jeux). Le test des définitions (`node scripts/test-definitions.mjs`) reste à **190 vérifications, 0 échec** : `metriques-reference.sql` n'a pas changé. **Aucun résultat réel n'a été produit ni lu.**
+- **Non vérifié** : aucune requête sur la base réelle ; le temps d'exécution et le débit disque des blocs bruts et agrégés (surtout P3, F2, S3, S1 et S5) sur 100 chaînes ; P3 et F2 en version agrégée ne sont comparés que sur le jeu d'essai de §11.7 (2 chaînes à esquisses), pas sur le jeu généré ; les nombres de journées retenues cités en 12.1 (déduits de §10.4 et §10.7) ; les nombres de lignes renvoyées (estimations). PGlite n'est pas Supabase.
+
+### 12.7 Essais réels (11/12/2026, lecture seule, résumés quotidiens seulement) : état d'avancement
+
+Les 12 exécutions du §12.4 ont été lancées **dans l'ordre, du plus léger au plus lourd** ; seules les trois premières sont faites (résultats archivés hors dépôt : `overlap-archives/s4-2026-12-11/`). Aucun verdict n'est encore rendu : il sera rendu par la relecture contradictoire (Opus) une fois tous les blocs exécutés, avec `scripts/analyse-robustesse.mjs` et les seuils du §12.3 (non modifiés).
+
+| N° | Bloc | État | Constat brut |
+|---|---|---|---|
+| 1 | `I2d_AGG` | **fait** | 36 chaînes avec au moins 5 raids isolés ; retirer un raid déplace la médiane de la tenue à 30 min de 0,023 point (médiane des chaînes) |
+| 2 | `I2_TOUT` | **fait** | 61 chaînes-fenêtres à au moins 5 raids exploitables ; écart de fenêtre à fenêtre : 0,039 (5 j) et 0,042 (7 j) en points ; le seuil de doublon (30, 60, 90 s) ne change aucune valeur (écart 0 sur 61 cellules) |
+| 3 | `I1_TOUT` | **fait** | **I1 par chaîne : non jugeable** (aucune chaîne n'a 5 partenaires de raids ; 3 en ont au moins 3). I1r (réseau) : 1 seule unité par fenêtre, écart de fenêtre à fenêtre de 2 sur la part de paires réciproques (effectif minimum non atteint), variation de 0,48 sous couverture à 90 % : non jugeable |
+| 4 à 10 | `C5_TOUT`, `P1_TOUT`, `P2_TOUT`, `C1_TOUT`, `C2_TOUT`, `S1_TOUT`, `S5_TOUT` | **à faire** | |
+| 11, 12 | `S3_TOUT_1`, `S3_TOUT_2` | **à faire, seuls, à un moment calme** | environ 600 000 lignes intermédiaires chacun ; débit disque à ménager (alerte Supabase du 11/12) |
+| option | `P3_AGG`, `F2_AGG` (5 exécutions chacun) | **à faire en dernier, à un moment calme** | registres HyperLogLog dépliés, millions de lignes |
+
+**Méthode d'exécution retenue** : l'orchestrateur colle le texte SQL de chaque bloc `_TOUT` (9 à 16 Ko) dans un appel de lecture seule ; un bloc coûte donc cher en place de contexte. Reprendre dans une session neuve, bloc par bloc, en archivant le résultat de chacun dans `overlap-archives/s4-2026-12-11/` avant le suivant.
+
