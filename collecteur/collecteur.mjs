@@ -12,7 +12,7 @@ import { apiQueue } from './task-queue.js';
 import { retryHandler } from './retry-handler.mjs';
 import { metrics } from './metrics.mjs';
 
-const VERSION = '1.6.18';
+const VERSION = '1.6.19';
 const DIR = path.dirname(fileURLToPath(import.meta.url));
 const CFG_PATH = path.join(DIR, 'config.json');
 const PENDING_PATH = path.join(DIR, 'en-attente.json');
@@ -675,16 +675,31 @@ function statusNow(trackedInc) {
   const pub = {}; for (const c of chans) { const I = info[c]; if (I) pub[c] = { live: I.live, v: I.v, g: I.g, ti: I.ti, since: I.since, img: avatars[c] }; }
   return { last_seen: Date.now(), started, tracked_inc: trackedInc, info: pub, api: apiState, version: VERSION, retention: RETENTION, ...(dbMb != null ? { db_mb: dbMb } : {}) };
 }
-// Les compteurs de mots et d'emotes (un gros bloc par chaîne et par jour) ne partent que toutes les 5 min : chaque envoi
-// réécrit la ligne entière dans la base, ce qui l'encombrait et forçait le tableau de bord à la retélécharger chaque minute.
-const WORDS_MS = 5 * MIN; let lastWords = Date.now();
+// <envois-retenus>
+// Envois retenus (1.6.19, IO-2 ; avant, les mots seuls). Chaque envoi d'une ligne déjà en base la réécrit en entier, avec
+// tous ses index (la colonne rev change à chaque fois). Mesure du 11/12 : ingest fait 94 % des écritures disque ; presence a reçu
+// 25,4 M mises à jour pour 5,1 M insertions, parce qu'une personne qui écrit souvent renvoyait sa ligne (u, c, d, g) à chaque envoi
+// de 30 s. Les mots, les présences et les clips restent donc dans le tampon et ne partent qu'au plus toutes les RETAIN_MS ; entre
+// deux départs, ce qui arrive est fusionné dans le tampon (f = min, l = max, n additionnés), jamais dans un lot déjà scellé.
+// Un seul minuteur pour les trois : un lot sur dix porte les grosses tables, les neuf autres restent petits.
+// Les périodes d'écoute ont leur minuteur, plus court (ECOUTE_MS) : le tableau de bord prolonge une période jusqu'à « maintenant »
+// seulement si sa fin date de moins de 3 min (listenGaps, legacy.js) ; retenue 5 min, elle laisserait un faux trou d'écoute en bord
+// de graphique et un début de live « non observé » pendant quelques minutes. Avec 1 min : fin en base vieille de 1 min 30 au plus,
+// plus 1 min de synchro du tableau, sous les 3 min.
+// Ce qui est retenu est copié dans en-attente.json (savePending) : un arrêt brutal ne le perd pas. L'arrêt propre (force) envoie tout.
+// Le demi-intervalle de marge évite qu'un minuteur de 30 s qui tombe un peu tôt repousse le départ d'un tour entier.
+const RETAIN_MS = 5 * MIN, ECOUTE_MS = MIN, RETAINED = ['words', 'presence', 'clips'];
+let lastRetained = Date.now(), lastEcoute = Date.now();
+const retainDue = (last, ms, now) => now - last >= ms - FLUSH_MS / 2;
 function seal(force = false) {
   if (inflight) return;
-  const t = buf; buf = emptyBuf();
-  if (!force && Date.now() - lastWords < WORDS_MS) { buf.words = t.words; t.words = new Map(); } else lastWords = Date.now();
+  const t = buf, now = Date.now(); buf = emptyBuf();
+  if (force || retainDue(lastRetained, RETAIN_MS, now)) lastRetained = now; else for (const k of RETAINED) { buf[k] = t[k]; t[k] = new Map(); }
+  if (force || retainDue(lastEcoute, ECOUTE_MS, now)) lastEcoute = now; else { buf.ecoute = t.ecoute; t.ecoute = new Map(); }
   // Les raids sont stockés séparément et seront envoyés via ingest_raid
   inflight = { id: crypto.randomUUID(), payload: { ...bufToPayload(t), trackedInc: t.trackedInc }, raids: t.raids };
 }
+// </envois-retenus>
 // Un gros lot (rattrapage après une panne, premiers clips de nouvelles chaînes…) dépasse le temps maximal d'une requête
 // Supabase (erreur 57014 « statement timeout ») et serait refusé à chaque essai : il part en morceaux d'au plus CHUNK_ROWS
 // lignes. Le découpage d'un même lot est toujours le même et chaque morceau a son identifiant (lot#n) : la base ignore un
@@ -923,14 +938,14 @@ async function flush(final = false) {
   const retry = !!inflight;
   try {
     // Chaque lot est copié sur disque (avec son identifiant) avant de partir, comme à l'arrêt. Le fichier garde aussi les
-    // mots et emotes retenus jusqu'à 5 min : un arrêt brutal (Gestionnaire des tâches, coupure de courant) ne les perd plus,
+    // mots, présences, clips (5 min) et périodes d'écoute (1 min) retenus : un arrêt brutal (Gestionnaire des tâches, coupure de courant) ne les perd plus,
     // et un lot déjà enregistré par la base puis rechargé au démarrage n'est pas compté deux fois.
     seal(); savePending(); await sendInflight();
     if (retry && !bufEmpty(buf)) { seal(); savePending(); await sendInflight(); } // après un lot renvoyé, on envoie aussi ce qui s'est accumulé
     if (failCount) log(`Envoi rétabli après ${failCount} échec(s).`);
     if (alertedAt) notify('Overlap : envois rétablis', `Les envois vers Supabase refonctionnent après ${failCount} échec(s), ${since(failSince)}. Les données gardées sur le PC sont parties.`);
     failCount = 0; failSince = 0; alertedAt = 0; lastOk = Date.now();
-    savePending(); // ne garde que ce qui n'est pas encore parti (mots retenus, messages arrivés pendant l'envoi) ; efface le fichier s'il n'y a rien
+    savePending(); // ne garde que ce qui n'est pas encore parti (envois retenus, messages arrivés pendant l'envoi) ; efface le fichier s'il n'y a rien
   } catch (e) {
     failCount++; if (failCount === 1) failSince = Date.now(); savePending();
     if (failCount === 1 || failCount % 20 === 0) log(`Envoi vers Supabase impossible (${failCount}) :`, e.message);

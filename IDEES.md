@@ -236,7 +236,7 @@ Mail Supabase du 11/12 : budget de débit disque en voie d'épuisement. Mesure e
 | Lot | Contenu | Note | Modèle, effort | Vérification | État |
 |---|---|---|---|---|---|
 | IO-1 | `period_reach` sans débordement sur disque (`schema.sql`, tableau de bord 2.5.2) | 21/25, S | Sonnet high | PGlite 120 jeux sans écart ; production en lecture seule : résultat identique, 0,29 s, 0 fichier temporaire | **En revue le 11/12** ; rejeu de la seule fonction sur « oui » |
-| IO-2 | Envois des présences, écoutes (et clips) retenus quelques minutes dans le collecteur, comme les mots (`WORDS_MS`) : moins de mises à jour | 20/25, M | Sonnet high | test du regroupement, `node --check`, deux copies | à lancer après IO-1 |
+| IO-2 | Présences, mots et clips retenus 5 min, écoute 1 min (collecteur 1.6.19) | 20/25, M | Sonnet high | `scripts/test-envois-retenus.mjs` (45 vérifications), `node --check`, deux copies | **En revue le 11/12** (collecteur 1.6.19 ; écoute retenue 1 min seulement, à cause du seuil de 3 min de `listenGaps` ; clips sans gain) ; estimation −58 % de présences envoyées, à mesurer |
 
 ### Chantier « Chat partagé » (11/12 ; choisi par l'utilisateur le 11/12)
 
