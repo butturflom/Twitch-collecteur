@@ -1407,19 +1407,35 @@ revoke all on function recover_daily_processing(integer) from public, anon, auth
 --   net   : viewers uniques de la réunion des chaînes (Net Reach)      chans : viewers uniques de chaque chaîne
 --   days  : nombre de jours qui ont une esquisse dans la fenêtre (peut être plus petit que « days » au début de l'historique)
 -- Estimations à ± 2,3 % (1 écart type). Pas d'exclusifs ni de paires : une différence de deux estimations serait trop bruitée.
+-- Réécrite le 11/12/2026 (IO-1), même résultat. L'ancienne version dépliait chaque esquisse sur ses 2 048 registres (chaîne × jour
+-- × 2 048 lignes : 1,8 million pour 30 chaînes sur 30 jours) puis les regroupait par chaîne et registre ; ce regroupement passait
+-- par des fichiers temporaires (≈ 90 Mo et ≈ 1 s par appel, 50 Go en 557 appels d'après pg_stat_statements le 11/12) et épuisait
+-- le budget de débit disque (Disk IO) de Supabase. Maintenant, chaîne par chaîne : ses esquisses de la fenêtre sont lues en un
+-- tableau (chacune décompressée une seule fois), fusionnées en 2 048 registres (maximum sur les jours) ; la réunion prend ensuite
+-- le maximum sur ces 30 tableaux au plus. Plus aucun gros regroupement, donc rien sur disque, sans toucher à work_mem.
+-- Équivalence vérifiée sur PGlite par scripts/test-period-reach.mjs. Seul ajout : à n égal, les chaînes sont classées par nom
+-- (avant, ordre non défini).
 create or replace function period_reach(chans text[], days int default 30) returns jsonb
 language sql stable set search_path = public, pg_catalog as $$
   with p as (select (now() at time zone 'Europe/Paris')::date as today),
   w as (select to_char(p.today - least(greatest(days, 1), 366), 'YYYY-MM-DD') as d0, to_char(p.today, 'YYYY-MM-DD') as d1 from p),
-  src as (select h.c, h.d, h.regs from daily_hll h, w where h.c = any(chans[1:30]) and h.d >= w.d0 and h.d < w.d1),
-  cj as (select src.c, s.j, max(get_byte(src.regs, s.j)) as m from src cross join generate_series(0, 2047) as s(j) group by src.c, s.j),
-  per as (select cj.c, hll_card(sum(power(2::float8, -cj.m)), (count(*) filter (where cj.m = 0))::int) as n from cj group by cj.c),
+  src as (select h.c, h.d from daily_hll h, w where h.c = any(chans[1:30]) and h.d >= w.d0 and h.d < w.d1),
+  -- m : registres de la chaîne sur la fenêtre (maximum sur les jours), tableau de 2 048 entiers ; une chaîne à la fois en mémoire
+  cm as materialized (
+    select ch.c, (select array_agg((select max(get_byte(r, s.j)) from unnest(a.rs) as r) order by s.j)
+                  from generate_series(0, 2047) as s(j)) as m
+    from (select distinct src.c from src) ch
+    cross join lateral (select array_agg(h.regs) as rs from daily_hll h, w
+                        where h.c = ch.c and h.d >= w.d0 and h.d < w.d1) a),
+  per as (select cm.c, hll_card((select sum(power(2::float8, -x)) from unnest(cm.m) as x),
+                                (select count(*) from unnest(cm.m) as x where x = 0)::int) as n
+          from cm),
   un as (select hll_card(sum(power(2::float8, -x.m)), (count(*) filter (where x.m = 0))::int) as n
-         from (select cj.j, max(cj.m) as m from cj group by cj.j) x)
+         from (select (select max(cm.m[s.j + 1]) from cm) as m from generate_series(0, 2047) as s(j)) x)
   select jsonb_build_object(
     'from', (select min(d) from src), 'to', (select max(d) from src), 'days', (select count(distinct d) from src),
     'net', coalesce((select n from un), 0),
-    'chans', coalesce((select jsonb_agg(jsonb_build_object('c', per.c, 'n', per.n) order by per.n desc) from per), '[]'))
+    'chans', coalesce((select jsonb_agg(jsonb_build_object('c', per.c, 'n', per.n) order by per.n desc, per.c) from per), '[]'))
 $$;
 
 -- Historique du réseau pour la Vue d'ensemble, lu dans les rollups quotidiens (25/11/2026). Lecture seule.

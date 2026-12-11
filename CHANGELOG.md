@@ -1012,3 +1012,12 @@ Chat partagé de Twitch : les journées gonflées d'avant le collecteur 1.6.18 s
 - **Tests** : 11 nouveaux (seuil exactement 50 %, 51 %, base sous 10, date, a_only et b_only asymétriques, recommandations, images) ; la parité du rapport mensuel couvre la nouvelle colonne ; 73 au total. Démo : gotaga · kamet0 et antoinedaniel · domingo en chat partagé (`?demo=audiences&audiences=commun` puis 7 jours, `?demo=rosters`, `?demo=map` avec les chaînes hors ligne), `&partage=non` pour le détail brut sans signalement.
 - **Poids** : HTML publié 1 358 372 → environ 1 364 800 octets (+6,4 Ko).
 - Vérifié en démo (captures `overlap-archives/chat-partage-2026-12-11/`). Pas vu sur les vraies données ; limite : heuristique, 1 à 2 cas douteux possibles (dfg · zerator le 27/11 à 50,6 %). Détail dans `CALCULS.md`, « Chat partagé probable ».
+
+## Tableau de bord 2.5.2 (11/12/2026)
+
+Débit disque de Supabase (mail « your project is depleting its Disk IO budget », 11/12) : la fonction `period_reach` (viewers uniques d'une période : Rosters, Comparateur, Univers d'une chaîne, Participation) ne déborde plus sur le disque. Code du tableau de bord inchangé. **`schema.sql` : rejouer la seule fonction `period_reach`** (bloc `create or replace function period_reach…` et son `grant`) dans le SQL Editor ; le rejeu complet n'est pas nécessaire.
+
+- **Cause mesurée** (lecture seule, `pg_stat_statements` depuis le 18/11) : 50 Go de fichiers temporaires en 557 appels, environ 90 Mo et 1 s par appel. L'ancienne version dépliait chaque esquisse HyperLogLog (chaîne × jour) sur ses 2 048 registres avant de les regrouper.
+- **Correction** : les jours d'une chaîne sont fusionnés registre par registre dans un tableau de 2 048 entiers, une chaîne à la fois ; l'union prend le maximum sur les chaînes. Même résultat ; à égalité de viewers, les chaînes sont départagées par leur nom (ordre non défini avant).
+- **Vérifié** : `scripts/test-period-reach.mjs` (PGlite, 120 jeux aléatoires, 0 écart avec l'ancienne version) ; sur la production, en lecture seule, avec la nouvelle requête lancée telle quelle sans rien créer : résultat identique à l'ancienne fonction pour 30 chaînes sur 30 jours (349 224 viewers uniques, détail par chaîne identique), 0,29 s et **aucun fichier temporaire**.
+- **Pas traité** : la principale source d'écritures (les envois du collecteur, 94 % des écritures, mises à jour de `presence` sans mise à jour « HOT » car `rev` est indexé) est le lot IO-2, à part.
