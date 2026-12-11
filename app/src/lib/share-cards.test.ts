@@ -106,7 +106,7 @@ describe("image d'un roster (Net Reach)", () => {
 
 const st = (c: string, o: Partial<VersusStat> = {}): VersusStat => ({ c, avg: 4000, peak: 6400, msgs: 140000, uniq: 10000, sticky: 90, ...o })
 const pair = (a: string, b: string, median: number, shared: number, o: Partial<OverlapPair> = {}): OverlapPair =>
-  ({ a, b, median, min: median / 2, max: median * 1.2, shared, fragile: shared < 20, days: 12, ...o })
+  ({ a, b, median, min: median / 2, max: median * 1.2, shared, fragile: shared < 20, days: 12, sharedChat: 0, ...o })
 const versus = (o: Partial<VersusShareIn> = {}): VersusShareIn => ({
   stats: [st("etoiles", { avg: 5000, uniq: 12000, sticky: 93 }), st("xari", { peak: 9000, msgs: 200000, sticky: null })],
   colors: { etoiles: "#4d8dff", xari: "#ff7a45" }, days: 30, covered: 12, from: "2026-11-28", to: "2026-12-09", stickyMin: 200,
@@ -137,6 +137,13 @@ describe("image du Comparateur (Versus)", () => {
     assert.deepEqual(bestOf([3, 5, null]), [false, true, false])
     assert.deepEqual(bestOf([4, 4]), [false, false])
     assert.deepEqual(bestOf([null, 2]), [false, false])
+  })
+
+  it("2.5.1 : journées « chat partagé probable » dites sur la paire et dans une note ; rien sans elles", () => {
+    assert.ok(!versusShare(versus(), NOW)!.notes.some((n) => /probable/.test(n)))
+    const v = versusShare(versus({ overlap: { s: "ok", days: 12, excluded: 0, pairs: [pair("etoiles", "xari", 0.21, 640, { sharedChat: 2 })] } }), NOW)!
+    assert.match(v.pairs[0].detail, /dont 2 journées en chat partagé probable$/)
+    assert.ok(v.notes.some((n) => /^Chat partagé probable : journées d’avant le 12\/12\/2026/.test(n)))
   })
 
   it("garde-fous des paires : moins de 10 sans part, chat partagé sans part, fragile signalé", () => {

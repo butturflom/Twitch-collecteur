@@ -229,6 +229,8 @@ body.mapmode .legacy .wrap{max-width:none;padding-bottom:0}
 .legacy .mapn .ping{fill:none;stroke-width:2.5;stroke-opacity:0;pointer-events:none;filter:drop-shadow(0 0 4px currentColor)}
 .legacy .chart.mapbox svg{cursor:grab;touch-action:pan-y;user-select:none;-webkit-user-select:none;overflow:hidden}
 .legacy .me path,.legacy .meg path{fill:none;stroke-linecap:round}
+/* 2.5.1 : lien au chat partagé probable (avant le 12/12/2026), en pointillé : un motif, pas une couleur seule */
+.legacy .me path.scp{stroke-dasharray:5 6;stroke-linecap:butt}
 .legacy .mfx,.legacy .mtop{pointer-events:none}
 .legacy .mfx .mdot{filter:drop-shadow(0 0 3px var(--c-ffffff)) drop-shadow(0 0 6px var(--rgb-212-206-255-80))}
 .legacy .mtop text{font:600 12px var(--sans);paint-order:stroke;stroke:var(--c-130f2c);stroke-width:3px;stroke-linejoin:round}

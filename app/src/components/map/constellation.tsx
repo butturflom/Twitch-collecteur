@@ -7,7 +7,7 @@ import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 
 import { ChevronDown, Plus, Sparkles, X } from "lucide-react"
 import { ChannelAvatar } from "@/components/channel-avatar"
 import { constellationRecs, RECO_MIN_DAY, type Reco } from "@/lib/calculs"
-import type { SharedRow } from "@/lib/overlap-days"
+import { SHARED_CHAT_FIXED_FROM, sharedChatText, type SharedRow } from "@/lib/overlap-days"
 import { fmt } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import type { MapApi, MapData } from "@/legacy/bridge"
@@ -274,6 +274,7 @@ function RecList({ recs, d, api, full, onMap, add, tap, narrow, retry }: { recs:
       <div className={msg}>
         <p className="font-medium text-(--map-ink)">Pas encore assez de recoupements pour recommander une chaîne.</p>
         <p className="mt-0.5">Il faut au moins une journée à {RECO_MIN_DAY} viewers actifs du chat en commun avec une chaîne choisie{since && `, ${since}`}.</p>
+        {d.sinceDay < SHARED_CHAT_FIXED_FROM && <p className="mt-0.5">{sharedChatText.reco}</p>}
       </div>
     )
   return (
@@ -281,6 +282,8 @@ function RecList({ recs, d, api, full, onMap, add, tap, narrow, retry }: { recs:
     <div className={cn("-mx-1 flex flex-col gap-1 overflow-y-auto px-1", narrow ? "max-h-[max(140px,calc(100cqh-330px))]" : "max-h-[max(160px,calc(100cqh-250px))]")}>
       {/* la note qui change la lecture du chiffre reste visible (D9-11) : personnes-jours, et la fenêtre */}
       <p className="text-[12px] leading-snug text-(--map-ink-muted)">Viewers actifs du chat en commun (personnes-jours{since && `, ${since}`}) : une personne présente 2 jours, ou chez 2 de tes chaînes, compte 2.</p>
+      {/* 2.5.1 : journées « chat partagé probable » retirées du classement (constellationRecs) */}
+      {d.sinceDay < SHARED_CHAT_FIXED_FROM && <p className="text-[12px] leading-snug text-(--map-ink-muted)">{sharedChatText.reco}</p>}
       <ul className="-mx-1 flex flex-col">
         {recs.list.map((r) => {
           const w = d.chans.find((x) => x.c === r.c) ?? { c: r.c, color: "#8796c8", img: "" }

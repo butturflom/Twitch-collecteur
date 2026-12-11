@@ -7,6 +7,8 @@ import { ChannelAvatar } from "@/components/channel-avatar"
 import { Empty, Section, heatFill, panel } from "@/components/overview/parts"
 import { LoadingState } from "@/components/ui/state"
 import { fmt, pct } from "@/lib/format"
+import { pairKey, SHARED_CHAT_FIXED_FROM, sharedChatText } from "@/lib/overlap-days"
+import { useSharedChatPairs } from "@/lib/use-shared-chat"
 import { useScrollCue } from "@/lib/scroll-cue"
 import { cn } from "@/lib/utils"
 import type { RollPairs } from "@/lib/rollup-pairs"
@@ -57,7 +59,7 @@ function FilterBar({ d }: { d: OverlapData }) {
 }
 
 /** Matrice resserrée : les colonnes ne portent que la planète de la chaîne, dans l'ordre des lignes (nom au survol et pour les lecteurs d'écran). */
-function Matrix({ data }: { data: MatrixData }) {
+function Matrix({ data, flagged }: { data: MatrixData; flagged: Map<string, number> }) {
   const cue = useScrollCue<HTMLDivElement>("Matrice des viewers actifs en commun entre chaînes")
   // teinte relative à la plus forte case : les parts entre chaînes sont souvent de quelques pour cent
   const max = Math.max(0, ...data.rows.flatMap((r) => r.cells.map((c) => c?.r ?? 0))) || 1
@@ -92,9 +94,12 @@ function Matrix({ data }: { data: MatrixData }) {
                 const style = cell.n ? heatFill(t * 0.5) : undefined
                 // sur un fond soutenu, la brume passe sous 4,5:1 : le nombre du dessous devient clair
                 const strong = t > 0.4
+                // 2.5.1 : chat partagé probable, signalé par un astérisque (pas par la couleur seule) et dans l'infobulle
+                const sc = cell.n > 0 && flagged.has(pairKey(row.k, data.rows[i].k))
                 return (
-                  <td key={i} title={`${row.k} vers la colonne ${data.rows[i].k} : ${fmt(cell.n)} en commun`} style={style} className="min-w-12 rounded-md bg-white/[.025] px-1 py-1.5 text-center leading-tight whitespace-nowrap">
+                  <td key={i} title={`${row.k} vers la colonne ${data.rows[i].k} : ${fmt(cell.n)} en commun${sc ? ` · ${sharedChatText.pair}` : ""}`} style={style} className="min-w-12 rounded-md bg-white/[.025] px-1 py-1.5 text-center leading-tight whitespace-nowrap">
                     {cell.n ? pct(cell.r) : <span className="text-dusk">—</span>}
+                    {sc && <><span aria-hidden>*</span><span className="sr-only"> ({sharedChatText.pair})</span></>}
                     {cell.n > 0 && <span className={cn("block text-[10.5px]", strong ? "text-white/90" : "text-muted-foreground")}>{fmt(cell.n)}</span>}
                   </td>
                 )
@@ -173,12 +178,14 @@ function RolledPairs({ info }: { info: RollPairsInfo }) {
                 <>
                   <TwoChans a={p.a} b={p.b} sign={<span role="img" aria-label="et" className="inline-flex shrink-0 text-dusk"><OverlapIcon className="size-3.5" /></span>} />
                   {p.days < roll.days && <span className="mt-0.5 block text-xs text-dusk">sur {p.days} des {roll.days} journées résumées</span>}
+                  {p.sharedChat > 0 && <span className="mt-0.5 block text-xs text-dusk">{sharedChatText.days(p.sharedChat)}</span>}
                 </>
               ),
             }))}
           />
           {/* change la lecture : plage couverte et unité, visibles */}
           <Note>{coverage(roll)} En personnes-jours, pas en personnes.</Note>
+          {roll.from < SHARED_CHAT_FIXED_FROM && <Note>{sharedChatText.note}</Note>}
         </>
       ) : (
         <Empty>Aucune paire avec une journée résumée à au moins {pairMin} personnes en commun.</Empty>
@@ -189,6 +196,10 @@ function RolledPairs({ info }: { info: RollPairsInfo }) {
 
 /** Onglet « En commun » : filtre de viewers, paires en personnes-jours (7 jours, 30 jours, Tout), puis paires et matrice côte à côte. */
 export function Commun({ d, rp }: { d: OverlapData; rp: RollPairsInfo }) {
+  // 2.5.1 : paires au chat partagé probable sur les journées du détail brut (rien à partir du 12/12/2026)
+  const flagged = useSharedChatPairs(d.ctx.since || undefined)
+  const marked = (a: string, b: string) => flagged.has(pairKey(a, b))
+  const rawMarked = d.pairs.some((p) => marked(p.a.c, p.b.c)) || d.matrix.rows.some((r, i) => d.matrix.rows.some((o, j) => j > i && marked(r.k, o.k)))
   return (
     <div>
       <FilterBar d={d} />
@@ -207,7 +218,12 @@ export function Commun({ d, rp }: { d: OverlapData; rp: RollPairsInfo }) {
                   v: p.share,
                   right: <><b className="font-medium text-foreground">{pct(p.share)}</b> · {fmt(p.n)} pers.</>,
                   // deux cercles et pas une flèche : une paire n'a pas de sens, ce n'est pas un trajet
-                  label: <TwoChans a={p.a} b={p.b} sign={<span role="img" aria-label="et" className="inline-flex shrink-0 text-dusk"><OverlapIcon className="size-3.5" /></span>} />,
+                  label: (
+                    <>
+                      <TwoChans a={p.a} b={p.b} sign={<span role="img" aria-label="et" className="inline-flex shrink-0 text-dusk"><OverlapIcon className="size-3.5" /></span>} />
+                      {marked(p.a.c, p.b.c) && <span className="mt-0.5 block text-xs text-dusk">{sharedChatText.pair}</span>}
+                    </>
+                  ),
                 }))}
               />
               {rp.detailOnly && (
@@ -227,8 +243,10 @@ export function Commun({ d, rp }: { d: OverlapData; rp: RollPairsInfo }) {
         >
           {d.matrix.rows.length >= 2 ? (
             <>
-              <Matrix data={d.matrix} />
+              <Matrix data={d.matrix} flagged={flagged} />
               {d.chans > d.matrix.rows.length && <Note>Les {d.matrix.rows.length} chaînes qui ont le plus de viewers actifs, sur {fmt(d.chans)}.</Note>}
+              {/* la note datée n'est pas répétée si le bloc des personnes-jours la donne déjà */}
+              {rawMarked && <Note>* {sharedChatText.pair}.{rp.rolled && rp.roll && rp.roll.from < SHARED_CHAT_FIXED_FROM ? "" : ` ${sharedChatText.note}`}</Note>}
             </>
           ) : (
             <Empty>Il faut au moins deux chaînes avec des viewers actifs sur cette période.</Empty>

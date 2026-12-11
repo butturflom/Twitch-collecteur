@@ -41,7 +41,7 @@ Du plus solide au plus fragile. Un chiffre vaut au mieux ce que vaut sa source l
 
 **Limite de données connue : deux écoutes en même temps** (du 23/11 à 01 h au 24/11 à 02 h 37, heure de Paris). Messages, mots, emotes et passages des journées des 23 et 24 sont **probablement gonflés**. C'est déduit du code, l'ampleur n'est pas mesurée ; indice : 12,5 messages par viewer actif le 23 et 9,8 le 24, contre environ 8 les jours suivants. Les viewers actifs distincts ne semblent pas touchés. 45 raids en double restent en base et sont écartés à l'affichage.
 
-**Limite de données connue : chat partagé de Twitch** (mesure du 11/12). Pendant une session de chat partagé, chaque message est recopié dans le salon des autres chaînes de la session. Depuis le collecteur 1.6.18, ces copies ne sont comptées que dans la chaîne d'origine (viewers actifs, messages, mots, passages, événements, raids). Avant cette version, les chaînes en chat partagé sont **surestimées** : viewers actifs, messages et viewers en commun entre les chaînes de la session (chez hiro_llol le 11/12 : 297 messages sur 524 et 155 viewers actifs sur 252 venaient d'autres salons). Les jours et rollups déjà calculés ne sont pas corrigés.
+**Limite de données connue : chat partagé de Twitch** (mesure du 11/12). Pendant une session de chat partagé, chaque message est recopié dans le salon des autres chaînes de la session. Depuis le collecteur 1.6.18, ces copies ne sont comptées que dans la chaîne d'origine (viewers actifs, messages, mots, passages, événements, raids). Avant cette version, les chaînes en chat partagé sont **surestimées** : viewers actifs, messages et viewers en commun entre les chaînes de la session (chez hiro_llol le 11/12 : 297 messages sur 524 et 155 viewers actifs sur 252 venaient d'autres salons). Les jours et rollups déjà calculés ne sont pas corrigés : depuis le tableau de bord 2.5.1, les paires-jours touchées sont **signalées** (voir « Chat partagé probable », section 3).
 
 **Vocabulaire à tenir partout** : « viewers » = nombre annoncé par Twitch ; « viewers actifs » = personnes qui ont écrit. Ne jamais les additionner ni les diviser sans le dire.
 
@@ -220,6 +220,21 @@ Limites :
 - les journées où une chaîne est sous 20 actifs (le plus souvent sans live) sont écartées : la part décrit les jours d'activité des deux ;
 - le filtre de langue ne s'applique pas ; à l’écran, PDF et CSV du tableau de bord, une chaîne plus suivie est écartée, comme pour le Net Reach ; le rapport mensuel, lui, prend toutes les chaînes du client ;
 - une journée non agrégée (collecteur ou tâche de nuit arrêtés) manque simplement : N le montre.
+
+### Chat partagé probable (2.5.1, règle de l'utilisateur du 11/12)
+
+Avant le collecteur 1.6.18, les messages recopiés par le chat partagé de Twitch comptaient chez chaque chaîne de la session : les communs de ces paires sont gonflés jusqu'à ~100 %. Les résumés quotidiens (`daily_overlap_matrix`) ne sont jamais purgés, ces journées restent. Règle dans `app/src/lib/overlap-days.ts` (`isSharedChatLikely`, `sharedChatRate`, `SHARED_CHAT_FIXED_FROM`), recopiée dans `scripts/rapport-mensuel.mjs` : les changer ensemble (`src/lib/parite.test.ts` compare les deux).
+
+| Élément | Règle |
+|---|---|
+| Part d'une paire-jour | `shared_viewers ÷ min(shared_viewers + a_only, shared_viewers + b_only)` : communs rapportés aux viewers actifs de la plus petite des deux ce jour-là. Pas jugée si ce minimum est sous 10 (`SHARED_CHAT_MIN_BASE`), ni si `a_only` ou `b_only` manque |
+| Paire-jour « chat partagé probable » | part **strictement** au-dessus de 0,5 (exactement 50 % : non) **et** jour `d` avant le **12/12/2026** (`SHARED_CHAT_FIXED_FROM`, premier jour complet compté par le collecteur 1.6.18, mis en service le 11/12 au soir ; à reculer si la mise en service a eu lieu plus tard). À partir de cette date, rien n'est signalé |
+| Ce qui est **gardé et marqué** | rien n'est retiré des chiffres. Rosters et Comparateur (chevauchement sur la durée, écran, PDF, CSV, rapport mensuel) et Audiences (paires en personnes-jours) : « dont N journée(s) en chat partagé probable » sous la paire, parmi les journées qui comptent, et une note datée. Détail brut (liens de la Carte, paires et matrice d'« En commun ») : paire signalée si elle a une journée signalée depuis le premier jour du détail (`window.sharedChatRows`, `lib/use-shared-chat.ts`) : trait en pointillé et ligne de légende sur la Carte, mention dans la fiche quand la plus proche est signalée, « chat partagé probable » sous la paire, astérisque dans la case de la matrice. Images « Partager cette vue » : une ligne de note nommant les paires signalées (Carte, Rosters) ou la mention sur la paire (Comparateur, sauf « moins de 10 ») ; rien si aucune paire signalée n'y figure |
+| Ce qui est **exclu** | les recommandations de Ma Constellation (`constellationRecs`) : une journée signalée ne compte ni dans la somme, ni dans le pic de 10, ni dans les journées ; une paire sans journée valable n'est pas recommandée. Note datée sous la liste tant que la fenêtre commence avant le 12/12/2026 |
+
+Mesure en base du 11/12 (lecture seule, 14 190 paires-jours du 23/11 au 10/12) : les recoupements naturels plafonnent vers 45 % ; 27 paires-jours dépassent 50 % (18 dépassent 80 %), presque toutes des sessions de chat partagé (dfg, florence, littlebigwhale et ultia le 08/12 ; marex, wakzlol, rhobalas_lol ; alderiate, sakor_, wakzlol ; hiro_llol et traytonlol le 01/12…).
+
+Limites : c'est une heuristique, pas une détection ; 1 à 2 cas douteux sont possibles (dfg · zerator le 27/11 à 50,6 %, signalé). Une vraie session de chat partagé sous 50 % de la plus petite chaîne n'est pas signalée. Le détail brut est marqué sur la journée entière : une paire signalée pour un jour l'est sur toute la fenêtre des liens. Les autres chiffres gonflés par le chat partagé (viewers actifs, messages, Net Reach) ne sont pas signalés.
 
 ### Rang d'implication du chat (Par chaîne, 2.0.18)
 

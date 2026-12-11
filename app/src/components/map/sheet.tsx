@@ -7,6 +7,7 @@ import { ChannelAvatar } from "@/components/channel-avatar"
 import { Tool } from "@/components/map/chrome"
 import { fmt, pct } from "@/lib/format"
 import type { MapApi, MapNotice } from "@/legacy/bridge"
+import { sharedChatText } from "@/lib/overlap-days"
 
 /** « de » devant un nom de chaîne, élidé devant une voyelle (« Fiche d’etoiles »). */
 export const deC = (c: string) => (/^[aeiouyhàâéèêëîïôöûü]/i.test(c) ? "d’" : "de ") + c
@@ -52,7 +53,7 @@ function Spark({ pts }: { pts: Info["spark"] }) {
   )
 }
 
-export function MapSheet({ info, api }: { info: Info; api: MapApi | null }) {
+export function MapSheet({ info, api, shared }: { info: Info; api: MapApi | null; /** 2.5.1 : la paire (chaîne, plus proche) est au chat partagé probable */ shared?: boolean }) {
   const near = info.near
   return (
     <div role="region" data-hud-zone="sheet" aria-label={`Fiche ${deC(info.c)}`} className="map-glass absolute bottom-3 left-3 z-20 flex max-h-[calc(100%-70px)] w-[min(340px,calc(100%-24px))] flex-col overflow-y-auto rounded-[20px] px-3.5 py-3 animate-in fade-in-0 slide-in-from-bottom-2 duration-200 motion-reduce:animate-none">
@@ -82,6 +83,7 @@ export function MapSheet({ info, api }: { info: Info; api: MapApi | null }) {
                 </button>
                 {/* la part sur sa propre ligne : le nom de la voisine n'est jamais rogné par la phrase */}
                 <span className="basis-full text-(--map-ink) tabular-nums" title={`${fmt(near.n)} viewers actifs ${deC(info.c)} écrivent aussi chez ${near.c} (même chiffre que sur le trait)`}><b className="font-semibold">{pct(near.share)}</b> de ses viewers actifs y écrivent aussi</span>
+                {shared && <span className="basis-full text-[12px] text-(--map-ink-muted)">{sharedChatText.pair} : part surestimée avant le 12/12/2026</span>}
               </>
             ) : <span className="text-(--map-ink-muted)">aucune chaîne reliée</span>}
           </dd>

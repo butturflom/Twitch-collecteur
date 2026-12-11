@@ -23,7 +23,7 @@ import { panel } from "@/components/overview/parts"
 import { Segmented } from "@/components/shared/segmented"
 import { Hint } from "@/components/ui/hint"
 import { PageTabs } from "@/components/ui/page-tabs"
-import { OVERLAP_MIN_ACTIVES, OVERLAP_MIN_DAYS, OVERLAP_SCREEN_PAIRS, barMax, overlapDays, overlapText, type OverlapDays } from "@/lib/overlap-days"
+import { OVERLAP_MIN_ACTIVES, OVERLAP_MIN_DAYS, OVERLAP_SCREEN_PAIRS, barMax, overlapDays, overlapText, sharedChatText, type OverlapDays } from "@/lib/overlap-days"
 import { ShareButton, ShareDialog } from "@/components/shared/share-dialog"
 import type { RosterShareIn } from "@/lib/share-cards"
 import { composeRoster } from "./share-roster"
@@ -296,6 +296,8 @@ export function OverlapCard({ o, max = OVERLAP_SCREEN_PAIRS, title = "Chevauchem
                         <span className="min-w-0">{overlapText.fragile}</span>
                       </p>
                     )}
+                    {/* 2.5.1 : journées gardées dans les chiffres, signalées par un texte (pas par une couleur seule) */}
+                    {p.sharedChat > 0 && <p className="mt-0.5 text-[11px] text-dusk">{sharedChatText.days(p.sharedChat)}</p>}
                   </li>
                 ))}
               </ul>
@@ -305,6 +307,7 @@ export function OverlapCard({ o, max = OVERLAP_SCREEN_PAIRS, title = "Chevauchem
           )}
           {rest && <p className="mt-1 text-xs text-dusk">{rest}</p>}
           {r.pairs.some((p) => p.fragile) && <p className="mt-1 text-xs text-dusk">{overlapText.fragileRule}</p>}
+          {r.pairs.some((p) => p.sharedChat > 0) && <p className="mt-1 text-xs text-dusk">{sharedChatText.note}</p>}
           {r.excluded > 0 && <p className="mt-1 text-xs text-dusk">{overlapText.excluded(r.excluded)}</p>}
           <p className="mt-2 text-[11px] text-dusk">
             Viewers actifs : ont écrit au moins un message. Une journée compte si les deux chaînes en ont au moins {OVERLAP_MIN_ACTIVES}. Les jours ne s'additionnent pas.
@@ -788,7 +791,7 @@ function RosterCard({ roster, byChan, ready, period, win, onEdit, onDelete, onPi
       estimated: r.estimated ? { days: r.estimated.days, from: r.estimated.from, to: r.estimated.to, cutTotal: r.estimated.cut?.total ?? null } : null,
       period, missing: r.missing.length,
       pairs: r.pairs.map((p) => ({ a: p.a.c, b: p.b.c, n: p.shared })),
-      dayPairs: o ? o.pairs.map((p) => ({ a: p.a, b: p.b, median: p.median, shared: p.shared })) : [],
+      dayPairs: o ? o.pairs.map((p) => ({ a: p.a, b: p.b, median: p.median, shared: p.shared, sharedChat: p.sharedChat })) : [],
     }
   }
   return (

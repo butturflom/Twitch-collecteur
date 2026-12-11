@@ -1752,6 +1752,8 @@ function renderMap(q){
     select:id=>select(id||null,true),find:id=>{mapView.grp=null;mapView.grpId=null;markGroups();select(id,true)},group:g=>setGroup(g),pair,
     // 2.2.0 : le HUD a changé de taille (Ma Constellation) : zones relues, et la vue d'ensemble recadrée dans le cadre utile
     zonesChanged:()=>{zt=-1e9;if(mapView.auto&&!mapView.sel)fitIds(null)},
+    // 2.5.1 : paires au chat partagé probable (clés « a b », noms triés, calculées en React : lib/use-shared-chat.ts) : trait en pointillé
+    sharedChat:keys=>{const K=new Set(keys);edges.forEach((e,i)=>lines[i].classList.toggle('scp',K.has(e.a<e.b?e.a+' '+e.b:e.b+' '+e.a)))},
     stop:()=>{cancelAnimationFrame(radarRaf);radarRaf=0;cancelAnimationFrame(anim);if(mapStarsHook===starsHook)mapStarsHook=null}};
   const starsHook=()=>{readStars();draw()};mapStarsHook=starsHook;
   if(mapView.auto)Object.assign(mapView,(f=>({k:f.k,tx:f.tx,ty:f.ty}))(fitView(!!mapView.sel))); // 2.1.2 : vue d'ensemble dans le cadre utile
@@ -2566,7 +2568,7 @@ function renderOverlap(q){
     spread:spreadOf(q.pres,V),matrix:matrixData(top,by,true),chans:keys.length,pairs,
     // ce que la page lit en plus : bandeau des raids de la période, chaînes affichées, jour en cours et seuils des paires en
     // personnes-jours (mêmes fonctions et mêmes constantes que la Vue d'ensemble, mais recalculés ici à chaque rendu d'Audiences)
-    ctx:{channels:shown().map(who),todayD:dayKey(Date.now()),pairMax:PAIR_MAX,pairMin:PAIR_MIN,raids:raidTickerData(q)}}}));
+    ctx:{channels:shown().map(who),todayD:dayKey(Date.now()),pairMax:PAIR_MAX,pairMin:PAIR_MIN,raids:raidTickerData(q),since:q.t0?dayKey(q.t0):''}}}));
 }
 const OV_TIPS={all:'Ont écrit au moins un message sur la période',multi:'Ont écrit sur au moins 2 chaînes suivies',
   move:'Ont changé de stream au moins une fois (message suivant chez une autre chaîne, moins de 3 h après)',often:`Ont changé de stream ${OV_OFTEN} fois ou plus`};
@@ -2835,7 +2837,8 @@ async function periodReach(chans,days){
   catch(e){if(/PGRST202|Could not find the function|404/.test(e.message))return null;throw e}}
 window.periodReach = periodReach
 // Chevauchement sur la durée (écran Rosters) : lignes des rollups quotidiens, journées terminées (heure de Paris, aujourd'hui exclu).
-// Le calcul est dans app/src/lib/overlap-days.ts. null : pas de base Supabase ou base sans ces tables.
+// Le calcul est dans app/src/lib/overlap-days.ts. null : pas de base Supabase ou base sans ces tables. a_only, b_only (2.5.1) : pour
+// repérer les journées « chat partagé probable » (isSharedChatLikely).
 async function allRows(path){ // PostgREST rend au plus 1 000 lignes par réponse : on avance jusqu'à une réponse vide
   const rows=[];
   for(let page=0;page<200;page++){
@@ -2849,7 +2852,7 @@ async function overlapRows(chans,days,max){
   const today=dayKey(Date.now()),d0=new Date(Date.parse(today+'T00:00:00Z')-days*DAY).toISOString().slice(0,10);
   const inList=l=>'in.('+l.map(encodeURIComponent).join(',')+')',win='d=gte.'+d0+'&d=lt.'+today;
   const readActives=()=>allRows('daily_streamer_rollup?select=d,c,unique_chatters&c='+inList(chans)+'&'+win+'&order=d.asc,c.asc');
-  const readShared=l=>l.length<2?Promise.resolve([]):allRows('daily_overlap_matrix?select=d,a,b,shared_viewers&a='+inList(l)+'&b='+inList(l)+'&'+win+'&order=d.asc,a.asc,b.asc');
+  const readShared=l=>l.length<2?Promise.resolve([]):allRows('daily_overlap_matrix?select=d,a,b,shared_viewers,a_only,b_only&a='+inList(l)+'&b='+inList(l)+'&'+win+'&order=d.asc,a.asc,b.asc');
   try{
     if(!max){const [actives,shared]=await Promise.all([readActives(),readShared(chans)]);return {actives,shared,kept:chans}}
     const actives=await readActives(),sum=new Map();
@@ -2864,9 +2867,18 @@ window.overlapRows = overlapRows
 async function constellationRows(stars,d0){
   if(!isCloud()||!stars.length||!d0)return null;
   const l='in.('+stars.map(encodeURIComponent).join(',')+')';
-  try{return await allRows('daily_overlap_matrix?select=d,a,b,shared_viewers&or=(a.'+l+',b.'+l+')&d=gte.'+d0+'&order=d.asc,a.asc,b.asc')}
+  try{return await allRows('daily_overlap_matrix?select=d,a,b,shared_viewers,a_only,b_only&or=(a.'+l+',b.'+l+')&d=gte.'+d0+'&order=d.asc,a.asc,b.asc')}
   catch(e){if(/PGRST205|42P01|Supabase 404/.test(e.message))return null;throw e}}
 window.constellationRows = constellationRows
+// 2.5.1, chat partagé probable sur les vues du détail brut (liens de la Carte, « En commun » d'Audiences) : lignes de
+// daily_overlap_matrix du jour d0 au jour until exclu (until : SHARED_CHAT_FIXED_FROM, donné par React, lib/overlap-days.ts, où est la
+// règle). Rien à lire si d0 >= until (aucune requête). shared_viewers >= 6 : en dessous, une journée ne peut pas dépasser 50 % d'une
+// base d'au moins 10. null : pas de base Supabase, ou base sans la table.
+async function sharedChatRows(d0,until){
+  if(!isCloud()||!d0||!until)return null;if(!(d0<until))return [];
+  try{return await allRows('daily_overlap_matrix?select=d,a,b,shared_viewers,a_only,b_only&d=gte.'+d0+'&d=lt.'+until+'&shared_viewers=gte.6&order=d.asc,a.asc,b.asc')}
+  catch(e){if(/PGRST205|42P01|Supabase 404/.test(e.message))return null;throw e}}
+window.sharedChatRows = sharedChatRows
 // Historique du réseau entier (fonction SQL network_history, voir schema.sql) ; les viewers uniques du réseau passent par periodReach(['*'], jours).
 async function networkHistory(days){
   if(!isCloud())return null;

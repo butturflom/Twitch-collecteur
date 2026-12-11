@@ -237,9 +237,9 @@ Déjà en place, rien à construire : autorisations limitées à une action et u
 |---|---|---|---|---|
 | 1 | Écoute IRC anonyme, sans base (`scripts/prototypes/chat-partage/ecoute.mjs`) ; critère : copies marquées par `source-room-id` et reliées à leur original | Sonnet high | écoute réelle | **Fait le 11/12** : 1er essai sans session ; 2e (15:16 UTC) : 297 copies sur 524 messages chez hiro_llol, toutes marquées, 155 personnes sur 252 en trop ; lien `source-id` → `id` invérifiable (chaînes d'origine non écoutées). Accepté par l'utilisateur **avec réserve** |
 | 2 | Collecteur 1.6.18 (deux copies) : copie ignorée dans la chaîne qui la reçoit ; test en CI ; `CHANGELOG.md`, `CALCULS.md`, `DOCKER.md` | Sonnet high | `scripts/test-chat-partage.mjs` (25 cas), `node --check`, `verifier-version.mjs` | **En revue le 11/12** ; collecteur jamais lancé avec la 1.6.18 |
-| 3 | Signaler dans le tableau de bord les journées antérieures à la 1.6.18 pour les chaînes en chat partagé | à évaluer | — | à évaluer après la mise en service |
+| 3 | Tableau de bord 2.5.1 : paires-jours d'avant le 12/12 à plus de 50 % en commun (plus petite chaîne ≥ 10) signalées « chat partagé probable », gardées dans les chiffres, retirées des recommandations de Ma Constellation (option B ; seuil de 50 % choisi par l'utilisateur le 11/12 après lecture seule N2 : 27 paires-jours sur 14 190 au-dessus de 50 %, 18 au-dessus de 80 %, plafond naturel vers 45 %) | Sonnet high | 73 tests, fumée, build, captures `overlap-archives/chat-partage-2026-12-11/` | **En revue le 11/12** ; vraies données non vues ; images partagées et PDF non regardés |
 
-Coût réel des étapes 1 et 2 : 2 agents Sonnet high (estimé : 2 sessions Sonnet high, idem).
+Coût réel des étapes 1 à 3 : 3 agents Sonnet high (estimé : 2 sessions Sonnet high, plus l'étape 3 estimée M : idem). Collecteur 1.6.18 en service depuis le 11/12, 16:53.
 
 ### Chantier « Deep Space » (09/12 ; D9-13 à D9-20 ; un lot à la fois, chacun sur « lance »)
 

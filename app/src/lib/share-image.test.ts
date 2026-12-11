@@ -49,6 +49,14 @@ describe("garde-fous de l'image partagée", () => {
     assert.equal(shareCopy(scene(), s, NOW).subtitle, "2 chaînes : la chaîne choisie et ses voisines reliées")
   })
 
+  it("2.5.1 : paire au chat partagé probable dans l'image : mention courte ; sinon rien", () => {
+    const sel = pickShare(scene())
+    assert.ok(!shareCopy(scene(), sel, NOW).notes.some((n) => /probable/.test(n)))
+    const sc = scene({ likely: ["etoiles zerator", "ponce zerator"] }) // zerator · ponce : sous 10, pas dans l'image, pas nommée
+    const notes = shareCopy(sc, pickShare(sc), NOW).notes.filter((n) => /probable/.test(n))
+    assert.deepEqual(notes, ["Chat partagé probable : zerator · etoiles (part surestimée avant le 12/12/2026)."])
+  })
+
   it("paire : titre et nombre en commun, ou chat partagé sans chiffre", () => {
     const a = pickShare(scene({ focus: { kind: "paire", core: ["zerator", "etoiles"], set: ["zerator", "etoiles"] } }))
     const ca = shareCopy(scene(), a, NOW)

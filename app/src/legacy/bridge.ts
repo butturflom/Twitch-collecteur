@@ -313,7 +313,9 @@ export interface OverlapData {
   pairs: { a: Who; b: Who; n: number; share: number; j: number }[]
   /** ce que la page lit en plus, recalculé à chaque rendu d'Audiences (elle ne dépend pas de la Vue d'ensemble) : chaînes affichées,
    *  jour en cours (clé du cache des paires), seuils des paires en personnes-jours et bandeau des raids de la période */
-  ctx: { channels: Who[]; todayD: string; pairMax: number; pairMin: number; raids: RaidTickerData }
+  ctx: { channels: Who[]; todayD: string; pairMax: number; pairMin: number; raids: RaidTickerData
+    /** 2.5.1 : premier jour (heure de Paris) du détail brut de la période, pour signaler le chat partagé probable ; vide sans donnée */
+    since: string }
 }
 
 export interface FlowRoute {
@@ -405,6 +407,8 @@ export interface MapApi {
   pair: (list: string[] | null) => string[]
   /** « Partager cette vue » (2.4.0) : la scène montrée à cet instant (planètes, liens, mise en avant), pour l'image composée en React */
   scene: () => MapScene
+  /** 2.5.1 : liens au chat partagé probable (clés « a b », noms triés), tracés en pointillé ; les autres redeviennent pleins */
+  sharedChat: (keys: string[]) => void
 }
 /** Ce que le moteur signale à React : fiche de la chaîne choisie, noms masqués, chaînes déplacées, groupe mis en avant. */
 export interface MapNotice {
@@ -509,6 +513,9 @@ declare global {
     /** Ma Constellation (2.2.0) : lignes de daily_overlap_matrix touchant l'une des chaînes choisies, depuis d0 (« AAAA-MM-JJ »).
      *  null : pas de base Supabase, ou base sans la table. Une seule requête (par pages de 1 000). */
     constellationRows?: (stars: string[], d0: string) => Promise<SharedRow[] | null>
+    /** 2.5.1 : lignes de daily_overlap_matrix de d0 à until exclu (shared_viewers ≥ 6, avec a_only et b_only), pour signaler le chat
+     *  partagé probable sur la Carte et dans « En commun » ; [] si d0 ≥ until (aucune requête), null sans base. */
+    sharedChatRows?: (d0: string, until: string) => Promise<SharedRow[] | null>
     channelHistory?: (c: string, days: number) => Promise<ChannelHistory | null>
     /** null : fonction SQL absente (base pas à jour) ; liste vide en mode local */
     channelLives?: (c: string, days: number) => Promise<LiveRun[] | null>
