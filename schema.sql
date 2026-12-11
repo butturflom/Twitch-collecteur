@@ -952,6 +952,12 @@ begin
     perform build_daily_followers(target_date);
   exception when others then raise warning 'followers du % impossibles : %', jour, sqlerrm;
   end;
+  -- couverture d'écoute du jour (table daily_coverage) : lue dans ecoute, indépendante de la présence ; isolée, comme les followers.
+  -- Une journée pas encore terminée est ignorée par la fonction elle-même.
+  begin
+    perform build_daily_coverage(target_date);
+  exception when others then raise warning 'couverture d''écoute du % impossible : %', jour, sqlerrm;
+  end;
   -- jour déjà purgé par cleanup() : on garde le rollup existant au lieu de l'écraser par du vide (backfill sur une longue période).
   -- Participation, modération et événements ne dépendent pas de la présence : ils se recalculent quand même, tant que leur détail existe.
   -- La modération et les événements sont isolés : leur échec ne doit pas annuler le reste de la nuit (les présences ne sont gardées qu'un jour).
@@ -1327,6 +1333,91 @@ grant execute on function backfill_daily_followers() to service_role;
 -- événements des journées dont le détail existe encore. Sans effet sur ce qui est déjà résumé.
 select backfill_daily_followers();
 select backfill_daily_events();
+
+-- ============================================================
+-- Couverture d'écoute par chaîne et par jour (11/12/2026 ; lot S2 de ETUDE-STATISTIQUE.md, §10)
+-- ============================================================
+-- « ecoute » (périodes pendant lesquelles le collecteur lisait le chat d'une chaîne) est purgée 60 jours après la FIN de chaque période
+-- (cleanup) : la première purge tombe vers le 17/01/2027. Sans résumé, on ne saurait plus dire, pour une journée passée, quelle part
+-- de la journée était écoutée, donc si les chiffres de ce jour sont fiables. Que des secondes par chaîne et par jour, aucune identité,
+-- jamais purgé.
+-- Cette section est complète à elle seule (table, droits, fonctions, rattrapage) : elle peut être rejouée sans le reste du fichier, mais
+-- la fonction run_daily_overlap_rollup (plus haut) doit être rejouée avec elle, car c'est elle qui appelle build_daily_coverage.
+--
+-- Définition : listened_s = secondes écoutées par la chaîne ce jour-là = UNION des périodes de « ecoute » de la chaîne, découpées sur
+-- le jour de Paris (une période dure souvent plusieurs jours), plafonnée à la durée réelle du jour (23, 24 ou 25 h aux changements
+-- d'heure). L'union compte une fois le temps où deux périodes d'une même chaîne se chevauchent (double écoute : 24/11, 29/11), donc
+-- la couverture ne dépasse jamais 100 % ; elle ne dit pas pour autant que les messages de ce temps n'ont pas été comptés deux fois.
+-- periods = nombre de périodes de « ecoute » qui touchent ce jour (redémarrages, coupures) ; pas de ligne = la chaîne n'a pas été
+-- écoutée du tout ce jour-là (ou ses périodes étaient déjà purgées) : « pas de ligne » veut dire « zéro seconde connue », jamais un
+-- zéro écrit. Une journée n'est écrite que terminée (jour de Paris), et une valeur n'est jamais remplacée par une plus petite : la
+-- purge d'« ecoute » peut raccourcir ce qu'on relit, pas ce qu'on a déjà résumé.
+-- ≈ 100 lignes par jour, soit environ 5 Mo par an index compris.
+create table if not exists daily_coverage (
+  d text not null,                          -- jour (AAAA-MM-JJ, heure de Paris)
+  c text not null,                          -- chaîne
+  listened_s int not null,                  -- secondes écoutées ce jour-là (union des périodes, au plus la durée du jour)
+  periods int not null,                     -- périodes d'écoute qui touchent ce jour
+  primary key (d, c)
+);
+-- Sécurité (même motif que les autres tables daily_*) : lecture par le code du tableau seulement, aucune écriture pour la clé publique.
+alter table daily_coverage enable row level security;
+drop policy if exists read_all on daily_coverage; create policy read_all on daily_coverage for select to anon, authenticated using ((select public.board_ok()));
+revoke all on daily_coverage from anon, authenticated;
+grant select on daily_coverage to anon, authenticated;
+grant all on daily_coverage to service_role;
+
+-- Écrit la journée de Paris « target_date » et renvoie le nombre de lignes écrites (0 si la journée n'est pas terminée).
+create or replace function build_daily_coverage(target_date date) returns integer
+language plpgsql set search_path = public, pg_catalog as $$
+declare
+  jour text := to_char(target_date, 'YYYY-MM-DD');
+  t0 bigint := (extract(epoch from (target_date::timestamp at time zone 'Europe/Paris'))*1000)::bigint;
+  t1 bigint := (extract(epoch from ((target_date + 1)::timestamp at time zone 'Europe/Paris'))*1000)::bigint;
+  k integer;
+begin
+  -- journée terminée seulement (jour de Paris)
+  if target_date >= (now() at time zone 'Europe/Paris')::date then return 0; end if;
+  with u as (
+         select h.c, range_agg(int8range(greatest(h.s, t0), least(h.e, t1))) as r, count(*)::int as n
+         from ecoute h
+         where h.s < t1 and h.e > t0 and h.e > h.s      -- période non vide qui touche le jour
+         group by h.c),
+       l as (select u.c, u.n, (select coalesce(sum(upper(x) - lower(x)), 0) from unnest(u.r) x) as ms from u),
+       w as (insert into daily_coverage (d, c, listened_s, periods)
+             select jour, l.c, least(round(l.ms / 1000.0)::int, ((t1 - t0) / 1000)::int), l.n from l where l.ms > 0
+             on conflict (d, c) do update set listened_s = excluded.listened_s, periods = excluded.periods
+               where excluded.listened_s > daily_coverage.listened_s
+             returning 1)
+  select count(*) into k from w;
+  return k;
+end $$;
+
+-- Rattrapage de la couverture : TOUS les jours de Paris couverts par « ecoute », hier compris, aujourd'hui exclu. Même résultat que
+-- build_daily_coverage jour par jour (elle l'appelle). Rejouable. Renvoie le nombre de lignes écrites.
+create or replace function backfill_daily_coverage() returns integer
+language plpgsql set search_path = public, pg_catalog as $$
+declare
+  k integer := 0; j date; d0 date; d1 date;
+  today date := (now() at time zone 'Europe/Paris')::date;
+begin
+  select (to_timestamp(min(s) / 1000.0) at time zone 'Europe/Paris')::date, (to_timestamp(max(e) / 1000.0) at time zone 'Europe/Paris')::date
+    into d0, d1 from ecoute;
+  if d0 is null then return 0; end if;
+  for j in select g::date from generate_series(d0, least(d1, today - 1), interval '1 day') g loop
+    k := k + build_daily_coverage(j);
+  end loop;
+  return k;
+end $$;
+
+revoke all on function build_daily_coverage(date) from public, anon, authenticated;
+grant execute on function build_daily_coverage(date) to service_role;
+revoke all on function backfill_daily_coverage() from public, anon, authenticated;
+grant execute on function backfill_daily_coverage() to service_role;
+
+-- Rattrapage à l'exécution de ce script : tous les jours déjà en base, avant la première purge d'« ecoute » (vers le 17/01/2027).
+-- Sans effet sur ce qui est déjà résumé.
+select backfill_daily_coverage();
 
 -- Rattrapage : agrège les « days » derniers jours terminés (ceux dont il reste des présences en base).
 create or replace function backfill_daily_rollup(days int default 30) returns void

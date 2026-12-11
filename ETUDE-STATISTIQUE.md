@@ -52,7 +52,7 @@ Pour A4 (retour d'un jour à l'autre), je recommande la voie (a), une fois R10 p
 
 ---
 
-**Statut : S1, inventaire** (11/12/2026). Document unique de l'étude : S2 (indice de confiance), S3 (définitions), S4 (robustesse) et S5 (restitution) le compléteront. Plan validé par l'utilisateur : `IDEES.md`, « Étude statistique S1 à S5 » (lignes 298 à 312).
+**Statut : S1, inventaire** (11/12/2026) ; **S2, règles de confiance : §10** (11/12/2026). Document unique de l'étude : S2 (indice de confiance), S3 (définitions), S4 (robustesse) et S5 (restitution) le compléteront. Plan validé par l'utilisateur : `IDEES.md`, « Étude statistique S1 à S5 » (lignes 298 à 312).
 
 **But de S1** : dire, chiffre par chiffre et thème par thème, ce qu'Overlap peut mesurer avec ses propres données, avec quelle source, sur quelle fenêtre, avec quelle précision et quelles limites. S1 ne change aucune règle, aucun calcul, aucun libellé : c'est un relevé. Les choix qui reviennent à l'utilisateur sont rassemblés en §6.
 
@@ -587,3 +587,108 @@ Conséquences pour S2 et A9 :
 2. **Échéance d'`ecoute`** : la purge est `e < maintenant − 60 j` (`schema.sql:552`), donc une période disparaît 60 jours après sa **fin**. Premier relevé le 18/11 : les premières périodes terminées (le 18 et le 19/11, avant les redémarrages) disparaissent **à partir du 17/01/2027**, les suivantes au fil des jours. L'« avant ~22/01 » de la §6 et de `SUIVI.md` devient **« avant ~17/01 »**. R11 corrigée sert de base à S2.
 3. Les périodes de `ecoute` couvrent des durées de plusieurs jours d'affilée : toute métrique de couverture doit découper par jour comme ci-dessus.
 
+
+---
+
+## 10. S2 · Indice de confiance (11/12/2026)
+
+**Conclusion de la synthèse (e), appliquée : afficher la couverture, pas un score.** S2 définit quatre dimensions lisibles chacune à part, dit lesquelles valent pour quel chiffre, fixe trois niveaux d'affichage pour la couverture d'une journée, et liste les journées à marquer. Rien n'est lu par le tableau de bord avant S5. Le résumé quotidien de la couverture (`daily_coverage`, `schema.sql`, tableau de bord 2.5.4) sauve la couverture avant la première purge d'`ecoute` (vers le 17/01/2027). S2 absorbe L12 (complétude des journées).
+
+### 10.1 Les quatre dimensions
+
+**Couverture d'écoute** (le collecteur lisait-il le chat ?).
+- Par chaîne et par jour de Paris : `listened_s ÷ durée du jour`, où `listened_s` est l'**union** des périodes d'`ecoute` de la chaîne, découpées sur le jour (table `daily_coverage`). La durée du jour est celle du jour de Paris : 86 400 s, 82 800 s (23 h, dernier dimanche de mars) ou 90 000 s (25 h, dernier dimanche d'octobre), soit `(minuit suivant − minuit)`. Pour une chaîne ajoutée dans la journée (`channels.added`), le dénominateur commence à l'ajout, pas à minuit.
+- Pour le réseau : `Σ listened_s ÷ Σ durées`, sur les chaînes suivies ce jour-là. Dénominateur : les chaînes de `channels` ajoutées avant la fin du jour, ou, s'il y en a davantage, les chaînes distinctes de `daily_coverage` et de `daily_streamer_rollup` ce jour-là. **Il ne faut pas prendre pour dénominateur les seules lignes de `daily_coverage`** : une chaîne jamais écoutée ce jour-là n'y a pas de ligne, et la couverture serait surestimée (19 et 20/11 : de 30 à 100 chaînes). Limite : un retrait de chaîne n'est pas daté (A7) ; une chaîne retirée depuis n'est plus dans `channels`, donc le réseau d'un jour ancien peut être un peu surestimé.
+- Ce que la couverture ne voit pas : un trou de l'API Twitch seule (chat lu, relevés manquants), et la **double écoute** (l'union plafonne à 100 %, mais les messages écoutés deux fois ont pu être comptés deux fois : 23/11, 24/11, 29/11). `periods > 1` ne le prouve pas (un redémarrage donne aussi plusieurs périodes).
+
+**Complétude du traitement de nuit** (les résumés de la journée existent-ils ?). Ce que chaque table prouve, et ne prouve pas (`schema.sql`, `run_daily_overlap_rollup`, `build_daily_hll`, `recover_daily_processing`) :
+
+| Table | Ce qu'une ligne prouve | Ce qu'elle ne prouve pas |
+|---|---|---|
+| `daily_streamer_rollup` | la routine de nuit a tourné pour ce jour et cette chaîne avait au moins une présence | que la présence était complète (trou de collecte) ; l'absence de ligne est **ambiguë** : chat muet ou traitement manquant. Colonnes `live_*`, `kind_*`, `mod_*`, `ev_*` : `null` = inconnu, `0` = mesuré à zéro |
+| `daily_overlap_matrix` | l'étape « paires » a tourné (supprimée puis réécrite dans la même transaction) | l'absence de ligne ne distingue pas « aucun viewer commun » de « non calculé » : elle ne prouve rien seule ; avec `daily_streamer_rollup` non vide, c'est le critère « complete » de `recover_daily_processing` |
+| `daily_hll` | `build_daily_hll` a tourné après les présences ; la ligne `c = '*'` n'existe que si au moins une ligne de chaîne existe | l'exactitude des registres ; une esquisse n'est jamais recalculée si les présences sont purgées |
+| `daily_processing_status` | état de la dernière reprise : `complete` (lignes présentes), `incomplete`, `error` (avec `last_error`), `pending` | **`source_missing` ne prouve rien** : la fonction l'écrit dès que `presence` est vide, même si les résultats existent. N'existe que pour les jours vus par la reprise (depuis le 02/12, fenêtre de 1 jour). **Non lisible par la clé publique** (aucune politique) : S5 ne pourra pas s'en servir sans nouveau droit ; elle doit déduire la complétude des trois rollups lisibles |
+
+Règle proposée : une journée est **traitée** si `daily_streamer_rollup` a au moins une ligne, `daily_overlap_matrix` au moins une ligne et `daily_hll` la ligne `*`. Sinon elle est **non traitée** (chiffre non calculable, pas zéro). Aucune de ces tables ne prouve que l'**entrée** était complète : c'est le rôle de la couverture.
+
+**Volume** (assez de viewers actifs pour que le chiffre ait un sens). Base = `unique_chatters` de la chaîne ce jour-là (`daily_streamer_rollup`) ; pour une paire, `min(shared + a_only, shared + b_only)`. Seuils déjà en usage, repris tels quels : sous **10**, pas de chiffre (`SHARED_CHAT_MIN_BASE`, « moins de 10 » des Rosters, `CALCULS.md:230`, `:318`) ; sous **20**, « fragile » (`CALCULS.md:322`). Autres seuils existants à reprendre sans en inventer : 200 messages (modération pour 1 000 messages), 30 témoins (`min_temoins`, bilan des raids), 50 viewers et 10 min de live (rang d'implication).
+
+**Fraîcheur** (les chiffres sont-ils à jour ?). Deux repères à afficher, sans seuil nouveau : le **dernier jour disponible** (`max(d)` de `daily_streamer_rollup` ; attendu : hier, après le passage de 03:30 UTC) et l'**âge de `collector_status.last_seen`** (le collecteur répond-il ?). Le repère de 10 min des lives (`CALCULS.md:334-335`) existe déjà pour « en direct ». Pour une série de followers, `daily_followers.t` donne l'heure du relevé retenu.
+
+### 10.2 Quelles dimensions pour quel chiffre
+
+« oui » = la dimension s'applique et doit être affichée ; « — » = sans objet.
+
+| Famille (§3) | Couverture | Complétude | Volume | Fraîcheur | Remarque |
+|---|---|---|---|---|---|
+| Participation (lignes 9-14, `live_*`, `kind_*`) | oui, de la chaîne | oui (`live_*`, `kind_*` `null` = inconnu ; 24-30/11 vides) | oui (chaîne ≥ 10 actifs) | oui | trou non retranché des rollups |
+| Réseau et recoupements (matrice, paires, lignes 46, 68-69, 74) | oui, **des deux chaînes** de la paire (la plus faible compte) | oui (`daily_overlap_matrix`) | oui (paire ≥ 10, fragile < 20) | oui | chat partagé avant le 12/12 : marque à part (10.4) |
+| Viewers uniques HyperLogLog (lignes 3, 13, 23, 53, 66, 67, 82) | oui | oui (`daily_hll`, ligne `*`) | oui | oui | estimé ± 2,3 % : ne jamais mêler à l'exact |
+| Raids (lignes 42-44, 58-59, 75) | oui, de la chaîne **qui reçoit** | `raid_bilan.etat` dit déjà `complet`, `ecoute_incomplete`, etc. | 30 témoins (bilan) | oui | minimum : seuls les raids reçus par une chaîne suivie sont vus ; 47 doublons du 23 au 25/11 |
+| Modération (lignes 15-17) | oui | oui (`mod_*` `null` = inconnu) | 200 messages pour un taux | oui | sanctions annoncées par Twitch |
+| Followers (lignes 8, 19, 88) | — (relevés de l'API, pas du chat) | — | — | oui : `t` du relevé et âge de `last_seen` | une journée sans relevé n'a pas de ligne : inconnu |
+| Événements (subs, bits, premiers messages, lignes 5, 21, 86-87) | oui | oui (`ev_*` `null` = inconnu) | oui | oui | chaîne sans présence : pas de ligne |
+| Activité du jour, direct (lignes 25-31) | hors étude : la couverture et les trous sont déjà calculés à l'écran (`CALCULS.md:95`) | — | — | oui | — |
+
+### 10.3 Niveaux d'affichage de la couverture d'une journée (proposition, **à valider par l'utilisateur**)
+
+Seuils écrits **avant** l'essai du `scripts/test-couverture.mjs`, d'après la seule distribution observée le 11/12 (§9) : jours normaux **≥ 96 %** ; trous connus à 51,8 %, 61,6 %, 73,3 %, 75,3 %, 83,7 % et 88,1 % ; rien observé entre 88,1 % et 96 %.
+
+| Niveau | Couverture de la journée | Affichage proposé |
+|---|---|---|
+| **Complète** | ≥ 95 % | aucune mention |
+| **Partielle** | de 80 % inclus à 95 % exclu | mention « couverture 88 % » ; le chiffre reste affiché |
+| **Lacunaire** | < 80 % | mention en évidence ; le chiffre est affiché avec cette mention, écarté des bases de comparaison (S3, S4) |
+
+- 95 % : sous les 96 % du plus bas jour normal, au-dessus du plus haut jour à trou (88,1 %). Une marge de 1 point sous le plus bas jour normal laisse une chance de classer « partielle » une journée normale légèrement basse : c'est voulu, une mention de trop vaut mieux qu'un trou silencieux.
+- 80 % : dans l'écart entre 75,3 % (20/11) et 83,7 % (23/11), à égale distance du trou de 6 h 25 (73,3 %) et du trou de 2 h 44 (88,1 %). Un trou de 4 h 48 vaut exactement 80 %.
+- Seuils par chaîne et pour le réseau : les mêmes. Pour le réseau, afficher aussi le nombre de chaînes sous 80 % : une chaîne coupée une journée entière n'abaisse le réseau que de 1 point sur 100 chaînes.
+- Sur une période (7, 30, 90 jours) : afficher le nombre de journées partielles et lacunaires et la couverture moyenne pondérée par la durée, jamais une moyenne qui cache les trous.
+- Ces seuils ne disent rien de la qualité du chiffre pour un autre motif (chat partagé, double écoute, volume).
+
+### 10.4 Journées à marquer (A9)
+
+| Journée | Couverture mesurée (§9) | Cause | Autre limite |
+|---|---|---|---|
+| 18, 19 et 20/11 | 0,4 %, 28,5 %, 75,3 % | démarrage et montée de 30 à 100 chaînes | avant les premiers rollups (23/11) : hors étude |
+| 23/11 | **59,7 %** (83,7 % en additionnant les périodes) | non documentée ici ; double écoute probable (`CALCULS.md:42`) | messages, mots, passages possiblement gonflés ; 47 doublons de raids du 23 au 25/11 |
+| 24/11 | **49,0 %** (61,6 % en additionnant les périodes) | double écoute connue et trou | idem ; sans `live_*` ni `kind_*` (24-30/11) |
+| 26/11 | 51,8 % | cause non vérifiée | sans `live_*` ni `kind_*` |
+| 29/11 | 105,5 % avant union, 100 % après | périodes d'une même chaîne qui se chevauchent (double écoute) | messages possiblement comptés deux fois : à vérifier avant de s'en servir ; la couverture seule ne le montre pas |
+| 01/12 | ≥ 96 % | participation sans doute partielle (`SUIVI.md`) | **la couverture ne le détecte pas** : marque manuelle |
+| 02/12 | 88,1 % | trou de collecte de 15:09 à 17:53 | — |
+| 09/12 | 73,3 % | trou d'environ 6 h 25, non listé jusque-là ; cause non vérifiée (probablement la mise en service de la 1.6.17 et les opérations de base) | — |
+| Jusqu'au 11/12 inclus | indépendante | **chat partagé** : viewers actifs, messages et communs gonflés pour les chaînes concernées (collecteur 1.6.18 en service le 11/12 à 16:53) | marque à part, par paire-jour (`CALCULS.md:224-237`) |
+
+Les journées à couverture complète mais à marque connue (01/12, chat partagé, 29/11) sont la raison pour laquelle la couverture ne suffit pas seule : la marque manuelle reste nécessaire.
+
+### 10.5 Ce qu'il ne faut pas faire
+
+- **Un score composite.** Trois dimensions sur six sont non ou mal mesurées, les pondérations seraient arbitraires, il mêlerait exact et estimé, et l'historique est de moins de 30 journées propres (synthèse (e)).
+- **Lisser une journée lacunaire** : la remplacer par la moyenne des voisines, la mettre à l'échelle (« 88 % couvert, donc × 1,13 »), ou en retrancher le trou. On ne sait pas ce qui s'est dit pendant le trou.
+- **Interpoler** une journée sans résumé, ou écrire 0 à la place d'un résumé manquant : « pas de ligne » ou `null` = inconnu.
+- Dériver la complétude de `daily_processing_status.source_missing` ; prendre `periods > 1` pour une double écoute ; prendre pour dénominateur du réseau les seules chaînes qui ont une ligne de couverture.
+- Écrire dans `daily_coverage` une journée en cours, ou une valeur plus petite que celle déjà résumée.
+
+### 10.6 Essai sur les cas connus (seuils du 10.3, journées reconstituées sur 100 chaînes)
+
+`scripts/test-couverture.mjs` (PGlite, 121 vérifications, toutes réussies) reconstruit des périodes d'écoute reproduisant les cas connus et classe la couverture du réseau avec les seuils du 10.3, écrits avant l'essai. **Les journées reconstituées reprennent les pourcentages mesurés au §9, pas les données réelles** : l'essai vérifie la mécanique (union, découpe, seuils), non la couverture réelle de ces jours.
+
+| Journée reconstituée | Couverture | Niveau |
+|---|---|---|
+| 02/12, trou de 15:09 à 17:53 | 88,6 % (88,1 % mesuré : autres petits trous) | partielle |
+| 09/12, trou de 6 h 25 | 73,3 % | lacunaire |
+| 24/11 | 49,0 % (union, mesure du 11/12 en base) | lacunaire |
+| 26/11 | 51,8 % | lacunaire |
+| 23/11 | 59,7 % (union, mesure du 11/12 en base) | lacunaire |
+| 20/11 | 75,3 % | lacunaire |
+| journée à 99 % / 96 % / 100 % | 99 / 96 / 100 % | complète |
+| limites : 95,0 % / 94,9 % / 80,0 % / 79,9 % | | complète / partielle / partielle / lacunaire |
+| 29/11 (deux périodes qui se recouvrent) | 105,5 % en additionnant, **100 %** en union | complète |
+
+Constats : aucun trou connu n'est classé « complète » ; une journée à 99 % l'est ; le 02/12 (88,6 %) est à 6 points sous le seuil de 95 % et à 8 points au-dessus de 80 %. Une chaîne jamais écoutée un jour donné (99 chaînes sur 100 écoutées) donne 99 % si l'on divise par les 100 chaînes suivies, et 100 % si l'on divise par les seules lignes de `daily_coverage` : confirme la règle du 10.1.
+
+### 10.7 Validation sur les vraies périodes (11/12/2026, lecture seule, accord N2)
+
+La logique d'union de `build_daily_coverage` a été rejouée en simple `select`, sans rien écrire, sur `ecoute` pour les 23 jours du 18/11 au 10/12. **Elle corrige deux valeurs du §9**, calculées alors en additionnant les périodes : en double écoute, la somme comptait deux fois le même temps. Union : **23/11 = 59,7 %** (et non 83,7 %), **24/11 = 49,0 %** (et non 61,6 %), **29/11 = 100,0 %** (et non 105,5 %). Les autres jours sont identiques au §9 (96,4 à 100 % les jours normaux ; 18/11 : 0,4 % ; 19/11 : 28,5 % ; 20/11 : 75,3 % ; 26/11 : 51,8 % ; 02/12 : 88,1 % ; 09/12 : 73,3 %). Avec les seuils du §10.3 (complète ≥ 95 %, partielle de 80 à 95 %, lacunaire < 80 %) : **15 jours complets, 1 partiel (02/12) et 7 lacunaires (18, 19, 20, 23, 24 et 26/11, et le 09/12)**, soit 23 jours. Aucun jour normal n'est mal classé. Le dénominateur « chaînes suivies » et le dénominateur « chaînes écoutées » donnent les mêmes valeurs sur ces 23 jours (sauf du 18 au 20/11, où 30 puis 86 chaînes seulement étaient écoutées).

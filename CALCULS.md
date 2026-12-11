@@ -377,6 +377,21 @@ Limites.
 - Les événements sont ceux que le collecteur a pu lire : un trou d'écoute fait un jour sous-compté sans qu'il le sache ; ils ne valent que pour les chaînes suivies. Le sens exact de `first-msg` (premier message de la personne dans ce chat) reste à confirmer.
 - **Followers : un relevé par jour, pas une moyenne.** Le dernier relevé du jour peut être ancien si le collecteur s'est arrêté dans la journée (`t` le dit). Historique depuis le **18/11/2026** (premier relevé), rattrapé en une fois avant la première purge, le 17/01/2027 ; au-delà, la série ne dépend plus de la purge de `chan_meta`. Une chaîne ajoutée plus tard commence à sa première journée de relevés.
 
+### Couverture d'écoute par chaîne et par jour (2.5.4, 11/12/2026)
+
+Résumé écrit chaque nuit par `run_daily_overlap_rollup` pour la veille (jour de Paris), table `daily_coverage (d, c, listened_s, periods)`, jamais purgée, sans aucune identité. **Aucun écran ne la lit encore** (lot S5). Elle sauve la couverture avant la purge d'`ecoute` (60 jours après la fin de chaque période, première purge vers le 17/01/2027). Règles de lecture et seuils proposés : `ETUDE-STATISTIQUE.md` §10 ; test `scripts/test-couverture.mjs`.
+
+| Chiffre | Formule | Source |
+|---|---|---|
+| `listened_s` | secondes du jour de Paris pendant lesquelles le collecteur écoutait la chaîne : **union** des périodes d'`ecoute` de la chaîne, découpées sur le jour, plafonnée à la durée réelle du jour (82 800, 86 400 ou 90 000 s) | `ecoute` |
+| `periods` | nombre de périodes d'`ecoute` non vides qui touchent le jour | `ecoute` |
+| Couverture d'une chaîne | `listened_s ÷ durée du jour` (à partir de l'ajout de la chaîne si elle a été ajoutée dans la journée) | `daily_coverage`, `channels` |
+| Couverture du réseau | `Σ listened_s ÷ Σ durées` sur les chaînes **suivies** ce jour-là, pas sur les seules lignes de la table | `daily_coverage`, `channels` |
+
+Écriture : journée terminée seulement ; une valeur n'est jamais remplacée par une plus petite ; pas de ligne = chaîne non écoutée ce jour-là (inconnu, jamais un zéro écrit).
+
+Limites. Une double écoute (deux périodes d'une même chaîne qui se chevauchent : 23/11, 24/11, 29/11) est comptée une fois, donc plafonnée à 100 %, mais ses messages ont pu être comptés deux fois : la couverture ne le montre pas. Un trou de l'API Twitch seule (chat lu, relevés manquants) n'y apparaît pas non plus. Historique depuis le 18/11/2026 (premier jour d'écoute), rattrapé en une fois avant la première purge. Un retrait de chaîne n'est pas daté : le dénominateur du réseau d'un jour ancien peut être un peu faible.
+
 ## 4. Décisions prises le 27/11
 
 1. **Communautés les plus impliquées** : part des viewers qui écrivent chaque minute, puis messages pour 1 000 viewers ; subs à part ; raids hors du classement.
