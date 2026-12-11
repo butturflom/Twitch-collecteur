@@ -77,3 +77,5 @@ date,type,ligne_registre,resume,preuve,auteur
 2026-12-11,attente utilisateur,ATT-12,Mise en production de L7b et L8 vérifiée (« en cours » → « terminé techniquement »),"Recoupé : L7b et L8 appliqués en base le 09/12 ; 9 jobs pg_cron en succeeded le 10 et le 11/12 ; base remesurée à 333,8 Mo le 11/12 (PR #226)",Orchestrateur
 2026-12-11,chantier,CH-07,S1 et S2 faits ; reste S3 à S5 (« à faire » → « en cours »),,Orchestrateur
 2026-12-11,lot,S2,Couverture d'écoute appliquée (« en revue » → « terminé techniquement »),"Recoupé : PR #235 fusionnée ; schema.sql appliqué en base le 11/12 (daily_coverage, routine de nuit) ; rattrapage 2 202 lignes sur 23 jours, identique aux mesures en lecture seule, second passage 0 ligne",Orchestrateur
+2026-12-11,lot,S3,« à faire » → « en cours »,,Orchestrateur
+2026-12-11,lot,S3,"13 métriques définies, 1 reportée (« en cours » → « en revue »)","Rapporté : §11 de ETUDE-STATISTIQUE.md ; test PGlite 190/190 sur données d'essai calculées à la main ; P2 recalculée sur une vraie chaîne en lecture seule par deux routes (7,089)",Orchestrateur
