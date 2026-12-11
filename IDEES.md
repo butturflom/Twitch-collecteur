@@ -302,7 +302,7 @@ En parallèle, à l'utilisateur : remesure de la base le 11 ou 12/12 (335 Mo le 
 | a · A10 | `kind_*` du 24 au 30/11 écrits en base (écriture N3, accord du 11/12) | **Fait le 11/12** (99,3 à 100 % des messages ; fonction contournée à cause d'une ligne de test) |
 | b · A1 + A2 | Résumés quotidiens des événements et des followers (`schema.sql`, 2.5.3), correctif de `build_daily_participation` | **Fait le 11/12** (PR #234 ; appliqué en base : 2 202 lignes de followers, événements des 09 et 10/12) |
 | c · S2 | Indice de confiance : couverture d'écoute par jour (`daily_coverage`, union des périodes), complétude, volume, fraîcheur ; règles en §10 de l'étude, **pas de score composite** | **En revue le 11/12** (2.5.4 ; test 121/121 ; seuils 95 % et 80 % à valider ; rejeu en base et rattrapage avant le 17/01 sur « oui ») |
-| d | Resynchronisation du registre (lignes en retard : D2, D3, D4, D6, D7, ATT-12, L6…) | à faire |
+| d | Resynchronisation du registre (D2 à D7, ATT-12 clos avec preuve ; CH-07 passé « en cours » ; META-001 à jour) | **Fait le 11/12** (L6, CH-06, ATT-08 laissés ouverts : des restes existent) |
 
 ### Étude statistique S1 à S5 (ordre validé le 05/12 ; S1 ne dépend plus que de l'audit, qui est fait)
 
