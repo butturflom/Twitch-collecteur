@@ -229,6 +229,15 @@ Déjà en place, rien à construire : autorisations limitées à une action et u
 
 ## Plan en cours
 
+### Chantier « Débit disque » (11/12 ; lancé par l'utilisateur le 11/12 : « lance IO-1 puis IO-2 »)
+
+Mail Supabase du 11/12 : budget de débit disque en voie d'épuisement. Mesure en lecture seule (accord du 11/12) : `ingest` 94 % des écritures (mises à jour de `presence` et `ecoute` jamais « HOT », `rev` indexé) ; `period_reach` 50 Go de fichiers temporaires en 557 appels ; ménage horaire et tâches de nuit mineurs.
+
+| Lot | Contenu | Note | Modèle, effort | Vérification | État |
+|---|---|---|---|---|---|
+| IO-1 | `period_reach` sans débordement sur disque (`schema.sql`, tableau de bord 2.5.2) | 21/25, S | Sonnet high | PGlite 120 jeux sans écart ; production en lecture seule : résultat identique, 0,29 s, 0 fichier temporaire | **En revue le 11/12** ; rejeu de la seule fonction sur « oui » |
+| IO-2 | Envois des présences, écoutes (et clips) retenus quelques minutes dans le collecteur, comme les mots (`WORDS_MS`) : moins de mises à jour | 20/25, M | Sonnet high | test du regroupement, `node --check`, deux copies | à lancer après IO-1 |
+
 ### Chantier « Chat partagé » (11/12 ; choisi par l'utilisateur le 11/12)
 
 Évaluation : valeur 5 (fausse les recoupements, cœur du produit, et ce qui est partagé en images), cohérence 5 (honnêteté de la mesure), faisabilité 4 (le collecteur lit déjà les tags IRC ; correction pour l'avenir seulement), risque 3 (collecteur, deux copies) : **22/25, coût M, verdict Faire**.
