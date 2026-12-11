@@ -946,14 +946,24 @@ begin
     exception when others then raise warning 'bilan des raids impossible : %', sqlerrm;
     end;
   end if;
+  -- relevé de followers du jour (table daily_followers) : lu dans chan_meta, indépendant de la présence ; isolé, comme le bilan des
+  -- raids. Une journée pas encore terminée est ignorée par la fonction elle-même.
+  begin
+    perform build_daily_followers(target_date);
+  exception when others then raise warning 'followers du % impossibles : %', jour, sqlerrm;
+  end;
   -- jour déjà purgé par cleanup() : on garde le rollup existant au lieu de l'écraser par du vide (backfill sur une longue période).
-  -- Participation et modération ne dépendent pas de la présence : elles se recalculent quand même, tant que leur détail existe.
-  -- La modération est isolée : son échec ne doit pas annuler le reste de la nuit (les présences ne sont gardées qu'un jour).
+  -- Participation, modération et événements ne dépendent pas de la présence : ils se recalculent quand même, tant que leur détail existe.
+  -- La modération et les événements sont isolés : leur échec ne doit pas annuler le reste de la nuit (les présences ne sont gardées qu'un jour).
   if not exists (select 1 from presence where presence.d = jour) then
     perform build_daily_participation(target_date);
     begin
       perform build_daily_moderation(target_date);
     exception when others then raise warning 'modération du % impossible : %', jour, sqlerrm;
+    end;
+    begin
+      perform build_daily_events(target_date);
+    exception when others then raise warning 'événements du % impossibles : %', jour, sqlerrm;
     end;
     return;
   end if;
@@ -1009,6 +1019,12 @@ begin
   begin
     perform build_daily_moderation(target_date);
   exception when others then raise warning 'modération du % impossible : %', jour, sqlerrm;
+  end;
+
+  -- 6. Événements (colonnes ev_*) : lit événements et minutes ; isolés eux aussi.
+  begin
+    perform build_daily_events(target_date);
+  exception when others then raise warning 'événements du % impossibles : %', jour, sqlerrm;
   end;
 end $$;
 
@@ -1076,7 +1092,7 @@ begin
                        sum(case when e.key in ('re', 'va') then e.value::int else 0 end)::int as react,
                        sum(case when e.key in ('ad', 'co') then e.value::int else 0 end)::int as inter
                 from words w, jsonb_each_text(w.k) e
-                where w.d = jour group by w.c)
+                where w.d = jour and jsonb_typeof(w.k) = 'object' group by w.c) -- 11/12/2026 : une ligne dont k n'est pas un objet JSON (« "{}" » en texte) faisait planter la nuit
     update daily_streamer_rollup r set
       kind_react = coalesce((select kd.react from kd where kd.c = r.c), 0),
       kind_inter = coalesce((select kd.inter from kd where kd.c = r.c), 0),
@@ -1169,6 +1185,148 @@ begin
       and (r.mod_del is null or (nv.del >= r.mod_del and nv.msgs >= r.mod_del_msgs)); -- condition 5
   end if;
 end $$;
+
+-- ============================================================
+-- Résumés quotidiens des événements et des followers (11/12/2026 ; arbitrages A1 et A2 de ETUDE-STATISTIQUE.md, décidés le 11/12)
+-- ============================================================
+-- Les événements ne sont gardés que 3 jours (cleanup) et les relevés de followers 60 jours glissants : sans résumé, abonnements, bits,
+-- premiers messages et followers perdent leur historique. Que des compteurs par chaîne et par jour, aucune identité, jamais purgés.
+-- Cette section est complète à elle seule (tables, droits, fonctions, rattrapage) : elle peut être rejouée sans le reste du fichier, mais
+-- la fonction run_daily_overlap_rollup (plus haut) doit être rejouée avec elle, car c'est elle qui appelle les deux fonctions de la nuit.
+--
+-- A1. Événements : quatre colonnes de daily_streamer_rollup, comme la modération (mêmes lectures par chaîne et par jour, même ligne,
+-- mêmes règles d'écriture). Une table à part n'apporterait qu'une jointure de plus. Mêmes types que dans le collecteur et que legacy.js
+-- (somme de n par type) : sub = abonnements et réabonnements (n = 1) ; gift = abonnements offerts (n = le nombre offert) ; bits = somme
+-- des bits des messages ; first = premiers messages (balise first-msg de Twitch). Les raids ne sont pas ici : ils ont raid_events.
+-- null = inconnu (journée dont les événements étaient déjà purgés, ou jamais calculée) ; 0 = mesuré à zéro.
+-- QUAND UNE JOURNÉE EST ÉCRITE : les conditions 1, 2, 3 et 5 de la modération (voir build_daily_moderation). La condition 4 (le relevé
+-- avait commencé) est sans objet : ces quatre types sont relevés depuis les premières versions du collecteur. Et la journée doit être
+-- terminée (jour de Paris), ce qui évite de figer un total partiel.
+-- L'historique commence donc avec cette fonction : les journées dont les événements étaient déjà purgés restent null.
+-- NON COMPTÉ : une chaîne sans aucune présence ce jour-là n'a pas de ligne dans daily_streamer_rollup (un abonnement dans un chat muet,
+-- par exemple). Limite identique à celle de la modération.
+alter table daily_streamer_rollup add column if not exists ev_sub int;           -- abonnements et réabonnements du jour
+alter table daily_streamer_rollup add column if not exists ev_gift int;          -- abonnements offerts du jour
+alter table daily_streamer_rollup add column if not exists ev_bits bigint;       -- bits du jour (somme)
+alter table daily_streamer_rollup add column if not exists ev_first int;         -- premiers messages du jour
+
+create or replace function build_daily_events(target_date date) returns void
+language plpgsql set search_path = public, pg_catalog as $$
+declare
+  jour text := to_char(target_date, 'YYYY-MM-DD');
+  t0 bigint := (extract(epoch from (target_date::timestamp at time zone 'Europe/Paris'))*1000)::bigint;
+  t1 bigint := (extract(epoch from ((target_date + 1)::timestamp at time zone 'Europe/Paris'))*1000)::bigint;
+  -- plus courte des deux durées (en jours) ; least() ignore un null, et rend null si le collecteur n'a rien annoncé
+  keep numeric := (select least((retention->>'events')::numeric, (retention->>'minutes')::numeric) from collector_status where id = 1);
+begin
+  -- journée terminée (jour de Paris)
+  if target_date >= (now() at time zone 'Europe/Paris')::date then return; end if;
+  -- journée encore entière dans le détail (conditions 1 à 3 de la modération)
+  if not ((keep is null or t0 >= extract(epoch from now())*1000 - keep*86400000)
+          and exists (select 1 from minutes where t >= t0 and t < t1)
+          and exists (select 1 from events where t < t0)
+          and exists (select 1 from minutes where t < t0)) then
+    return;
+  end if;
+
+  with ev as (select c, coalesce(sum(n) filter (where type = 'sub'), 0)::int as sub,
+                     coalesce(sum(n) filter (where type = 'gift'), 0)::int as gift,
+                     coalesce(sum(n) filter (where type = 'bits'), 0)::bigint as bits,
+                     coalesce(sum(n) filter (where type = 'first'), 0)::int as first
+              from events where t >= t0 and t < t1 and type in ('sub', 'gift', 'bits', 'first') group by c),
+       nv as (select q.c, coalesce(ev.sub, 0) as sub, coalesce(ev.gift, 0) as gift, coalesce(ev.bits, 0) as bits, coalesce(ev.first, 0) as first
+              from daily_streamer_rollup q left join ev on ev.c = q.c
+              where q.d = jour)
+  update daily_streamer_rollup r set ev_sub = nv.sub, ev_gift = nv.gift, ev_bits = nv.bits, ev_first = nv.first
+  from nv
+  where r.d = jour and r.c = nv.c
+    -- une journée déjà calculée n'est jamais remplacée si un seul compteur baisse ; des événements arrivés en retard le font monter
+    and (r.ev_sub is null
+         or (nv.sub >= r.ev_sub and nv.gift >= r.ev_gift and nv.bits >= r.ev_bits and nv.first >= r.ev_first));
+end $$;
+
+-- Rattrapage des événements : les « days » derniers jours terminés dont le détail est encore en base (3 jours de rétention, dont la
+-- plus ancienne journée est déjà entamée : en pratique la veille et l'avant-veille). Rejouable : les gardes de la fonction décident.
+create or replace function backfill_daily_events(days int default 3) returns void
+language plpgsql set search_path = public, pg_catalog as $$
+declare i int; today date := (now() at time zone 'Europe/Paris')::date;
+begin
+  for i in 1..least(greatest(days, 1), 14) loop
+    perform build_daily_events(today - i);
+  end loop;
+end $$;
+
+-- A2. Followers : un relevé par chaîne et par jour (le dernier du jour de Paris, dans chan_meta ; fol null ignoré). Table à part, parce
+-- que daily_streamer_rollup n'a pas de ligne pour une chaîne sans présence ce jour-là, alors que les followers comptent même sans chat.
+-- Une journée sans relevé (collecteur arrêté, ou déjà purgée : chan_meta se purge à 60 jours glissants, la première purge tombe le
+-- 17/01/2027) n'a pas de ligne : « pas de ligne » = inconnu, on n'écrit jamais de zéro. La journée en cours n'est jamais écrite.
+-- t = heure de ce relevé (ms) : un relevé arrivé en retard et plus récent le remplace, jamais un plus ancien.
+-- ≈ 100 lignes par jour, soit environ 6 Mo par an index compris.
+create table if not exists daily_followers (
+  d text not null,                          -- jour (AAAA-MM-JJ, heure de Paris)
+  c text not null,                          -- chaîne
+  fol bigint not null,                      -- followers au dernier relevé du jour
+  t bigint not null,                        -- heure de ce relevé (ms)
+  primary key (d, c)
+);
+-- Sécurité (même motif que les autres tables daily_*) : lecture par le code du tableau seulement, aucune écriture pour la clé publique.
+alter table daily_followers enable row level security;
+drop policy if exists read_all on daily_followers; create policy read_all on daily_followers for select to anon, authenticated using ((select public.board_ok()));
+revoke all on daily_followers from anon, authenticated;
+grant select on daily_followers to anon, authenticated;
+grant all on daily_followers to service_role;
+
+create or replace function build_daily_followers(target_date date) returns void
+language plpgsql set search_path = public, pg_catalog as $$
+declare
+  jour text := to_char(target_date, 'YYYY-MM-DD');
+  t0 bigint := (extract(epoch from (target_date::timestamp at time zone 'Europe/Paris'))*1000)::bigint;
+  t1 bigint := (extract(epoch from ((target_date + 1)::timestamp at time zone 'Europe/Paris'))*1000)::bigint;
+begin
+  -- journée terminée seulement (jour de Paris)
+  if target_date >= (now() at time zone 'Europe/Paris')::date then return; end if;
+  insert into daily_followers (d, c, fol, t)
+  select distinct on (m.c) jour, m.c, m.fol, m.t
+  from chan_meta m
+  where m.t >= t0 and m.t < t1 and m.fol is not null
+  order by m.c, m.t desc
+  on conflict (d, c) do update set fol = excluded.fol, t = excluded.t
+    where excluded.t > daily_followers.t;
+end $$;
+
+-- Rattrapage des followers : TOUS les jours de Paris déjà couverts par chan_meta, hier compris, aujourd'hui exclu, en une seule lecture
+-- de la table. Même résultat que build_daily_followers jour par jour. Rejouable. Renvoie le nombre de lignes écrites.
+create or replace function backfill_daily_followers() returns integer
+language plpgsql set search_path = public, pg_catalog as $$
+declare k integer;
+begin
+  with x as (select to_char((to_timestamp(m.t / 1000.0) at time zone 'Europe/Paris')::date, 'YYYY-MM-DD') as jour, m.c, m.fol, m.t
+             from chan_meta m where m.fol is not null),
+       l as (select distinct on (x.jour, x.c) x.jour, x.c, x.fol, x.t
+             from x where x.jour < to_char((now() at time zone 'Europe/Paris')::date, 'YYYY-MM-DD')
+             order by x.jour, x.c, x.t desc),
+       w as (insert into daily_followers (d, c, fol, t)
+             select l.jour, l.c, l.fol, l.t from l
+             on conflict (d, c) do update set fol = excluded.fol, t = excluded.t
+               where excluded.t > daily_followers.t
+             returning 1)
+  select count(*) into k from w;
+  return k;
+end $$;
+
+revoke all on function build_daily_events(date) from public, anon, authenticated;
+grant execute on function build_daily_events(date) to service_role;
+revoke all on function backfill_daily_events(int) from public, anon, authenticated;
+grant execute on function backfill_daily_events(int) to service_role;
+revoke all on function build_daily_followers(date) from public, anon, authenticated;
+grant execute on function build_daily_followers(date) to service_role;
+revoke all on function backfill_daily_followers() from public, anon, authenticated;
+grant execute on function backfill_daily_followers() to service_role;
+
+-- Rattrapage à l'exécution de ce script : les followers de tous les jours déjà en base (avant la première purge, le 17/01/2027), et les
+-- événements des journées dont le détail existe encore. Sans effet sur ce qui est déjà résumé.
+select backfill_daily_followers();
+select backfill_daily_events();
 
 -- Rattrapage : agrège les « days » derniers jours terminés (ceux dont il reste des présences en base).
 create or replace function backfill_daily_rollup(days int default 30) returns void

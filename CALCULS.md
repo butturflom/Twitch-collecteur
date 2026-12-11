@@ -355,6 +355,28 @@ Seules les règles ci-dessous ont été contrôlées ; le reste du rapport n'est
 | Passages entre chaînes | somme des 8 principales destinations de chaque chaîne (`channel_history.out`) | un minimum, dit dans le rapport |
 | Cannibalisation | 1 − Net Reach ÷ somme des estimations par chaîne (`period_reach`) ; recopie de `estimatedDup` (`app/src/lib/format.ts`) | ± 3 points environ ; sous 3 % : « moins de 3 % », au PDF comme au CSV (2.0.21) |
 
+### Résumés quotidiens des événements et des followers (2.5.3, 11/12/2026)
+
+Deux résumés écrits chaque nuit par `run_daily_overlap_rollup` pour la veille (jour de Paris), jamais purgés, sans aucune identité. **Aucun écran ne les lit encore** : les chiffres 5 (abonnements), 19 (croissance des followers), 21, 86 (premiers messages) et 87 (bits) de l'étude statistique restent calculés sur le détail brut, donc sur 3 jours (événements) ou 60 jours glissants (followers). Les résumés servent à les prolonger (lot S5). Fonctions dans `schema.sql`, test `scripts/test-resumes-quotidiens.mjs`.
+
+| Résumé | Définition | Source | Écriture |
+|---|---|---|---|
+| `ev_sub` | abonnements et réabonnements du jour : somme de `n` des événements `sub` (n = 1) | `events` | `build_daily_events`, colonnes de `daily_streamer_rollup` |
+| `ev_gift` | abonnements offerts du jour : somme de `n` des événements `gift` (n = nombre offert d'un envoi groupé, 1 pour un don seul) | `events` | idem |
+| `ev_bits` | bits du jour : somme de `n` des événements `bits` (n = bits du message) | `events` | idem |
+| `ev_first` | premiers messages du jour : somme de `n` des événements `first` (balise `first-msg` de Twitch) | `events` | idem |
+| `daily_followers.fol` | followers au **dernier relevé du jour de Paris**, un relevé non nul ; `t` = heure de ce relevé | `chan_meta` | `build_daily_followers`, table `daily_followers (d, c)` |
+
+Même définition que les cartes de la Vue d'ensemble : « Abonnements » = `ev_sub` + `ev_gift`, « dont offerts » = `ev_gift`, « Premiers messages », « Bits » (somme de `n` par type, `legacy.js`).
+
+Règles d'écriture des événements (celles de la modération) : journée terminée, minutes de la journée présentes (le collecteur écoutait), événement et minute d'avant le jour présents (la purge n'a pas entamé le jour), durées annoncées par le collecteur respectées ; une journée déjà calculée n'est jamais remplacée si un seul des quatre compteurs baisse ; `null` = inconnu, `0` = mesuré à zéro. Followers : jamais la journée en cours ; un relevé plus ancien ne remplace jamais un plus récent ; une journée sans relevé non nul n'a pas de ligne (inconnu, jamais zéro).
+
+Limites.
+- **Historique des événements : à partir de la création seulement** (11/12/2026). Les événements ne sont gardés que 3 jours : le rattrapage du jour de la mise en service ne sauve que les deux dernières journées entières ; avant, `null`.
+- **Une chaîne sans aucune présence ce jour-là n'a pas de ligne** dans `daily_streamer_rollup`, donc pas d'`ev_*` (un abonnement dans un chat muet, par exemple), comme pour la modération. Les raids n'y sont pas : ils sont dans `raid_events`.
+- Les événements sont ceux que le collecteur a pu lire : un trou d'écoute fait un jour sous-compté sans qu'il le sache ; ils ne valent que pour les chaînes suivies. Le sens exact de `first-msg` (premier message de la personne dans ce chat) reste à confirmer.
+- **Followers : un relevé par jour, pas une moyenne.** Le dernier relevé du jour peut être ancien si le collecteur s'est arrêté dans la journée (`t` le dit). Historique depuis le **18/11/2026** (premier relevé), rattrapé en une fois avant la première purge, le 17/01/2027 ; au-delà, la série ne dépend plus de la purge de `chan_meta`. Une chaîne ajoutée plus tard commence à sa première journée de relevés.
+
 ## 4. Décisions prises le 27/11
 
 1. **Communautés les plus impliquées** : part des viewers qui écrivent chaque minute, puis messages pour 1 000 viewers ; subs à part ; raids hors du classement.
