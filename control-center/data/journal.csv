@@ -58,4 +58,5 @@ date,type,ligne_registre,resume,preuve,auteur
 2026-12-10,chantier,CH-09,"Phases 1 à 3 livrées ; prochain au choix : 3 bis, 4, chat partagé ; verdict sur vraies données (« en revue » → « en cours »)",Recoupé : PR #213 à #224 (2.1.0 à 2.5.0) ; phases 1 à 3 fusionnées,non précisé
 2026-12-11,chantier,CH-10,Collecteur 1.6.18 : copies du chat partagé ignorées (« à faire » → « en revue »),Rapporté : écoute IRC du 11/12 (297 copies sur 524 messages chez hiro_llol) ; scripts/test-chat-partage.mjs 25/25,Orchestrateur
 2026-12-11,chantier,CH-10,Chat partagé probable signalé (2.5.1) (statut « en revue »),"Recoupé : PR #227 fusionnée, collecteur 1.6.18 en service le 11/12 16:53 ; tableau de bord 2.5.1 : 73 tests, fumée, captures overlap-archives/chat-partage-2026-12-11/",Orchestrateur
+2026-12-11,chantier,CH-10,"Chat partagé : copies ignorées (1.6.18), journées passées signalées (2.5.1) (« en revue » → « terminé techniquement »)","Recoupé : PR #227 et #228 fusionnées ; collecteur 1.6.18 en service le 11/12 16:53 ; 2.5.1 : 73 tests, CI verte",Orchestrateur
 2026-12-11,chantier,CH-11,« à faire » → « en cours »,,Orchestrateur
