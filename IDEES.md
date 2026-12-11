@@ -229,6 +229,15 @@ Déjà en place, rien à construire : autorisations limitées à une action et u
 
 ## Plan en cours
 
+### Chantier « Débit disque » (11/12 ; lancé par l'utilisateur le 11/12 : « lance IO-1 puis IO-2 »)
+
+Mail Supabase du 11/12 : budget de débit disque en voie d'épuisement. Mesure en lecture seule (accord du 11/12) : `ingest` 94 % des écritures (mises à jour de `presence` et `ecoute` jamais « HOT », `rev` indexé) ; `period_reach` 50 Go de fichiers temporaires en 557 appels ; ménage horaire et tâches de nuit mineurs.
+
+| Lot | Contenu | Note | Modèle, effort | Vérification | État |
+|---|---|---|---|---|---|
+| IO-1 | `period_reach` sans débordement sur disque (`schema.sql`, tableau de bord 2.5.2) | 21/25, S | Sonnet high | PGlite 120 jeux sans écart ; production en lecture seule : résultat identique, 0,29 s, 0 fichier temporaire | **En revue le 11/12** ; rejeu de la seule fonction sur « oui » |
+| IO-2 | Envois des présences, écoutes (et clips) retenus quelques minutes dans le collecteur, comme les mots (`WORDS_MS`) : moins de mises à jour | 20/25, M | Sonnet high | test du regroupement, `node --check`, deux copies | à lancer après IO-1 |
+
 ### Chantier « Chat partagé » (11/12 ; choisi par l'utilisateur le 11/12)
 
 Évaluation : valeur 5 (fausse les recoupements, cœur du produit, et ce qui est partagé en images), cohérence 5 (honnêteté de la mesure), faisabilité 4 (le collecteur lit déjà les tags IRC ; correction pour l'avenir seulement), risque 3 (collecteur, deux copies) : **22/25, coût M, verdict Faire**.
@@ -236,10 +245,10 @@ Déjà en place, rien à construire : autorisations limitées à une action et u
 | Étape | Contenu | Modèle, effort | Vérification | État |
 |---|---|---|---|---|
 | 1 | Écoute IRC anonyme, sans base (`scripts/prototypes/chat-partage/ecoute.mjs`) ; critère : copies marquées par `source-room-id` et reliées à leur original | Sonnet high | écoute réelle | **Fait le 11/12** : 1er essai sans session ; 2e (15:16 UTC) : 297 copies sur 524 messages chez hiro_llol, toutes marquées, 155 personnes sur 252 en trop ; lien `source-id` → `id` invérifiable (chaînes d'origine non écoutées). Accepté par l'utilisateur **avec réserve** |
-| 2 | Collecteur 1.6.18 (deux copies) : copie ignorée dans la chaîne qui la reçoit ; test en CI ; `CHANGELOG.md`, `CALCULS.md`, `DOCKER.md` | Sonnet high | `scripts/test-chat-partage.mjs` (25 cas), `node --check`, `verifier-version.mjs` | **En revue le 11/12** ; collecteur jamais lancé avec la 1.6.18 |
-| 3 | Tableau de bord 2.5.1 : paires-jours d'avant le 12/12 à plus de 50 % en commun (plus petite chaîne ≥ 10) signalées « chat partagé probable », gardées dans les chiffres, retirées des recommandations de Ma Constellation (option B ; seuil de 50 % choisi par l'utilisateur le 11/12 après lecture seule N2 : 27 paires-jours sur 14 190 au-dessus de 50 %, 18 au-dessus de 80 %, plafond naturel vers 45 %) | Sonnet high | 73 tests, fumée, build, captures `overlap-archives/chat-partage-2026-12-11/` | **En revue le 11/12** ; vraies données non vues ; images partagées et PDF non regardés |
+| 2 | Collecteur 1.6.18 (deux copies) : copie ignorée dans la chaîne qui la reçoit ; test en CI ; `CHANGELOG.md`, `CALCULS.md`, `DOCKER.md` | Sonnet high | `scripts/test-chat-partage.mjs` (25 cas), `node --check`, `verifier-version.mjs` | **Fait le 11/12** (PR #227, fusionnée) ; en service depuis le 11/12, 16:53 |
+| 3 | Tableau de bord 2.5.1 : paires-jours d'avant le 12/12 à plus de 50 % en commun (plus petite chaîne ≥ 10) signalées « chat partagé probable », gardées dans les chiffres, retirées des recommandations de Ma Constellation (option B ; seuil de 50 % choisi par l'utilisateur le 11/12 après lecture seule N2 : 27 paires-jours sur 14 190 au-dessus de 50 %, 18 au-dessus de 80 %, plafond naturel vers 45 %) | Sonnet high | 73 tests, fumée, build, captures `overlap-archives/chat-partage-2026-12-11/` | **Fait le 11/12** (PR #228, fusionnée) ; vraies données non vues ; images partagées et PDF non regardés |
 
-Coût réel des étapes 1 à 3 : 3 agents Sonnet high (estimé : 2 sessions Sonnet high, plus l'étape 3 estimée M : idem). Collecteur 1.6.18 en service depuis le 11/12, 16:53.
+Coût réel des étapes 1 à 3 : 3 agents Sonnet high (estimé : 2 sessions Sonnet high, plus l'étape 3 estimée M : idem). Collecteur 1.6.18 en service depuis le 11/12, 16:53. **Chantier clos techniquement le 11/12** ; reste : vérification sur les vraies données (ATT-00) et, au prochain chat partagé repéré, confirmer le lien `source-id` → `id` avec le script d'écoute en ajoutant les chaînes d'origine. Apport : les recoupements à partir du 12/12 ne sont plus gonflés (jusqu'à 62 % de personnes en trop mesurés chez hiro_llol).
 
 ### Chantier « Deep Space » (09/12 ; D9-13 à D9-20 ; un lot à la fois, chacun sur « lance »)
 
