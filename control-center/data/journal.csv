@@ -61,3 +61,5 @@ date,type,ligne_registre,resume,preuve,auteur
 2026-12-11,chantier,CH-10,"Chat partagé : copies ignorées (1.6.18), journées passées signalées (2.5.1) (« en revue » → « terminé techniquement »)","Recoupé : PR #227 et #228 fusionnées ; collecteur 1.6.18 en service le 11/12 16:53 ; 2.5.1 : 73 tests, CI verte",Orchestrateur
 2026-12-11,chantier,CH-11,« à faire » → « en cours »,,Orchestrateur
 2026-12-11,chantier,CH-11,IO-1 et IO-2 en revue (« en cours » → « en revue »),"Recoupé : PR #230 (IO-1 : PGlite 120 jeux, production en lecture seule identique, 0 fichier temporaire) ; IO-2 collecteur 1.6.19, test 45/45",Orchestrateur
+2026-12-11,lot,S1,« à faire » → « en cours »,,Orchestrateur
+2026-12-11,lot,S1,Inventaire et synthèse de l'étude statistique (« en cours » → « terminé techniquement »),"Rapporté : ETUDE-STATISTIQUE.md : six thèmes classés, relecture contradictoire Opus (52 preuves vérifiées, 14 corrigées) ; unique_raiders=1 et purge chan_meta 60 j vérifiés par l'orchestrateur ; requêtes R1 à R15 non lancées",Orchestrateur
