@@ -1,6 +1,6 @@
 // Calculs purs du tableau de bord qui n'ont pas encore de module à eux. Sans accès à la base : ils reçoivent des lignes déjà lues.
 // Formules et limites : CALCULS.md.
-import type { SharedRow } from "./overlap-days.ts"
+import { isSharedChatLikely, type SharedRow } from "./overlap-days.ts"
 import { fmt } from "./format.ts"
 import { dayKey } from "./time.ts"
 
@@ -28,6 +28,8 @@ export interface Reco {
  * (choisie, candidate) n'entre dans la somme que si l'une de ses journées atteint minDay. Les chaînes choisies ne sont jamais
  * recommandées ; une ligne entre deux chaînes choisies, ou sans chaîne choisie, est ignorée. allowed : candidates permises (les
  * chaînes suivies ; les résumés gardent aussi des chaînes retirées depuis). Ex æquo : ordre alphabétique. Rien à recommander : [].
+ * 2.5.1 : une journée « chat partagé probable » (isSharedChatLikely, lib/overlap-days.ts) ne compte pas ; une paire qui n'a plus de
+ * journée valable n'est pas recommandée.
  */
 export function constellationRecs(stars: readonly string[], rows: readonly SharedRow[], allowed?: Iterable<string> | null, minDay = RECO_MIN_DAY, max = RECO_MAX): Reco[] {
   const S = new Set(stars)
@@ -42,6 +44,7 @@ export function constellationRecs(stars: readonly string[], rows: readonly Share
     if (ok && !ok.has(c)) continue
     const v = Number(r.shared_viewers)
     if (!(v > 0)) continue
+    if (isSharedChatLikely(r)) continue // 2.5.1 : journée « chat partagé probable » (recoupement gonflé), hors recommandation
     const key = `${star} ${c}`
     let p = pairs.get(key)
     if (!p) pairs.set(key, (p = { star, c, sum: 0, peak: 0, days: new Set() }))

@@ -5,6 +5,7 @@ import { Info, List, X } from "lucide-react"
 import { Popover, Tooltip } from "radix-ui"
 import { cn } from "@/lib/utils"
 import type { MapData } from "@/legacy/bridge"
+import { SHARED_CHAT_FIXED_FROM, sharedChatText } from "@/lib/overlap-days"
 
 /** Écran étroit (< 600 px, même seuil que l’en-tête) : les commandes passent sous la carte. */
 const NARROW = "(max-width: 599.98px)"
@@ -34,7 +35,7 @@ export function Tool({ tip, k, side = "left", className, children, ...rest }: Co
 }
 
 /** Les trois (ou quatre, avec les groupes) clés de lecture de la carte : dans la légende posée sur la carte et dans l’aide. */
-export function LegendRows({ d }: { d: MapData }) {
+export function LegendRows({ d, shared }: { d: MapData; /** 2.5.1 : un lien au chat partagé probable est sur la carte */ shared?: boolean }) {
   const row = "grid grid-cols-[34px_minmax(0,1fr)] items-center gap-x-2.5 leading-snug"
   const sw = "flex items-center justify-center gap-1"
   return (
@@ -42,6 +43,7 @@ export function LegendRows({ d }: { d: MapData }) {
       <li className={row}><span aria-hidden className={sw}><i className="size-2 rounded-full bg-zinc-300" /><i className="size-3.5 rounded-full bg-zinc-300" /></span><span>taille = viewers en direct</span></li>
       <li className={row}><span aria-hidden className={cn(sw, "text-[12px] font-semibold text-(--map-ink)")}>Aa</span><span>nom en gras = étoile, le plus de viewers actifs du système · plus près d’elle = plus de viewers en commun</span></li>
       <li className={row}><span aria-hidden className="flex flex-col items-center gap-1.5"><i className="h-[2px] w-5 rounded-full bg-map-link" /><i className="h-[4.5px] w-5 rounded-full bg-map-link" /></span><span>trait de 10 % à 50 % et plus : part des viewers de la plus petite aussi vus chez l’autre{d.since && `, depuis le ${d.since}`}</span></li>
+      {shared && <li className={row}><span aria-hidden className={sw}><i className="w-5 border-t-2 border-dashed border-map-link" /></span><span>pointillé = {sharedChatText.pair} : part surestimée avant le 12/12/2026</span></li>}
       {d.groups && <li className={row}><span aria-hidden className={sw}>{d.groups.slice(0, 3).map((g) => <i key={g.i} className="size-2 rounded-full" style={{ background: g.color }} />)}</span><span>couleur = groupe</span></li>}
     </ul>
   )
@@ -56,7 +58,7 @@ export function useLegend() {
   return [open, (v: boolean) => { setOpen(v); writeLegend(v ? "1" : "0") }] as const
 }
 
-export function MapLegend({ d, open, onOpen, sheet, hidden }: { d: MapData; open: boolean; onOpen: (v: boolean) => void; /** une fiche occupe le bas à gauche */ sheet: boolean; /** menu ou aide ouverts par-dessus */ hidden: boolean }) {
+export function MapLegend({ d, open, onOpen, sheet, hidden, shared }: { d: MapData; shared?: boolean; open: boolean; onOpen: (v: boolean) => void; /** une fiche occupe le bas à gauche */ sheet: boolean; /** menu ou aide ouverts par-dessus */ hidden: boolean }) {
   // le clavier suit le bouton qui remplace celui qu’on vient d’actionner
   const [focus, setFocus] = useState(false)
   const toggle = (v: boolean) => { setFocus(true); onOpen(v) }
@@ -69,7 +71,7 @@ export function MapLegend({ d, open, onOpen, sheet, hidden }: { d: MapData; open
             <b className="text-[13px] font-semibold text-white">Lire la carte</b>
             <button ref={take} type="button" aria-expanded onClick={() => toggle(false)} className="-my-2 -me-2 h-9 rounded-lg px-2 text-[12.5px] font-semibold text-(--map-ink-muted) underline underline-offset-4 transition-colors hover:text-white focus-visible:ring-2 focus-visible:ring-(--dream-cyan) focus-visible:outline-none">Replier</button>
           </div>
-          <LegendRows d={d} />
+          <LegendRows d={d} shared={shared} />
         </div>
       ) : (
         <button ref={take} type="button" aria-expanded={false} onClick={() => toggle(true)} className="map-glass flex h-10 items-center gap-2 rounded-full px-3.5 text-[13px] font-semibold transition-colors hover:text-white focus-visible:ring-2 focus-visible:ring-(--dream-cyan) focus-visible:outline-none">
@@ -148,6 +150,7 @@ export function MapStatus({ d, radar, scope, open, onOpenChange }: { d: MapData;
                 <p>{scope}.</p>
                 <p><b>Une planète</b> est une chaîne ; sa <b>taille</b> dit ses viewers en direct. Hors ligne, elle est petite et éteinte.</p>
                 <p><b>Traits, groupes et passages</b> ne disent pas l’instant : ils sont calculés sur tout le détail gardé{d.since && <>, <b>depuis le {d.since}</b></>}.</p>
+                {d.sinceDay && d.sinceDay < SHARED_CHAT_FIXED_FROM && <p><b>Chat partagé</b> : {sharedChatText.note} Sur la carte, leurs traits sont en pointillé.</p>}
                 {r.hidden && <p><b>{r.hidden}</b>. {r.why}.</p>}
               </Popover.Content>
             </Popover.Portal>

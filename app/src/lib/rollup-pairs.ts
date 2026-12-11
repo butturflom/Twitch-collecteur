@@ -6,8 +6,9 @@ import { ROLLUP_SPAN, addDays, daysBetween, memo, once } from "@/lib/rollup-memo
 import type { Who } from "@/legacy/bridge"
 
 export interface RollPairs {
-  /** les 3 paires les plus proches ; n en personnes-jours, days : journées où les deux chaînes ont des viewers actifs */
-  pairs: { a: Who; b: Who; n: number; share: number; days: number }[]
+  /** les 3 paires les plus proches ; n en personnes-jours, days : journées où les deux chaînes ont des viewers actifs ; sharedChat :
+   *  parmi elles, journées « chat partagé probable » (2.5.1, gardées dans les chiffres, signalées) */
+  pairs: { a: Who; b: Who; n: number; share: number; days: number; sharedChat: number }[]
   /** chaînes affichées qui ont au moins une journée résumée */
   channels: number
   /** première et dernière journée résumée de la fenêtre, et leur nombre */

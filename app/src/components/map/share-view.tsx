@@ -72,6 +72,7 @@ async function compose(scene: MapScene, format: ShareFormat, now: Date): Promise
  * Fenêtre « Partager cette vue » de la Carte : la scène est prise au moment du clic (la carte continue de tourner derrière). Socle
  * commun (aperçu, formats, PNG sans métadonnée) : components/shared/share-dialog.tsx.
  */
-export function ShareDialog({ api, open, onOpenChange }: { api: MapApi | null; open: boolean; onOpenChange: (v: boolean) => void }) {
-  return <ShareView open={open} onOpenChange={onOpenChange} take={() => api?.scene() ?? null} compose={compose} takeError="La carte n’a pas pu donner sa vue. Réessaie quand elle est affichée." />
+export function ShareDialog({ api, open, onOpenChange, likely }: { api: MapApi | null; open: boolean; onOpenChange: (v: boolean) => void; /** 2.5.1 : paires au chat partagé probable */ likely?: string[] }) {
+  const take = () => { const s = api?.scene(); return s ? { ...s, likely } : null }
+  return <ShareView open={open} onOpenChange={onOpenChange} take={take} compose={compose} takeError="La carte n’a pas pu donner sa vue. Réessaie quand elle est affichée." />
 }

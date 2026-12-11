@@ -3,6 +3,7 @@
 // ses textes, on place planètes, traits et noms ; components/map/share-view.tsx la dessine sur un canvas.
 // Garde-fous non négociables (SUIVI.md D10-2) : aucun trait sous 10 viewers actifs en commun ; paires au chat partagé marquées ;
 // rien qui mène à la base ou au PC (ni adresse, ni code, ni chemin local, ni métadonnée PNG) ; pas de photo de profil.
+import { pairKey } from "./overlap-days.ts"
 
 /** Signature de l'image, en texte, à la place d'un logo (D9-15) : une seule constante à changer. */
 export const SHARE_BRAND = "Overlap"
@@ -45,6 +46,8 @@ export interface MapScene {
   links: SceneLink[]
   /** core : chaînes au cœur de la mise en avant (choisie, constellation, paire, étoile du groupe) ; set : toutes celles mises en avant */
   focus: { kind: FocusKind; core: string[]; set: string[] }
+  /** 2.5.1 : paires au chat partagé probable sur les journées des liens (clés « a b », noms triés ; ajoutées par React) */
+  likely?: string[]
 }
 
 // ---------------------------------------------------------------- garde-fous
@@ -247,6 +250,10 @@ export function shareCopy(scene: MapScene, sel: ShareSelection, now: Date, hidde
   const method = `Trait : viewers actifs du chat en commun${since} ; plus épais = plus grande part, rapportée à la plus petite des deux chaînes. Taille : viewers en direct.`
   const notes = [`Liens de moins de ${SHARE_MIN_COMMON} viewers actifs en commun non dessinés${sel.dropped ? ` (${sel.dropped} ici)` : ""}.`]
   if (sel.sharedN) notes.push(`Pointillés : chat partagé (plus de 80 % de viewers actifs en commun, rapporté à la plus petite chaîne) ; épaisseur non significative.`)
+  // 2.5.1 : une paire de l'image au chat partagé probable (avant le 12/12/2026) : la même mention courte qu'à l'écran ; sinon rien
+  const likely = new Set(scene.likely ?? [])
+  const flagged = sel.links.filter((l) => likely.has(pairKey(l.a, l.b))).map((l) => `${l.a} · ${l.b}`)
+  if (flagged.length) notes.push(`Chat partagé probable : ${list(flagged.slice(0, 3))}${flagged.length > 3 ? ` et ${flagged.length - 3} autre${flagged.length > 4 ? "s" : ""}` : ""} (part surestimée avant le 12/12/2026).`)
   if (hiddenNames) notes.push(`${hiddenNames} ${plural(hiddenNames, "nom omis", "noms omis")} faute de place.`)
   return { title, subtitle, method, notes, brand: SHARE_BRAND, stamp: shareStamp(now) }
 }

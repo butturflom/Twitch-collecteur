@@ -13,6 +13,8 @@ import { GameMenu } from "@/components/map/menu"
 import { deC, MapSheet } from "@/components/map/sheet"
 import { ShareDialog } from "@/components/map/share-view"
 import { useMapData, type MapApi, type MapData, type MapNotice, type MapViewState } from "@/legacy/bridge"
+import { pairKey, SHARED_CHAT_FIXED_FROM, sharedChatText } from "@/lib/overlap-days"
+import { useSharedChatPairs } from "@/lib/use-shared-chat"
 
 const act = (...a: Parameters<NonNullable<Window["mapAction"]>>) => window.mapAction?.(...a)
 
@@ -20,7 +22,7 @@ const act = (...a: Parameters<NonNullable<Window["mapAction"]>>) => window.mapAc
 const scopeText = (d: MapData) => (d.view === "all" ? "Les chaînes suivies" : d.view === "sel" ? "Les chaînes cochées, quelle que soit la langue" : "Les chaînes avec au moins 5 viewers actifs") + (d.live.on ? " en direct en ce moment" : ", hors ligne comprises (planètes éteintes)")
 
 /** Aide de la carte : une fenêtre à trois onglets (Lire, Signaux, Manipuler), ouverte par le bouton « ? » de la colonne de contrôles. */
-function MapHelp({ d, onClose }: { d: MapData; onClose: () => void }) {
+function MapHelp({ d, onClose, shared }: { d: MapData; onClose: () => void; shared?: boolean }) {
   const tab = "rounded-md px-2.5 py-1 text-xs font-medium text-dusk transition-colors duration-200 hover:text-zinc-100 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none data-[state=active]:bg-white/[.07] data-[state=active]:text-zinc-100"
   const list = "mt-2.5 list-disc space-y-1.5 ps-4 leading-relaxed marker:text-zinc-600 [&_b]:font-semibold [&_b]:text-zinc-100"
   const links = d.view === "sel" ? 6 : 4
@@ -39,12 +41,13 @@ function MapHelp({ d, onClose }: { d: MapData; onClose: () => void }) {
         <Tabs.Content value="lire" className="outline-none">
           {/* la légende, aussi posée sur la carte (repliable) ; sur petit écran, elle n’est qu’ici */}
           <div className="mt-2.5 border-b border-white/10 pb-2.5">
-            <LegendRows d={d} />
+            <LegendRows d={d} shared={shared} />
           </div>
           <ul className={list}>
             <li>{scopeText(d)}.</li>
             <li><b>Une planète</b> est une chaîne ; sa <b>taille</b> dit ses viewers en direct. Hors ligne, elle est petite et éteinte. Au centre, la planète Twitch.</li>
             <li><b>Traits, groupes et passages</b> ne disent pas l’instant : ils sont calculés sur tout le détail gardé{d.since && <>, <b>depuis le {d.since}</b></>}.</li>
+            {d.sinceDay && d.sinceDay < SHARED_CHAT_FIXED_FROM && <li><b>Chat partagé</b> : {sharedChatText.note} Sur la carte, leurs traits sont en pointillé.</li>}
             <li>Les chaînes qui partagent leurs viewers forment un <b>système</b> : l’<b>étoile</b> (nom en gras) est celle qui a le plus de viewers actifs (pas forcément la plus grosse planète), les autres tournent autour d’elle, d’autant plus près qu’elles ont de viewers en commun avec elle. Les chaînes sans groupe restent seules.</li>
             <li>Un <b>trait</b> relie deux chaînes qui partagent des viewers actifs (les {links} liens les plus forts de chaque chaîne). Plus il est épais, plus la part en commun est grande, jusqu’à 50 % et plus.</li>
             <li>L’épaisseur d’un trait se lit du côté de la plus petite des deux chaînes. Les chiffres, eux, sont toujours la part de la chaîne choisie : la part de ses viewers actifs qui écrivent aussi chez l’autre, le même chiffre sur ses traits, dans sa fiche (« plus proche » : son trait le plus épais) et dans la bulle.</li>
@@ -107,6 +110,14 @@ export function MapView() {
   const [st, setSt] = useState<Required<MapNotice>>({ info: null, pins: 0, grp: null, paused: false, globe: false, log: [], pair: null })
   // téléphone : les recommandations de Ma Constellation dépliées passent par-dessus la carte ; le bandeau des faits s'efface dessous
   const [starsOver, setStarsOver] = useState(false)
+  // 2.5.1 : liens au chat partagé probable sur les journées des traits (rien à partir du 12/12/2026) : pointillé, fiche et légende
+  const flagged = useSharedChatPairs(d?.sinceDay || undefined)
+  const sharedKeys = useMemo(() => {
+    const on = new Set(d?.find ?? [])
+    return [...flagged.keys()].filter((k) => k.split(" ").every((c) => on.has(c))).sort()
+  }, [flagged, d?.find])
+  const sharedKey = sharedKeys.join(",")
+  useEffect(() => { api?.sharedChat?.(sharedKeys) }, [api, sharedKey]) // eslint-disable-line react-hooks/exhaustive-deps
   // sans animation demandée par le système, la carte ne bouge pas : le bouton lecture / pause n’a pas lieu d’être
   const still = useMemo(() => matchMedia("(prefers-reduced-motion: reduce)").matches, [])
   // Ouverture en deux temps (2.1.2, D9-16) : la carte d'abord, le HUD (statut, commandes, légende) 0,9 s plus tard, en fondu.
@@ -285,11 +296,11 @@ export function MapView() {
             )}
             <Constellation d={d} api={api} narrow={narrow} sheet={!!info} hidden={menu || help} onOver={setStarsOver} />
             <RaidFactsBand d={d} api={api} narrow={narrow} sheet={!!info} hidden={menu || help || starsOver} legend={legend && !narrow} pair={st.pair} />
-            {!narrow && <MapLegend d={d} open={legend} onOpen={setLegend} sheet={!!info} hidden={menu || help} />}
-            {help && <MapHelp d={d} onClose={() => setHelp(false)} />}
+            {!narrow && <MapLegend d={d} shared={sharedKeys.length > 0} open={legend} onOpen={setLegend} sheet={!!info} hidden={menu || help} />}
+            {help && <MapHelp d={d} shared={sharedKeys.length > 0} onClose={() => setHelp(false)} />}
             <p className="sr-only" aria-live="polite">{info ? `Fiche ${deC(info.c)} : ${info.live ? `${info.v.toLocaleString("fr-FR")} viewers en direct` : "hors ligne"}${info.near ? ` · plus proche : ${info.near.c}, ${Math.round(info.near.share * 100)} % de ses viewers actifs y écrivent aussi` : ""}` : ""}</p>
-            {info && <MapSheet info={info} api={api} />}
-            <ShareDialog api={api} open={share} onOpenChange={setShare} />
+            {info && <MapSheet info={info} api={api} shared={!!info.near && flagged.has(pairKey(info.c, info.near.c))} />}
+            <ShareDialog api={api} open={share} onOpenChange={setShare} likely={sharedKeys} />
           </>
         )}
       </div>

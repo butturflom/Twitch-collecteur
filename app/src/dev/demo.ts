@@ -537,7 +537,7 @@ function overlapDemo(): OverlapData {
     chans: AUD.length,
     pairs,
     // comme legacy.js (renderOverlap) : chaînes affichées, jour en cours, seuils des paires et bandeau des raids (&raidsbande=…)
-    ctx: { channels: AUD.map((_, i) => audWho(i)), todayD: dayStr(0), pairMax: 25, pairMin: 10, raids: tickerDemo() },
+    ctx: { channels: AUD.map((_, i) => audWho(i)), todayD: dayStr(0), pairMax: 25, pairMin: 10, raids: tickerDemo(), since: dayStr(1) },
   }
   if (audParam() !== "vide") return d
   return { ...d, filters: d.filters.map((x) => ({ ...x, count: 0 })), spread: { ...d.spread, total: 0, one: 0, two: 0, more: 0, single: 0, talk3: 0, talk3one: 0 }, matrix: { rows: [] }, chans: 0, pairs: [] }
@@ -636,6 +636,8 @@ function seedMap() {
       const n=new Map();for(const [k,set] of per){const d=k.split('|')[0],l=[...set].sort();
         for(let i=0;i<l.length;i++)for(let j=i+1;j<l.length;j++)if(S.has(l[i])||S.has(l[j])){const key=d+'|'+l[i]+'|'+l[j];n.set(key,(n.get(key)||0)+1)}}
       for(const [key,v] of n){const [d,a,b]=key.split('|');out.push({d,a,b,shared_viewers:v})}
+      // 2.5.1 : une journée « chat partagé probable » (10/12/2026, 94 % de domingo) : ne compte pas dans les recommandations
+      if(S.has('domingo')||S.has('antoinedaniel'))out.push({d:'2026-12-10',a:'antoinedaniel',b:'domingo',shared_viewers:300,a_only:900,b_only:20});
       return out.sort((x,y)=>x.d.localeCompare(y.d)||x.a.localeCompare(y.a)||x.b.localeCompare(y.b))}})();`
   document.body.appendChild(s)
 }
@@ -726,7 +728,7 @@ function overlapRowsDemo(chans: string[], days: number, mode: string | null) {
   const n = Math.min(days, mode === "court" ? 5 : 12)
   const hash = (s: string) => [...s].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) % 9973, 7)
   const actives: { d: string; c: string; unique_chatters: number }[] = []
-  const shared: { d: string; a: string; b: string; shared_viewers: number }[] = []
+  const shared: { d: string; a: string; b: string; shared_viewers: number; a_only: number; b_only: number }[] = []
   for (let back = n; back >= 1; back--) {
     const d = new Date(Date.now() - back * 86400000).toLocaleDateString("sv-SE", { timeZone: "Europe/Paris" })
     const day = chans.map((c) => ({ c, u: c === "kamet0" && back > 6 ? 8 : 600 + (hash(c) % 2400) + ((back * 53 + hash(c)) % 200) }))
@@ -740,7 +742,10 @@ function overlapRowsDemo(chans: string[], days: number, mode: string | null) {
         const v = a.c + " " + b.c === "antoinedaniel domingo" ? Math.round(Math.min(a.u, b.u) * 0.9)
           : a.c + " " + b.c === "etoiles ponce" ? 6
           : edge ? edge + ((back % 3) - 1) : Math.round(Math.min(a.u, b.u) * rate * (0.7 + ((back * 7 + hash(b.c)) % 10) / 16))
-        if (v > 0) shared.push({ d, a: a.c, b: b.c, shared_viewers: v })
+        // 2.5.1 : gotaga · kamet0 en chat partagé deux soirs (60 % de la plus petite) : journées « chat partagé probable » si elles
+        // tombent avant le 12/12/2026 (SHARED_CHAT_FIXED_FROM) ; antoinedaniel · domingo (90 %) l'est chaque jour d'avant cette date
+        const w = a.c + " " + b.c === "gotaga kamet0" && (back === 3 || back === 4) ? Math.round(Math.min(a.u, b.u) * 0.6) : v
+        if (w > 0) shared.push({ d, a: a.c, b: b.c, shared_viewers: w, a_only: a.u - w, b_only: b.u - w })
       }
   }
   return { actives, shared }
@@ -817,6 +822,12 @@ export function installDemo() {
       const n = historyDays(days) // réseau entier : cohérent avec les journées de « Jour par jour »
       return { from: dayStr(n), to: dayStr(1), days: n, net: Math.round(24_100 * (1 + Math.sqrt(n))), chans: [] }
     }
+    // 2.5.1 : chat partagé probable sur le détail brut (Carte, « En commun » d'Audiences). Lignes datées du 10/12/2026, avant la date
+    // de bascule, quel que soit le jour de la démo : gotaga · kamet0 (Audiences) et antoinedaniel · domingo (Carte) ; &partage=non : aucune
+    window.sharedChatRows = async () => new URLSearchParams(location.search).get("partage") === "non" ? [] : [
+      { d: "2026-12-10", a: "antoinedaniel", b: "domingo", shared_viewers: 300, a_only: 900, b_only: 20 },
+      { d: "2026-12-10", a: "gotaga", b: "kamet0", shared_viewers: 410, a_only: 220, b_only: 90 },
+    ]
     window.overlapRows = async (chans, days, max) => {
       const mode = new URLSearchParams(location.search).get(max ? "recouproll" : "chevauchement")
       if (mode === "erreur") throw new Error("Supabase 500 (démo)")

@@ -1,6 +1,6 @@
 import { describe, it } from "node:test"
 import assert from "node:assert/strict"
-import { barMax, overlapDays, personDayPairs, type ActiveRow, type SharedRow } from "./overlap-days.ts"
+import { barMax, isSharedChatLikely, overlapDays, personDayPairs, sharedChatPairs, sharedChatRate, SHARED_CHAT_FIXED_FROM, type ActiveRow, type SharedRow } from "./overlap-days.ts"
 import { rhythmOf } from "./rhythm.ts"
 import { chanSizes, readByLots } from "./reach.ts"
 import { moderationRange, moderationRows } from "./moderation.ts"
@@ -112,6 +112,63 @@ describe("personDayPairs (recoupements en personnes-jours)", () => {
 
     // Avec minDay = 15, le pic est 12 -> rien de retenu
     assert.deepEqual(personDayPairs(["grande", "petite"], actives, shared, 15), [])
+  })
+})
+
+describe("isSharedChatLikely (chat partagé probable, 2.5.1)", () => {
+  // part = communs ÷ min(communs + a_only, communs + b_only)
+  const row = (shared_viewers: number, a_only: number, b_only: number, d = "2026-12-08"): SharedRow => ({ d, a: "dfg", b: "ultia", shared_viewers, a_only, b_only })
+
+  it("date de bascule : le 12/12/2026, premier jour complet du collecteur 1.6.18", () => {
+    assert.equal(SHARED_CHAT_FIXED_FROM, "2026-12-12")
+  })
+
+  it("exactement 50 % : non signalée ; 51 % : signalée", () => {
+    assert.equal(sharedChatRate(row(50, 50, 400)), 0.5)
+    assert.equal(isSharedChatLikely(row(50, 50, 400)), false)
+    assert.equal(isSharedChatLikely(row(51, 49, 400)), true)
+  })
+
+  it("plus petite chaîne sous 10 viewers actifs : jamais jugée", () => {
+    assert.equal(sharedChatRate(row(9, 0, 300)), null) // 9 / 9 = 100 %, mais base 9
+    assert.equal(isSharedChatLikely(row(9, 0, 300)), false)
+    assert.equal(isSharedChatLikely(row(10, 0, 300)), true) // base 10 : jugée
+  })
+
+  it("journée à partir de la date : jamais signalée", () => {
+    assert.equal(isSharedChatLikely(row(95, 5, 5, "2026-12-11")), true)
+    assert.equal(isSharedChatLikely(row(95, 5, 5, SHARED_CHAT_FIXED_FROM)), false)
+    assert.equal(isSharedChatLikely(row(95, 5, 5, "2026-12-20")), false)
+  })
+
+  it("a_only et b_only asymétriques : rapporté à la plus petite des deux, dans les deux sens", () => {
+    // petite chaîne a : 60 + 40 = 100, grande b : 60 + 2 000 ; 60 % de la petite
+    assert.equal(isSharedChatLikely(row(60, 40, 2000)), true)
+    assert.equal(isSharedChatLikely(row(60, 2000, 40)), true)
+    // 40 % de la petite : non signalée, même si la grande n'en voit presque rien en commun
+    assert.equal(isSharedChatLikely(row(40, 60, 2000)), false)
+  })
+
+  it("sans a_only ni b_only (ancienne lecture) : jamais signalée", () => {
+    assert.equal(isSharedChatLikely({ d: "2026-12-08", a: "x", b: "y", shared_viewers: 500 }), false)
+  })
+
+  it("compte les journées signalées par paire, sans ordre a/b", () => {
+    const m = sharedChatPairs([row(90, 5, 5, "2026-12-07"), { ...row(90, 5, 5, "2026-12-08"), a: "ultia", b: "dfg" }, row(10, 90, 90, "2026-12-09")])
+    assert.deepEqual([...m], [["dfg ultia", 2]])
+  })
+
+  it("gardée dans les recoupements, mais comptée comme journée signalée", () => {
+    const days = ["2026-12-03", "2026-12-04", "2026-12-05", "2026-12-06", "2026-12-07", "2026-12-08", "2026-12-09"]
+    const actives: ActiveRow[] = days.flatMap((d) => [{ d, c: "dfg", unique_chatters: 100 }, { d, c: "ultia", unique_chatters: 200 }])
+    const shared: SharedRow[] = days.map((d, i) => (i === 6 ? row(95, 5, 105, d) : row(30, 70, 170, d)))
+    const od = overlapDays(["dfg", "ultia"], actives, shared)
+    assert.equal(od.pairs[0].days, 7)
+    assert.equal(od.pairs[0].sharedChat, 1)
+    assert.equal(od.pairs[0].max, 0.95) // la journée reste dans les chiffres
+    const pd = personDayPairs(["dfg", "ultia"], actives, shared, 10)
+    assert.equal(pd[0].sharedChat, 1)
+    assert.equal(pd[0].n, 30 * 6 + 95)
   })
 })
 
@@ -248,6 +305,18 @@ describe("constellationRecs (Ma Constellation, recommandations)", () => {
     const rows = ["zz", "bb", "aa", "dd", "cc", "ee", "ff"].map((c) => r("2026-12-01", "etoiles", c, 40))
     const res = constellationRecs(["etoiles"], rows)
     assert.deepEqual(res.map((x) => x.c), ["aa", "bb", "cc", "dd", "ee"])
+  })
+
+  it("2.5.1 : les journées « chat partagé probable » ne comptent pas ; une paire sans journée valable n'est pas recommandée", () => {
+    const f = (d: string, b: string, n: number, ao: number, bo: number): SharedRow => ({ d, a: "etoiles", b, shared_viewers: n, a_only: ao, b_only: bo })
+    const rows = [
+      f("2026-12-08", "partage", 300, 20, 30), // 94 % de la plus petite : signalée
+      f("2026-12-09", "mixte", 280, 10, 10), // signalée
+      f("2026-12-10", "mixte", 15, 300, 200), // 7 % : gardée
+      f("2026-12-12", "apres", 300, 20, 30), // après la date : gardée
+    ]
+    const res = constellationRecs(["etoiles"], rows)
+    assert.deepEqual(res, [{ c: "apres", n: 300, with: ["etoiles"], days: 1 }, { c: "mixte", n: 15, with: ["etoiles"], days: 1 }])
   })
 
   it("ne garde que les chaînes permises (suivies)", () => {

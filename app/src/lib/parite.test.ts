@@ -189,14 +189,16 @@ describe("rapport mensuel : parité avec le code de l'application (A1-12)", () =
           if (r() < 0.2) continue // la matrice ne garde que les paires avec au moins un commun
           const plafond = Math.min(nb.get(`${d} ${POOL[i]}`) ?? 0, nb.get(`${d} ${POOL[j]}`) ?? 0)
           const s = entier(r, 0, plafond)
-          communs.push(r() < 0.5 ? { d, a: POOL[i], b: POOL[j], shared_viewers: s } : { d, a: POOL[j], b: POOL[i], shared_viewers: s })
+          // a_only, b_only (2.5.1, chat partagé probable) : ce qui reste à chaque chaîne, sans tirage de plus (mêmes jeux qu'avant)
+          const oi = (nb.get(`${d} ${POOL[i]}`) ?? 0) - s, oj = (nb.get(`${d} ${POOL[j]}`) ?? 0) - s
+          communs.push(r() < 0.5 ? { d, a: POOL[i], b: POOL[j], shared_viewers: s, a_only: oi, b_only: oj } : { d, a: POOL[j], b: POOL[i], shared_viewers: s, a_only: oj, b_only: oi })
         }
     return { chans, actifs, communs, minDays: r() < 0.2 ? entier(r, 1, 5) : undefined }
   }
 
   it("overlapDays du script donne le même résultat que celui de l'application, sur 300 jeux", () => {
     const r = graine(20261208)
-    let avecPaires = 0, ecartees = 0
+    let avecPaires = 0, ecartees = 0, partage = 0
     for (let k = 0; k < 300; k++) {
       const { chans, actifs, communs, minDays } = jeu(r)
       const app = overlapDays(chans, actifs, communs, minDays)
@@ -204,7 +206,9 @@ describe("rapport mensuel : parité avec le code de l'application (A1-12)", () =
       assert.deepEqual(rap, app, `jeu ${k}`)
       if (app.pairs.length) avecPaires++
       if (app.excluded) ecartees++
+      if (app.pairs.some((p) => p.sharedChat > 0)) partage++
     }
+    assert.ok(partage > 20, `trop peu de jeux avec une journée en chat partagé probable (${partage})`)
     // le test doit exercer les vraies branches : des paires retenues, des paires écartées
     assert.ok(avecPaires > 60, `trop peu de jeux avec des paires (${avecPaires})`)
     assert.ok(ecartees > 20, `trop peu de jeux avec des paires écartées (${ecartees})`)

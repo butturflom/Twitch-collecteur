@@ -999,3 +999,16 @@ Chat partagé de Twitch : les copies ne sont plus comptées deux fois. **`schema
 - **Le passé n'est pas corrigé** : les jours déjà collectés et les rollups quotidiens passés restent gonflés pour les chaînes qui étaient en chat partagé ; rien n'est réécrit.
 - **Réserve** : le lien entre `source-id` et l'`id` du message d'origine n'a pas été vérifié ; la règle ne repose que sur la comparaison de `source-room-id` et `room-id`.
 - **Test** : `node scripts/test-chat-partage.mjs` (sans dépendance) vérifie que les deux copies du collecteur ont le même bloc de détection et filtre des lignes IRC construites à la main (sans tag, original, copie, raid en copie, `room-id` absent).
+
+## Tableau de bord 2.5.1 (11/12/2026)
+
+Chat partagé de Twitch : les journées gonflées d'avant le collecteur 1.6.18 sont **signalées**, pas supprimées (règle décidée par l'utilisateur le 11/12). **`schema.sql` : rien à rejouer** : les colonnes `a_only` et `b_only` de `daily_overlap_matrix` existent déjà, elles sont maintenant lues. Collecteur inchangé.
+
+- **Règle** (`isSharedChatLikely`, `app/src/lib/overlap-days.ts`) : une paire-jour est « chat partagé probable » si communs ÷ min(communs + a_only, communs + b_only) dépasse 0,5 (exactement 50 % : non), ce minimum étant d'au moins 10, et si le jour est avant le 12/12/2026 (`SHARED_CHAT_FIXED_FROM`, premier jour complet du collecteur 1.6.18). Mesure du 11/12 : les recoupements naturels plafonnent vers 45 % ; 27 paires-jours sur 14 190 dépassent 50 %, presque toutes des sessions de chat partagé.
+- **Gardé et marqué** : Rosters et Comparateur (« dont N journée(s) en chat partagé probable » sous la paire, note datée, colonne « Repère » des CSV, PDF), Audiences (paires en personnes-jours ; paires du détail brut et astérisque dans la matrice), Carte (trait en pointillé, ligne de légende, mention dans la fiche, note dans « Ce que montre la carte » et l'aide). Images « Partager cette vue » de la Carte, des Rosters et du Comparateur : la même mention courte si une paire signalée y figure, rien sinon.
+- **Exclu** : les recommandations de Ma Constellation ne comptent plus ces journées ; une paire sans journée valable n'est plus recommandée. Note datée sous la liste.
+- **Rapport mensuel** (`scripts/rapport-mensuel.mjs`) : même règle recopiée, même mention dans le tableau du chevauchement, la note et le CSV.
+- **Lectures** : `a_only` et `b_only` ajoutés aux lectures de `daily_overlap_matrix` ; nouvelle lecture `sharedChatRows` (legacy.js) pour le détail brut, seulement si la fenêtre commence avant le 12/12/2026 (aucune requête sinon).
+- **Tests** : 11 nouveaux (seuil exactement 50 %, 51 %, base sous 10, date, a_only et b_only asymétriques, recommandations, images) ; la parité du rapport mensuel couvre la nouvelle colonne ; 73 au total. Démo : gotaga · kamet0 et antoinedaniel · domingo en chat partagé (`?demo=audiences&audiences=commun` puis 7 jours, `?demo=rosters`, `?demo=map` avec les chaînes hors ligne), `&partage=non` pour le détail brut sans signalement.
+- **Poids** : HTML publié 1 358 372 → environ 1 364 800 octets (+6,4 Ko).
+- Vérifié en démo (captures `overlap-archives/chat-partage-2026-12-11/`). Pas vu sur les vraies données ; limite : heuristique, 1 à 2 cas douteux possibles (dfg · zerator le 27/11 à 50,6 %). Détail dans `CALCULS.md`, « Chat partagé probable ».

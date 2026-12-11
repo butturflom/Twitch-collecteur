@@ -5,7 +5,7 @@
 // (« moins de 10 ») ; chat partagé (plus de 80 % en commun, rapporté à la plus petite chaîne) dit et jamais chiffré ; noms filtrés ;
 // tous les textes vérifiés par unsafeText avant le dessin. Vocabulaire D9-18 : « viewers actifs du chat », jamais « audience ».
 import { DUP_MARGIN, estimatedDup, fmt, pct } from "./format.ts"
-import { OVERLAP_MIN_ACTIVES, overlapText, type OverlapPair } from "./overlap-days.ts"
+import { OVERLAP_MIN_ACTIVES, overlapText, sharedChatText, type OverlapPair } from "./overlap-days.ts"
 import { REACH_MAX } from "./reach.ts"
 import { cleanLabel, cleanName, isSharedChat, SHARE_BRAND, SHARE_MIN_COMMON, SHARED_CHAT_SHARE, shareStamp } from "./share-image.ts"
 
@@ -34,7 +34,7 @@ export interface RosterShareIn {
   /** calcul exact : viewers actifs en commun de chaque paire de chaînes comptées */
   pairs: { a: string; b: string; n: number }[]
   /** estimation : paires du chevauchement sur la durée (médiane par jour), seule source des paires sur plusieurs jours */
-  dayPairs: { a: string; b: string; median: number; shared: number }[]
+  dayPairs: { a: string; b: string; median: number; shared: number; /** 2.5.1 : journées « chat partagé probable » */ sharedChat?: number }[]
 }
 
 export interface RosterShare {
@@ -98,6 +98,9 @@ export function rosterShare(inp: RosterShareIn, now: Date, hidden = 0): RosterSh
   if (inp.missing) notes.push(`${inp.missing} chaîne${s(inp.missing)} du roster plus suivie${s(inp.missing)}, non comptée${s(inp.missing)}.`)
   if (low) notes.push(`Moins de ${SHARE_MIN_COMMON} viewers actifs en commun entre ces chaînes : le recoupement n’est pas chiffré, ni les viewers de chaque chaîne (leur somme le donnerait).`)
   if (shared.length) notes.push(`Chat partagé : ${list(shared)} (plus de 80 % de viewers actifs en commun${est ? " par jour, en médiane" : ""}, rapporté à la plus petite chaîne). Le Net Reach ne compte ces viewers qu’une fois${low ? "" : " ; la cannibalisation en est gonflée"}.`)
+  // 2.5.1 : paire du chevauchement (même fenêtre) avec des journées « chat partagé probable » : nommée, sans chiffre
+  const likely = inp.dayPairs.filter((p) => (p.sharedChat ?? 0) > 0 && ok(p.a) && ok(p.b)).map((p) => pairName(p.a, p.b))
+  if (likely.length) notes.push(`${sharedChatText.image.replace(/\.$/, "")} : ${list(likely)}.`)
   if (est && !low && counted >= 2) notes.push(`Estimations : Net Reach à ± 2,3 % en général ; cannibalisation à ${DUP_MARGIN}.`)
   if (bad) notes.push(`${bad} chaîne${s(bad)} au nom non affichable, comptée${s(bad)} mais non dessinée${s(bad)}.`)
   if (hidden) notes.push(`${hidden} autre${s(hidden)} chaîne${s(hidden)} comptée${s(hidden)}, non dessinée${s(hidden)} faute de place.`)
@@ -197,9 +200,11 @@ export function versusShare(inp: VersusShareIn, now: Date): VersusShare | null {
   const o = inp.overlap
   if (o.s === "ok") {
     for (const p of o.pairs) {
-      if (p.shared < SHARE_MIN_COMMON) pairs.push({ a: p.a, b: p.b, value: `moins de ${SHARE_MIN_COMMON}`, detail: "viewers actifs en commun par jour", kind: "low" })
-      else if (p.median > SHARED_CHAT_SHARE) pairs.push({ a: p.a, b: p.b, value: "chat partagé", detail: "plus de 80 % en commun par jour", kind: "shared" })
-      else pairs.push({ a: p.a, b: p.b, value: pct(p.median, "max1"), detail: `${fmt(p.shared)} en commun par jour · médiane sur ${p.days} jours${p.fragile ? " · chiffre fragile" : ""}`, kind: p.fragile ? "fragile" : "ok" })
+      // 2.5.1 : journées « chat partagé probable » (avant le 12/12/2026) : même mention courte qu'à l'écran
+      const sc = p.sharedChat ? ` · ${sharedChatText.days(p.sharedChat)}` : ""
+      if (p.shared < SHARE_MIN_COMMON) pairs.push({ a: p.a, b: p.b, value: `moins de ${SHARE_MIN_COMMON}`, detail: "viewers actifs en commun par jour", kind: "low" }) // sous 10 : aucun nombre, même de journées
+      else if (p.median > SHARED_CHAT_SHARE) pairs.push({ a: p.a, b: p.b, value: "chat partagé", detail: `plus de 80 % en commun par jour${sc}`, kind: "shared" })
+      else pairs.push({ a: p.a, b: p.b, value: pct(p.median, "max1"), detail: `${fmt(p.shared)} en commun par jour · médiane sur ${p.days} jours${p.fragile ? " · chiffre fragile" : ""}${sc}`, kind: p.fragile ? "fragile" : "ok" })
     }
     if (!pairs.length) pairsEmpty = overlapText.none
   } else pairsEmpty = o.s === "few" ? `Viewers actifs en commun : ${overlapText.notEnough(o.days)}` : "Viewers actifs en commun : non lus."
@@ -211,6 +216,7 @@ export function versusShare(inp: VersusShareIn, now: Date): VersusShare | null {
   if (pairs.some((p) => p.kind === "low")) notes.push(`Moins de ${SHARE_MIN_COMMON} viewers actifs en commun par jour : aucun chiffre donné.`)
   if (pairs.some((p) => p.kind === "shared")) notes.push("Chat partagé : plus de 80 % de viewers actifs en commun par jour (médiane, rapporté à la plus petite chaîne) ; la part n’est pas donnée.")
   if (pairs.some((p) => p.kind === "fragile")) notes.push("Chiffre fragile : moins de 20 viewers actifs en commun par jour.")
+  if (o.s === "ok" && o.pairs.some((p) => p.sharedChat > 0)) notes.push(sharedChatText.image)
   if (o.s === "ok" && o.excluded) notes.push(overlapText.excluded(o.excluded))
   return {
     title,

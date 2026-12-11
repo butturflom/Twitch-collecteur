@@ -86,6 +86,17 @@ function median(values) { // moyenne des deux valeurs du milieu quand leur nombr
   return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
 }
 const pairKey = (a, b) => (a < b ? `${a} ${b}` : `${b} ${a}`); // l'ordre a/b de la base n'est pas supposé
+// Chat partagé probable (2.5.1) : copie de isSharedChatLikely (app/src/lib/overlap-days.ts). Avant le collecteur 1.6.18, les messages
+// recopiés par le chat partagé de Twitch comptaient chez chaque chaîne : ces journées sont gardées dans les chiffres, mais signalées.
+const SHARED_CHAT_FIXED_FROM = '2026-12-12'; // premier jour complet compté par le collecteur 1.6.18 ; à partir de là, rien n'est signalé
+const SHARED_CHAT_LIKELY = 0.5, SHARED_CHAT_MIN_BASE = 10;
+function isSharedChatLikely(r) {
+  if (!(String(r.d) < SHARED_CHAT_FIXED_FROM) || r.a_only == null || r.b_only == null) return false;
+  const n = Number(r.shared_viewers), ao = Number(r.a_only), bo = Number(r.b_only);
+  if (!Number.isFinite(n) || !Number.isFinite(ao) || !Number.isFinite(bo)) return false;
+  const base = Math.min(n + ao, n + bo);
+  return base >= SHARED_CHAT_MIN_BASE && n / base > SHARED_CHAT_LIKELY;
+}
 function overlapDays(chans, actives, shared, minDays = OVERLAP_MIN_DAYS) {
   const list = [...new Set(chans)].sort();
   const inList = new Set(list);
@@ -100,20 +111,23 @@ function overlapDays(chans, actives, shared, minDays = OVERLAP_MIN_DAYS) {
   const out = { days: dates.length, from: dates[0] ?? null, to: dates[dates.length - 1] ?? null, pairs: [], excluded: 0 };
   if (dates.length < minDays) return out;
   const common = new Map(shared.map(r => [`${r.d} ${pairKey(r.a, r.b)}`, r.shared_viewers]));
+  const flagged = new Set(shared.filter(isSharedChatLikely).map(r => `${r.d} ${pairKey(r.a, r.b)}`));
   for (let i = 0; i < list.length; i++)
     for (let j = i + 1; j < list.length; j++) {
       const a = list[i], b = list[j];
       const shares = [], counts = [];
+      let sc = 0;
       for (const [d, na] of byChan.get(a)) {
         const nb = byChan.get(b).get(d);
         if (nb === undefined || na < OVERLAP_MIN_ACTIVES || nb < OVERLAP_MIN_ACTIVES) continue;
         const n = common.get(`${d} ${pairKey(a, b)}`) ?? 0; // la matrice ne garde que les paires avec au moins un commun
         counts.push(n);
         shares.push(n / Math.min(na, nb));
+        if (flagged.has(`${d} ${pairKey(a, b)}`)) sc++;
       }
       if (!shares.length || shares.length < minDays) { out.excluded++; continue; }
       const typical = Math.round(median(counts));
-      out.pairs.push({ a, b, median: median(shares), min: Math.min(...shares), max: Math.max(...shares), shared: typical, fragile: typical < OVERLAP_FRAGILE_SHARED, days: shares.length });
+      out.pairs.push({ a, b, median: median(shares), min: Math.min(...shares), max: Math.max(...shares), shared: typical, fragile: typical < OVERLAP_FRAGILE_SHARED, days: shares.length, sharedChat: sc });
     }
   out.pairs.sort((x, y) => Number(x.fragile) - Number(y.fragile) || y.median - x.median || y.shared - x.shared || x.a.localeCompare(y.a) || x.b.localeCompare(y.b));
   return out;
@@ -142,6 +156,11 @@ const overlapText = {
       ? `${shown} paires montrées sur ${pairs.length}. Non montrées : ${hidden.length}, dont ${f} fragile${pl(f)}${higher(pairs, max)} ; toutes sont dans le CSV.`
       : `Les ${shown} paires les plus fortes sur ${pairs.length} ; toutes sont dans le CSV.`;
   },
+};
+// copie de sharedChatText (app/src/lib/overlap-days.ts) : les garder alignés
+const sharedChatText = {
+  days: n => `dont ${n} journée${pl(n)} en chat partagé probable`,
+  note: 'Avant le 12/12/2026, les chaînes en chat partagé (Twitch) sont surestimées : leurs messages recopiés comptaient chez chacune. Les journées probables (plus de 50 % en commun) sont signalées.',
 };
 function higher(pairs, max) { // une paire fragile non montrée a-t-elle une part plus élevée qu'une paire montrée ?
   const floor = Math.min(...pairs.slice(0, max).map(p => p.median));
@@ -229,7 +248,7 @@ let chevauchement = null;
 if (chaines.length >= 2) {
   const liste = 'in.(' + chaines.map(encodeURIComponent).join(',') + ')', fenetre = `d=gte.${d0}&d=lt.${aujourdhui}`;
   const actifsJour = await lireTout(`daily_streamer_rollup?select=d,c,unique_chatters&c=${liste}&${fenetre}&order=d.asc,c.asc`);
-  const communsJour = await lireTout(`daily_overlap_matrix?select=d,a,b,shared_viewers&a=${liste}&b=${liste}&${fenetre}&order=d.asc,a.asc,b.asc`);
+  const communsJour = await lireTout(`daily_overlap_matrix?select=d,a,b,shared_viewers,a_only,b_only&a=${liste}&b=${liste}&${fenetre}&order=d.asc,a.asc,b.asc`);
   chevauchement = overlapDays(chaines, actifsJour, communsJour);
 }
 
@@ -295,12 +314,13 @@ function htmlChevauchement() {
   if (o.days < OVERLAP_MIN_DAYS) return bloc(note(`Sur ${JOURS} jours. ${overlapText.notEnough(o.days)}`));
   const vues = o.pairs.slice(0, OVERLAP_PDF_PAIRS);
   const table = vues.length
-    ? `<table class="pairs"><thead><tr><th>Paire de chaînes</th><th>Part en commun par jour (médiane)</th><th>Journées</th><th>Min – max</th><th>En commun par jour</th></tr></thead><tbody>${vues.map(p => `<tr><td class="name">${esc(p.a)} · ${esc(p.b)}${p.fragile ? `<span class="fragile">⚠\uFE0E ${esc(overlapText.fragile)}</span>` : ''}</td><td>${pct(p.median)}</td><td>${num(p.days)}</td><td>${pct(p.min)} – ${pct(p.max)}</td><td>${num(p.shared)}</td></tr>`).join('')}</tbody></table>`
+    ? `<table class="pairs"><thead><tr><th>Paire de chaînes</th><th>Part en commun par jour (médiane)</th><th>Journées</th><th>Min – max</th><th>En commun par jour</th></tr></thead><tbody>${vues.map(p => `<tr><td class="name">${esc(p.a)} · ${esc(p.b)}${p.fragile ? `<span class="fragile">⚠\uFE0E ${esc(overlapText.fragile)}</span>` : ''}${p.sharedChat ? `<span class="fragile">${esc(sharedChatText.days(p.sharedChat))}</span>` : ''}</td><td>${pct(p.median)}</td><td>${num(p.days)}</td><td>${pct(p.min)} – ${pct(p.max)}</td><td>${num(p.shared)}</td></tr>`).join('')}</tbody></table>`
     : note(overlapText.none);
   return bloc(`<p class="note" style="margin:0 0 2.5mm">${esc(`Sur ${JOURS} jours : ${overlapText.coverage(o)}.`)}</p>` + table)
     + grapheChevauchement(vues)
     + (o.pairs.length > vues.length ? note(overlapText.cut(o.pairs, OVERLAP_PDF_PAIRS)) : '')
     + (o.pairs.some(p => p.fragile) ? note(overlapText.fragileRule) : '')
+    + (o.pairs.some(p => p.sharedChat) ? note(sharedChatText.note) : '')
     + (o.excluded ? note(overlapText.excluded(o.excluded)) : '')
     + note(`${overlapText.definition} « En commun par jour » : médiane du nombre de viewers en commun.`);
 }
@@ -416,10 +436,11 @@ if (chevauchement) {
   else {
     lignesCsv.push(['Journées couvertes', overlapText.coverage(o)], ['Méthode', overlapText.definition]);
     if (o.pairs.some(p => p.fragile)) lignesCsv.push(['Repère', overlapText.fragileRule]);
+    if (o.pairs.some(p => p.sharedChat)) lignesCsv.push(['Repère', sharedChatText.note]);
     if (o.excluded) lignesCsv.push([overlapText.excluded(o.excluded)]);
     if (o.pairs.length) lignesCsv.push(
       ['Chaîne A', 'Chaîne B', 'Part en commun par jour, médiane (%)', 'Journées', 'Minimum (%)', 'Maximum (%)', 'Viewers en commun par jour, médiane', 'Repère'],
-      ...o.pairs.map(p => [p.a, p.b, p1(p.median), p.days, p1(p.min), p1(p.max), p.shared, p.fragile ? overlapText.fragile : '']));
+      ...o.pairs.map(p => [p.a, p.b, p1(p.median), p.days, p1(p.min), p1(p.max), p.shared, [p.fragile ? overlapText.fragile : '', p.sharedChat ? sharedChatText.days(p.sharedChat) : ''].filter(Boolean).join(' ; ')]));
     else lignesCsv.push([overlapText.none]);
   }
 }
