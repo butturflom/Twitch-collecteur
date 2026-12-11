@@ -52,7 +52,7 @@ Pour A4 (retour d'un jour à l'autre), je recommande la voie (a), une fois R10 p
 
 ---
 
-**Statut : S1, inventaire** (11/12/2026) ; **S2, règles de confiance : §10** (11/12/2026). Document unique de l'étude : S2 (indice de confiance), S3 (définitions), S4 (robustesse) et S5 (restitution) le compléteront. Plan validé par l'utilisateur : `IDEES.md`, « Étude statistique S1 à S5 » (lignes 298 à 312).
+**Statut : S1, inventaire** (11/12/2026) ; **S2, règles de confiance : §10** (11/12/2026) ; **S3, définitions : §11** (11/12/2026, référence `scripts/metriques-reference.sql`, test `scripts/test-definitions.mjs`). Document unique de l'étude : S2 (indice de confiance), S3 (définitions), S4 (robustesse) et S5 (restitution) le compléteront. Plan validé par l'utilisateur : `IDEES.md`, « Étude statistique S1 à S5 » (lignes 298 à 312).
 
 **But de S1** : dire, chiffre par chiffre et thème par thème, ce qu'Overlap peut mesurer avec ses propres données, avec quelle source, sur quelle fenêtre, avec quelle précision et quelles limites. S1 ne change aucune règle, aucun calcul, aucun libellé : c'est un relevé. Les choix qui reviennent à l'utilisateur sont rassemblés en §6.
 
@@ -692,3 +692,335 @@ Constats : aucun trou connu n'est classé « complète » ; une journée à 99 %
 ### 10.7 Validation sur les vraies périodes (11/12/2026, lecture seule, accord N2)
 
 La logique d'union de `build_daily_coverage` a été rejouée en simple `select`, sans rien écrire, sur `ecoute` pour les 23 jours du 18/11 au 10/12. **Elle corrige deux valeurs du §9**, calculées alors en additionnant les périodes : en double écoute, la somme comptait deux fois le même temps. Union : **23/11 = 59,7 %** (et non 83,7 %), **24/11 = 49,0 %** (et non 61,6 %), **29/11 = 100,0 %** (et non 105,5 %). Les autres jours sont identiques au §9 (96,4 à 100 % les jours normaux ; 18/11 : 0,4 % ; 19/11 : 28,5 % ; 20/11 : 75,3 % ; 26/11 : 51,8 % ; 02/12 : 88,1 % ; 09/12 : 73,3 %). Avec les seuils du §10.3 (complète ≥ 95 %, partielle de 80 à 95 %, lacunaire < 80 %) : **15 jours complets, 1 partiel (02/12) et 7 lacunaires (18, 19, 20, 23, 24 et 26/11, et le 09/12)**, soit 23 jours. Aucun jour normal n'est mal classé. Le dénominateur « chaînes suivies » et le dénominateur « chaînes écoutées » donnent les mêmes valeurs sur ces 23 jours (sauf du 18 au 20/11, où 30 puis 86 chaînes seulement étaient écoutées).
+
+---
+
+## 11. S3 · Définitions (11/12/2026)
+
+**But.** Fixer, pour chaque métrique retenue, une définition que deux personnes appliquent aux mêmes données avec le même résultat. La référence exécutable est `scripts/metriques-reference.sql` (une requête par métrique, lecture seule, sur les seuls rollups jamais purgés) ; `scripts/test-definitions.mjs` la lance sur un jeu d'essai calculé à la main (190 vérifications, toutes réussies, PGlite). **Aucune formule affichée n'est changée** : les écarts sont en §11.4, sans arbitrage. **Aucune requête sur la base réelle** : les définitions sont vérifiées sur le jeu d'essai, pas sur les chiffres de production (§11.7).
+
+**Liste courte traitée** (synthèse (e)) : P1, P2, P3, F2, S1, S5, C1, C2, C5, I1, I2, plus S2 (densité) et S3 (centralité par le degré) du réseau. S2 « groupes » est reporté. Aucune métrique n'est retirée pour donnée absente (§11.5).
+
+### 11.1 Règles communes à toutes les fiches
+
+1. **Journée.** Jour de Paris (`d`, AAAA-MM-JJ), **terminé** : la fenêtre `[d0, d1]` est coupée à hier. Les sommes se font sur des journées entières, jamais sur la journée en cours. Chaque requête se paramètre par sa première ligne (`-- PARAMS`).
+2. **Marquage des journées, par chaîne** (règle S2, §10). Une journée d'une chaîne a un seul statut, testé dans cet ordre :
+
+| Statut | Condition | Pourquoi |
+|---|---|---|
+| `non_suivi` | la chaîne n'est pas encore dans `channels` (`added` après la journée) ; ajoutée en cours de journée, la journée compte, avec une couverture mesurée à partir de l'ajout | ne pas compter comme trou ce qui n'a jamais été écouté |
+| `lac` (lacunaire) | couverture d'écoute `daily_coverage.listened_s ÷ durée suivie` **< 80 %** ; pas de ligne = 0 s | un trou n'est ni lissé ni corrigé (§10.5) : le chiffre serait un minimum inconnu |
+| `man` | journée de la liste écrite à la main (`marques`, tête du fichier SQL) : 23/11 et 24/11 (double écoute), 29/11 (double écoute possible, **à confirmer**), 01/12 (participation partielle) ; couverture >= 80 % | la couverture ne voit pas ces causes (§10.4) |
+| `ok` | tout le reste. **Partielle** si la couverture est de 80 % inclus à 95 % exclu : gardée, comptée et signalée | seuils du §10.3 |
+
+   Une couverture exactement égale à 80 % est partielle (gardée) ; exactement 95 %, complète. Une journée absente de `daily_streamer_rollup` pour la chaîne (chat muet **ou** traitement manquant) n'est **jamais** comptée comme zéro : elle est « sans ligne » et sort des sommes.
+3. **Chat partagé** (`cp`). Toute journée **avant** `cp_avant` (= 12/12/2026, `SHARED_CHAT_FIXED_FROM`) est « chat partagé possible » : viewers actifs, messages, communs et passages peuvent être gonflés pour les chaînes concernées, et **aucune règle ne le détecte par chaîne**. Pour une **paire**, la règle existante s'applique (`CALCULS.md`, « Chat partagé probable ») : part en commun strictement au-dessus de 0,5, base d'au moins 10, avant `cp_avant`. Paramètre `exclure_cp` : `false` (défaut) = gardé et compté dans `n_cp` ; `true` = écarté (pour une **base de comparaison**).
+4. **Ce qui est écarté** (valeur de référence ; l'affichage d'une journée écartée avec sa mention relève de S5) :
+
+| Statut | Métriques sur le chat (P1, P2, P3, F2, S1, S5, C2, S2, S3) | Métriques sur le nombre annoncé ou les relevés (C1, C5) | Raids (I1, I2) |
+|---|---|---|---|
+| `non_suivi`, `lac` | écartée | écartée | I1 : raid reçu écarté si la chaîne qui **reçoit** est `lac` ou `non_suivi` ce jour-là. I2 : aucune règle de journée, l'état `complet` du bilan contient déjà la couverture |
+| `man` | écartée (cause non mesurée) | **gardée** : le nombre annoncé par Twitch ne dépend pas de ce qui est mal compté dans le chat | gardée |
+| partielle | gardée, comptée | gardée, comptée | gardée |
+| `cp` | gardée et comptée par défaut ; écartée dans une base de comparaison (C2 : `exclure_cp = true` par défaut) | sans objet (ne touche pas le nombre annoncé) | sans objet |
+
+5. **Seuils réutilisés** (aucun inventé quand un seuil existe) : 10 viewers actifs (`SHARED_CHAT_MIN_BASE`, « moins de 10 », §10.1) ; 20 viewers actifs par chaîne pour qu'une journée de paire compte, et « fragile » sous 20 communs (`CALCULS.md`, chevauchement sur la durée) ; 7 journées minimum (idem) ; 10 minutes de live (participation sur les rollups) ; 80 % et 95 % de couverture (§10.3) ; 60 s pour un raid en double (faits marquants de la Carte). Les seuils **nouveaux** sont marqués « nouveau » dans les fiches et listés en §11.6.
+6. **Exact ou estimé.** « Exact » = compteurs ou comptes de personnes-jours. « Estimé » = esquisse HyperLogLog, ± 2,3 % en général, un peu plus entre 4 000 et 6 000 (`CALCULS.md`). Jamais d'intersection d'esquisses (`CALCULS.md:202`) : seule la **réunion** (maximum par registre) est utilisée.
+7. **Confidentialité.** Seuls les viewers qui écrivent sont vus ; aucune définition ne lit un pseudo, une empreinte ou un texte ; les sources sont des compteurs, des esquisses et des tables d'historique sans identité.
+8. **Dépendance.** Toutes les métriques sur le chat lisent `daily_coverage` (créée par le lot S2). Sans ligne de couverture, chaque journée est lacunaire et le résultat est « pas de chiffre » : l'échec est silencieux mais jamais faux.
+
+### 11.2 Fiches
+
+Une fiche par métrique, rubriques fixes. Symboles : D = journées retenues de la fenêtre (règles 2 à 4), n = |D|.
+
+#### P1 · Part qui écrit chaque minute de live
+
+| Rubrique | Définition |
+|---|---|
+| Question | Pendant le live, quelle part des viewers annoncés écrit au cours d'une minute ? |
+| Formule | `P1 = (Σ live_writers ÷ Σ live_min) ÷ (Σ live_vsum ÷ Σ live_snaps)`, sommes sur D1 = journées `ok` ayant `live_snaps` non null et, si `exclure_cp`, non `cp` |
+| Unité | part de 0 à 1 (affichée en %) |
+| Fenêtre | `[d0, d1]` journées terminées ; une journée suffit |
+| Population | auteurs distincts par minute de live ÷ viewers annoncés, d'**une** chaîne suivie |
+| Exclusions et marques | règle 4 (chat) ; une journée aux `live_*` null (24-30/11, avant le 04/12) est « inconnue », jamais zéro |
+| Seuil de volume | Σ `live_min` >= 10 minutes (existant) |
+| Cas limites | Σ `live_snaps` = 0 ou Σ `live_vsum` = 0 : pas de chiffre (chaîne sans live) ; chaîne ajoutée en cours de période : journées `non_suivi` ignorées ; une seule journée : valide |
+| Source | `daily_streamer_rollup.live_snaps, live_vsum, live_min, live_writers` (créées le 04/12 ; premier jour réel à lire, R3) ; `daily_coverage` ; `channels.added` |
+| Exact / estimé | exact (compteurs) ; viewers = relevés toutes les 2 min |
+| On peut dire / pas | « en moyenne N % des viewers annoncés écrivent chaque minute ». Pas : pourquoi ; pas de comparaison entre chats en mode lent ou abonnés seuls (non corrigé) ; rien sur les silencieux |
+| Lien | **reprend** « Participation : écrivent chaque minute » (7, 30, Tout) ; écart E1 |
+
+#### P2 · Messages par viewer actif et par jour
+
+| Rubrique | Définition |
+|---|---|
+| Question | Combien de messages écrit, en moyenne, un viewer actif de la chaîne un jour donné ? |
+| Formule | `P2 = Σ total_messages ÷ Σ unique_chatters` sur D2 = journées `ok`, avec une ligne, `unique_chatters >= 10`, et non `cp` si `exclure_cp`. Rapport de sommes (une journée forte pèse plus), pas moyenne de rapports |
+| Unité | messages par personne et par jour |
+| Fenêtre | `[d0, d1]` ; pas de chiffre sous `jours_min` journées (défaut 7) |
+| Population | viewers actifs d'une chaîne, comptés une fois par jour (personnes-jours) |
+| Exclusions et marques | règle 4 (chat). Les 23 et 24/11 (12,5 et 9,8 messages par actif contre ~8) sont déjà écartées |
+| Seuil de volume | 10 viewers actifs par journée ; 7 journées (existants) |
+| Cas limites | journée sans ligne ou sous 10 actifs : écartée (pas de division par zéro) ; D2 vide : pas de chiffre ; chaîne ajoutée : jours non suivis ignorés |
+| Source | `daily_streamer_rollup.total_messages, unique_chatters` (depuis le 23/11) |
+| Exact / estimé | exact |
+| On peut dire / pas | « les viewers actifs écrivent en moyenne N messages par jour ». Pas : le nombre de messages d'une personne distincte sur la période ; les commandes `!` sont comprises ; pas de cause |
+| Lien | **nouvelle** (aucun chiffre existant) |
+
+#### P3 · Viewers actifs de la période ÷ viewers moyens
+
+| Rubrique | Définition |
+|---|---|
+| Question | Rapportés à l'audience moyenne du live, combien de personnes différentes ont écrit sur la période ? |
+| Formule | `P3 = U ÷ (Σ live_vsum ÷ Σ live_snaps)`. D3 = journées `ok` ayant `live_snaps` non null **et** une esquisse `daily_hll` ; U = estimation HyperLogLog de la **réunion** (maximum par registre) des esquisses de D3 ; viewers moyens sur **les mêmes** journées |
+| Unité | rapport (peut dépasser 100 %) |
+| Fenêtre | `[d0, d1]` ; n est donné, pas de seuil de journées |
+| Population | personnes qui ont écrit au moins une fois dans la fenêtre (même hors live : environ + 1 %) ÷ viewers annoncés |
+| Exclusions et marques | règle 4 (chat), la journée écartée l'est du numérateur **et** du dénominateur |
+| Seuil de volume | Σ `live_min` >= 10 minutes |
+| Cas limites | pas d'esquisse : pas de chiffre ; Σ `live_vsum` = 0 : pas de chiffre ; esquisse peu remplie : comptage linéaire (`hll_card`) |
+| Source | `daily_hll` (chaîne × jour, depuis ~25/11), `daily_streamer_rollup.live_*` |
+| Exact / estimé | **estimé** (numérateur ± 2,3 %), dénominateur exact |
+| On peut dire / pas | « sur la période, N fois plus de personnes distinctes ont écrit que de viewers en moyenne ». Pas une part qui écrit (le numérateur compte des personnes sur plusieurs jours) ; jamais mêlée à un chiffre exact sans le dire |
+| Lien | **reprend** « Actifs de la période ÷ viewers moyens » (rollups) ; écart E2 |
+
+#### F2 · Jours actifs moyens par viewer actif (brut et normalisé)
+
+| Rubrique | Définition |
+|---|---|
+| Question | Une personne qui écrit chez cette chaîne revient-elle sur plusieurs de ses jours de live ? |
+| Formule | D = journées `ok` de live (`avg_viewers > 0`) à `unique_chatters >= 10`, avec une esquisse. `F2 = Σ_D unique_chatters ÷ U(D)` (U = réunion des esquisses de D, estimée). **Normalisé** : `F2n = (F2 − 1) ÷ (n − 1)`, de 0 (personne ne revient) à 1 (tout le monde chaque jour) |
+| Unité | jours par personne (F2, de 1 à n) ; part (F2n) |
+| Fenêtre | `[d0, d1]` ; pas de chiffre sous `jours_min` journées (défaut 7) ; ne comparer deux fenêtres qu'avec F2n et un `n` voisin |
+| Population | personnes actives sur les jours de live de la chaîne |
+| Exclusions et marques | règle 4 (chat) ; l'estimation peut sortir F2 de [1, n] de quelques pour cent : **non borné** |
+| Seuil de volume | 10 actifs par journée ; 7 journées |
+| Cas limites | n = 1 : pas de F2n (division par zéro) ; pas de jour de live ou pas d'esquisse : pas de chiffre ; chaîne ajoutée : seulement les jours suivis |
+| Source | `daily_hll`, `daily_streamer_rollup.unique_chatters, avg_viewers` |
+| Exact / estimé | numérateur exact, dénominateur **estimé** (± 2,3 %) |
+| On peut dire / pas | « un viewer actif revient en moyenne sur N de ses jours de live ». Pas : le taux de retour d'un jour à l'autre (F3), ni des cohortes ; « un message suffit » tire la valeur vers 1 |
+| Lien | **nouvelle**. Distincte de « Fidélité du chat » (F1), qui mesure le non-départ vers une autre chaîne suivie |
+
+#### S1 · Part en commun d'une paire de chaînes
+
+| Rubrique | Définition |
+|---|---|
+| Question | Quelle part des viewers actifs de la plus petite des deux chaînes a écrit aussi chez l'autre le même jour ? |
+| Formule | Par journée de paire : `v = shared_viewers ÷ min(unique_chatters(A), unique_chatters(B))` (paire absente de la matrice : communs = 0). **Valeur** = médiane des `v` sur les journées qui comptent (moyenne des deux du milieu si leur nombre est pair) ; on donne aussi minimum, maximum, nombre de journées, médiane des communs arrondie |
+| Unité | part de 0 à 1 (par journée) ; communs : personnes par jour |
+| Fenêtre | `[d0, d1]` ; pas de chiffre sous 7 journées |
+| Population | viewers actifs de deux chaînes suivies, comptés une fois par jour |
+| Exclusions et marques | une journée compte si les deux chaînes sont `ok`, ont une ligne et au moins **20** viewers actifs chacune. Chat partagé : règle de paire (> 0,5 avant `cp_avant`), gardée et comptée (`n_cp`) par défaut ; `exclure_cp = true` retire ces journées-paires |
+| Seuil de volume | 20 viewers actifs par chaîne et par jour ; 7 journées ; « fragile » si la médiane des communs arrondie est sous 20 (19 fragile, 20 non) |
+| Cas limites | paire absente de la matrice : 0 (pas de division par zéro : base >= 20) ; ordre des chaînes sans effet ; chaîne ajoutée : seules les journées suivies comptent |
+| Source | `daily_overlap_matrix` (depuis le 23/11), `daily_streamer_rollup.unique_chatters`, `daily_coverage` |
+| Exact / estimé | exact |
+| On peut dire / pas | « les deux chaînes ont N % de leurs viewers actifs en commun, un jour typique ». Pas : un transfert, une cause, des personnes distinctes sur la période (les jours ne s'additionnent pas) |
+| Lien | **reprend** « Chevauchement sur la durée » (Rosters, Comparaison, rapport mensuel) ; écart E3. Le détail par journée est la requête `S1j` |
+
+#### S5 · Flux dirigés et asymétrie A → B
+
+| Rubrique | Définition |
+|---|---|
+| Question | Entre deux chaînes, les viewers actifs passent-ils plutôt de A vers B ou de B vers A ? |
+| Formule | `F_AB = Σ_D viewers(A→B)`, `F_BA = Σ_D viewers(B→A)` (viewers distincts par jour : personnes-jours). `ratio = F_AB ÷ F_BA` ; `indice = (F_AB − F_BA) ÷ (F_AB + F_BA)`, de −1 à 1 ; `part_raid_max = Σ raid_switch_count ÷ Σ switches` (borne haute) |
+| Unité | personnes-jours ; rapport ; indice |
+| Fenêtre | `[d0, d1]` ; D = journées où les deux chaînes sont `ok` et ont une ligne |
+| Population | viewers actifs qui écrivent chez A puis chez B moins de 3 h après |
+| Exclusions et marques | règle 4 (chat). Chat partagé : le drapeau de la **paire** est lu dans `daily_overlap_matrix` (règle de S1) ; gardé par défaut |
+| Seuil de volume | aucun chiffre sous 10 personnes-jours (`F_AB + F_BA` ; seuil de 10 repris par analogie, **nouveau** pour les flux) ; « fragile » sous 20 |
+| Cas limites | `F_BA` = 0 : pas de ratio, indice = 1 ; `F_AB + F_BA` = 0 : rien ; aucune ligne de flux : zéros, pas d'erreur |
+| Source | `daily_switches_rollup.viewers, switches, raid_switch_count` (depuis le 23/11) |
+| Exact / estimé | exact (la part de raids est une borne haute, surestimée du 23 au 25/11) |
+| On peut dire / pas | « les passages de A vers B sont N fois plus nombreux que l'inverse ». Pas : pourquoi, ni des personnes distinctes sur la période ; chaînes non suivies invisibles ; un raid peut expliquer des passages |
+| Lien | **nouvelle** ; l'existant (« Où vont », « D'où viennent ») additionne les **passages** : écart E4 |
+
+#### S2 · Densité du réseau (groupes reportés)
+
+| Rubrique | Définition |
+|---|---|
+| Question | Les chaînes suivies sont-elles très liées entre elles, ou isolées ? |
+| Formule | Paire **solide** = au moins `jours_min` journées qui comptent (S1) **et** médiane des communs arrondie >= 20 (non fragile). N = chaînes **éligibles** (au moins `jours_min` journées `ok` à >= 20 actifs). `densité = paires solides ÷ (N × (N − 1) ÷ 2)` |
+| Unité | part de 0 à 1 |
+| Fenêtre | `[d0, d1]` ; `jours_min` = 7 (existant) |
+| Population | chaînes de `channels` aujourd'hui (une chaîne retirée disparaît : retraits non datés, A7) |
+| Exclusions et marques | règle 4 (chat) ; `exclure_cp` possible ; avant `cp_avant`, des paires sont liées en partie par construction |
+| Seuil de volume | seuils de S1 (20 actifs, 7 journées, 20 communs) : aucun seuil nouveau |
+| Cas limites | N < 2 : pas de densité ; aucune paire solide : 0 |
+| Source | S1 sur toutes les paires |
+| Exact / estimé | exact |
+| On peut dire / pas | « N % des paires de chaînes suivies ont un public commun stable ». Pas : une communauté, une cause, une stabilité dans le temps (la liste suivie change) |
+| Lien | **nouvelle** |
+
+**S2, groupes (communautés) et modularité : reportés.** Il faut choisir un algorithme (Louvain, composantes à seuil), un seuil de lien et une graine : aucune définition reproductible en quelques lignes sans choix de l'utilisateur. La stabilité d'une semaine à l'autre relève de S4.
+
+#### S3 · Centralité d'une chaîne (nombre de voisines solides)
+
+| Rubrique | Définition |
+|---|---|
+| Question | Avec combien de chaînes suivies cette chaîne partage-t-elle durablement des viewers actifs ? |
+| Formule | `degré(C) =` nombre de paires solides (définition S2) qui contiennent C ; une ligne par chaîne éligible |
+| Unité | nombre de chaînes (0 à N − 1) |
+| Fenêtre, population, seuils, exclusions | ceux de S2 |
+| Cas limites | chaîne non éligible : pas de ligne (pas zéro) ; degré 0 : éligible mais isolée |
+| Source | S1 sur toutes les paires |
+| Exact / estimé | exact |
+| On peut dire / pas | « C a N voisines solides ». Pas : influence, importance, rôle de pont (centralité d'intermédiarité non définie) |
+| Lien | **nouvelle** |
+
+#### C1 · Variation des viewers moyens et du pic
+
+| Rubrique | Définition |
+|---|---|
+| Question | Entre les deux derniers blocs de jours, l'audience annoncée par Twitch a-t-elle monté ou baissé ? |
+| Formule | Fenêtre B = les `n` dernières journées terminées jusqu'à `d1` ; fenêtre A = les `n` d'avant. Pour chaque fenêtre, sur les journées de live retenues (`avg_viewers > 0`) : `moyenne = moyenne des avg_viewers`, `pic = moyenne des peak_viewers`. `C1 = valeur(B) ÷ valeur(A) − 1`, pour la moyenne et pour le pic |
+| Unité | variation relative (0,25 = +25 %) |
+| Fenêtre | deux fenêtres adjacentes de `n` jours (défaut 7) ; au moins `jours_min` journées de live dans **chacune** (défaut 4, **nouveau**) |
+| Population | viewers annoncés (spectateurs silencieux compris) d'une chaîne suivie |
+| Exclusions et marques | `non_suivi` et `lac` écartées ; **`man` et `cp` gardées** : elles n'affectent pas le nombre annoncé |
+| Seuil de volume | aucun seuil de viewers ; `jours_min` journées par fenêtre |
+| Cas limites | A sans journée de live ou à moyenne nulle : pas de chiffre ; chaîne ajoutée dans A : moins de jours, pas de chiffre sous `jours_min` |
+| Source | `daily_streamer_rollup.avg_viewers, peak_viewers` (depuis le 23/11 ; moyenne arrondie à l'entier) ; `daily_coverage` |
+| Exact / estimé | exact au relevé (un pic entre deux relevés échappe) |
+| On peut dire / pas | « le public annoncé a augmenté de N % entre les deux blocs ». **Pas une tendance** (deux points), pas une cause (raid, jeu), pas de prévision |
+| Lien | **reprend** « Viewers moyens (moyenne des jours) » pour la moyenne ; le pic diffère : écart E5 |
+
+#### C2 · Variation des viewers actifs
+
+| Rubrique | Définition |
+|---|---|
+| Question | Entre les deux derniers blocs de jours, la part écrivante de l'audience a-t-elle changé ? |
+| Formule | Mêmes fenêtres A et B que C1. `valeur = moyenne des unique_chatters` sur les journées `ok` de live (`avg_viewers > 0`) à >= 10 actifs. `C2 = valeur(B) ÷ valeur(A) − 1` |
+| Unité | variation relative |
+| Fenêtre | idem C1 ; `jours_min` par fenêtre (défaut 4, **nouveau**) |
+| Population | viewers actifs par jour d'une chaîne |
+| Exclusions et marques | règle 4 (chat) ; **base de comparaison : `exclure_cp = true` par défaut** (passer d'une fenêtre en chat partagé à une fenêtre propre créerait un faux recul) ; `n_cp_a` et `n_cp_b` sont donnés |
+| Seuil de volume | 10 actifs par journée ; `jours_min` |
+| Cas limites | fenêtre vide après exclusion : pas de chiffre (avec `exclure_cp` vrai, rien ne sort tant qu'une fenêtre est avant le 12/12 : le premier couple de fenêtres propres de 7 jours va du 12/12 au 25/12) ; moyenne de A nulle : impossible (>= 10) |
+| Source | `daily_streamer_rollup.unique_chatters, avg_viewers` (depuis le 23/11) |
+| Exact / estimé | exact |
+| On peut dire / pas | « les viewers actifs ont augmenté de N % entre les deux blocs ». Pas une tendance, pas une cause, rien sur les silencieux |
+| Lien | **nouvelle** ; proche de « Rythme des chaînes », écart E6 |
+
+#### C5 · Heures de live
+
+| Rubrique | Définition |
+|---|---|
+| Question | Combien d'heures cette chaîne a-t-elle été en live sur la période ? |
+| Formule | Lives (`lives`) dont le premier relevé `s` tombe un jour retenu (`non_suivi` et `lac` écartés ; `man` et `cp` gardés). `heures = Σ (e − s) ÷ 3 600 000` ; `heures_par_jour = heures ÷ n` (n = journées retenues, jours sans live compris). Un live compte en entier le jour où il commence |
+| Unité | heures ; heures par journée retenue (la valeur à comparer) |
+| Fenêtre | `[d0, d1]` ; comparer par jour retenu, jamais en total quand les `n` diffèrent |
+| Population | un live = relevés `live = 1` consécutifs, coupé par un trou de plus de 10 min ou un relevé hors live |
+| Exclusions et marques | la couverture écarte les journées où le collecteur n'a pas tout vu ; une coupure Twitch fait deux lives (sans effet sur la somme) |
+| Seuil de volume | aucun ; `n_fin_inconnue` et `n_debut_inconnu` sont donnés (heures = minimum) |
+| Cas limites | n = 0 : pas de `heures_par_jour` (division par zéro) ; aucun live : 0 heure (mesuré) ; live à cheval sur minuit : rattaché au jour de début |
+| Source | `lives.s, e, start_known, end_known` (depuis le 24/11, calculé la nuit) ; `daily_coverage` |
+| Exact / estimé | exact au relevé (premier au dernier relevé : environ 2 min de moins par live) |
+| On peut dire / pas | « la chaîne a streamé N heures, soit M heures par journée retenue ». Pas : l'audience, la qualité, la régularité |
+| Lien | **nouvelle** ; différente de « Heures » (tranches de 2 min) et de « Heures avec messages » (`minutes_live`) : écart E7 |
+
+#### I1 · Réciprocité des raids
+
+| Rubrique | Définition |
+|---|---|
+| Question | Les chaînes qui raident cette chaîne sont-elles aussi raidées par elle ? |
+| Formule | Raids retenus : `raid_events` dont l'heure tombe dans la fenêtre, **doublon écarté** si un raid de la même paire (de, vers) précède de 60 s ou moins (le précédent compte, gardé ou non), chaîne qui **reçoit** ni `lac` ni `non_suivi` ce jour-là. Partenaires = chaînes **suivies** qui ont raidé C ; réciproques = celles que C a aussi raidées. `I1 = réciproques ÷ partenaires`. Variante réseau `I1r` : sur les paires non ordonnées de chaînes suivies reliées par au moins un raid, part de celles qui ont des raids dans les deux sens |
+| Unité | part de 0 à 1 ; nombre de raids |
+| Fenêtre | `[d0, d1]` ; raids depuis le 23/11 |
+| Population | raids reçus par une chaîne suivie ; dénominateur : origines suivies |
+| Exclusions et marques | règle 4 (raids) ; `man` gardée |
+| Seuil de volume | pas de chiffre sous `n_min` partenaires (défaut 5, **nouveau** : effectifs très petits, 2 paires réciproques sur 22 le 29/11) ; les comptes sont toujours donnés |
+| Cas limites | 0 partenaire : pas de chiffre ; raid vers une chaîne non suivie : invisible ; origine non suivie : comptée dans `n_raids_recus`, pas dans les partenaires ; raids à 50 s en chaîne : un seul retenu |
+| Source | `raid_events` (depuis le 23/11), `channels`, `daily_coverage` |
+| Exact / estimé | exact, **minimum** (seuls les raids reçus par une chaîne suivie existent ; `unique_raiders` inutilisable, non lu) |
+| On peut dire / pas | « N des M chaînes suivies qui l'ont raidée ont aussi été raidées par elle ». Pas : une intention, un échange convenu, un lien entre les deux raids |
+| Lien | **reprend** « Dans les deux sens » d'« Échanges de raids » (sans fenêtre de 30 jours ; origines non suivies exclues du dénominateur) ; écart E8 |
+
+#### I2 · Bilan des raids reçus à 30 minutes
+
+| Rubrique | Définition |
+|---|---|
+| Question | Après les raids reçus, l'audience annoncée est-elle restée au-dessus de son niveau d'avant 30 minutes plus tard ? |
+| Formule | Bilans de `raid_bilan` reçus par C, doublons écartés comme en I1, heure dans la fenêtre. `n_complets` = état `complet` ; `n_lisibles` = `complet` et `lisible` ; isolé = complet avec `autres_raids = 0`. `tenue30 = v30 ÷ avant − 1` ; **valeur = médiane de `tenue30` sur les isolés** avec `avant > 0` et `v30` connu ; `part_lisibles = n_lisibles ÷ n_complets` |
+| Unité | variation relative ; part |
+| Fenêtre | `[d0, d1]` ; bilans depuis le 29/11 |
+| Population | raids reçus par une chaîne suivie ; viewers annoncés (pas des personnes restées) |
+| Exclusions et marques | aucune règle de journée : l'état `complet` contient la couverture (au moins 44 min sur 45) ; un bilan non complet est compté, ses valeurs ne servent pas |
+| Seuil de volume | pas de médiane sous `n_min` raids exploitables (défaut 5, **nouveau**) ; seuils internes du bilan (30 témoins) inchangés |
+| Cas limites | `avant` = 0 ou null : écarté de la médiane (division par zéro) ; aucun bilan : zéros, pas de chiffre ; doublon à 30 s : un seul |
+| Source | `raid_bilan` (depuis le 29/11, jamais purgée) |
+| Exact / estimé | exact (le verdict `lisible` est le seuil statistique du bilan, repris tel quel) |
+| On peut dire / pas | « 30 minutes après ses raids isolés, l'audience annoncée est typiquement à N % de son niveau d'avant ». **Un constat, jamais une cause** : le pic comprend les viewers du raid ; un moment fort ou un changement de jeu peut coïncider ; environ 1 moment sans raid sur 10 dépasse aussi le seuil |
+| Lien | **reprend** « Bilan des viewers après les raids reçus » (agrégé) ; écart E9 |
+
+### 11.3 Tableau de synthèse
+
+Jours écartés : L = lacunaires et non suivies, M = marquées à la main, C = chat partagé (écarté seulement si `exclure_cp`). « Gardé » = gardé et compté.
+
+| Id | Nom | Source | Exact / estimé | Jours écartés | Jours gardés et marqués | État |
+|---|---|---|---|---|---|---|
+| P1 | Part qui écrit chaque minute | `daily_streamer_rollup.live_*` | exact | L, M | partielles, C | définie |
+| P2 | Messages par viewer actif et par jour | `daily_streamer_rollup` | exact | L, M, sous 10 actifs | partielles, C | définie |
+| P3 | Actifs de la période ÷ viewers moyens | `daily_hll`, `live_*` | estimé (± 2,3 %) | L, M | partielles, C | définie |
+| F2 | Jours actifs par viewer actif (brut, normalisé) | `daily_hll`, `daily_streamer_rollup` | num. exact, dén. estimé | L, M, sous 10 actifs | partielles, C | définie |
+| S1 | Part en commun d'une paire | `daily_overlap_matrix` | exact | L, M, sous 20 actifs | partielles, C (paire signalée) | définie |
+| S5 | Flux dirigés et asymétrie | `daily_switches_rollup` | exact (raid : borne haute) | L, M | partielles, C (paire signalée) | définie |
+| S2 | Densité du réseau | S1 | exact | L, M | partielles, C | définie |
+| S2g | Groupes, modularité | S1 | — | — | — | **reportée** |
+| S3 | Centralité (voisines solides) | S1 | exact | L, M | partielles, C | définie |
+| C1 | Variation viewers moyens et pic | `daily_streamer_rollup` | exact au relevé | L | M, C, partielles | définie |
+| C2 | Variation des viewers actifs | `daily_streamer_rollup` | exact | L, M, C (par défaut) | partielles | définie |
+| C5 | Heures de live | `lives` | exact au relevé | L | M, C, partielles | définie |
+| I1 | Réciprocité des raids | `raid_events` | exact (minimum) | L (chaîne qui reçoit) | M, partielles | définie |
+| I2 | Bilan à 30 min | `raid_bilan` | exact | aucune (état `complet`) | — | définie |
+
+### 11.4 Écarts avec l'existant (non tranchés)
+
+Aucune formule affichée n'est modifiée. Chaque ligne est une différence entre une définition S3 et un chiffre ou une règle déjà en service.
+
+| N° | Métrique | Existant (source) | Définition S3 | Différence |
+|---|---|---|---|---|
+| E1 | P1 | « écrivent chaque minute » : mêmes sommes sur **toutes** les journées de la plage ; un trou n'est pas retranché (`CALCULS.md`, limites de la participation) | mêmes sommes, journées lacunaires et marquées retirées | formule identique ; le **jeu de journées** diffère |
+| E2 | P3 | `period_reach` sur la plage « première à dernière journée avec participation » ; viewers moyens sur les seules journées à `live_*` | mêmes journées des deux côtés (esquisse et `live_*` présentes) | le numérateur existant couvre des journées que le dénominateur n'a pas : le rapport affiché peut être un peu gonflé |
+| E3 | S1 | toutes les journées à 20 actifs des deux côtés ; chat partagé signalé, jamais retiré | idem, journées lacunaires et marquées retirées | seul le jeu de journées diffère |
+| E4 | S5 | « Où vont », « D'où viennent » (chiffre 54) additionnent les **passages** (`switches`) | somme des **viewers distincts par jour** (`viewers`) | deux grandeurs : `switches` >= `viewers` (un viewer qui passe deux fois compte deux) |
+| E5 | C1 | « Viewers moyens (moyenne des jours) » ; « Viewers max » = maximum sur la période | moyenne : même calcul sur les journées retenues ; pic : **moyenne des pics quotidiens** | le pic S3 n'est pas le maximum : un pic isolé (raid) pèse un jour sur n. Choix à confirmer (§11.6) |
+| E6 | C2 | « Rythme des chaînes » : 7 dernières journées contre 7 à 21 d'avant, seuil 30 actifs par jour, alerte à 15 % et 2 erreurs types, 14 journées | deux fenêtres de même longueur, seuil 10 actifs, aucune alerte | fenêtres et seuils différents ; l'existant ne retire aucune journée lacunaire |
+| E7 | C5 | « Heures » (chiffre 18) : tranches de 2 min des relevés ; « Heures avec messages » : `minutes_live` | `e − s` de `lives` (premier au dernier relevé) | environ 2 min de moins par live ; `minutes_live` est une autre grandeur |
+| E8 | I1, I2 | la règle de doublon existe en **trois versions** : « moins d'une minute » (écran, `CALCULS.md`), « moins d'une seconde » (SQL du bilan), « 60 s ou moins du précédent de la paire, gardé ou non » (faits marquants) ; « L'ont raidée » compte aussi les origines non suivies | 60 s avec précédent gardé ou non (la seule version précise pour un doublon en chaîne) ; dénominateur d'I1 : origines suivies | un raid à 50 s d'un doublon lui-même écarté est gardé par « dernier gardé », écarté par S3 ; `CALCULS.md` ne dit pas laquelle s'applique à l'écran |
+| E9 | I2 | bilan affiché raid par raid avec ses verdicts ; faits marquants : garde à 1,5 × les viewers annoncés | agrégat par chaîne, médiane des isolés | pas de garde d'attribution à 1,5 dans l'agrégat ; `autres_raids = 0` filtre en plus |
+| E10 | métriques sur le chat | « chat partagé probable » ne marque que des **paires**-jours (`CALCULS.md`) | marquage **par chaîne** de toute journée avant le 12/12 | pas d'équivalent à l'écran ; sans effet sur les chiffres affichés |
+
+### 11.5 Reportées, retirées, non définies
+
+**Reportée.** S2 « groupes » et modularité (algorithme, seuil de lien et graine à choisir).
+
+**Retirée : aucune.** Chaque métrique définie a sa donnée dans un rollup. Profondeur courte, à dire : P1 depuis le 04/12 ; I2 depuis le 29/11 ; P3 et F2 depuis la première esquisse (~25/11, date exacte non lue, R1) ; les fenêtres propres du chat partagé n'existent qu'à partir du 12/12.
+
+**Non définies, et pourquoi.**
+
+| Candidate | Raison |
+|---|---|
+| F3 retour J → J+1 | aucun agrégat (A4) ; l'intersection d'esquisses est interdite (`CALCULS.md:202`) |
+| P4 concentration de la parole | distribution par personne non gardée (A3) |
+| P6 nouveaux venus | événements `first` gardés 3 j, sans agrégat (A1) |
+| I4 soutien financier | idem (A1) |
+| Multi-appartenance complète (S4) | seule la borne haute (somme des communs) existe ; répartition 1 / 2 / 3+ absente (A3) |
+| Structure sociale entre viewers (S6) | lierait des empreintes entre elles (`PRODUCT.md:68`) |
+| Cohortes, rétention longue (F4) | demanderait de garder des empreintes sur plusieurs semaines |
+| Indice composite | à ne pas construire (synthèse (e)) |
+| Hors liste autorisée | P5, I5, I6 (types, ambiance), C3, C4 (followers, nouveaux venus), F1, F5, F6, I3, R1 à R6 : non traitées dans ce lot |
+
+### 11.6 Choix qui reviennent à l'utilisateur
+
+1. **Journées écartées de la valeur de référence** (A9) : lacunaires et marquées à la main écartées pour le chat ; marquées gardées pour C1, C5 et les raids ; chat partagé gardé et compté par défaut, écarté dans une base de comparaison (C2). Confirmer, ou durcir (`exclure_cp` vrai partout).
+2. **La liste « marques »** : 23/11, 24/11, 29/11 (à confirmer), 01/12. La compléter ou la remplacer par une règle.
+3. **Seuils nouveaux** : `n_min` = 5 (I1, I2) ; `n` = 7 et `jours_min` = 4 par fenêtre (C1, C2) ; 10 personnes-jours pour S5 ; pic de C1 = moyenne des pics quotidiens plutôt que maximum ; F2 normalisé par `(F2 − 1) ÷ (n − 1)` ; dénominateur d'I1 limité aux origines suivies ; `jours_min` = 7 pour P2 et F2 (repris du chevauchement).
+4. **Règle de doublon des raids** : trois versions coexistent (E8). S3 retient « 60 s du précédent, gardé ou non ».
+5. **S2 groupes** : choisir un algorithme ou y renoncer.
+
+### 11.7 Statut des vérifications
+
+- **Documentation et code** : `CALCULS.md`, `schema.sql` (colonnes des rollups, `build_daily_participation`, `hll_card`, `daily_coverage`, `run_daily_overlap_rollup`) et §1 à §10 de cette étude lus.
+- **Test** : `node scripts/test-definitions.mjs <dossier PGlite>` : **190 vérifications, 0 échec**. Seules les tables nécessaires sont créées depuis `schema.sql` (extraction des `create table`, des colonnes ajoutées à `daily_streamer_rollup` et de `hll_card`). Jeu d'essai : 5 chaînes, 7 journées (1 marquée à la main, 1 lacunaire à 60 %, 1 partielle à 90 %, des journées en chat partagé, une paire à 75 % en commun), une chaîne ajoutée en cours de période, des divisions par zéro (aucun live, flux sans retour, aucun raid, moyenne avant nulle), les bords 95 %, 94,9 %, 80 %, 79,9 %, 0,5 exactement, 20 communs, et le doublon de raid en chaîne. Chaque valeur attendue est écrite en dur avec son calcul en commentaire. Une mutation d'essai (seuil de couverture, fenêtre de doublon) fait échouer le test.
+- **Non vérifié** : aucune requête sur la base réelle ; donc ni la profondeur réelle des `live_*` et des esquisses (R1, R3), ni le fonctionnement de `daily_coverage` en production au-delà du lot S2, ni le temps d'exécution de S2 et S3 sur 100 chaînes, ni les valeurs que ces métriques donneraient aujourd'hui. PGlite n'est pas Supabase : la version de PostgreSQL n'est pas comparée.
