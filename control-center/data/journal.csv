@@ -82,3 +82,4 @@ date,type,ligne_registre,resume,preuve,auteur
 2026-12-11,lot,S4,« à faire » → « en cours »,,Orchestrateur
 2026-12-11,lot,S4,"Protocole fait, essais réels 3 blocs sur 12 (statut « en cours »)",,Orchestrateur
 2026-12-11,lot,S4,statut « en cours »,Rapporté : 10 blocs sur 12 exécutés en lecture seule le 11/12 ; ETUDE-STATISTIQUE.md §12.7,non précisé
+2026-12-12,lot,S4,"Essais réels : 12 blocs faits, relecture contradictoire à venir (statut « en cours »)",Rapporté : 12 blocs sur 12 exécutés en lecture seule le 11/12 (P3 et F2 abandonnés) ; ETUDE-STATISTIQUE.md §12.7,Orchestrateur
