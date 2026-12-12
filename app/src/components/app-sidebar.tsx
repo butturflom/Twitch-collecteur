@@ -8,6 +8,7 @@ import type { SVGProps } from "react"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import type { TabId } from "@/legacy/bridge"
+import { VITRINE } from "@/lib/mode-vitrine"
 
 /** Deux cercles qui se recoupent : « en commun », sans sens de lecture. */
 export const OverlapIcon: LucideIcon = ((p: SVGProps<SVGSVGElement>) => (
@@ -94,7 +95,7 @@ export function AppSidebar({ active, open, onNavigate, onClose, onAdd }: {
         </nav>
 
         <div className="shrink-0 border-t border-glass-edge p-3">
-          <div className="mb-2.5"><NavItem {...SETTINGS} active={active} onNavigate={onNavigate} /></div>
+          {!VITRINE && <div className="mb-2.5"><NavItem {...SETTINGS} active={active} onNavigate={onNavigate} /></div>}
           <div className="mb-2.5 rounded-xl border border-glass-edge bg-white/[.03] p-3">
             <div className="mb-1 flex items-center gap-1.5 text-[12.5px] font-semibold text-zinc-100">
               <ShieldCheck className="size-3.5 text-signal-green" /> Données pseudonymisées
@@ -103,9 +104,11 @@ export function AppSidebar({ active, open, onNavigate, onClose, onAdd }: {
               Les pseudos sont remplacés par une empreinte et le texte des messages n'est jamais conservé.
             </p>
           </div>
-          <Button variant="secondary" className="h-12 w-full border border-glass-edge bg-white/[.05] text-zinc-100 transition-colors duration-200 hover:border-white/20 hover:bg-white/[.09] lg:h-9" onClick={onAdd}>
-            <Plus /> Ajouter un streamer
-          </Button>
+          {!VITRINE && (
+            <Button variant="secondary" className="h-12 w-full border border-glass-edge bg-white/[.05] text-zinc-100 transition-colors duration-200 hover:border-white/20 hover:bg-white/[.09] lg:h-9" onClick={onAdd}>
+              <Plus /> Ajouter un streamer
+            </Button>
+          )}
         </div>
       </aside>
       <div

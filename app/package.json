@@ -6,6 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build && node scripts/publier.mjs",
+    "build:vitrine": "tsc --noEmit && vite build --mode vitrine",
+    "verifier:vitrine": "node scripts/verifier-vitrine.mjs",
     "preview": "vite preview",
     "test": "node --test \"src/lib/*.test.ts\"",
     "fumee": "node scripts/fumee.mjs"

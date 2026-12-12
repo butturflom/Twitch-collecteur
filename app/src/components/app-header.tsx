@@ -6,6 +6,7 @@ import { Popover } from "radix-ui"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import { GlobalFilters } from "@/components/global-filters"
+import { VITRINE } from "@/lib/mode-vitrine"
 import { useStatusData, useTabWithFallback, type StatusData } from "@/legacy/bridge"
 
 // Couleurs du point de statut (légende)
@@ -137,10 +138,10 @@ export function AppHeader({ title, onMenu }: { title: string; onMenu: () => void
       <h1 className="min-w-0 truncate text-[17px] font-semibold tracking-[-0.015em] text-foreground min-[600px]:flex-1 lg:flex-none lg:text-lg">{title}</h1>
       <GlobalFilters className="ms-auto justify-end max-lg:hidden" />
       <StatusPill />
-      <Button id="btnStart" title="Démarrer l'écoute" aria-label="Démarrer l'écoute" className="size-12 px-0 shadow-action min-[600px]:h-12 min-[600px]:w-auto min-[600px]:px-4">
+      <Button id="btnStart" hidden={VITRINE} title="Démarrer l'écoute" aria-label="Démarrer l'écoute" className="size-12 px-0 shadow-action min-[600px]:h-12 min-[600px]:w-auto min-[600px]:px-4">
         <Play className="fill-current" /><span className="hidden min-[600px]:inline">Démarrer l'écoute</span>
       </Button>
-      <Button id="btnStop" variant="secondary" title="Arrêter" aria-label="Arrêter" className="size-12 border border-glass-edge bg-white/[.04] px-0 transition-colors duration-200 hover:bg-white/[.08] min-[600px]:h-10 min-[600px]:w-auto min-[600px]:px-4" disabled>
+      <Button id="btnStop" hidden={VITRINE} variant="secondary" title="Arrêter" aria-label="Arrêter" className="size-12 border border-glass-edge bg-white/[.04] px-0 transition-colors duration-200 hover:bg-white/[.08] min-[600px]:h-10 min-[600px]:w-auto min-[600px]:px-4" disabled>
         <Square className="fill-current" /><span className="hidden min-[600px]:inline">Arrêter</span>
       </Button>
     </header>
