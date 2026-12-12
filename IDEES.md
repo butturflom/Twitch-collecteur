@@ -78,7 +78,9 @@ Les parties II (9 pages) et III (références) reprennent l'atelier évalué en 
 
 **Décisions de l'utilisateur (10/12)** : (1) **A seul**, B réévalué en janvier ; (2) images avec **noms et planètes de couleur, sans photo de profil** ; (3) **déconnecter le dépôt du projet Vercel** jusqu'à B (action de l'utilisateur côté Vercel). Voir `SUIVI.md` §4, D10-1 à D10-3.
 
-**Non vérifié** : texte du contrat de Twitch et guide de marque (non lus) ; réglages réels du projet Vercel ; trafic sortant d'une ouverture du tableau de bord (jamais mesuré) ; prix des serveurs et domaines ; cause du regonflement de l'index de `presence` ; aucun avis juridique.
+**B0 fait (12/12, à la demande de l'utilisateur : B rouvert plus tôt, pour tester s'il y a du trafic)** : contrat de développeurs de Twitch lu en entier (voir `CONFORMITE.md` §2 et §5, question 5). **Verdict : no-go sur B tel que décrit (site public d'instantanés d'agrégats tirés de l'API) sans permission écrite préalable de Twitch** (§ VI.C ; Annexe 1 §§ B et C). Le texte ne donne aucune procédure de demande. **Même lecture pour A** (images publiées sur X ou Discord) : le risque pratique est plus faible, mais la règle du § VI.C ne distingue pas. **Options à trancher** : (1) **demander la permission écrite à Twitch** (rédiger la demande ; canal à trouver, délai inconnu) ; (2) **vitrine « démo » publique, sans aucune donnée de Twitch** (mode démo existant, à vérifier : noms de chaînes fictifs), pour tester l'intérêt et le trafic avec une mesure d'audience sans cookie ; (3) rester sur A et attendre. **Non lu** : conditions d'utilisation, charte des marques, notice de confidentialité de Twitch.
+
+**Non vérifié (10/12, avant B0)** : texte du contrat de Twitch et guide de marque (non lus) ; réglages réels du projet Vercel ; trafic sortant d'une ouverture du tableau de bord (jamais mesuré) ; prix des serveurs et domaines ; cause du regonflement de l'index de `presence` ; aucun avis juridique.
 
 ### V1 · Vue d'ensemble : barre d'outils compacte et KPI en Bento (09/12)
 
