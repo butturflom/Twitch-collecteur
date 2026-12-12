@@ -585,11 +585,23 @@ export function verdict(analyse) {
   const manques = obligatoires.filter((n) => resume[n] && resume[n].applicable && !resume[n].classe)
   if (v === 'robuste' && manques.length) { v = 'conditionnelle'; limitantes = [...manques]; conditions.push(`épreuve(s) obligatoire(s) non évaluable(s) : ${manques.join(', ')} (données insuffisantes ; à refaire quand elles le permettront)`) }
   else if (manques.length && v !== 'non_jugeable') conditions.push(`épreuve(s) obligatoire(s) non évaluable(s) : ${manques.join(', ')}`)
-  // provisoire : verdict « instable » dont toutes les épreuves limitantes reposent sur des fenêtres non conformes au §11 (jours_min non atteint)
+  // provisoire : verdict « instable » dont toutes les épreuves limitantes reposent sur des fenêtres non conformes au §11 (jours_min non atteint).
+  // Relecture du 12/12 : la conformité se lit sur les séries et les strates INSTABLES des épreuves limitantes (§12.3, règle 4 : « aucune paire de
+  // fenêtres conforme ne l'a produit ») ; une épreuve robuste qui aurait des fenêtres conformes ne rend pas définitive une instabilité venue d'ailleurs.
   let provisoire = false
   if (v === 'instable') {
-    const conf = ['E-fen', 'E-ordre'].some((n) => resume[n] && resume[n].parSerie && resume[n].parSerie.some((x) => x.classe && x.provisoire === false))   // au moins une paire de fenêtres conforme au §11
-    provisoire = limitantes.every((n) => ['E-fen', 'E-ordre', 'E-taille'].includes(n)) && !conf
+    const sansConf = (o, champ) => !o || !o.evaluable || o.classe !== 'instable' || o[champ] === 0
+    const provLimitante = (n) => {
+      const r = resume[n]
+      if (n === 'E-fen' || n === 'E-ordre') return r.parSerie.filter((x) => x.classe === 'instable').every((x) => x.provisoire === true)
+      if (n === 'E-taille') {
+        // E-taille est instable dès que deux strates le sont : définitive s'il reste au moins deux strates instables sur fenêtres conformes
+        return r.parSerie.filter((x) => x.classe === 'instable').every((x) => (x.s.terciles || [])
+          .filter((t) => t.classe === 'instable' && !(sansConf(t.fen, 'nPairesConf') && sansConf(t.ordre, 'nConf'))).length < 2)
+      }
+      return false   // E-seuil, E-jours, E-dispo, E-retrait : pas de paire de fenêtres, l'instabilité n'est pas provisoire
+    }
+    provisoire = limitantes.length > 0 && limitantes.every(provLimitante)
   }
   // conditions d'affichage (écrites pour chaque épreuve qui n'est pas « robuste »)
   const aj = (t) => { if (!conditions.includes(t)) conditions.push(t) }
@@ -601,7 +613,8 @@ export function verdict(analyse) {
     }
     if (nom === 'E-ordre') aj('classement : ne le montrer qu\'avec la période et la mention « classement indicatif » (E-ordre)')
     if (nom === 'E-taille') {
-      const t = r.res.flatMap((s) => (s.terciles || []).filter((x) => x.classe && x.classe !== 'robuste').map((x) => ({ n: x.tercile, b: x.bornes, c: x.classe })))
+      // seule une strate instable n'est pas affichée (relecture du 12/12 : une strate conditionnelle suit les conditions de la métrique)
+      const t = r.res.flatMap((s) => (s.terciles || []).filter((x) => x.classe === 'instable').map((x) => ({ n: x.tercile, b: x.bornes, c: x.classe })))
       if (t.length) aj(`non affiché pour la strate de taille : ${[...new Set(t.map((x) => `tercile ${x.n}${x.b ? ` (viewers actifs moyens de ${fmt(x.b[0], 0)} à ${fmt(x.b[1], 0)})` : ''}`))].join(', ')} (E-taille)`)
     }
     if (nom === 'E-seuil') for (const s of r.res) for (const d of s.dims) if (d.evaluable && d.classe !== 'robuste') aj(`le résultat dépend de : ${NOM_DIM[d.dim] || d.dim} ; afficher ce réglage avec le chiffre (E-seuil)`)
