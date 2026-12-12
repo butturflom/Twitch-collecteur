@@ -320,6 +320,8 @@ Ordre d'origine : design (fait), audit complet (fait le 08/12), puis étude stat
 | S4 · robustesse | Sensibilité à la période, à la taille des chaînes et au volume ; revue contradictoire par un second agent | Sonnet 5.5 high, revue Opus 5.5 high | Seuils écrits avant les essais et validés par toi | Verdict par métrique | Classement instable : pas de classement affiché | **En cours le 11/12** : protocole et outils faits (§12, tests au vert) ; essais réels 3/12 ; verdicts à rendre (Sonnet high pour le protocole, Opus high pour la revue contradictoire).
 | S5 · restitution | Ce qui entre dans l'application, prototype d'abord ; un indice composite seulement si S4 tient et si tu le valides, pondérations choisies par toi | Opus 5.5 high (maquette), Sonnet 5.5 high | `/verifier` ; période, confiance et limites affichées | Maquette choisie par toi | Lecture trompeuse : rien n'est ajouté |
 
+**Coût réel de S4** (estimé : L, Sonnet high puis revue Opus high) : protocole et essais les 11 et 12/12, relecture Opus le 12/12 (environ 250 000 jetons, 15 min). Estimation juste. Apport : 2 défauts du script d'analyse et plusieurs lectures fausses du §12.7 corrigés ; aucune métrique robuste, donc aucun indice composite.
+
 **Coût estimé** (fragile) : étude 5 à 8 sessions dont 2 ou 3 avec Opus ; le design et l'audit sont faits. **Calendrier** : l'étude déborde sur janvier, à côté de la prospection ; S1 sert l'argumentaire, le reste peut attendre.
 
 **Risque assumé** : les données brutes sont purgées (présences au bout de 1 jour). Un agrégat que S1 jugerait nécessaire ne commencera son historique qu'à sa création.

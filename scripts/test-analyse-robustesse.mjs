@@ -369,6 +369,20 @@ function jeuI2d(valeurs) {
   egal(A.verdict(A.analyserMetrique('C2', c2)).resume['E-fen'].classe, 'conditionnelle', '/2 C2 : E-fen plafonné à conditionnelle (fenêtres voisines)')
   const pv = J({ ecart: 0.5, rho: 0.2 }); pv.requetes.P2_AGG.lignes.forEach((x) => { if (x.mesure === 'fen' || x.mesure === 'ordre') { x.n_paires_conf = 0; x.n_conf = 0 } })
   const vpv = A.verdict(A.analyserMetrique('P2', pv)); egal(vpv.verdict, 'instable', '/2 instable'); egal(vpv.provisoire, true, '/2 instable provisoire (aucune paire de fenêtres conforme au §11)')
+  // relecture du 12/12 : « provisoire » se juge sur les épreuves LIMITANTES (§12.3, règle 4), pas sur une épreuve robuste qui aurait des fenêtres conformes
+  const pf = J({ ecart: 0.5 }); pf.requetes.P2_AGG.lignes.forEach((x) => { if (x.mesure === 'fen') x.n_paires_conf = 0 })
+  const vpf = A.verdict(A.analyserMetrique('P2', pf)); egal(vpf.limitantes, ['E-fen'], '/2 : E-fen seule limitante (E-ordre robuste, sur fenêtres conformes)')
+  egal(vpf.provisoire, true, '/2 : E-fen instable sur fenêtres non conformes : provisoire, même si E-ordre (robuste) a des fenêtres conformes')
+  const pt = J({ strates: [0.9, 0.9, 0.02] }); pt.requetes.P2_AGG.lignes.forEach((x) => { if (x.mesure === 'fen' && x.strate > 0) x.n_paires_conf = 0 })
+  const vpt = A.verdict(A.analyserMetrique('P2', pt)); egal(vpt.limitantes, ['E-taille'], '/2 : E-taille seule limitante')
+  egal(vpt.provisoire, true, '/2 : strates instables sur fenêtres non conformes : provisoire, même si E-fen (toutes chaînes) a des fenêtres conformes')
+  egal(A.verdict(A.analyserMetrique('P2', J({ strates: [0.9, 0.9, 0.02] }))).provisoire, false, '/2 : strates instables sur fenêtres conformes : non provisoire')
+  egal(A.verdict(A.analyserMetrique('P2', J({ seuilEcart: 0.6, ecart: 0.5 }))).provisoire, false, '/2 : une limitante hors fenêtres (E-seuil) : non provisoire')
+  // relecture du 12/12 : seule une strate INSTABLE est « non affichée » ; une strate conditionnelle reste affichable sous les conditions de la métrique
+  const ct = V({ strates: [0.02, 0.18, 0.9] }); egal(ct.resume['E-taille'].classe, 'conditionnelle', '/2 E-taille : strate 2 conditionnelle, strate 3 instable')
+  const txt = ct.conditions.find((t) => t.includes('E-taille')) || ''
+  verifier(txt.includes('tercile 3') && !txt.includes('tercile 2') && !txt.includes('tercile 1'), '/2 E-taille : seule la strate instable est « non affichée »', ct.conditions)
+  verifier(!V({ strates: [0.02, 0.18, 0.18] }).conditions.some((t) => t.includes('non affiché')), '/2 E-taille : aucune strate instable : aucune strate « non affichée »')
   // analyser() et rendu sur un fichier /2 ; fichier invalide ; CLI
   const res = A.analyser(J({})); egal(res.verdicts.length, 13, '/2 : 13 métriques'); verifier(A.rendreMarkdown(res).includes('| P2 · Messages par viewer actif et par jour | CN | **robuste**'), '/2 : rendu de P2')
   verifier(A.valider({ schema: 'resultats-s4/3', requetes: {} }).length === 1, 'schéma /3 refusé'); verifier(A.valider({ schema: 'resultats-s4/1', requetes: {} }).length === 0, 'schéma /1 toujours lu')
