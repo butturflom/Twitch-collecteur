@@ -89,3 +89,4 @@ date,type,ligne_registre,resume,preuve,auteur
 2026-12-12,lot,V1,« à faire » → « en cours »,,Orchestrateur
 2026-12-12,lot,V0,Build vitrine séparé validé (« en revue » → « terminé techniquement »),"Rapporté : Prototype validé le 12/12 : verifier-vitrine.mjs (b) à (e) réussis, relancé par l'orchestrateur ; npm test 73/73",Orchestrateur
 2026-12-12,lot,V1,"Vitrine à données fictives livrée, non publiée (« en cours » → « terminé techniquement »)","Recoupé : Contenu fictif : verifier-vitrine.mjs (a) à (h) réussis le 12/12, npm test 73/73, npm run fumee réussi, captures relues ; tableau de bord 2.6.0",Orchestrateur
+2026-12-12,chantier,CH-11,IO-1 et IO-2 en service ; baisse des écritures pas encore chiffrée (« en revue » → « en cours »),"Recoupé : PR #230 et #231 fusionnées ; period_reach à jour en base et collecteur 1.6.19 dans collector_status (lecture seule, 12/12)",Orchestrateur
