@@ -34,8 +34,8 @@ const maxOf=(a,f=x=>x)=>a.reduce((m,x)=>Math.max(m,f(x)),-Infinity);
 const minOf=(a,f=x=>x)=>a.reduce((m,x)=>Math.min(m,f(x)),Infinity);
 
 /* ---------- état ---------- */
-let cfg={chans:['etoiles','xari','gotaga','kamet0'],clientId:'',token:'',mode:'local',sbUrl:'',sbKey:'',sbCode:'',localChans:null};
-try{Object.assign(cfg,JSON.parse(localStorage.getItem('to2-cfg')||'{}'))}catch(e){}
+let cfg={chans:window.__VITRINE__?['orbitale','perseide','cassiope','novae']:['etoiles','xari','gotaga','kamet0'],clientId:'',token:'',mode:'local',sbUrl:'',sbKey:'',sbCode:'',localChans:null};
+try{if(!window.__VITRINE__)Object.assign(cfg,JSON.parse(localStorage.getItem('to2-cfg')||'{}'))}catch(e){} // vitrine publique : jamais de réglage enregistré, donc ni Supabase ni Twitch
 const saveCfg=()=>{try{localStorage.setItem('to2-cfg',JSON.stringify(cfg))}catch(e){}};
 // Compteur sûr : un mot du chat peut s'appeler « constructor » ou « toString », qui existent déjà sur tout objet JavaScript.
 const cnt=(o,k)=>Object.hasOwn(o,k)&&typeof o[k]==='number'?o[k]:0;
@@ -1349,8 +1349,12 @@ function renderMap(q){
   // 2.1.2 (D9-16) : sans halo (cercle de 2,1 rayons) ni liseré de lumière autour du globe : la planète seule
   const twG=`<g class="tw"><circle r=".995" fill="#2a0f66"/><g class="twf">`
     +TW_MESH.map(f=>`<path fill="${f.col}" stroke="${f.col}" stroke-width=".012" stroke-linejoin="round"/>`).join('')+'</g>'
-    +`<g clip-path="url(#twclip)"><g class="twl"><g transform="scale(.05) translate(-11.5,-12)"><path class="tw-in" d="M6.857 1.714h13.714v9.429l-3.428 3.428h-3.429l-3 3v-3H6.857z"/>`
-    +`<path class="tw-out" d="M11.571 4.714h1.715v5.143H11.57zm4.715 0H18v5.143h-1.714zM6 0L1.714 4.286v15.428h5.143V24l4.286-4.286h3.428L22.286 12V0zm14.571 11.143l-3.428 3.428h-3.429l-3 3v-3H6.857V1.714h13.714Z"/></g></g></g>`
+    +`<g clip-path="url(#twclip)"><g class="twl"><g transform="scale(.05) translate(-11.5,-12)">`
+    // vitrine publique : le logo de Twitch est une marque, il est remplacé par deux cercles qui se recoupent, le repère d'Overlap (même pose sur le globe)
+    +(window.__VITRINE__?`<g fill="none" stroke="#fff" stroke-width="1.7" stroke-opacity=".92"><circle cx="8.6" cy="12" r="6"/><circle cx="14.4" cy="12" r="6"/></g>`
+      :`<path class="tw-in" d="M6.857 1.714h13.714v9.429l-3.428 3.428h-3.429l-3 3v-3H6.857z"/>`
+      +`<path class="tw-out" d="M11.571 4.714h1.715v5.143H11.57zm4.715 0H18v5.143h-1.714zM6 0L1.714 4.286v15.428h5.143V24l4.286-4.286h3.428L22.286 12V0zm14.571 11.143l-3.428 3.428h-3.429l-3 3v-3H6.857V1.714h13.714Z"/>`)
+    +`</g></g></g>`
     +`<circle r="1" fill="url(#twlimb)"/><ellipse class="twg" rx=".2" ry=".1" fill="#fff" fill-opacity=".75"/></g>`;
   // ---------- éléments SVG, créés une fois puis déplacés à chaque zoom ----------
   const shareOf=e=>e.n/Math.max(1,Math.min(by.get(e.a).size,by.get(e.b).size)),wAbs=sh=>Math.min(1,sh/.5);
@@ -2765,7 +2769,8 @@ function autoRender(){ // ne redessine pas sous les doigts de quelqu'un qui tape
 function buildChanSel(){const s=$('chanSel'),chat=tab==='chat',sh=shown(),allChans=cfg.chans,opts=(chat?['*']:[]).concat(liveFirst(sh).length?liveFirst(sh):allChans);
   let cur=chat?selChat:selChan;if(!opts.includes(cur)){cur=opts[0]||null}if(chat)selChat=cur;else selChan=cur;
   s.innerHTML=opts.map(c=>`<option value="${esc(c)}" ${c===cur?'selected':''}>${c==='*'?'Toutes les chaînes':esc(c)}</option>`).join('')}
-function showTab(t){if(t==='map')mapIntroKey='';tab=t;window.dispatchEvent(new CustomEvent('legacy:tab',{detail:t})); // la coque React suit l'onglet
+function showTab(t){if(window.__VITRINE__&&t==='settings')t='map'; // vitrine publique : pas de Réglages
+  if(t==='map')mapIntroKey='';tab=t;window.dispatchEvent(new CustomEvent('legacy:tab',{detail:t})); // la coque React suit l'onglet
   document.querySelectorAll('section').forEach(s=>s.classList.toggle('hide',s.id!=='t-'+t));
   document.body.classList.toggle('mapmode',t==='map');if(t==='map')window.scrollTo(0,0); // carte : pleine page, filtres dans son menu
   $('filters').classList.toggle('hide',t==='settings'||t==='map');$('t-map').style.height='';$('chanSel').classList.add('hide') /* Par chaîne et Chat ont leur barre de choix avec les photos (React) */;buildChanSel();hideTip();lastMap=0;render()}

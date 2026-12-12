@@ -1,11 +1,13 @@
 {
   "name": "twitch-overlap-app",
   "private": true,
-  "version": "2.5.4",
+  "version": "2.6.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build && node scripts/publier.mjs",
+    "build:vitrine": "tsc --noEmit && vite build --mode vitrine",
+    "verifier:vitrine": "node scripts/verifier-vitrine.mjs",
     "preview": "vite preview",
     "test": "node --test \"src/lib/*.test.ts\"",
     "fumee": "node scripts/fumee.mjs"

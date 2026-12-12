@@ -217,7 +217,7 @@ export function MapView() {
   }, [d])
 
   // même hauteur pour la préparation et la carte : sous 600 px l’en-tête tient sur deux lignes (121 px)
-  const frame = "relative flex h-[calc(100dvh-84px)] min-h-[420px] flex-col max-[600px]:h-[calc(100dvh-143px)] max-[600px]:min-h-[424px]"
+  const frame = "relative flex h-[calc(100dvh-84px-var(--bandeau-h,0px))] min-h-[420px] flex-col max-[600px]:h-[calc(100dvh-143px-var(--bandeau-h,0px))] max-[600px]:min-h-[424px]"
   if (!d)
     return (
       <div className={frame}>

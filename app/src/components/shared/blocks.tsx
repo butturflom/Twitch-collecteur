@@ -9,6 +9,7 @@ import { ChannelAvatar } from "@/components/channel-avatar"
 import { panel } from "@/components/overview/parts"
 import { fmt, pct } from "@/lib/format"
 import { cn } from "@/lib/utils"
+import { VITRINE } from "@/lib/mode-vitrine"
 import type { ChannelHead, Kpi, Who } from "@/legacy/bridge"
 
 export const API_NOTE = "Il faut l'API Twitch (dans Réglages, ou dans config.json pour le collecteur)"
@@ -121,9 +122,12 @@ export function Hero({ ch, compact }: { ch: ChannelHead; compact?: boolean }) {
         )}
         {!compact && ch.live === true && ch.title && <p className="mt-1 truncate text-xs text-dusk" title={ch.title}>{ch.title}</p>}
       </div>
-      <a href={`https://www.twitch.tv/${encodeURIComponent(ch.c)}`} target="_blank" rel="noopener" className="relative inline-flex h-8 items-center justify-center gap-1.5 rounded-md border border-input bg-secondary px-3 text-[12.5px] font-medium text-foreground transition-colors hover:bg-accent max-sm:w-full">
-        Ouvrir sur Twitch <ExternalLink className="size-3.5" />
-      </a>
+      {/* vitrine : aucun lien vers Twitch */}
+      {!VITRINE && (
+        <a href={`https://www.twitch.tv/${encodeURIComponent(ch.c)}`} target="_blank" rel="noopener" className="relative inline-flex h-8 items-center justify-center gap-1.5 rounded-md border border-input bg-secondary px-3 text-[12.5px] font-medium text-foreground transition-colors hover:bg-accent max-sm:w-full">
+          Ouvrir sur Twitch <ExternalLink className="size-3.5" />
+        </a>
+      )}
     </div>
   )
 }

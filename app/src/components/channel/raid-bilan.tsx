@@ -10,6 +10,7 @@ import { RaidPart } from "./raid-part"
 import { ErrorState, LoadingState } from "@/components/ui/state"
 import { fmt, fmt1 } from "@/lib/format"
 import { cn } from "@/lib/utils"
+import { VITRINE } from "@/lib/mode-vitrine"
 import type { RaidBilanRow, RaidBilans } from "@/legacy/bridge"
 
 /** Raids visibles avant « Afficher les N autres » (un seul raid caché ne vaut pas un bouton : on le montre). */
@@ -55,6 +56,8 @@ function Row({ r }: { r: RaidBilanRow }) {
           <div className="flex text-[13px]">
             {r.open ? (
               <button type="button" data-open={r.c} title={r.c} className={cn(link, "[&>*]:pointer-events-none")}><span className="truncate">{r.c}</span></button>
+            ) : VITRINE ? (
+              <span title={r.c} className="truncate font-medium text-foreground">{r.c}</span>
             ) : (
               <a href={`https://www.twitch.tv/${r.c}`} target="_blank" rel="noreferrer" title={r.c} className={link}>
                 <span className="truncate">{r.c}</span><ExternalLink aria-hidden className="size-3 shrink-0 text-dusk" />

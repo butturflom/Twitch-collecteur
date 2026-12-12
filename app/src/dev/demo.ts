@@ -1,11 +1,36 @@
 // Mode démo, en développement seulement : http://localhost:5173/?demo
 // Remplace les données de la vue d'ensemble par un jeu fictif, pour travailler le design sans vraie base.
 // N'est jamais inclus dans le build (main.tsx ne l'importe que si import.meta.env.DEV).
+import { VITRINE } from "@/lib/mode-vitrine"
 import type { PeriodInfo, ClipTabData, LiveRun, LiveToday, ChannelHistory, ChannelSticky, NetworkHistory, PeriodReach, LineSpec, RostersData, ChannelData, ChatData, FlowsData, GameData, OverlapData, OverviewData, StatusData, TopStreamerRow, InvestedCommunityRow, RaidExchanges, RaidPartner, RaidBilans, RaidBilanRow, RaidFactRows } from "@/legacy/bridge"
 
 declare global { interface Window { renderOverview?: (q: unknown) => void; renderChannel?: (q: unknown) => void; renderChat?: (q: unknown) => void; renderClip?: (q: unknown) => void; renderGame?: (q: unknown) => void; renderOverlap?: (q: unknown) => void; renderFlows?: (q: unknown) => void; renderRosters?: (q: unknown) => void; channelHistory?: (c: string, days: number) => Promise<ChannelHistory | null>; periodReach?: (chans: string[], days: number) => Promise<PeriodReach | null>; networkHistory?: (days: number) => Promise<NetworkHistory | null>; statusOf?: () => StatusData; periodInfo?: () => PeriodInfo } }
 
-const CH: [string, string][] = [["etoiles", "#4d8dff"], ["xari", "#ff7a45"], ["gotaga", "#2fbf71"], ["kamet0", "#f5b83d"]]
+// Catalogue unique des chaînes fictives (thème « espace »), réutilisé partout : Carte, Audiences, Par chaîne, Vue d'ensemble, Rosters.
+// Aucun nom ne désigne un vrai compte. Champs : login, couleur, nom affiché, groupe de la Carte, viewers en direct (null : hors ligne),
+// jeu en cours, viewers moyens, followers.
+type Chaine = { c: string; color: string; nom: string; grp: number; v: number | null; game: string; avg: number; fol: number }
+const CAT: Chaine[] = [
+  { c: "orbitale", color: "#3987e5", nom: "Orbitale", grp: 0, v: 14520, game: "Astro Tactique", avg: 13900, fol: 1030000 },
+  { c: "perseide", color: "#d95926", nom: "Perséide", grp: 1, v: 6230, game: "Discussion", avg: 6100, fol: 512000 },
+  { c: "cassiope", color: "#199e70", nom: "Cassiopée", grp: 2, v: null, game: "", avg: 9800, fol: 4120000 },
+  { c: "novae", color: "#c98500", nom: "Novae", grp: 2, v: null, game: "", avg: 2232, fol: 188000 },
+  { c: "ganymede", color: "#d55181", nom: "Ganymède", grp: 0, v: 21040, game: "Discussion", avg: 19800, fol: 2650000 },
+  { c: "aldebar", color: "#0ca30c", nom: "Aldébar", grp: 0, v: 3120, game: "Arène Stellaire", avg: 2900, fol: 240000 },
+  { c: "pulsar_fm", color: "#9085e9", nom: "Pulsar FM", grp: 0, v: 1840, game: "Astro Tactique", avg: 1700, fol: 96000 },
+  { c: "quasar", color: "#e66767", nom: "Quasar", grp: 1, v: 9800, game: "Discussion", avg: 9100, fol: 870000 },
+  { c: "zenith", color: "#8a8a93", nom: "Zénith", grp: 1, v: null, game: "", avg: 1250, fol: 64000 },
+  { c: "borealis", color: "#8a8a93", nom: "Borealis", grp: 1, v: 900, game: "Arène Stellaire", avg: 820, fol: 41000 },
+  { c: "lyrae", color: "#8a8a93", nom: "Lyrae", grp: 2, v: 4400, game: "Arène Stellaire", avg: 4300, fol: 380000 },
+  { c: "helios", color: "#8a8a93", nom: "Hélios", grp: 2, v: null, game: "", avg: 2600, fol: 150000 },
+]
+const catOf = (c: string): Chaine => CAT.find((x) => x.c === c) ?? CAT[0]
+/** Les quatre chaînes des tableaux saisis à la main (la suite du catalogue est complétée par calcul). */
+const CH: [string, string][] = CAT.slice(0, 4).map((x) => [x.c, x.color])
+/** Toutes les chaînes, pour les sélecteurs et les listes (Par chaîne, Chat, Clip). */
+const ALL: [string, string][] = CAT.map((x) => [x.c, x.color])
+/** Nombre à la française (espace insécable fine entre les milliers). */
+const fmt = (n: number) => Math.round(n).toLocaleString("fr-FR")
 const MIN = 60000
 
 const spec = (series: LineSpec["series"], o: Partial<LineSpec> = {}): LineSpec => ({ series, unit: "", pct: false, yFloor: 0, gaps: [], height: 190, ...o })
@@ -24,27 +49,27 @@ function series(seed: number, base: number, now: number): [number, number | null
 function tickerDemo(): OverviewData["raids"] {
   const m = new URLSearchParams(location.search).get("raidsbande")
   const who = (c: string, color: string) => ({ c, color, img: "" })
-  const from = (name: string) => ({ ...who(name.toLowerCase(), "#9b8cff"), name })
+  const from = (name: string) => ({ ...who(name.toLowerCase(), "#d55181"), name })
   const rows = [
-    { t: 1, from: from("ZeratoR"), to: who("etoiles", "#4d8dff"), n: 4120, ago: "12 min" },
-    { t: 2, from: from("Mynthos"), to: who("xari", "#ff7a45"), n: 980, ago: "48 min" },
-    { t: 3, from: from("JBzz"), to: who("gotaga", "#2fbf71"), n: 312, ago: "2 h 05" },
-    { t: 4, from: null, to: who("kamet0", "#f5b83d"), n: 87, ago: "3 h 40" },
-    { t: 5, from: from("Maghla"), to: who("etoiles", "#4d8dff"), n: 640, ago: "5 h 12" },
+    { t: 1, from: from("Ganymede"), to: who("orbitale", "#3987e5"), n: 4120, ago: "12 min" },
+    { t: 2, from: from("Aldebar"), to: who("perseide", "#d95926"), n: 980, ago: "48 min" },
+    { t: 3, from: from("Pulsar_FM"), to: who("cassiope", "#199e70"), n: 312, ago: "2 h 05" },
+    { t: 4, from: null, to: who("novae", "#c98500"), n: 87, ago: "3 h 40" },
+    { t: 5, from: from("Magellan"), to: who("orbitale", "#3987e5"), n: 640, ago: "5 h 12" },
   ]
   return { older: m === "anciens", rows: m === "anciens" ? rows : rows.slice(0, m == null ? 5 : Number(m)) }
 }
 
 // Direct fictif : [chaîne, couleur, jeu, viewers, viewers il y a 30 min (null : en live depuis moins de 30 min), msg/min, actifs sur 10 min]
-const LIVE: [string, string, string, number, number | null, number, number][] = [
-  ["etoiles", "#4d8dff", "Teamfight Tactics", 14520, 13100, 412, 1240], ["mirabelle_tv", "#ff7aa8", "League of Legends", 6900, 5600, 188, 610],
-  ["xari", "#ff7a45", "Just Chatting", 6230, 4800, 288, 900], ["zorvan", "#3fb6a8", "VALORANT", 4100, 4350, 96, 410],
-  ["lunaestra", "#e9b44c", "Just Chatting", 3800, 2300, 141, 520], ["orionlive", "#4f8df5", "Balatro", 2600, 2550, 54, 190],
-  ["velvetfox", "#b26cf0", "Minecraft", 1900, 2200, 47, 110], ["sablier", "#c07a52", "League of Legends", 1700, null, 61, 170],
-  ["nopalgames", "#5fbf5a", "Balatro", 1300, 980, 33, 90], ["tidou", "#53c3e0", "Just Chatting", 900, 610, 29, 80],
-  ["aurore_gg", "#f08a5d", "Elden Ring", 450, 460, 12, 40],
-]
-const FOLLOWED = LIVE.length + 3
+// Les chaînes en direct sont celles du catalogue qui ont des viewers : mêmes chaînes et mêmes chiffres que la Carte et Par chaîne.
+const LIVE_EXTRA: Record<string, [number | null, number, number]> = { // login : [viewers il y a 30 min, msg/min, actifs sur 10 min]
+  ganymede: [19500, 520, 1900], orbitale: [13100, 412, 1240], quasar: [8400, 230, 820], perseide: [4800, 288, 900],
+  lyrae: [4600, 120, 450], aldebar: [2300, 141, 520], pulsar_fm: [null, 61, 170], borealis: [610, 29, 80],
+}
+const LIVE: [string, string, string, number, number | null, number, number][] = CAT.filter((x) => x.v != null)
+  .map((x): [string, string, string, number, number | null, number, number] => [x.c, x.color, x.game, x.v!, LIVE_EXTRA[x.c][0], LIVE_EXTRA[x.c][1], LIVE_EXTRA[x.c][2]])
+  .sort((a, b) => b[3] - a[3])
+const FOLLOWED = CAT.length
 
 // « En ce moment ». &direct=vide : aucune chaîne en live ; =calme : personne ne monte ; =debut : moins de 30 min de relevés ;
 // =vieux : relevé trop vieux ; =arret : collecteur hors ligne ; =local : écoute à l'arrêt ; =noapi ; =chargement
@@ -64,7 +89,7 @@ function liveDemo(): OverviewData["now"] {
     return { g, chans: l.slice(0, 4).map((x) => who(x[0], x[1])), n: l.length, viewers: l.reduce((s, x) => s + x[3], 0), wrote: l.reduce((s, x) => s + x[6], 0) }
   }).sort((a, b) => b.viewers - a.viewers)
   const old = LIVE.filter((x) => x[4] != null)
-  const rising = old.filter((x) => x[3] > x[4]!).map(([c, color, game, v, v30, mpm]) => ({ ...who(c, color), game, v, v30: v30!, gain: v - v30!, rate: v / v30! - 1, mpm, raidAt: c === "mirabelle_tv" ? now - 18 * MIN : null })).sort((a, b) => b.rate - a.rate)
+  const rising = old.filter((x) => x[3] > x[4]!).map(([c, color, game, v, v30, mpm]) => ({ ...who(c, color), game, v, v30: v30!, gain: v - v30!, rate: v / v30! - 1, mpm, raidAt: c === "aldebar" ? now - 18 * MIN : null })).sort((a, b) => b.rate - a.rate)
   const d = { ...base, live: LIVE.length, games, rising, eligible: old.length, young: LIVE.length - old.length }
   if (m === "calme") return { ...d, rising: [] }
   if (m === "debut") return { ...d, rising: [], eligible: 0, history: false }
@@ -89,9 +114,9 @@ function activityDemo(): Pick<OverviewData, "activity" | "today"> {
   const direct = new URLSearchParams(location.search).get("direct")
   const activity: OverviewData["activity"] = {
     from, to: now, partial: (m === "partiel" || short) && key !== "all", asked, peak: key === "today" ? 48300 : 66400, peakAt: Math.max(midnight, now - 26 * MIN),
-    lived: 13, followed: FOLLOWED, filtered: false, liveNow: direct === "arret" || direct === "vieux" ? null : direct === "vide" ? 0 : LIVE.length, gapMs: m === "partiel" ? 95 * MIN : 0,
+    lived: 9, followed: FOLLOWED, filtered: false, liveNow: direct === "arret" || direct === "vieux" ? null : direct === "vide" ? 0 : LIVE.length, gapMs: m === "partiel" ? 95 * MIN : 0,
   }
-  const today: OverviewData["today"] = { d: dayStr(0), at: now, peak: 48300, peakAt: Math.max(midnight, now - 26 * MIN), actives: 18432, msgs: 246118, chans: 13 }
+  const today: OverviewData["today"] = { d: dayStr(0), at: now, peak: 48300, peakAt: Math.max(midnight, now - 26 * MIN), actives: 18432, msgs: 246118, chans: 12 }
   if (m === "sansapi") return { activity: { ...activity, peak: null, peakAt: null, lived: null, liveNow: null }, today: { ...today, peak: null, peakAt: null } }
   if (m === "vide") return { activity: { ...activity, from: null, to: null, peak: null, peakAt: null, lived: null, liveNow: null }, today: { ...today, peak: null, peakAt: null, actives: null, msgs: null, chans: null } }
   return { activity, today }
@@ -134,60 +159,62 @@ function demo(): OverviewData {
           pairMax: 25,
           pairMin: 10,
           pairs: [
-            { a: who("xari", "#ff7a45"), b: who("etoiles", "#4d8dff"), n: 1304, share: 0.21, j: 0.14 },
-            { a: who("gotaga", "#2fbf71"), b: who("etoiles", "#4d8dff"), n: 745, share: 0.13, j: 0.07 },
-            { a: who("kamet0", "#f5b83d"), b: who("xari", "#ff7a45"), n: 290, share: 0.11, j: 0.06 },
+            { a: who("perseide", "#d95926"), b: who("orbitale", "#3987e5"), n: 1304, share: 0.21, j: 0.14 },
+            { a: who("cassiope", "#199e70"), b: who("orbitale", "#3987e5"), n: 745, share: 0.13, j: 0.07 },
+            { a: who("novae", "#c98500"), b: who("perseide", "#d95926"), n: 290, share: 0.11, j: 0.06 },
           ],
           flows: [
-            { from: who("xari", "#ff7a45"), to: who("etoiles", "#4d8dff"), n: 612, gap: "8 min" },
-            { from: who("etoiles", "#4d8dff"), to: who("xari", "#ff7a45"), n: 540, gap: "11 min" },
-            { from: who("gotaga", "#2fbf71"), to: who("kamet0", "#f5b83d"), n: 310, gap: "25 min" },
+            { from: who("perseide", "#d95926"), to: who("orbitale", "#3987e5"), n: 612, gap: "8 min" },
+            { from: who("orbitale", "#3987e5"), to: who("perseide", "#d95926"), n: 540, gap: "11 min" },
+            { from: who("cassiope", "#199e70"), to: who("novae", "#c98500"), n: 310, gap: "25 min" },
           ],
-          raid: { from: { ...who("zeratorr", "#9b8cff"), name: "ZeratoR" }, to: who("etoiles", "#4d8dff"), n: 4120, ago: "2 h 05", when: "mer. 19 nov. 23h58" },
+          raid: { from: { ...who("ganymede", "#d55181"), name: "Ganymede" }, to: who("orbitale", "#3987e5"), n: 4120, ago: "2 h 05", when: demoWhen(Date.now() - 125 * MIN) },
         },
     raids: tickerDemo(),
     channels: [
-      { ...who("etoiles", "#4d8dff"), langs: ["fr"], live: true, game: "Teamfight Tactics", title: "TFT avec la commu", viewers: 14520, uniq: 6210, peak: 16204, msgs: 98432, recent: 412.6, wrote: 0.214 },
-      { ...who("xari", "#ff7a45"), langs: ["fr"], live: true, game: "Just Chatting", title: "On parle de tout", viewers: 6230, uniq: 4120, peak: 8300, msgs: 71204, recent: 288.2, wrote: 0.383 },
-      { ...who("gotaga", "#2fbf71"), langs: ["fr"], live: false, game: "", title: "", viewers: null, uniq: 5870, peak: 12100, msgs: 52310, recent: 0, wrote: null },
-      { ...who("kamet0", "#f5b83d"), langs: ["fr", "en"], live: false, game: "", title: "", viewers: null, uniq: 2232, peak: 3100, msgs: 24172, recent: null, wrote: null },
+      { ...who("orbitale", "#3987e5"), langs: ["fr"], live: true, game: "Astro Tactique", title: "Astro Tactique avec la commu", viewers: 14520, uniq: 6210, peak: 16204, msgs: 98432, recent: 412.6, wrote: 0.214 },
+      { ...who("perseide", "#d95926"), langs: ["fr"], live: true, game: "Discussion", title: "On parle de tout", viewers: 6230, uniq: 4120, peak: 8300, msgs: 71204, recent: 288.2, wrote: 0.383 },
+      { ...who("cassiope", "#199e70"), langs: ["fr"], live: false, game: "", title: "", viewers: null, uniq: 5870, peak: 12100, msgs: 52310, recent: 0, wrote: null },
+      { ...who("novae", "#c98500"), langs: ["fr", "en"], live: false, game: "", title: "", viewers: null, uniq: 2232, peak: 3100, msgs: 24172, recent: null, wrote: null },
+      { ...who("zenith", "#8a8a93"), langs: ["fr"], live: false, game: "", title: "", viewers: null, uniq: 1180, peak: 1500, msgs: 9210, recent: null, wrote: null },
+      { ...who("helios", "#8a8a93"), langs: ["fr"], live: false, game: "", title: "", viewers: null, uniq: 2410, peak: 3300, msgs: 18840, recent: 0, wrote: null },
       // les autres chaînes du direct fictif, pour que les cartes et « En ce moment » disent la même chose
-      ...LIVE.filter(([c]) => c !== "etoiles" && c !== "xari").map(([c, color, game, viewers, , mpm, w]) => ({ ...who(c, color), langs: ["fr"], live: true, game, title: "", viewers, uniq: w * 3, peak: Math.round(viewers * 1.12), msgs: mpm * 90, recent: mpm, wrote: 0.18 })),
+      ...LIVE.filter(([c]) => c !== "orbitale" && c !== "perseide").map(([c, color, game, viewers, , mpm, w]) => ({ ...who(c, color), langs: ["fr"], live: true, game, title: "", viewers, uniq: w * 3, peak: Math.round(viewers * 1.12), msgs: mpm * 90, recent: mpm, wrote: 0.18 })),
     ].sort((a, b) => Number(b.live) - Number(a.live) || (b.viewers ?? 0) - (a.viewers ?? 0)),
     hasApi: true,
     part: [
-      { ...who("xari", "#ff7a45"), limited: "", avgV: 6100, perMin: 0.072, msgK: 47.2, uniq: 0.67, react: 0.41, inter: 0.22 },
-      { ...who("etoiles", "#4d8dff"), limited: "mode lent 3 s", avgV: 13900, perMin: 0.031, msgK: 29.6, uniq: 0.45, react: 0.55, inter: 0.12 },
-      { ...who("gotaga", "#2fbf71"), limited: "", avgV: 9800, perMin: 0.024, msgK: 22.1, uniq: 0.6, react: 0.48, inter: 0.09 },
+      { ...who("perseide", "#d95926"), limited: "", avgV: 6100, perMin: 0.072, msgK: 47.2, uniq: 0.67, react: 0.41, inter: 0.22 },
+      { ...who("orbitale", "#3987e5"), limited: "mode lent 3 s", avgV: 13900, perMin: 0.031, msgK: 29.6, uniq: 0.45, react: 0.55, inter: 0.12 },
+      { ...who("cassiope", "#199e70"), limited: "", avgV: 9800, perMin: 0.024, msgK: 22.1, uniq: 0.6, react: 0.48, inter: 0.09 },
     ],
     followers: [
-      { ...who("gotaga", "#2fbf71"), fol: 4120000, avgV: 9800, grow: 812 },
-      { ...who("etoiles", "#4d8dff"), fol: 1030000, avgV: 13900, grow: 1450 },
-      { ...who("xari", "#ff7a45"), fol: 512000, avgV: 6100, grow: null },
+      { ...who("cassiope", "#199e70"), fol: 4120000, avgV: 9800, grow: 812 },
+      { ...who("orbitale", "#3987e5"), fol: 1030000, avgV: 13900, grow: 1450 },
+      { ...who("perseide", "#d95926"), fol: 512000, avgV: 6100, grow: null },
     ],
-    brand: [{ ...who("etoiles", "#4d8dff"), with: { msgK: 24.1, perMin: 0.026 }, without: { msgK: 31.4, perMin: 0.034 } }],
+    brand: [{ ...who("orbitale", "#3987e5"), with: { msgK: 24.1, perMin: 0.026 }, without: { msgK: 31.4, perMin: 0.034 } }],
     mod: {
       noDel: false,
       rows: [
-        { ...who("xari", "#ff7a45"), limited: "", ban: 12, to: 148, clr: 1, del: 402, rate: 2.25, drate: 5.65 },
-        { ...who("etoiles", "#4d8dff"), limited: "mode lent 3 s", ban: 4, to: 61, clr: 0, del: 133, rate: 0.66, drate: 1.35 },
-        { ...who("gotaga", "#2fbf71"), limited: "", ban: 1, to: 9, clr: 0, del: 20, rate: null, drate: null },
+        { ...who("perseide", "#d95926"), limited: "", ban: 12, to: 148, clr: 1, del: 402, rate: 2.25, drate: 5.65 },
+        { ...who("orbitale", "#3987e5"), limited: "mode lent 3 s", ban: 4, to: 61, clr: 0, del: 133, rate: 0.66, drate: 1.35 },
+        { ...who("cassiope", "#199e70"), limited: "", ban: 1, to: 9, clr: 0, del: 20, rate: null, drate: null },
       ],
     },
     msgChart: chart(30),
     viewerChart: chart(3000),
-    chartOf: { shown: 4, total: 4 },
-    // croissance des followers : kamet0 a une petite base (60 followers au départ, +179 000 % sans le seuil) et doit afficher « — »
+    chartOf: { shown: 4, total: FOLLOWED },
+    // croissance des followers : novae a une petite base (60 followers au départ, +179 000 % sans le seuil) et doit afficher « — »
     topStreamers: [
-      { ...who("etoiles", "#4d8dff"), viewers: 13900, peakViewers: 16204, hours: 21.5, growth: 0.4, growthBase: 1030000, activeDays: 3 },
-      { ...who("gotaga", "#2fbf71"), viewers: 9800, peakViewers: 12100, hours: 14.2, growth: 0.1, growthBase: 4120000, activeDays: 3 },
-      { ...who("xari", "#ff7a45"), viewers: 6100, peakViewers: 8300, hours: 17.8, growth: 1.9, growthBase: 512000, activeDays: 3 },
-      { ...who("kamet0", "#f5b83d"), viewers: 2232, peakViewers: 3100, hours: 6.1, growth: 179000, growthBase: 60, activeDays: 2 },
+      { ...who("orbitale", "#3987e5"), viewers: 13900, peakViewers: 16204, hours: 21.5, growth: 0.4, growthBase: 1030000, activeDays: 3 },
+      { ...who("cassiope", "#199e70"), viewers: 9800, peakViewers: 12100, hours: 14.2, growth: 0.1, growthBase: 4120000, activeDays: 3 },
+      { ...who("perseide", "#d95926"), viewers: 6100, peakViewers: 8300, hours: 17.8, growth: 1.9, growthBase: 512000, activeDays: 3 },
+      { ...who("novae", "#c98500"), viewers: 2232, peakViewers: 3100, hours: 6.1, growth: 179000, growthBase: 60, activeDays: 2 },
     ] as TopStreamerRow[],
     investedCommunities: [
-      { ...who("kamet0", "#f5b83d"), viewers: 2232, perMin: 0.031, msgK: 48.2, subs: 96, subsK: 43, bits: 1200, raidsReceived: 1, raidsViewers: 4120 },
-      { ...who("xari", "#ff7a45"), viewers: 6100, perMin: 0.018, msgK: 27.5, subs: 210, subsK: 34.4, bits: 5400, raidsReceived: 2, raidsViewers: 980 },
-      { ...who("etoiles", "#4d8dff"), viewers: 13900, perMin: 0.007, msgK: 11.3, subs: 402, subsK: 28.9, bits: 9100, raidsReceived: 0, raidsViewers: 0 },
+      { ...who("novae", "#c98500"), viewers: 2232, perMin: 0.031, msgK: 48.2, subs: 96, subsK: 43, bits: 1200, raidsReceived: 1, raidsViewers: 4120 },
+      { ...who("perseide", "#d95926"), viewers: 6100, perMin: 0.018, msgK: 27.5, subs: 210, subsK: 34.4, bits: 5400, raidsReceived: 2, raidsViewers: 980 },
+      { ...who("orbitale", "#3987e5"), viewers: 13900, perMin: 0.007, msgK: 11.3, subs: 402, subsK: 28.9, bits: 9100, raidsReceived: 0, raidsViewers: 0 },
     ] as InvestedCommunityRow[],
   }
 }
@@ -213,12 +240,16 @@ function many(d: OverviewData): OverviewData {
 // chaînes en live, terminé pour les autres). &lives=non : fonction SQL absente ; =local : mode local, pas d'historique ; =vide : rien d'autre.
 const demoHm = (t: number) => new Date(t).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }).replace(":", "h")
 const demoDay = (t: number) => new Date(t).toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" })
+/** Date complète à la française, calculée d'après le jour : « jeu. 10 déc. 20h15 ». */
+const demoStamp = (t: number) => `${demoDay(t)} ${demoHm(t)}`
 function demoWhen(t: number) {
   const k = new Date(t).toDateString()
   return k === new Date().toDateString() ? demoHm(t) : k === new Date(Date.now() - 86400000).toDateString() ? `hier ${demoHm(t)}` : `${demoDay(t)} ${demoHm(t)}`
 }
+/** Échelle des pics de viewers d'un live, réglée par la chaîne affichée (orbitale = 1) : le pic ne doit jamais être sous les viewers du moment. */
+let echelle = 1
 function runDemo(s: number, minutes: number, o: { ongoing?: boolean; startKnown?: boolean; endKnown?: boolean; peak?: number; games?: [string, number | null][] } = {}): LiveRun {
-  const e = s + minutes * MIN, ongoing = !!o.ongoing, peak = o.peak ?? 16204
+  const e = s + minutes * MIN, ongoing = !!o.ongoing, peak = Math.round((o.peak ?? 16204) * echelle)
   const startKnown = o.startKnown ?? true, endKnown = ongoing ? false : o.endKnown ?? true
   return {
     s, e, day: demoDay(s), start: demoWhen(s), end: demoWhen(e), startH: demoHm(s),
@@ -226,7 +257,7 @@ function runDemo(s: number, minutes: number, o: { ongoing?: boolean; startKnown?
     startKnown, endKnown, ongoing,
     dur: minutes < 1 ? "" : minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, "0")}`,
     peak, peakAt: demoWhen(s + Math.round(minutes * 0.7) * MIN), avg: Math.round(peak * 0.84), min: minutes > 10 ? Math.round(peak * 0.61) : null,
-    games: (o.games ?? [["Teamfight Tactics", Math.round(minutes * 0.75) / 60], ["Just Chatting", Math.round(minutes * 0.25) / 60]]).map(([g, hours]) => ({ g, hours })),
+    games: (o.games ?? [["Astro Tactique", Math.round(minutes * 0.75) / 60], ["Discussion", Math.round(minutes * 0.25) / 60]]).map(([g, hours]) => ({ g, hours })),
   }
 }
 const liveParam = () => new URLSearchParams(location.search).get("live")
@@ -241,8 +272,8 @@ function liveDayDemo(mode: string): LiveToday {
   if (mode === "debut") return one(runDemo(ago(96), 94, { ongoing: true, startKnown: false }))
   if (mode === "fin") return one(runDemo(ago(400), 188, { endKnown: false }))
   if (mode === "plusieurs") {
-    const today = [runDemo(ago(74), 72, { ongoing: true }), runDemo(ago(190), 6, { peak: 4210, games: [["Just Chatting", 0.1]] }), runDemo(ago(520), 228, { peak: 12950, games: [["VALORANT", 2.9], ["Just Chatting", 0.9]] })]
-    return { ...base, today, total: { peak: 16204, avg: 11980 }, twitchStart: demoWhen(today[0].s - MIN) }
+    const today = [runDemo(ago(74), 72, { ongoing: true }), runDemo(ago(190), 6, { peak: 4210, games: [["Discussion", 0.1]] }), runDemo(ago(520), 228, { peak: 12950, games: [["Tir Orbital", 2.9], ["Discussion", 0.9]] })]
+    return { ...base, today, total: { peak: Math.round(16204 * echelle), avg: Math.round(11980 * echelle) }, twitchStart: demoWhen(today[0].s - MIN) }
   }
   if (mode === "jamais") return base
   return { ...base, last: older(), noData: mode === "sansreleve" }
@@ -250,8 +281,8 @@ function liveDayDemo(mode: string): LiveToday {
 function livesDemo(c: string): LiveRun[] | null {
   const m = new URLSearchParams(location.search).get("lives")
   if (m === "non") return null
-  const i = CH.findIndex(([x]) => x === c)
-  const mode = liveParam() ?? (i < 2 ? "encours" : "termine")
+  echelle = catOf(c).avg / 13900
+  const mode = liveParam() ?? (catOf(c).v != null ? "encours" : "termine")
   if (mode === "jamais") return []
   const d = liveDayDemo(mode), midnight = new Date().setHours(0, 0, 0, 0)
   // la base connaît aussi les lives déjà affichés au-dessus (ici décalés d'une minute) : ils ne doivent pas être répétés
@@ -259,19 +290,22 @@ function livesDemo(c: string): LiveRun[] | null {
   if (m === "vide") return same
   const past = Array.from({ length: 14 }, (_, k) => runDemo(midnight - (k * 2 + 3) * 86400000 + (18 * 60 + ((k * 17) % 50)) * MIN, 150 + ((k * 43) % 170), {
     peak: 9800 + ((k * 1373) % 6200), startKnown: k !== 2, endKnown: k !== 4,
-    games: k % 3 ? [["Teamfight Tactics", null]] : [["Just Chatting", null], ["League of Legends", null]],
+    games: k % 3 ? [["Astro Tactique", null]] : [["Discussion", null], ["Arène Stellaire", null]],
   }))
   return [...same, ...past]
 }
 
 function channelDemo(c: string): ChannelData {
-  const [, color] = CH.find(([x]) => x === c) ?? CH[0]
-  const i = CH.findIndex(([x]) => x === c)
+  const cat = catOf(c), color = cat.color
+  const i = Math.max(0, CAT.indexOf(cat))
+  const f = echelle = cat.avg / 13900 // échelle de la chaîne par rapport à orbitale, dont les chiffres ci-dessous sont la référence
   const now = Date.now()
-  const day = liveDayDemo(liveParam() ?? (i < 2 ? "encours" : "termine"))
+  const day = liveDayDemo(liveParam() ?? (cat.v != null ? "encours" : "termine"))
   const live = !!day.today[0]?.ongoing
   const inLive = window.periodInfo?.().key === "today"
   const who = (x: string, col: string) => ({ c: x, color: col, img: "" })
+  // voisines : les chaînes du même groupe de la Carte d'abord
+  const near = CAT.filter((x) => x.c !== c).sort((a, b) => Number(b.grp === cat.grp) - Number(a.grp === cat.grp))
   const hours = Array.from({ length: 24 }, (_, h) => ({ k: h + "h", lbl: `${h}h – ${h + 1}h`, v: Math.round(400 + 2600 * Math.max(0, Math.sin((h - 12) / 4))) }))
   // « Recommandations de raid » : &reco=peu (en direct, pas assez de données), =vide (aucune cible), =sansapi (bloc seul, sans API)
   const reco = new URLSearchParams(location.search).get("reco")
@@ -279,15 +313,15 @@ function channelDemo(c: string): ChannelData {
   const rang = new URLSearchParams(location.search).get("rang")
   const rank = rang === "non" ? "non classée : moins de 10 minutes de live, moins de 50 viewers en moyenne" : rang === "filtre" ? "1re sur 12 chaînes classées (filtre Francophones)" : "3e sur 42 chaînes classées"
   return {
-    ch: { ...who(c, color), langs: ["fr"], live, game: live ? "Teamfight Tactics" : "", title: live ? "TFT avec la commu, on vise le top 1" : "", viewers: live ? 14520 : null, since: live ? "18h02" : "" },
-    list: CH.map(([x, col], k) => ({ ...who(x, col), live: k < 2 })),
+    ch: { ...who(c, color), langs: ["fr"], live, game: live ? cat.game : "", title: live ? `${cat.game} avec la commu, on vise le sommet` : "", viewers: live ? cat.v : null, since: live ? "18h02" : "" },
+    list: CAT.map((x) => ({ ...who(x.c, x.color), live: x.v != null })),
     live: day, gamesInLive: inLive,
     main: [
-      { label: "Viewers actifs uniques", value: "6 210" },
-      { label: "Messages", value: "98 432", hint: "61,3 msg/min sur les minutes avec message", trendLabel: "courbe par heure", trend: [8, 12, 9, 14, 22, 31, 27, 35, 41, 38, 46, 52] },
-      ...(inLive ? [] : [{ label: "Viewers max", value: "16 204", hint: "moyenne : 13 900" }]),
+      { label: "Viewers actifs uniques", value: fmt(6210 * f) },
+      { label: "Messages", value: fmt(98432 * f), hint: "61,3 msg/min sur les minutes avec message", trendLabel: "courbe par heure", trend: [8, 12, 9, 14, 22, 31, 27, 35, 41, 38, 46, 52] },
+      ...(inLive ? [] : [{ label: "Viewers max", value: fmt(16204 * f), hint: "moyenne : " + fmt(cat.avg) }]),
       { label: "Écrivent chaque minute", value: "3,1 %", hint: "29,6 msg/min pour 1\u00a0000 viewers · " + rank },
-      { label: "Followers", value: "1 030 000", hint: "1,3 % en moyenne devant le live" },
+      { label: "Followers", value: fmt(cat.fol), hint: "1,3 % en moyenne devant le live" },
     ],
     more: [
       { label: "Interactions", value: "12 %", hint: "55 % de réactions · détail plus bas" },
@@ -295,8 +329,8 @@ function channelDemo(c: string): ChannelData {
       { label: "Messages du top 10 %", value: "47 %", hint: "concentration du chat" },
       { label: "Premiers messages", value: "812", hint: "nouveaux venus dans le chat" },
       { label: "Abonnements", value: "642", hint: "dont 230 offerts" },
-      { label: "Bits", value: "48 200" },
-      { label: "Raids reçus", value: "3", hint: "4 120 viewers apportés" },
+      { label: "Bits", value: fmt(48200 * f) },
+      { label: "Raids reçus", value: "3", hint: fmt(4120 * f) + " viewers apportés" },
       { label: "Bans et timeouts", value: "65", hint: "4 bans · 61 timeouts" },
       { label: "Messages supprimés", value: "133", hint: "par un modérateur ou un bot" },
       { label: "Pub déclarée", value: "Non", hint: "mode lent 3 s" },
@@ -304,22 +338,22 @@ function channelDemo(c: string): ChannelData {
     hasApi: reco !== "sansapi",
     talk: talkDemo,
     switches: [
-      { when: "mer. 19 nov. 20h15", from: "Teamfight Tactics", to: "Just Chatting", vB: 14800, vA: 12100, mB: 58.2, mA: 71.4 },
-      { when: "mer. 19 nov. 18h02", from: "Just Chatting", to: "Teamfight Tactics", vB: 9200, vA: null, mB: 44.1, mA: null },
+      { when: demoStamp(now - 4 * 3600e3), from: "Astro Tactique", to: "Discussion", vB: Math.round(14800 * f), vA: Math.round(12100 * f), mB: 58.2, mA: 71.4 },
+      { when: demoStamp(now - 6 * 3600e3), from: "Discussion", to: "Astro Tactique", vB: Math.round(9200 * f), vA: null, mB: 44.1, mA: null },
     ],
     // &also=petit : petite chaîne (6 viewers actifs), un viewer sur 6 = 17 % : le pourcentage ne doit pas s'afficher
     ...(new URLSearchParams(location.search).get("also") === "petit"
-      ? { alsoBase: 6, also: CH.filter(([x]) => x !== c).map(([x, col], k) => ({ ...who(x, col), share: [2 / 6, 1 / 6, 1 / 6][k], n: [2, 1, 1][k] })) }
-      : { alsoBase: 6210, also: CH.filter(([x]) => x !== c).map(([x, col], k) => ({ ...who(x, col), share: [0.21, 0.12, 0.05][k], n: [1304, 745, 310][k] })) }),
-    games: [{ g: "Teamfight Tactics", hours: 21.5 }, { g: "Just Chatting", hours: 8.2 }, { g: "League of Legends", hours: 3.1 }],
+      ? { alsoBase: 6, also: near.slice(0, 3).map((x, k) => ({ ...who(x.c, x.color), share: [2 / 6, 1 / 6, 1 / 6][k], n: [2, 1, 1][k] })) }
+      : { alsoBase: Math.round(6210 * f), also: near.slice(0, 3).map((x, k) => ({ ...who(x.c, x.color), share: [0.21, 0.12, 0.05][k], n: [1304 * f, 745 * f, 310 * f].map(Math.round)[k] })) }),
+    games: [{ g: "Astro Tactique", hours: 21.5 }, { g: "Discussion", hours: 8.2 }, { g: "Arène Stellaire", hours: 3.1 }],
     raids: reco === "vide" ? [] : live && reco !== "peu" && reco !== "sansapi" ? [
-      { to: who(CH[1][0], CH[1][1]), name: CH[1][0], live: true, score: 87, viewers: 1304, share: 21, organicAB: 612 },
-      { to: who(CH[2][0], CH[2][1]), name: CH[2][0], live: false, score: 64, viewers: 745, share: 12, organicAB: 288 },
-      { to: who(CH[3][0], CH[3][1]), name: CH[3][0], live: false, score: 42, viewers: 310, share: 5, organicAB: 92 },
+      { to: who(near[0].c, near[0].color), name: near[0].c, live: near[0].v != null, score: 87, viewers: Math.round(1304 * f), share: 21, organicAB: Math.round(612 * f) },
+      { to: who(near[1].c, near[1].color), name: near[1].c, live: near[1].v != null, score: 64, viewers: Math.round(745 * f), share: 12, organicAB: Math.round(288 * f) },
+      { to: who(near[2].c, near[2].color), name: near[2].c, live: near[2].v != null, score: 42, viewers: Math.round(310 * f), share: 5, organicAB: Math.round(92 * f) },
     ] : null,
     raidsKey: "demo",
-    msgChart: spec([{ name: c, c, color, pts: series(i, 60, now) }], { unit: " msg/min" }),
-    viewerChart: spec([{ name: c, c, color, pts: series(i, 6000, now) }], { unit: " viewers" }),
+    msgChart: spec([{ name: c, c, color, pts: series(i, 60 * f, now) }], { unit: " msg/min" }),
+    viewerChart: spec([{ name: c, c, color, pts: series(i, 6000 * f, now) }], { unit: " viewers" }),
     hourChart: { items: hours, color, unit: " messages" },
   }
 }
@@ -333,7 +367,7 @@ async function raidExchangesDemo(c: string): Promise<RaidExchanges | null> {
   if (m === "erreur") throw new Error("Supabase 500 (démo)")
   const h = 3600e3, now = Date.now()
   if (m === "base") return { since: 0, received: [], sent: [] }
-  const followed = CH.filter(([x]) => x !== c)
+  const followed = ALL.filter(([x]) => x !== c)
   const mk = (x: string, color: string, raids: number, viewers: number, back: number, isFollowed: boolean, both = false): RaidPartner =>
     ({ c: x, color, img: "", raids, viewers, last: now - back * h, followed: isFollowed, open: isFollowed, both })
   const received = [
@@ -359,7 +393,7 @@ async function raidBilansDemo(c: string): Promise<RaidBilans> {
   if (m === "absent") return { state: "absent" }
   if (m === "refus") return { state: "denied" }
   if (m === "erreur") throw new Error("Supabase 500 (démo)")
-  const h = 3600e3, now = Date.now(), followed = CH.filter(([x]) => x !== c)
+  const h = 3600e3, now = Date.now(), followed = ALL.filter(([x]) => x !== c)
   const mk = (back: number, who: number | string, viewers: number, o: Partial<RaidBilanRow> = {}): RaidBilanRow => {
     const f = typeof who === "number" ? followed[who] : null
     return { c: f ? f[0] : String(who), color: f ? f[1] : "#8b7cff", img: "", ts: now - back * h, viewers, open: !!f, etat: "complet", readable: false,
@@ -385,7 +419,7 @@ async function raidBilansDemo(c: string): Promise<RaidBilans> {
 }
 
 // Faits marquants de la Carte (2.3.0) : lignes de raid_bilan des 7 dernières journées résumées, cohérentes avec seedMap (chaînes en
-// direct : zerator, etoiles, xari, ponce, mynthos, jbzz, sardoche, domingo ; hors ligne : gotaga, kamet0, antoinedaniel, rivenzi).
+// direct : ganymede, orbitale, perseide, quasar, aldebar, pulsar_fm, lyrae, borealis ; hors ligne : cassiope, novae, zenith, helios).
 // Retenus par raidFacts : 5 (dont un à exactement 1,5 fois, un dont la cible est hors ligne, un venu d'une chaîne non suivie) ;
 // écartés : un doublon à 40 s, un par la garde, un non lisible, un incomplet.
 // &faits=vide (aucun bilan), =ecartes (aucun fait retenu), =local (sans base), =absent (table pas créée), =refus, =erreur, =lent (3 s)
@@ -401,40 +435,40 @@ async function raidFactRowsDemo(): Promise<RaidFactRows> {
   const at = (back: number, h: number, mi: number, s = 0) => hi - back * 86400e3 + (h * 60 + mi) * 60e3 + s * 1000
   const r = (ts: number, from: string, to: string, viewers: number, before: number | null, peak: number | null, readable = true) => ({ ts, from, to, viewers, before, peak, readable })
   const rows = [
-    r(at(6, 21, 0), "kamet0", "zerator", 1900, 19020.6, 21100), // retenu (kamet0 hors ligne)
-    r(at(5, 22, 40), "un_raider_non_suivi", "jbzz", 420, 1498.2, 1980), // retenu (chaîne d'origine non suivie)
-    r(at(4, 18, 20), "sardoche", "domingo", 600, null, null, false), // bilan incomplet : écarté
-    r(at(3, 19, 0), "ponce", "gotaga", 3000, 2000, 6500), // retenu : hausse exactement 1,5 fois le raid (gotaga hors ligne)
-    r(at(3, 20, 45), "jbzz", "ponce", 800, 9010, 9150, false), // pas distinguable des variations : écarté
-    r(at(2, 22, 5), "zerator", "xari", 5000, 4800, 12600), // garde : hausse 7 800 > 1,5 × 5 000, écarté
-    r(at(1, 21, 30), "domingo", "sardoche", 1150, 3903.5, 5100), // retenu
-    r(at(1, 23, 10), "mynthos", "etoiles", 2688, 12400.4, 15600), // retenu
-    r(at(1, 23, 10, 40), "mynthos", "etoiles", 2688, 12400.4, 15600), // doublon à 40 s : écarté
+    r(at(6, 21, 0), "novae", "ganymede", 1900, 19020.6, 21100), // retenu (novae hors ligne)
+    r(at(5, 22, 40), "un_raider_non_suivi", "pulsar_fm", 420, 1498.2, 1980), // retenu (chaîne d'origine non suivie)
+    r(at(4, 18, 20), "lyrae", "borealis", 600, null, null, false), // bilan incomplet : écarté
+    r(at(3, 19, 0), "quasar", "cassiope", 3000, 2000, 6500), // retenu : hausse exactement 1,5 fois le raid (cassiope hors ligne)
+    r(at(3, 20, 45), "pulsar_fm", "quasar", 800, 9010, 9150, false), // pas distinguable des variations : écarté
+    r(at(2, 22, 5), "ganymede", "perseide", 5000, 4800, 12600), // garde : hausse 7 800 > 1,5 × 5 000, écarté
+    r(at(1, 21, 30), "borealis", "lyrae", 1150, 3903.5, 5100), // retenu
+    r(at(1, 23, 10), "aldebar", "orbitale", 2688, 12400.4, 15600), // retenu
+    r(at(1, 23, 10, 40), "aldebar", "orbitale", 2688, 12400.4, 15600), // doublon à 40 s : écarté
   ]
   if (m === "vide") return { state: "ok", lo, hi, rows: [], truncated: false }
-  return { state: "ok", lo, hi, rows: m === "ecartes" ? rows.filter((x) => !x.readable || x.from === "zerator") : rows, truncated: false }
+  return { state: "ok", lo, hi, rows: m === "ecartes" ? rows.filter((x) => !x.readable || x.from === "ganymede") : rows, truncated: false }
 }
 
 function MOMENTS(c: string): ClipTabData["moments"] {
-  const color = (CH.find(([x]) => x === c) ?? CH[0])[1], now = Date.now()
+  const color = catOf(c).color, now = Date.now()
   const who = (x: string, col: string) => ({ c: x, color: col, img: "" })
   return [
-      { ...who(c, color), t: now - 3 * 3600e3, when: "mer. 19 nov. 18h47", game: "Teamfight Tactics", m: 1820, score: 6.4, wave: 0.42, mood: "Hype", emote: "PogChamp", vod: "https://www.twitch.tv/" },
-      { ...who(c, color), t: now - 2 * 3600e3, when: "mer. 19 nov. 19h52", game: "Teamfight Tactics", m: 1204, score: 4.1, wave: 0.18, mood: "Rire", emote: "KEKW", vod: "" },
-      { ...who(c, color), t: now - 3600e3, when: "mer. 19 nov. 20h31", game: "Just Chatting", m: 960, score: 2.9, wave: 0.07, mood: "", emote: "", vod: "https://www.twitch.tv/" },
+      { ...who(c, color), t: now - 3 * 3600e3, when: demoStamp(now - 3 * 3600e3), game: "Astro Tactique", m: 1820, score: 6.4, wave: 0.42, mood: "Hype", emote: "HypeNova", vod: "" },
+      { ...who(c, color), t: now - 2 * 3600e3, when: demoStamp(now - 2 * 3600e3), game: "Astro Tactique", m: 1204, score: 4.1, wave: 0.18, mood: "Rire", emote: "RigoloLune", vod: "" },
+      { ...who(c, color), t: now - 3600e3, when: demoStamp(now - 3600e3), game: "Discussion", m: 960, score: 2.9, wave: 0.07, mood: "", emote: "", vod: "" },
       // un pic hors live (chat sans direct, peu de messages) : le filtre anti-bruit de Clip le masque par défaut
-      { ...who(c, color), t: now - 9 * 3600e3, when: "mer. 19 nov. 12h05", game: "Hors ligne", m: 24, score: 12, wave: null, mood: "", emote: "", vod: "" },
+      { ...who(c, color), t: now - 9 * 3600e3, when: demoStamp(now - 9 * 3600e3), game: "Hors ligne", m: 24, score: 12, wave: null, mood: "", emote: "", vod: "" },
     ]
 }
 function CLIPS(c: string): ClipTabData["clips"] {
-  const color = (CH.find(([x]) => x === c) ?? CH[0])[1]
+  const color = catOf(c).color, now = Date.now()
   const who = (x: string, col: string) => ({ c: x, color: col, img: "" })
   return {
       total: 41, exact: 33, comparable: 28, hitRate: 0.46, medianScore: 2.3,
       rows: [
-        { ...who(c, color), id: "demo1", when: "mer. 19 nov. 18h47", exact: true, title: "LE TOP 1 LE PLUS IMPROBABLE DE L'HISTOIRE", views: 48210, m: 1820, score: 6.4, wave: 0.42 },
-        { ...who(c, color), id: "demo2", when: "mar. 18 nov. 22h10", exact: false, title: "Il rage quit en direct", views: 21044, m: 640, score: 2.1, wave: 0.12 },
-        { ...who(c, color), id: "demo3", when: "lun. 17 nov. 20h03", exact: true, title: "Le chat a deviné avant lui", views: 9812, m: 410, score: 1.2, wave: null },
+        { ...who(c, color), id: "demo1", when: demoStamp(now - 3 * 3600e3), exact: true, title: "LE TOP 1 LE PLUS IMPROBABLE DE L'HISTOIRE", views: 48210, m: 1820, score: 6.4, wave: 0.42 },
+        { ...who(c, color), id: "demo2", when: demoStamp(now - 20 * 3600e3), exact: false, title: "Il rage quit en direct", views: 21044, m: 640, score: 2.1, wave: 0.12 },
+        { ...who(c, color), id: "demo3", when: demoStamp(now - 46 * 3600e3), exact: true, title: "Le chat a deviné avant lui", views: 9812, m: 410, score: 1.2, wave: null },
       ],
     }
 }
@@ -450,10 +484,10 @@ function clipDemo(sel: string): ClipTabData {
   const all = sel === "*"
   const d = channelDemo(all ? CH[0][0] : sel)
   const who = (x: string, col: string) => ({ c: x, color: col, img: "" })
-  return { all, ch: all ? null : d.ch, list: CH.map(([x, col], k) => ({ ...who(x, col), live: k < 2 })), moments: MOMENTS(all ? CH[1][0] : sel), clips: CLIPS(all ? CH[1][0] : sel) }
+  return { all, ch: all ? null : d.ch, list: CAT.map((x) => ({ ...who(x.c, x.color), live: x.v != null })), moments: MOMENTS(all ? CH[1][0] : sel), clips: CLIPS(all ? CH[1][0] : sel) }
 }
 
-const MOODS: [string, string][] = [["Rire", "#4d8dff"], ["Hype", "#ff7a45"], ["Négatif", "#2fbf71"], ["Questions", "#f5b83d"]]
+const MOODS: [string, string][] = [["Rire", "#3987e5"], ["Hype", "#d95926"], ["Négatif", "#199e70"], ["Questions", "#c98500"]]
 const KIND_LINES: [string, string][] = [["Réactions", "#d95926"], ["Interactions", "#3987e5"], ["Commentaires", "#199e70"]]
 
 function chatDemo(sel: string): ChatData {
@@ -469,13 +503,13 @@ function chatDemo(sel: string): ChatData {
   const pctSeries = (seed: number, base: number): [number, number | null][] => series(seed, base, now).filter((_, i) => i % 10 === 0).map(([t, v]) => [t, v == null ? null : Math.min(v, 92)])
   return {
     all, ch: all ? null : head,
-    list: CH.map(([x, col], k) => ({ ...who(x, col), live: k < 2 })),
+    list: CAT.map((x) => ({ ...who(x.c, x.color), live: x.v != null })),
     n: all ? 182340 : 61204,
     moods: [{ key: "rire", label: "Rire", share: 0.142 }, { key: "hype", label: "Hype", share: 0.087 }, { key: "negatif", label: "Négatif", share: 0.031 }, { key: "question", label: "Questions", share: 0.064 }],
     kinds: { n: all ? 175022 : 58710, react: 0.49, wave: 0.11, inter: 0.18, ad: 0.12, co: 0.06, cm: 0.17, parts: KINDS.map(([key, label, desc, c, share]) => ({ key, label, desc, color: c, share })) },
-    kindRows: all ? CH.map(([x, col], k) => ({ ...who(x, col), n: [58710, 61002, 40112, 15198][k], react: [0.55, 0.41, 0.48, 0.52][k], wave: [0.14, 0.08, 0.1, 0.06][k], inter: [0.12, 0.22, 0.09, 0.15][k], ad: [0.08, 0.14, 0.06, 0.1][k], co: [0.04, 0.08, 0.03, 0.05][k], cm: [0.15, 0.2, 0.18, 0.14][k], ct: [0.13, 0.12, 0.2, 0.14][k] })) : null,
-    moodRows: all ? CH.map(([x, col], k) => ({ ...who(x, col), n: [61204, 64110, 41020, 16006][k], moods: [[0.16, 0.11, 0.02, 0.05], [0.12, 0.06, 0.04, 0.09], [0.14, 0.09, 0.03, 0.04], [0.1, 0.05, 0.05, 0.07]][k], emote: ["PogChamp", "KEKW", "LUL", "Kappa"][k] })) : null,
-    emotes: [["KEKW", 8210], ["PogChamp", 6120], ["LUL", 4380], ["Kappa", 2910], ["catJAM", 2105], ["OMEGALUL", 1802], ["monkaS", 1210]].map(([k, v]) => ({ k: k as string, v: v as number, share: (v as number) / 61204 })),
+    kindRows: all ? CAT.map((x, i) => { const k = i % 4; return { ...who(x.c, x.color), n: Math.round([58710, 61002, 40112, 15198][k] * x.avg / 9000), react: [0.55, 0.41, 0.48, 0.52][k], wave: [0.14, 0.08, 0.1, 0.06][k], inter: [0.12, 0.22, 0.09, 0.15][k], ad: [0.08, 0.14, 0.06, 0.1][k], co: [0.04, 0.08, 0.03, 0.05][k], cm: [0.15, 0.2, 0.18, 0.14][k], ct: [0.13, 0.12, 0.2, 0.14][k] } }) : null,
+    moodRows: all ? CAT.map((x, i) => { const k = i % 4; return { ...who(x.c, x.color), n: Math.round([61204, 64110, 41020, 16006][k] * x.avg / 9000), moods: [[0.16, 0.11, 0.02, 0.05], [0.12, 0.06, 0.04, 0.09], [0.14, 0.09, 0.03, 0.04], [0.1, 0.05, 0.05, 0.07]][k], emote: ["HypeNova", "RigoloLune", "AstroLOL", "PfiouStar"][k] } }) : null,
+    emotes: [["RigoloLune", 8210], ["HypeNova", 6120], ["AstroLOL", 4380], ["PfiouStar", 2910], ["CometeJAM", 2105], ["MegaRigolo", 1802], ["InquietOrbite", 1210]].map(([k, v]) => ({ k: k as string, v: v as number, share: (v as number) / 61204 })),
     words: [["gg", 3120], ["mdr", 2810], ["top", 1504], ["chat", 1320], ["bien", 1102], ["jeu", 980], ["trop", 912], ["encore", 640]].map(([k, v]) => ({ k: k as string, v: v as number })),
     moodChart: spec(MOODS.map(([name, c], k) => ({ name, c: "", color: c, pts: pctSeries(k, [14, 9, 3, 6][k]) })), { pct: true, yFloor: 10 }),
     kindChart: spec(KIND_LINES.map(([name, c], k) => ({ name, c: "", color: c, pts: pctSeries(k, [48, 18, 17][k]) })), { pct: true, yFloor: 10, height: 170 }),
@@ -486,18 +520,18 @@ function chatDemo(sel: string): ChatData {
 
 function gameDemo(): GameData {
   const who = (x: string, col: string) => ({ c: x, color: col, img: "" })
-  const W = CH.map(([x, col]) => who(x, col))
-  const G = ["Teamfight Tactics", "Just Chatting", "League of Legends", "VALORANT"]
+  const W = CAT.map((x) => who(x.c, x.color))
+  const G = ["Astro Tactique", "Discussion", "Arène Stellaire", "Tir Orbital"]
   return {
     hasApi: true,
     games: [
-      { g: G[0], chans: [W[0], W[2]], air: "21 h 30", avgV: 13900, users: 9120, msgs: 141020, perUser: 15.5 },
-      { g: G[1], chans: [W[1], W[0], W[3], W[2]], air: "14 h 05", avgV: 7400, users: 8410, msgs: 120400, perUser: 14.3 },
-      { g: G[2], chans: [W[2]], air: "6 h 10", avgV: 9800, users: 3120, msgs: 31002, perUser: 9.9 },
-      { g: G[3], chans: [W[3]], air: "3 h 20", avgV: 2100, users: 980, msgs: 8210, perUser: 8.4 },
+      { g: G[0], chans: [W[0], W[6]], air: "21 h 30", avgV: 13900, users: 9120, msgs: 141020, perUser: 15.5 },
+      { g: G[1], chans: [W[4], W[1], W[7], W[8]], air: "14 h 05", avgV: 7400, users: 8410, msgs: 120400, perUser: 14.3 },
+      { g: G[2], chans: [W[5], W[9], W[10]], air: "6 h 10", avgV: 9800, users: 3120, msgs: 31002, perUser: 9.9 },
+      { g: G[3], chans: [W[2], W[3], W[11]], air: "3 h 20", avgV: 2100, users: 980, msgs: 8210, perUser: 8.4 },
       // petites catégories : de quoi dépasser le Top 10 de Par jeu (bouton « Afficher les N autres » et recherche)
-      ...["Minecraft", "Pokémon Écarlate et Violet", "Fortnite", "Counter-Strike 2", "Hearthstone", "Art", "Music", "Slay the Spire", "Hades II", "Chess"]
-        .map((g, i) => ({ g, chans: [W[i % 4]], air: `${50 - i * 4} min`, avgV: 400 - i * 30, users: 320 - i * 28, msgs: 2400 - i * 210, perUser: 7.5 - i * 0.3 })),
+      ...["Cité de verre", "Créatures Lunaires", "Bataille Polaire", "Escouade Zéro", "Taverne Cosmique", "Atelier", "Musique", "Tour des Étoiles", "Gouffre Rouge", "Échecs galactiques"]
+        .map((g, i) => ({ g, chans: [W[i % 12]], air: `${50 - i * 4} min`, avgV: 400 - i * 30, users: 320 - i * 28, msgs: 2400 - i * 210, perUser: 7.5 - i * 0.3 })),
     ],
     switchGames: [{ g: G[1], n: 14, dv: -0.12, dm: 0.21 }, { g: G[0], n: 9, dv: 0.06, dm: -0.04 }, { g: G[3], n: 2, dv: null, dm: 0.1 }],
     matrix: { rows: G.map((k, i) => ({ k, size: [9120, 8410, 3120, 980][i], who: null, cells: G.map((_, j) => (i === j ? null : { r: [[0, 0.31, 0.12, 0.03], [0.34, 0, 0.09, 0.05], [0.36, 0.25, 0, 0.08], [0.28, 0.41, 0.26, 0]][i][j], n: Math.round([9120, 8410, 3120, 980][i] * [[0, 0.31, 0.12, 0.03], [0.34, 0, 0.09, 0.05], [0.36, 0.25, 0, 0.08], [0.28, 0.41, 0.26, 0]][i][j]) })) })) },
@@ -507,12 +541,14 @@ function gameDemo(): GameData {
 // Onglet Audiences (?demo=audiences ; ?demo=overlap et ?demo=flows y mènent aussi) : huit chaînes, chiffres fictifs.
 // &aud=vide : aucune donnée ; &aud=calme : aucun trajet aujourd'hui ; &beaucoup : 30 chaînes dans « Chaîne par chaîne » ;
 // &byday=N journées passées (4 par défaut, 0 : aucune encore), &byday=non : base pas à jour.
-const AUD: [string, string][] = [...CH, ["mirabelle_tv", "#ff7aa8"], ["zorvan", "#3fb6a8"], ["velvetfox", "#b26cf0"], ["nopalgames", "#5fbf5a"]]
+const AUD: [string, string][] = ALL // mêmes douze chaînes que la Carte et Par chaîne, dans le même ordre (indices du catalogue)
 const audWho = (i: number) => ({ c: AUD[i][0], color: AUD[i][1], img: "" })
 const audParam = () => new URLSearchParams(location.search).get("aud")
-const ACTIVES = [3120, 1980, 1410, 1150, 860, 790, 640, 520]
+const ACTIVES = [3120, 1980, 1410, 1150, 3900, 860, 640, 1900, 420, 360, 1010, 700]
 // viewers actifs en commun par paire [chaîne, chaîne, personnes]
-const SHARED: [number, number, number][] = [[0, 1, 134], [0, 2, 22], [0, 3, 18], [0, 4, 31], [0, 5, 19], [0, 6, 9], [1, 2, 12], [1, 3, 25], [1, 4, 8], [1, 5, 6], [2, 3, 68], [2, 4, 7], [2, 6, 11], [3, 6, 7], [4, 5, 3], [5, 6, 26], [6, 7, 16]]
+// (indices du catalogue CAT : groupes 0 = 0, 4, 5, 6 ; 1 = 1, 7, 8, 9 ; 2 = 2, 3, 10, 11 ; les liens d'un groupe sont plus forts)
+const SHARED: [number, number, number][] = [[0, 4, 210], [0, 5, 64], [0, 6, 31], [4, 5, 48], [4, 6, 22], [5, 6, 17], [1, 7, 120], [1, 8, 38], [1, 9, 21], [7, 8, 27], [7, 9, 14], [8, 9, 19],
+  [2, 3, 68], [2, 10, 41], [2, 11, 24], [3, 10, 29], [3, 11, 33], [10, 11, 26], [0, 1, 134], [0, 2, 22], [0, 3, 18], [1, 2, 12], [1, 3, 25], [4, 7, 31], [4, 2, 19], [5, 10, 9], [7, 10, 11], [6, 9, 7], [1, 4, 8], [0, 7, 26]]
 const shared = (a: number, b: number) => SHARED.find(([x, y]) => (x === a && y === b) || (x === b && y === a))?.[2] ?? 0
 
 let overlapFilter = "all"
@@ -523,7 +559,7 @@ function overlapDemo(): OverlapData {
   const boost = overlapFilter === "all" ? 1 : 1 / Math.max(k * 6, 0.2)
   const sizes = ACTIVES.map((n) => Math.max(1, Math.round(n * (overlapFilter === "all" ? 1 : k * 4))))
   const share = (a: number, b: number) => Math.min(1, (shared(a, b) / ACTIVES[a]) * boost)
-  const top = [0, 1, 2, 3, 4, 5, 6]
+  const top = ACTIVES.map((n, i) => [n, i]).sort((p, q) => q[0] - p[0]).slice(0, 8).map((x) => x[1]) // les huit plus grosses audiences
   const pairs = SHARED.map(([a, b]) => {
     const [x, y] = ACTIVES[a] <= ACTIVES[b] ? [a, b] : [b, a]
     return { a: audWho(x), b: audWho(y), n: shared(a, b), share: share(x, y), j: shared(a, b) / (ACTIVES[a] + ACTIVES[b] - shared(a, b)) }
@@ -548,12 +584,12 @@ const dayStr = (back: number) => {
   return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`
 }
 // trajets d'une journée type : [de, vers, personnes, délai, raid]
-const ROUTES: [number, number, number, string, boolean][] = [[0, 4, 74, "8 min", false], [5, 3, 41, "7 min", false], [4, 0, 39, "13 min", false], [2, 0, 27, "2 min", true], [6, 7, 16, "19 min", false]]
+const ROUTES: [number, number, number, string, boolean][] = [[4, 0, 74, "8 min", false], [7, 1, 41, "7 min", false], [0, 4, 39, "13 min", false], [2, 0, 27, "2 min", true], [10, 3, 16, "19 min", false]]
 
 function flowsDemo(): FlowsData {
   const route = ([a, b, n, gap, raid]: (typeof ROUTES)[number]) => ({ a: audWho(a), b: audWho(b), n, gap, raid })
   // chaînes : [indice, actifs, part qui change, arrivées, départs]
-  const base: [number, number, number, number, number][] = [[4, 1980, 0.059, 74, 39], [3, 1150, 0.048, 41, 9], [6, 640, 0.031, 16, 5], [7, 520, 0.019, 7, 2], [0, 3120, 0.061, 66, 74], [1, 790, 0.028, 4, 16], [2, 860, 0.039, 3, 27], [5, 1410, 0.042, 12, 41]]
+  const base: [number, number, number, number, number][] = [[4, 3900, 0.059, 74, 39], [3, 1150, 0.048, 41, 9], [6, 640, 0.031, 16, 5], [7, 1900, 0.019, 7, 2], [0, 3120, 0.061, 66, 74], [1, 1980, 0.028, 4, 16], [2, 1410, 0.039, 3, 27], [5, 860, 0.042, 12, 41], [8, 420, 0.035, 5, 3], [9, 360, 0.03, 2, 4], [10, 1010, 0.026, 9, 6], [11, 700, 0.022, 4, 7]]
   const rows: FlowsData["rows"] = base.map(([i, n, m, inn, out]) => ({ ...audWho(i), n, m, in: inn, out, net: inn - out }))
   if (new URLSearchParams(location.search).has("beaucoup"))
     for (let i = 0; i < 22; i++) {
@@ -562,16 +598,18 @@ function flowsDemo(): FlowsData {
     }
   rows.sort((a, b) => b.net - a.net || b.n - a.n)
   const raid = (when: string, from: number, to: number, n: number) => ({ when, from: { ...audWho(from), name: AUD[from][0] }, to: audWho(to), n })
-  const path = (ids: number[]) => ids.map((i, j) => ({ ...audWho(i), when: `ven. 27 nov. ${18 + (j % 6)}h${String((j * 7) % 60).padStart(2, "0")}` }))
+  const hier = new Date().setHours(0, 0, 0, 0) - 86400000 // les trajets d'une même soirée, la veille
+  const jMA = (t: Date) => `${String(t.getDate()).padStart(2, "0")}/${String(t.getMonth() + 1).padStart(2, "0")}/${t.getFullYear()}`
+  const path = (ids: number[]) => ids.map((i, j) => ({ ...audWho(i), when: demoStamp(hier + ((18 + (j % 6)) * 60 + ((j * 7) % 60)) * MIN) }))
   const d: FlowsData = {
     total: 197, routes: 5, medianGap: "11 min",
-    actives: 12480, move: 412, often: 88, oftenAt: 3, swStart: "24/11/2026",
+    actives: 12480, move: 412, often: 88, oftenAt: 3, swStart: jMA(new Date(Date.now() - 6 * 86400000)),
     raidCount: 6, raidViewers: 2310,
     flows: ROUTES.map(route),
     rows,
-    top: Array.from({ length: 10 }, (_, i) => ({ id: ((0xa3f91c + i * 48271) % 0xffffff).toString(16).padStart(6, "0"), moves: 9 - Math.floor(i / 2), chans: 3 + (i % 2), path: path(i % 2 ? [0, 4, 0, 3, 5] : [5, 3, 5, 7]), more: i ? 0 : 6, span: "ven. 27 nov. 18h00 → 21h12" })),
+    top: Array.from({ length: 10 }, (_, i) => ({ id: ((0xa3f91c + i * 48271) % 0xffffff).toString(16).padStart(6, "0"), moves: 9 - Math.floor(i / 2), chans: 3 + (i % 2), path: path(i % 2 ? [0, 4, 0, 3, 5] : [5, 3, 5, 7]), more: i ? 0 : 6, span: `${demoStamp(hier + 18 * 60 * MIN)} → ${demoHm(hier + (21 * 60 + 12) * MIN)}` })),
     today: { d: dayStr(0), routes: audParam() === "calme" ? [] : ROUTES.map(route) },
-    raids: [raid("ven. 27 nov. 21h22", 2, 0, 1120), raid("ven. 27 nov. 20h05", 6, 4, 540), raid("ven. 27 nov. 18h47", 7, 1, 210), raid("ven. 27 nov. 16h30", 5, 3, 260), raid("ven. 27 nov. 14h12", 3, 7, 120), raid("ven. 27 nov. 11h58", 1, 6, 60)],
+    raids: ([[21, 22, 2, 0, 1120], [20, 5, 6, 4, 540], [18, 47, 7, 1, 210], [16, 30, 5, 6, 260], [14, 12, 3, 7, 120], [11, 58, 1, 9, 60]] as const).map(([h, mi, a, b, n]) => raid(demoStamp(hier + (h * 60 + mi) * MIN), a, b, n)),
   }
   if (audParam() !== "vide") return d
   return { ...d, total: 0, routes: 0, medianGap: "", actives: 0, move: 0, often: 0, swStart: "", raidCount: 0, raidViewers: 0, flows: [], rows: [], top: [], today: { d: dayStr(0), routes: [] }, raids: [] }
@@ -579,7 +617,7 @@ function flowsDemo(): FlowsData {
 
 // Journées passées (format de FlowsData.byDay, fictives) : les n jours avant aujourd'hui, avec des poids qui varient.
 function byDayDemo(nDays: number): NonNullable<FlowsData["byDay"]> {
-  const more: [number, number, number, string, boolean][] = [...ROUTES, [3, 5, 22, "", false], [7, 2, 18, "", false]]
+  const more: [number, number, number, string, boolean][] = [...ROUTES, [3, 2, 22, "", false], [6, 0, 18, "", false]]
   const out: NonNullable<FlowsData["byDay"]> = []
   for (let k = nDays; k >= 1; k--) {
     more.forEach(([a, b, n, , raid], i) => {
@@ -602,28 +640,28 @@ function byDayDemo(nDays: number): NonNullable<FlowsData["byDay"]> {
 function seedMap() {
   const s = document.createElement("script")
   const extra = Math.max(0, Math.min(200, Number(new URLSearchParams(location.search).get("planetes")) || 0) - 12)
-  s.textContent = `(()=>{const chans=['etoiles','xari','gotaga','kamet0','zerator','mynthos','jbzz','ponce','antoinedaniel','domingo','sardoche','rivenzi'];
-    const grp={etoiles:0,zerator:0,mynthos:0,jbzz:0,xari:1,ponce:1,antoinedaniel:1,domingo:1,gotaga:2,kamet0:2,sardoche:2,rivenzi:2};
+  s.textContent = `(()=>{const chans=${JSON.stringify(CAT.map((x) => x.c))};
+    const grp=${JSON.stringify(Object.fromEntries(CAT.map((x) => [x.c, x.grp])))};
     const extra=${extra},nG=3+Math.ceil(extra/5);for(let k=0;k<extra;k++){const c='planete_'+(13+k);chans.push(c);grp[c]=3+Math.floor(k/5)}
     for(const c of chans)if(!cfg.chans.includes(c))cfg.chans.push(c);
     const d=dayKey(Date.now()),now=Date.now();let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
     for(let u=0;u<3000+extra*120;u++){const g=u%nG,mine=chans.filter(c=>grp[c]===g),set=new Set([mine[Math.floor(rnd()*mine.length)]]);
       if(rnd()<.35)set.add(mine[Math.floor(rnd()*mine.length)]);if(rnd()<${new URLSearchParams(location.search).has("dense") ? 0.35 : 0.08})set.add(chans[Math.floor(rnd()*chans.length)]);
-      for(const c of set){const t=now-rnd()*5*3600e3;DB.presence['demo'+u+'|'+c+'|'+d+'|x']={u:'demo'+u,c,d,g:'Just Chatting',f:t,l:t+rnd()*1800e3,n:1+Math.floor(rnd()*20)}}}
-    // 2.4.0, « Partager cette vue » : domingo et antoinedaniel partagent leur chat (co-stream) : 92 % des viewers actifs de domingo
-    // écrivent aussi chez antoinedaniel, au-dessus des 80 % du chat partagé (trait en pointillé dans l'image) ; les liens faits du
+      for(const c of set){const t=now-rnd()*5*3600e3;DB.presence['demo'+u+'|'+c+'|'+d+'|x']={u:'demo'+u,c,d,g:'Discussion',f:t,l:t+rnd()*1800e3,n:1+Math.floor(rnd()*20)}}}
+    // 2.4.0, « Partager cette vue » : borealis et zenith partagent leur chat (co-stream) : 92 % des viewers actifs de borealis
+    // écrivent aussi chez zenith, au-dessus des 80 % du chat partagé (trait en pointillé dans l'image) ; les liens faits du
     // hasard entre groupes (« 8 % ») restent sous 10 viewers en commun (traits non dessinés dans l'image)
-    for(const p of Object.values(DB.presence).filter(p=>p.c==='domingo'&&p.d===d)){if(rnd()<.92){const k=p.u+'|antoinedaniel|'+d+'|x';if(!DB.presence[k])DB.presence[k]={...p,c:'antoinedaniel'}}}
+    for(const p of Object.values(DB.presence).filter(p=>p.c==='borealis'&&p.d===d)){if(rnd()<.92){const k=p.u+'|zenith|'+d+'|x';if(!DB.presence[k])DB.presence[k]={...p,c:'zenith'}}}
     // chaînes en live (viewers du moment, pour la taille des ronds) ; les autres sont hors live
-    const lv={zerator:21040,etoiles:14520,xari:6230,ponce:9800,mynthos:3120,jbzz:1840,sardoche:4400,domingo:900};
+    const lv=${JSON.stringify(Object.fromEntries(CAT.filter((x) => x.v != null).map((x) => [x.c, x.v])))};
     for(let k=0;k<extra;k++)lv['planete_'+(13+k)]=200+Math.round(rnd()*8000);
     if(extra)for(const c of chans)if(!lv[c])lv[c]=700; // carte chargée : toutes en direct
     // jeu de chaque chaîne : en cours pour les lives (filtre « Jeu en cours » du menu de la Carte) et dans ses relevés
-    const gm={etoiles:'Teamfight Tactics',xari:'Just Chatting',gotaga:'VALORANT',kamet0:'VALORANT',zerator:'Just Chatting',mynthos:'League of Legends',jbzz:'Teamfight Tactics',ponce:'Just Chatting',antoinedaniel:'Just Chatting',domingo:'League of Legends',sardoche:'League of Legends',rivenzi:'VALORANT'};
-    for(const c of chans)info[c]=lv[c]?{live:true,v:lv[c],g:gm[c]||'Just Chatting',since:now-2*3600e3}:{live:false};
+    const gm=${JSON.stringify(Object.fromEntries(CAT.map((x) => [x.c, x.game || "Tir Orbital"])))};
+    for(const c of chans)info[c]=lv[c]?{live:true,v:lv[c],g:gm[c]||'Discussion',since:now-2*3600e3}:{live:false};
     // relevés de viewers : toutes les 4 min depuis 3 h (la micro-courbe de la fiche les lit ; au-delà de 6 min, viewerSeries voit
     // un trou), qui montent vers la valeur du moment
-    for(const c of chans)for(let k=0;k<45;k++){const v=lv[c]||600;DB.snaps.push({t:now-(k+1)*240e3,c,live:1,v:Math.round(v*(1-k*.01)*(.94+.12*rnd())),g:gm[c]||'Just Chatting'})}
+    for(const c of chans)for(let k=0;k<45;k++){const v=lv[c]||600;DB.snaps.push({t:now-(k+1)*240e3,c,live:1,v:Math.round(v*(1-k*.01)*(.94+.12*rnd())),g:gm[c]||'Discussion'})}
     // Ma Constellation (2.2.0) : lignes de daily_overlap_matrix de démo, calculées comme le résumé quotidien (viewers distincts
     // présents chez les deux chaînes le même jour) sur ces présences fictives, donc cohérentes avec les traits de la carte.
     // &constellation=vide : aucune ligne ; =non : pas de base ; =erreur : lecture en échec ; =lent : 3 s d'attente
@@ -636,13 +674,15 @@ function seedMap() {
       const n=new Map();for(const [k,set] of per){const d=k.split('|')[0],l=[...set].sort();
         for(let i=0;i<l.length;i++)for(let j=i+1;j<l.length;j++)if(S.has(l[i])||S.has(l[j])){const key=d+'|'+l[i]+'|'+l[j];n.set(key,(n.get(key)||0)+1)}}
       for(const [key,v] of n){const [d,a,b]=key.split('|');out.push({d,a,b,shared_viewers:v})}
-      // 2.5.1 : une journée « chat partagé probable » (10/12/2026, 94 % de domingo) : ne compte pas dans les recommandations
-      if(S.has('domingo')||S.has('antoinedaniel'))out.push({d:'2026-12-10',a:'antoinedaniel',b:'domingo',shared_viewers:300,a_only:900,b_only:20});
+      // 2.5.1 : une journée « chat partagé probable » (10/12/2026, 94 % de borealis) : ne compte pas dans les recommandations
+      if(S.has('borealis')||S.has('zenith'))out.push({d:'2026-12-10',a:'zenith',b:'borealis',shared_viewers:300,a_only:900,b_only:20});
       return out.sort((x,y)=>x.d.localeCompare(y.d)||x.a.localeCompare(y.a)||x.b.localeCompare(y.b))}})();`
   document.body.appendChild(s)
 }
 
 function statusDemo(err: boolean): StatusData {
+  // vitrine publique : aucun collecteur, aucune base ; la pilule le dit (elle est aussi remplacée par un texte fixe dans app-header.tsx)
+  if (VITRINE) return { head: "Démo · données fictives", short: "Démo", alerts: [], facts: [], note: "", action: null }
   return {
     head: "Collecteur en ligne",
     short: "En ligne",
@@ -665,21 +705,21 @@ function statusDemo(err: boolean): StatusData {
 }
 
 // Rosters : des viewers fictifs (v0, v1…) répartis sur les 4 chaînes avec des recouvrements connus
-// (v0-v3999 : etoiles ; v3000-v6999 : xari ; v6500-v9999 : gotaga ; v0-v499 + v9500-v10999 : kamet0)
-// 2.5.0, « Partager cette vue » : trois chaînes de plus pour éprouver les garde-fous de l'image. domingo partage son chat avec
-// antoinedaniel (300 de ses 320 viewers actifs y écrivent aussi : 94 %, au-dessus des 80 % du chat partagé) ; ponce n'a que 6 viewers
-// actifs en commun avec etoiles (sous le seuil de 10).
-const EXTRA: [string, string][] = [["antoinedaniel", "#e0559a"], ["domingo", "#9b8cf0"], ["ponce", "#e8615a"]]
+// (v0-v3999 : orbitale ; v3000-v6999 : perseide ; v6500-v9999 : cassiope ; v0-v499 + v9500-v10999 : novae)
+// 2.5.0, « Partager cette vue » : trois chaînes de plus pour éprouver les garde-fous de l'image. borealis partage son chat avec
+// zenith (300 de ses 320 viewers actifs y écrivent aussi : 94 %, au-dessus des 80 % du chat partagé) ; quasar n'a que 6 viewers
+// actifs en commun avec orbitale (sous le seuil de 10).
+const ROSTER_CHANS = ["orbitale", "perseide", "cassiope", "novae", "zenith", "borealis", "quasar"] // dans l'ordre des ensembles U ci-dessous
 function rostersDemo(): RostersData {
   const range = (a: number, b: number) => Array.from({ length: b - a }, (_, i) => "v" + (a + i))
   const U = [range(0, 4000), range(3000, 7000), range(6500, 10000), [...range(0, 500), ...range(9500, 11000)],
     range(20000, 21500), [...range(21000, 21300), ...range(22000, 22020)], [...range(30000, 30600), ...range(0, 6)]]
-  return { chans: [...CH, ...EXTRA].map(([c, color], i) => ({ c, color, img: "", users: new Set(U[i]), msgs: U[i].length * (3 + (i % 4)) })) }
+  return { chans: ROSTER_CHANS.map((c, i) => ({ c, color: catOf(c).color, img: "", users: new Set(U[i]), msgs: U[i].length * (3 + (i % 4)) })) }
 }
 
 // Rosters de démo (2.5.0), posés dans ce navigateur au premier passage sur ?demo=rosters (&exemples=non : aucun, pour voir l'état
-// vide) : un nom long avec le chat partagé domingo · antoinedaniel, et un duo sous 10 viewers actifs en commun.
-function seedRosters() {
+// vide) : un nom long avec le chat partagé borealis · zenith, et un duo sous 10 viewers actifs en commun.
+export function seedRosters() {
   const KEY = "twitch-overlap-rosters-v2"
   if (new URLSearchParams(location.search).get("exemples") === "non") return
   try {
@@ -687,8 +727,9 @@ function seedRosters() {
     const t = Date.now()
     const mk = (id: string, name: string, description: string, channels: string[]) => ({ id, name, description, channels, created_at: t, updated_at: t })
     const demo = [
-      mk("demo-partage", "Les soirées co-stream du jeudi soir avec toute la bande de la scène francophone et leurs invités", "Roster de démo : nom long, chat partagé.", ["etoiles", "xari", "gotaga", "kamet0", "antoinedaniel", "domingo"]),
-      mk("demo-duo", "Duo ponce · etoiles", "Roster de démo : moins de 10 viewers actifs en commun.", ["ponce", "etoiles"]),
+      mk("demo-partage", "Les soirées co-stream du jeudi soir avec toute la bande de l'observatoire et leurs invités", "Roster de démo : nom long, chat partagé.", ["orbitale", "perseide", "cassiope", "novae", "zenith", "borealis"]),
+      mk("demo-duo", "Duo quasar · orbitale", "Roster de démo : moins de 10 viewers actifs en commun.", ["quasar", "orbitale"]),
+      mk("demo-trio", "Trio des grandes chaînes", "Roster de démo : trois chaînes dont les audiences se recoupent un peu.", ["orbitale", "perseide", "cassiope"]),
     ]
     const missing = demo.filter((d) => !cur.some((r) => r.id === d.id))
     if (missing.length) localStorage.setItem(KEY, JSON.stringify([...cur, ...missing]))
@@ -697,7 +738,7 @@ function seedRosters() {
 
 // Historique : n jours agrégés fictifs (courbes qui montent avec un creux le week-end), pour voir la section « Historique » de Par chaîne
 function historyDemo(c: string, n: number): ChannelHistory {
-  const k = Math.max(1, CH.findIndex(([x]) => x === c) + 1)
+  const k = Math.max(0.35, catOf(c).avg / 6000)
   const days = Array.from({ length: n }, (_, i) => {
     const t = new Date(Date.now() - (n - i) * 86400000), wk = [0, 6].includes(t.getDay()) ? 1.35 : 1
     const base = (3000 + 900 * k) * (0.8 + (i / n) * 0.5) * wk
@@ -705,21 +746,22 @@ function historyDemo(c: string, n: number): ChannelHistory {
     return { d: t.toLocaleDateString("sv-SE"), chatters, msgs: chatters * 14, mins: 240 + ((i * 37) % 200), peak: Math.round(avg * 1.6), avg, out: Math.round(chatters * 0.08), in: Math.round(chatters * 0.07) }
   })
   const who = (x: string, col: string, n2: number, raid: number) => ({ c: x, color: col, img: "", n: n2, raid })
-  return { days, out: [who("xari", "#ff7a45", 612 * k, 0), who("gotaga", "#2fbf71", 310 * k, 48), who("kamet0", "#f5b83d", 120 * k, 0)], in: [who("gotaga", "#2fbf71", 540 * k, 0), who("etoiles", "#4d8dff", 204 * k, 120)] }
+  const o = CAT.filter((x) => x.c !== c).sort((a, b) => Number(b.grp === catOf(c).grp) - Number(a.grp === catOf(c).grp))
+  return { days, out: [who(o[0].c, o[0].color, Math.round(612 * k), 0), who(o[1].c, o[1].color, Math.round(310 * k), 48), who(o[2].c, o[2].color, Math.round(120 * k), 0)], in: [who(o[1].c, o[1].color, Math.round(540 * k), 0), who(o[3].c, o[3].color, Math.round(204 * k), 120)] }
 }
 
 // Viewers uniques sur 7, 30 ou 90 jours (esquisses HyperLogLog) : valeurs fictives, la réunion est plus petite que la somme (chevauchement)
 function reachDemo(chans: string[], days: number): PeriodReach {
-  const n = (c: string) => Math.round((2400 + 1100 * Math.max(1, CH.findIndex(([x]) => x === c) + 1)) * Math.sqrt(days))
+  const n = (c: string) => Math.round((2400 + 1100 * Math.max(0.35, catOf(c).avg / 6000)) * Math.sqrt(days))
   const per = chans.map((c) => ({ c, n: n(c) })).sort((a, b) => b.n - a.n)
   const gross = per.reduce((s, x) => s + x.n, 0)
   const d = (k: number) => new Date(Date.now() - k * 86400000).toLocaleDateString("sv-SE")
   return { from: d(Math.min(days, 12)), to: d(1), days: Math.min(days, 12), net: Math.round(gross * 0.82), chans: per }
 }
 
-// Chevauchement sur la durée : lignes fictives des rollups quotidiens (12 journées terminées, comme reachDemo). kamet0 n'a que
-// 6 journées à 20 viewers actifs ou plus : ses paires sont écartées. etoiles·gotaga a 19 viewers en commun par jour (fragile),
-// etoiles·xari 20 (non fragile). Une chaîne hors démo reçoit des chiffres tirés de son nom.
+// Chevauchement sur la durée : lignes fictives des rollups quotidiens (12 journées terminées, comme reachDemo). novae n'a que
+// 6 journées à 20 viewers actifs ou plus : ses paires sont écartées. orbitale·cassiope a 19 viewers en commun par jour (fragile),
+// orbitale·perseide 20 (non fragile). Une chaîne hors démo reçoit des chiffres tirés de son nom.
 // &chevauchement=court : 5 journées seulement ; =erreur : lecture impossible (&histo=non : pas de base)
 // Sert aussi aux recoupements de la Vue d'ensemble en personnes-jours (appel avec « max ») : &recouproll=non (base sans la table), =vide
 // (aucune journée résumée), =erreur (lecture en échec) : les trois gardent le détail brut ; =trou : une journée manque ; =rien : aucun
@@ -731,20 +773,20 @@ function overlapRowsDemo(chans: string[], days: number, mode: string | null) {
   const shared: { d: string; a: string; b: string; shared_viewers: number; a_only: number; b_only: number }[] = []
   for (let back = n; back >= 1; back--) {
     const d = new Date(Date.now() - back * 86400000).toLocaleDateString("sv-SE", { timeZone: "Europe/Paris" })
-    const day = chans.map((c) => ({ c, u: c === "kamet0" && back > 6 ? 8 : 600 + (hash(c) % 2400) + ((back * 53 + hash(c)) % 200) }))
+    const day = chans.map((c) => ({ c, u: c === "novae" && back > 6 ? 8 : 600 + (hash(c) % 2400) + ((back * 53 + hash(c)) % 200) }))
     for (const x of day) actives.push({ d, c: x.c, unique_chatters: x.u })
     for (let i = 0; i < day.length; i++)
       for (let j = i + 1; j < day.length; j++) {
         const [a, b] = [day[i], day[j]].sort((x, y) => (x.c < y.c ? -1 : 1))
         const rate = (1 + (hash(a.c + b.c) % 14)) / 100
-        const edge = ({ "etoiles gotaga": 19, "etoiles xari": 20 } as Record<string, number>)[a.c + " " + b.c]
-        // 2.5.0 : antoinedaniel · domingo au chat partagé (90 % de la plus petite chaque jour) ; etoiles · ponce : 6 en commun par jour
-        const v = a.c + " " + b.c === "antoinedaniel domingo" ? Math.round(Math.min(a.u, b.u) * 0.9)
-          : a.c + " " + b.c === "etoiles ponce" ? 6
+        const edge = ({ "cassiope orbitale": 19, "orbitale perseide": 20 } as Record<string, number>)[a.c + " " + b.c]
+        // 2.5.0 : zenith · borealis au chat partagé (90 % de la plus petite chaque jour) ; orbitale · quasar : 6 en commun par jour
+        const v = a.c + " " + b.c === "borealis zenith" ? Math.round(Math.min(a.u, b.u) * 0.9)
+          : a.c + " " + b.c === "orbitale quasar" ? 6
           : edge ? edge + ((back % 3) - 1) : Math.round(Math.min(a.u, b.u) * rate * (0.7 + ((back * 7 + hash(b.c)) % 10) / 16))
-        // 2.5.1 : gotaga · kamet0 en chat partagé deux soirs (60 % de la plus petite) : journées « chat partagé probable » si elles
-        // tombent avant le 12/12/2026 (SHARED_CHAT_FIXED_FROM) ; antoinedaniel · domingo (90 %) l'est chaque jour d'avant cette date
-        const w = a.c + " " + b.c === "gotaga kamet0" && (back === 3 || back === 4) ? Math.round(Math.min(a.u, b.u) * 0.6) : v
+        // 2.5.1 : cassiope · novae en chat partagé deux soirs (60 % de la plus petite) : journées « chat partagé probable » si elles
+        // tombent avant le 12/12/2026 (SHARED_CHAT_FIXED_FROM) ; zenith · borealis (90 %) l'est chaque jour d'avant cette date
+        const w = a.c + " " + b.c === "cassiope novae" && (back === 3 || back === 4) ? Math.round(Math.min(a.u, b.u) * 0.6) : v
         if (w > 0) shared.push({ d, a: a.c, b: b.c, shared_viewers: w, a_only: a.u - w, b_only: b.u - w })
       }
   }
@@ -754,8 +796,8 @@ function overlapRowsDemo(chans: string[], days: number, mode: string | null) {
 // Fidélité du chat : la part de personnes-jours de viewers actifs partis ailleurs dépend de la chaîne (haut, milieu, bas du classement fictif des chaînes suivies) ;
 // &sticky=bas ou &sticky=haut force le rang, &sticky=petit : petite chaîne (sous 200 personnes-jours de viewers actifs, pas de score), &sticky=peu : trop peu de viewers actifs pour mesurer
 function stickyDemo(c: string, n: number, mode: string | null): ChannelSticky {
-  const k = Math.max(1, CH.findIndex(([x]) => x === c) + 1)
-  const rate = mode === "bas" ? 0.16 : mode === "haut" ? 0.03 : [0.03, 0.07, 0.15, 0.1][(k - 1) % 4]
+  const k = Math.max(0.35, catOf(c).avg / 6000)
+  const rate = mode === "bas" ? 0.16 : mode === "haut" ? 0.03 : [0.03, 0.07, 0.15, 0.1][Math.max(0, CAT.indexOf(catOf(c))) % 4]
   const days = Array.from({ length: n }, (_, i) => {
     const t = new Date(Date.now() - (n - i) * 86400000)
     const actives = mode === "peu" ? (i < 3 ? 4 : 0) : mode === "petit" ? 4 : Math.round((900 + 350 * k) * (0.85 + (i / n) * 0.3))
@@ -782,7 +824,7 @@ function networkDemo(days: number): NetworkHistory {
     return m === "ancien" ? row : { ...row, actives: Math.round(24_100 * k), peak: full ? Math.round(61_200 * k) : null, peakAt: full ? t.setHours(21, 14) : null }
   }).filter((_, i) => !(m === "trou" && i === 2))
   const who = (c: string, color: string, msgs: number, avg: number) => ({ c, color, img: "", msgs, avg })
-  return { days: list, top: [who("etoiles", "#4d8dff", 98432 * n, 14520), who("xari", "#ff7a45", 71204 * n, 6230), who("gotaga", "#2fbf71", 52310 * n, 5870), who("kamet0", "#f5b83d", 24172 * n, 2232)] }
+  return { days: list, top: [who("orbitale", "#3987e5", 98432 * n, 14520), who("perseide", "#d95926", 71204 * n, 6230), who("cassiope", "#199e70", 52310 * n, 5870), who("novae", "#c98500", 24172 * n, 2232)] }
 }
 
 export function installDemo() {
@@ -793,7 +835,7 @@ export function installDemo() {
     window.renderOverview = () => window.dispatchEvent(new CustomEvent("legacy:overview", { detail: many(chatZero(demo())) }))
     window.renderChannel = () => {
       const sel = document.getElementById("chanSel") as HTMLSelectElement | null
-      window.dispatchEvent(new CustomEvent("legacy:channel", { detail: channelDemo(sel?.value || CH[0][0]) }))
+      window.dispatchEvent(new CustomEvent("legacy:channel", { detail: channelDemo(sel?.value || CAT[0].c) }))
     }
     window.renderChat = () => {
       const sel = document.getElementById("chanSel") as HTMLSelectElement | null
@@ -823,10 +865,10 @@ export function installDemo() {
       return { from: dayStr(n), to: dayStr(1), days: n, net: Math.round(24_100 * (1 + Math.sqrt(n))), chans: [] }
     }
     // 2.5.1 : chat partagé probable sur le détail brut (Carte, « En commun » d'Audiences). Lignes datées du 10/12/2026, avant la date
-    // de bascule, quel que soit le jour de la démo : gotaga · kamet0 (Audiences) et antoinedaniel · domingo (Carte) ; &partage=non : aucune
+    // de bascule, quel que soit le jour de la démo : cassiope · novae (Audiences) et zenith · borealis (Carte) ; &partage=non : aucune
     window.sharedChatRows = async () => new URLSearchParams(location.search).get("partage") === "non" ? [] : [
-      { d: "2026-12-10", a: "antoinedaniel", b: "domingo", shared_viewers: 300, a_only: 900, b_only: 20 },
-      { d: "2026-12-10", a: "gotaga", b: "kamet0", shared_viewers: 410, a_only: 220, b_only: 90 },
+      { d: "2026-12-10", a: "zenith", b: "borealis", shared_viewers: 300, a_only: 900, b_only: 20 },
+      { d: "2026-12-10", a: "cassiope", b: "novae", shared_viewers: 410, a_only: 220, b_only: 90 },
     ]
     window.overlapRows = async (chans, days, max) => {
       const mode = new URLSearchParams(location.search).get(max ? "recouproll" : "chevauchement")
@@ -864,7 +906,7 @@ export function installDemo() {
       return from < avant ? { from, to: dayStr(1) } : null
     }
     window.channelParticipation = async () => (histo() === "non" ? null : [
-      ["xari", 6100, 0.072, 47.2, 0.41, 0.22], ["etoiles", 13900, 0.031, 29.6, 0.55, 0.12], ["gotaga", 9800, 0.024, 22.1, 0.48, 0.09],
+      ["perseide", 6100, 0.072, 47.2, 0.41, 0.22], ["orbitale", 13900, 0.031, 29.6, 0.55, 0.12], ["cassiope", 9800, 0.024, 22.1, 0.48, 0.09],
     ].map(([c, avgV, perMin, msgK, react, inter]) => ({ c: c as string, snaps: 100, vsum: (avgV as number) * 100, mins: 600,
       writers: (perMin as number) * 600 * (avgV as number), msgs: ((msgK as number) * 600 * (avgV as number)) / 1000, react: (react as number) * 1000, inter: (inter as number) * 1000, total: 1000 })))
     // modération résumée par jour : l'historique commence avec le résumé, donc 3 journées terminées au plus (&histo=1 : une seule).
@@ -879,7 +921,7 @@ export function installDemo() {
       const from = dayStr(back), to = dayStr(1)
       return { from, to, days: n, delFrom: noDel ? null : from, delTo: noDel ? null : to, delDays: noDel ? 0 : n,
         // par jour : bans, timeouts, chats vidés, supprimés, messages
-        chans: ([["xari", 6, 71, 0.4, 190, 29800], ["etoiles", 2, 33, 0, 68, 46100], ["gotaga", 0.4, 4, 0, 9, 21400], ["kamet0", 0, 0, 0, 0, 40]] as [string, number, number, number, number, number][])
+        chans: ([["perseide", 6, 71, 0.4, 190, 29800], ["orbitale", 2, 33, 0, 68, 46100], ["cassiope", 0.4, 4, 0, 9, 21400], ["novae", 0, 0, 0, 0, 40]] as [string, number, number, number, number, number][])
           .map(([c, ban, to2, clr, del, msgs]) => ({ c, ban: Math.round(ban * n), timeout: Math.round(to2 * n), clear: Math.round(clr * n), msgs: msgs * n,
             del: noDel ? null : Math.round(del * n), delMsgs: noDel ? null : msgs * n })) }
     }
@@ -901,7 +943,7 @@ export function installDemo() {
       if (m === "non") return null
       const h = 3600e3, now = Date.now()
       const mk = (i: number, raids: number, viewers: number, to: string[]) => ({ c: "voisine_demo_" + i, raids, viewers, to, last: now - i * 20 * h })
-      return { since: now - 4 * 24 * h, items: m === "vide" ? [] : [mk(1, 3, 5400, ["etoiles", "xari", "gotaga", "kamet0"]), mk(2, 1, 1250, ["etoiles"]), ...Array.from({ length: 12 }, (_, i) => mk(i + 3, 2, 300 - i * 20, ["gotaga"]))] }
+      return { since: now - 4 * 24 * h, items: m === "vide" ? [] : [mk(1, 3, 5400, ["orbitale", "perseide", "cassiope", "novae"]), mk(2, 1, 1250, ["orbitale"]), ...Array.from({ length: 12 }, (_, i) => mk(i + 3, 2, 300 - i * 20, ["cassiope"]))] }
     }
     window.renderRosters = () => window.dispatchEvent(new CustomEvent("legacy:rosters", { detail: rostersDemo() }))
     // pilule d'état : collecteur en ligne ; ?demo&etat=erreur : synchro et API en échec (problèmes affichés avant l'état)
@@ -910,11 +952,11 @@ export function installDemo() {
     // anneaux des planètes : l'ancien code les calcule d'après la base locale, vide ici (sauf sur la Carte, qui la remplit) :
     // on fige les trois chaînes les plus fortes de la démo
     if (t !== "map") {
-      const ring = new Set(["etoiles", "xari", "gotaga"])
+      const ring = new Set(["orbitale", "perseide", "cassiope"])
       Object.defineProperty(window, "planetRing", { get: () => ring, set: () => {}, configurable: true })
     }
     if (t === "map") seedMap()
-    if (t === "rosters") seedRosters()
+    if (t === "rosters" || VITRINE) seedRosters() // vitrine : la page Rosters est remplie dès l'arrivée
     // ?demo=settings&chaines=40 : ajoute des chaînes fictives pour voir la liste défiler
     const n = Number(new URLSearchParams(location.search).get("chaines"))
     if (t === "settings" && n > 0) window.addChanList?.(Array.from({ length: n }, (_, i) => `chaine_demo_${i + 1}`).join(" "))
