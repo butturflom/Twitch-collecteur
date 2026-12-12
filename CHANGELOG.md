@@ -1063,3 +1063,10 @@ Vitrine publique « démo » : un second build, séparé, qui sert un jeu de don
 - **Aucune marque ni lien de Twitch** : plus de lien « Ouvrir sur Twitch », de lien de clip ou de replay ; au centre de la Carte, le logo de Twitch est remplacé par deux cercles qui se recoupent ; la pilule d'état dit « Démo · données fictives » ; l'encart « Données pseudonymisées » de la barre latérale est masqué.
 - **Bandeau et panneau** : bandeau permanent dans la barre supérieure (« Démo : données fictives, aucune donnée de Twitch ») et panneau « À propos de cette démo » (dialogue accessible, Échap, focus gardé). Aucun appel à l'action, aucune mesure d'audience.
 - **Contrôle** : `npm run verifier:vitrine` (liste noire des vrais noms, jeux, emotes et liens dans le texte rendu de chaque page, bandeau et panneau au clavier, chaque chaîne de Par chaîne sans erreur, réseau, build normal sans démo, poids).
+
+## Tableau de bord 2.6.1 (12/12/2026)
+
+Chat → Participation : le tableau « Participation du chat pendant les lives » est trié par **viewers moyens en live** (du plus grand au plus petit), et plus par la part des viewers qui écrivent chaque minute. Après l'étude de robustesse (S4, décision D12-3), cette part ne sert plus à classer les chaînes. Toutes les colonnes et toutes les valeurs restent. **`schema.sql` n'est pas à rejouer** ; collecteur inchangé.
+
+- « Aujourd'hui » et les périodes de plusieurs jours suivent le même ordre. Le tableau montre toujours 10 lignes avant dépliage : ce sont désormais les 10 chaînes les plus regardées.
+- Inchangés : « Communautés les plus impliquées » (Vue d'ensemble) et le rang affiché dans « Par chaîne », toujours classés par cette part.

@@ -183,9 +183,9 @@ function demo(): OverviewData {
     ].sort((a, b) => Number(b.live) - Number(a.live) || (b.viewers ?? 0) - (a.viewers ?? 0)),
     hasApi: true,
     part: [
-      { ...who("perseide", "#d95926"), limited: "", avgV: 6100, perMin: 0.072, msgK: 47.2, uniq: 0.67, react: 0.41, inter: 0.22 },
       { ...who("orbitale", "#3987e5"), limited: "mode lent 3 s", avgV: 13900, perMin: 0.031, msgK: 29.6, uniq: 0.45, react: 0.55, inter: 0.12 },
       { ...who("cassiope", "#199e70"), limited: "", avgV: 9800, perMin: 0.024, msgK: 22.1, uniq: 0.6, react: 0.48, inter: 0.09 },
+      { ...who("perseide", "#d95926"), limited: "", avgV: 6100, perMin: 0.072, msgK: 47.2, uniq: 0.67, react: 0.41, inter: 0.22 },
     ],
     followers: [
       { ...who("cassiope", "#199e70"), fol: 4120000, avgV: 9800, grow: 812 },

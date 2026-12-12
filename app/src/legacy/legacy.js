@@ -745,7 +745,7 @@ function brandData(q){
 }
 // Participation du chat pendant les lives, par chaîne (onglet Chat, et événement de la Vue d'ensemble). Sortie telle quelle de renderOverview.
 function partData(q){
-  return !hasApi()?null:shown().map(c=>({c,p:participationOnce(q,c),k:kindsOf(q,[c])})).filter(x=>x.p&&x.p.liveMin>=10).sort((a,b)=>b.p.perMin-a.p.perMin)
+  return !hasApi()?null:shown().map(c=>({c,p:participationOnce(q,c),k:kindsOf(q,[c])})).filter(x=>x.p&&x.p.liveMin>=10).sort((a,b)=>b.p.avgV-a.p.avgV) // par viewers moyens : pas de classement par part qui écrit (D12-3)
     .map(({c,p,k})=>{const n=ktot(k);return {...who(c),limited:chatLimitLbl(c,q.t0),avgV:p.avgV,perMin:p.perMin,msgK:p.msgK,uniq:p.uniq,react:n?ksum(k,REACT)/n:null,inter:n?ksum(k,INTER)/n:null}});
 }
 // « avec ou sans pub » demande les deux côtés : une journée ne les donne presque jamais, on garde alors tout le détail
