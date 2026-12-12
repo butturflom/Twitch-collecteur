@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import { GlobalFilters } from "@/components/global-filters"
 import { VITRINE } from "@/lib/mode-vitrine"
+import { VitrineBandeau, VitrinePilule } from "@/components/vitrine/bandeau"
 import { useStatusData, useTabWithFallback, type StatusData } from "@/legacy/bridge"
 
 // Couleurs du point de statut (légende)
@@ -132,12 +133,13 @@ export function AppHeader({ title, onMenu }: { title: string; onMenu: () => void
   // Si la ligne manque entre 1024 et 1440 px, l'état et les commandes passent à la ligne ; le titre et les filtres restent en haut.
   return (
     <header className="surface-glass sticky top-0 z-20 grid grid-cols-[auto_minmax(0,1fr)_auto_auto] items-center gap-x-2 gap-y-2 border-b px-4 py-2 min-[600px]:flex min-[600px]:min-h-[58px] min-[600px]:flex-wrap min-[600px]:gap-x-3 min-[600px]:px-7 lg:gap-x-5">
+      {VITRINE && <VitrineBandeau />}
       <Button variant="secondary" size="icon" className="size-12 border border-input min-[600px]:size-10 lg:hidden" aria-label="Ouvrir la navigation" onClick={onMenu}>
         <Menu />
       </Button>
       <h1 className="min-w-0 truncate text-[17px] font-semibold tracking-[-0.015em] text-foreground min-[600px]:flex-1 lg:flex-none lg:text-lg">{title}</h1>
       <GlobalFilters className="ms-auto justify-end max-lg:hidden" />
-      <StatusPill />
+      {VITRINE ? <VitrinePilule /> : <StatusPill />}
       <Button id="btnStart" hidden={VITRINE} title="Démarrer l'écoute" aria-label="Démarrer l'écoute" className="size-12 px-0 shadow-action min-[600px]:h-12 min-[600px]:w-auto min-[600px]:px-4">
         <Play className="fill-current" /><span className="hidden min-[600px]:inline">Démarrer l'écoute</span>
       </Button>

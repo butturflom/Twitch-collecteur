@@ -14,6 +14,7 @@ import { LiveBadge, OfflineBadge } from "@/components/ui/live-badge"
 import { PageTabs } from "@/components/ui/page-tabs"
 import { fmt, fmt1, pct } from "@/lib/format"
 import { cn } from "@/lib/utils"
+import { VITRINE } from "@/lib/mode-vitrine"
 import { ChannelSwitcher } from "./channel-switcher"
 import { History, HistoryRoutes, useHistory, type Days } from "./history"
 import { LiveDay } from "./live"
@@ -114,10 +115,13 @@ function Identity({ d }: { d: ChannelData }) {
       </div>
       <div className="relative flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
         <ChannelSwitcher list={d.list} current={ch.c} className="w-full sm:w-auto" />
-        <a href={`https://www.twitch.tv/${encodeURIComponent(ch.c)}`} target="_blank" rel="noopener"
-          className="inline-flex min-h-12 items-center justify-center gap-1.5 rounded-xl border border-input bg-secondary px-3.5 text-[13px] font-medium text-foreground transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none sm:min-h-10">
-          Ouvrir sur Twitch <ExternalLink aria-hidden className="size-3.5" />
-        </a>
+        {/* vitrine : aucun lien vers Twitch (un nom fictif pourrait coïncider avec un vrai compte) */}
+        {!VITRINE && (
+          <a href={`https://www.twitch.tv/${encodeURIComponent(ch.c)}`} target="_blank" rel="noopener"
+            className="inline-flex min-h-12 items-center justify-center gap-1.5 rounded-xl border border-input bg-secondary px-3.5 text-[13px] font-medium text-foreground transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none sm:min-h-10">
+            Ouvrir sur Twitch <ExternalLink aria-hidden className="size-3.5" />
+          </a>
+        )}
       </div>
     </div>
   )

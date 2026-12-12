@@ -10,6 +10,7 @@ import { RaidPart } from "./raid-part"
 import { ErrorState, LoadingState } from "@/components/ui/state"
 import { fmt } from "@/lib/format"
 import { cn } from "@/lib/utils"
+import { VITRINE } from "@/lib/mode-vitrine"
 import type { RaidExchanges, RaidPartner } from "@/legacy/bridge"
 
 /** Lignes visibles avant « Afficher les N autres » (une seule ligne cachée ne vaut pas un bouton : on la montre). */
@@ -32,6 +33,8 @@ function Row({ p }: { p: RaidPartner }) {
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px]">
           {p.open ? (
             <button type="button" data-open={p.c} title={p.c} className={cn(link, "[&>*]:pointer-events-none")}><span className={name}>{p.c}</span></button>
+          ) : VITRINE ? (
+            <span title={p.c} className={cn(name, "font-medium text-foreground")}>{p.c}</span>
           ) : (
             <a href={`https://www.twitch.tv/${p.c}`} target="_blank" rel="noreferrer" title={p.c} className={link}>
               <span className={name}>{p.c}</span><ExternalLink aria-hidden className="size-3 shrink-0 text-dusk" />

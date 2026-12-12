@@ -17,6 +17,7 @@ import { LiveBadge, OfflineBadge } from "@/components/ui/live-badge"
 import { StatCard } from "@/components/ui/stat-card"
 import { fmt, fmt1, pct } from "@/lib/format"
 import { cn } from "@/lib/utils"
+import { VITRINE } from "@/lib/mode-vitrine"
 import { useClipData, type ClipRow, type ClipTabData, type MomentRow, type Who } from "@/legacy/bridge"
 import { Spike, topScore } from "./spike"
 
@@ -106,7 +107,7 @@ function MomentsTable({ rows, showChan }: { rows: MomentRow[]; showChan: boolean
     { head: "En vague", title: "Part des messages de cette minute repris en chœur par plusieurs personnes", cell: (r) => pct(r.wave), style: (r) => heat(r.wave != null ? r.wave * 0.5 : 0) },
     ...(mood ? [{ head: "Ambiance", left: true, cell: (r: MomentRow) => r.mood || "—" }] : []),
     ...(emote ? [{ head: "Emote", left: true, cell: (r: MomentRow) => <span className="block max-w-[120px] truncate">{r.emote || "—"}</span> }] : []),
-    { head: "", list: "action", cell: (r) => (r.vod ? <a href={r.vod} target="_blank" rel="noopener" className={ext}>VOD <ExternalLink aria-hidden className="size-3" /><span className="sr-only"> (nouvel onglet)</span></a> : null) },
+    ...(VITRINE ? [] : [{ head: "", list: "action" as const, cell: (r: MomentRow) => (r.vod ? <a href={r.vod} target="_blank" rel="noopener" className={ext}>VOD <ExternalLink aria-hidden className="size-3" /><span className="sr-only"> (nouvel onglet)</span></a> : null) }]),
   ]
   return <DataTable narrowList cols={cols} rows={rows} rowKey={(r) => r.c + r.t} />
 }
@@ -154,7 +155,7 @@ function Clips({ d }: { d: ClipTabData }) {
     { head: "Msg/min", cell: (r) => fmt(r.m) },
     { head: "vs normal", cell: (r) => <Spike score={r.score} top={r.score != null && r.score === top} /> },
     { head: "En vague", title: "Part des messages de cette minute repris en chœur", cell: (r) => pct(r.wave), style: (r) => (r.wave != null ? heat(r.wave * 0.5) : undefined) },
-    { head: "", list: "action", cell: (r) => <a href={`https://clips.twitch.tv/${encodeURIComponent(r.id)}`} target="_blank" rel="noopener" className={ext}>Clip <ExternalLink aria-hidden className="size-3" /><span className="sr-only"> (nouvel onglet)</span></a> },
+    ...(VITRINE ? [] : [{ head: "", list: "action" as const, cell: (r: ClipRow) => <a href={`https://clips.twitch.tv/${encodeURIComponent(r.id)}`} target="_blank" rel="noopener" className={ext}>Clip <ExternalLink aria-hidden className="size-3" /><span className="sr-only"> (nouvel onglet)</span></a> }]),
   ]
   const sorter = c.rows.length > 1 && (
     <div role="group" aria-label="Trier les clips" className="inline-flex gap-1 rounded-xl border border-glass-edge bg-(--glass) p-1">

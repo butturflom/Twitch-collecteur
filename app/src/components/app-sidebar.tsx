@@ -94,16 +94,19 @@ export function AppSidebar({ active, open, onNavigate, onClose, onAdd }: {
           ))}
         </nav>
 
-        <div className="shrink-0 border-t border-glass-edge p-3">
+        <div className={cn("shrink-0 border-t border-glass-edge p-3", VITRINE && "hidden")}>
           {!VITRINE && <div className="mb-2.5"><NavItem {...SETTINGS} active={active} onNavigate={onNavigate} /></div>}
-          <div className="mb-2.5 rounded-xl border border-glass-edge bg-white/[.03] p-3">
-            <div className="mb-1 flex items-center gap-1.5 text-[12.5px] font-semibold text-zinc-100">
-              <ShieldCheck className="size-3.5 text-signal-green" /> Données pseudonymisées
+          {/* vitrine : il n'y a pas de vraies données à pseudonymiser, l'encart serait faux */}
+          {!VITRINE && (
+            <div className="mb-2.5 rounded-xl border border-glass-edge bg-white/[.03] p-3">
+              <div className="mb-1 flex items-center gap-1.5 text-[12.5px] font-semibold text-zinc-100">
+                <ShieldCheck className="size-3.5 text-signal-green" /> Données pseudonymisées
+              </div>
+              <p className="text-xs leading-snug text-zinc-400">
+                Les pseudos sont remplacés par une empreinte et le texte des messages n'est jamais conservé.
+              </p>
             </div>
-            <p className="text-xs leading-snug text-zinc-400">
-              Les pseudos sont remplacés par une empreinte et le texte des messages n'est jamais conservé.
-            </p>
-          </div>
+          )}
           {!VITRINE && (
             <Button variant="secondary" className="h-12 w-full border border-glass-edge bg-white/[.05] text-zinc-100 transition-colors duration-200 hover:border-white/20 hover:bg-white/[.09] lg:h-9" onClick={onAdd}>
               <Plus /> Ajouter un streamer
