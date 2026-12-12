@@ -96,7 +96,7 @@ async function rollupPart(channels: Who[], todayD: string, span: number): Promis
     out.push({ ...byC.get(r.c)!, limited: "", avgV, perMin: r.writers / r.mins / avgV, msgK: (r.msgs / r.mins / avgV) * 1000,
       uniq: u / avgV, react: r.total ? r.react / r.total : null, inter: r.total ? r.inter / r.total : null })
   }
-  return { rows: out.sort((a, b) => b.perMin - a.perMin), from: range.from, to: range.to }
+  return { rows: out.sort((a, b) => b.avgV - a.avgV), from: range.from, to: range.to }
 }
 
 /** La plage réellement couverte, en tête de la note du bloc Participation. Les modes du chat ne sont pas gardés par jour : la pastille
