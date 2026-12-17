@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# UserPromptSubmit : rappel court à chaque message, sans lancer de skill.
-# Copie résumée du routage de .claude/agents/orchestrateur.md : en cas d'écart, orchestrateur.md fait foi.
-cat <<'EOF'
-Rappel projet : idée nouvelle -> orchestrateur (range dans IDEES.md, évalue). Tâche d'un chantier -> sous-agent au modèle de SUIVI.md §7, sans demander. Modification de app/src -> worktree, puis /verifier avant commit. Question simple -> réponse directe, sans skill. Design -> ui-ux-pro-max (DESIGN.md prime). 3D -> Higgsfield, prototype isolé d'abord. Fusion des PR autorisée (SUIVI.md §4) ; déploiement et base sur demande.
-EOF
+# UserPromptSubmit : trois invariants et un renvoi, sans copie du routage (ENV-A, A-04).
+# Le routage et les autorisations font foi dans .claude/agents/orchestrateur.md.
+cat <<'TXT'
+Rappel Overlap : routage et autorisations dans .claude/agents/orchestrateur.md (fait foi). Base Supabase en direct, même en lecture = accord explicite (N2). Code = worktree, puis /verifier. Apparence = DESIGN.md (il prime sur ui-ux-pro-max). Question simple = réponse directe, sans skill.
+TXT
 exit 0
