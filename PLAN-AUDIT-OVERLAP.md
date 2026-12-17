@@ -1,7 +1,7 @@
 # Plan directeur d'audit et d'évolution d'Overlap
 
 **État : phase d'audit et de documentation — aucune modification applicative, SQL, collecte, donnée ou configuration n'est autorisée sans demande explicite de l'utilisateur.**
-**Dernière mise à jour : 2 décembre 2026.**
+**Dernière mise à jour : 17 décembre 2026 (ligne OPT ; le reste date du 2 décembre).**
 
 Ce document est le fil conducteur pour Claude Code et les agents qui travaillent sur Overlap. Il complète sans remplacer SUIVI.md (état opérationnel), PLAN-REFONTE-V2.md (refonte UI), PRODUCT.md, DESIGN.md et CALCULS.md.
 
@@ -32,6 +32,7 @@ Ce document est le fil conducteur pour Claude Code et les agents qui travaillent
 | **C2** | **Gouvernance des agents, skills, MCP, hooks et outils IA** | **Clos le 04/12 : arbitrages rendus, Spline et React Three Fiber retirés, Playwright fixé, Supabase inventorié ; audit des réglages locaux et des effets des commandes écarté pour l'instant** |
 | **C3** | **Sélection des expertises métier Overlap, Data Engineer et sécurité Supabase** | **Évaluation terminée ; trois skills dans le dépôt et routés par l'orchestrateur depuis le 1/12 (C3.3 appliquée) ; tests runtime R1 à R10 exécutés le 02/12 : 9 OK dont 1 avec réserve (R6), 1 écart (R9), voir C3.2 §9** |
 | **C3.2** | **Évaluation de l'orchestrateur, simulations des skills et compatibilité** | **Audit statique et simulations analytiques documentés ; couverture des 15 scénarios skills ; tests runtime R1 à R10 exécutés le 02/12 (§9 du dossier) ; routage ajouté par C3.3 le 01/12** |
+| **OPT** | **Transition « Playful Intelligence » : état de référence, inventaire, nettoyage documentaire, intégration de l'OADS, orchestrateur, compétences, audit technique, Control Center, planification (OPT-00 à OPT-08)** | **Préparation en lecture seule faite le 17/12 : [DOSSIER-OPT-TRANSITION-PLAYFUL.md](DOSSIER-OPT-TRANSITION-PLAYFUL.md) ; aucune refonte ; arbitrages du 17/12 (D17-5 à D17-8) ; lots T0 et T1 faits le 17/12, en revue (annexe C du dossier) ; refonte en attente de l'OADS complet (porte ATT-13)** |
 
 ## Dossier 0.6 — Inventaire détaillé
 

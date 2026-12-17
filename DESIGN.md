@@ -7,6 +7,8 @@ description: Deep Space + Dark Glassmorphism — identité visuelle officielle d
 ## Deep Space + Dark Glassmorphism
 Version 2.0 — référence officielle à partir du 09/12/2026.
 
+> **État de la migration (17/12/2026, D17-1 à D17-8 de `SUIVI.md`)** : « Playful Intelligence » est la direction artistique officielle. Son référentiel, l'OADS, n'est pas encore transmis ; il sera rangé dans `design/oads/` et ce fichier restera le point d'entrée qui y renvoie. **D'ici la bascule, la v2.0 ci-dessous décrit l'implémentation existante** (référence de l'existant, plus la cible) : elle s'applique aux corrections et à la maintenance, pas à un nouveau design. Aucune règle « Playful » n'est à déduire de ce fichier. Lots, preuves et référence de non-régression : `DOSSIER-OPT-TRANSITION-PLAYFUL.md`.
+
 Cette version remplace entièrement Y2K DREAMSCAPE v1.1, abandonnée le 09/12/2026 par décision de l'utilisateur. Sont abandonnés : la palette violet-rose-cyan-or, la typographie Bubble 3D, le Soft 3D et le Glossy, l'alternance Dark Cosmic / Light Editorial / Mixed, les titres laqués en Quantico, le Hero, l'intro Bubble 3D et le logo aux deux orbes irisés. L'ancien texte reste lisible dans l'historique git ; il ne fait plus foi.
 
 Source de la décision : « Documentation Complète — Overlap » (PDF, archivé hors dépôt).

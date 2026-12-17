@@ -75,3 +75,6 @@ maquettes/
 # Caches Python des skills
 __pycache__/
 *.pyc
+
+# Référence de non-régression OPT-T1 (captures, hors dépôt public)
+reference-t1/
