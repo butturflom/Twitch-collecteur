@@ -796,26 +796,26 @@ C12 n'est donc **pas déclaré résolu** : la règle est en place et valide, son
 
 Contrôle de confidentialité fait avant envoi (dépôt public) : les 13 commits des tags `archive/*` sont **déjà publics** sur des branches GitHub du même nom (vérifié par `git branch -r --contains`) ; leurs arbres ne suivent ni `config.json`, ni `.env`, ni journal, ni `en-attente.json`, ni `lots-refuses/`, ni `clients/` (seuls `.impeccable/config.json` et `app/.impeccable/config.json`, réglages d'un outil de design sans secret) ; la recherche de motifs de secrets (clés Supabase, JWT, jetons GitHub, clés d'API, clés privées, URL de projet) ne trouve que des exemples factices (`sb_secret_xxx`, « COLLE-ICI-LA-CLE-SECRETE ») et des mentions du rôle `service_role` dans le SQL. Aucun tag distant n'existait.
 
-Le conteneur cloud ne peut pas envoyer de tags (refus du proxy, HTTP 403, en `git push` comme par l'API). L'envoi est fait depuis le PC, tag par tag, sans `--tags` ni `--force` ; résultat ci-dessous.
+Le conteneur cloud ne peut pas envoyer de tags (refus du proxy, HTTP 403, en `git push` comme par l'API). L'envoi a donc été fait depuis le PC, tag par tag ; résultat ci-dessous.
 
-| Tag | SHA local (PC) | SHA distant | Contrôle de confidentialité | Résultat |
+| Tag | SHA local (PC) | SHA distant (GitHub) | Contrôle de confidentialité | Résultat |
 |---|---|---|---|---|
-| `archive/avant-opt-2026-12-17` | à créer sur `ff604dc0bad0e1436a2d6ea4e30f3380f65ee450` (absent en local) | absent | sans objet (commit de `main`) | **bloqué** : le contrôle de sécurité de Claude Code sur le PC demande l'accord du propriétaire |
-| `archive/b3d-3a` | `672c3d6ea991025dbba0e7405a1dbba7be6b4806` (vérifié sur le PC) | absent | réussi (commit déjà public) | **bloqué** : même attente |
-| `archive/b3d-4` | `ac157759096e17d433134491b28a57bb2d8c7851` (vérifié sur le PC) | absent | réussi (commit déjà public) | **bloqué** : même attente |
-| `archive/b3d-5` | `e508c0befd9bd6315add0d7abec457a6cfa2958a` (vérifié sur le PC) | absent | réussi (commit déjà public) | **bloqué** : même attente |
-| `archive/b3d-6` | `dc941ef188f113e4300ee523099a4b66a9c38b29` (vérifié sur le PC) | absent | réussi (commit déjà public) | **bloqué** : même attente |
-| `archive/b3d-7` | `054ecbe1937c52eea400ce71083bcbfdf5b93376` (vérifié sur le PC) | absent | réussi (commit déjà public) | **bloqué** : même attente |
-| `archive/c0-captures` | `c0ed4ed941ff403abc30b56d7116df1e2e28a216` (vérifié sur le PC) | absent | réussi (commit déjà public) | **bloqué** : même attente |
-| `archive/claude/sharp-bell-c567d0` | `d8744718c8ac0e3e9c519f4a0958b8e94782154f` (vérifié sur le PC) | absent | réussi (commit déjà public) | **bloqué** : même attente |
-| `archive/idee-varsity` | `b51b860697dff343fca644d44796c1ada7a91652` (vérifié sur le PC) | absent | réussi (commit déjà public) | **bloqué** : même attente |
-| `archive/lot3-audiences` | `7a119999eaa22259ba9d58bff713df324c7a5aa4` (vérifié sur le PC) | absent | réussi (commit déjà public) | **bloqué** : même attente |
-| `archive/lot5-carte` | `7b837422d929412d391f1e429a674a09998696b4` (vérifié sur le PC) | absent | réussi (commit déjà public) | **bloqué** : même attente |
-| `archive/suivi-pause-25-11` | `2b2c17fe4e2e41faadfe0870171c484f5246d1ef` (vérifié sur le PC) | absent | réussi (commit déjà public) | **bloqué** : même attente |
-| `archive/travail-2023` | `c3843630941b7c57202b55f0878840063fe7a938` (vérifié sur le PC) | absent | réussi (commit déjà public) | **bloqué** : même attente |
-| `archive/worktree-agent-a7ee99e28440f6db2` | `02dd1b3f2eaee293b2cc69852dfeb7e06578aa31` (vérifié sur le PC) | absent | réussi (commit déjà public) | **bloqué** : même attente |
+| `archive/avant-opt-2026-12-17` | `ff604dc0bad0e1436a2d6ea4e30f3380f65ee450` | `ff604dc0bad0e1436a2d6ea4e30f3380f65ee450` | sans objet (commit de `main`) | envoyé |
+| `archive/b3d-3a` | `672c3d6ea991025dbba0e7405a1dbba7be6b4806` | `672c3d6ea991025dbba0e7405a1dbba7be6b4806` | réussi (commit déjà public) | envoyé |
+| `archive/b3d-4` | `ac157759096e17d433134491b28a57bb2d8c7851` | `ac157759096e17d433134491b28a57bb2d8c7851` | réussi (commit déjà public) | envoyé |
+| `archive/b3d-5` | `e508c0befd9bd6315add0d7abec457a6cfa2958a` | `e508c0befd9bd6315add0d7abec457a6cfa2958a` | réussi (commit déjà public) | envoyé |
+| `archive/b3d-6` | `dc941ef188f113e4300ee523099a4b66a9c38b29` | `dc941ef188f113e4300ee523099a4b66a9c38b29` | réussi (commit déjà public) | envoyé |
+| `archive/b3d-7` | `054ecbe1937c52eea400ce71083bcbfdf5b93376` | `054ecbe1937c52eea400ce71083bcbfdf5b93376` | réussi (commit déjà public) | envoyé |
+| `archive/c0-captures` | `c0ed4ed941ff403abc30b56d7116df1e2e28a216` | `c0ed4ed941ff403abc30b56d7116df1e2e28a216` | réussi (commit déjà public) | envoyé |
+| `archive/claude/sharp-bell-c567d0` | `d8744718c8ac0e3e9c519f4a0958b8e94782154f` | `d8744718c8ac0e3e9c519f4a0958b8e94782154f` | réussi (commit déjà public) | envoyé |
+| `archive/idee-varsity` | `b51b860697dff343fca644d44796c1ada7a91652` | `b51b860697dff343fca644d44796c1ada7a91652` | réussi (commit déjà public) | envoyé |
+| `archive/lot3-audiences` | `7a119999eaa22259ba9d58bff713df324c7a5aa4` | `7a119999eaa22259ba9d58bff713df324c7a5aa4` | réussi (commit déjà public) | envoyé |
+| `archive/lot5-carte` | `7b837422d929412d391f1e429a674a09998696b4` | `7b837422d929412d391f1e429a674a09998696b4` | réussi (commit déjà public) | envoyé |
+| `archive/suivi-pause-25-11` | `2b2c17fe4e2e41faadfe0870171c484f5246d1ef` | `2b2c17fe4e2e41faadfe0870171c484f5246d1ef` | réussi (commit déjà public) | envoyé |
+| `archive/travail-2023` | `c3843630941b7c57202b55f0878840063fe7a938` | `c3843630941b7c57202b55f0878840063fe7a938` | réussi (commit déjà public) | envoyé |
+| `archive/worktree-agent-a7ee99e28440f6db2` | `02dd1b3f2eaee293b2cc69852dfeb7e06578aa31` | `02dd1b3f2eaee293b2cc69852dfeb7e06578aa31` | réussi (commit déjà public) | envoyé |
 
-État au 17/12 vers 23:45 UTC : `git fetch` fait sur le PC, `ff604dc` ancêtre de `origin/main`, 13 SHA locaux identiques à la liste, aucun tag sur GitHub. Création et envoi en attente de l'accord du propriétaire dans Claude Code sur le PC ; le tableau sera complété avec les SHA distants après envoi.
+Envoi fait le 17/12 vers 23:42 UTC depuis le PC, après l'accord du propriétaire : `git fetch`, création du seul tag `archive/avant-opt-2026-12-17` sur `ff604dc`, puis un `git push origin refs/tags/<tag>:refs/tags/<tag>` par tag, sans `--tags` ni `--force`, sans branche ni fichier modifié. Recoupé depuis le cloud par `git ls-remote --tags origin` : 14 tags, chacun sur le SHA attendu. Le dépôt étant public, ces tags sont visibles de tous.
 
 Ces tags ne sont pas une sauvegarde complète : les travaux non commités, les archives hors dépôt (`overlap-archives/`), les captures et les données Supabase n'y sont pas.
 
@@ -833,8 +833,8 @@ Ces tags ne sont pas une sauvegarde complète : les travaux non commités, les a
 | AC-04 | Arbitrage Q9 consigné | PASS | D17-10 |
 | AC-05 | Arbitrage Q11 consigné | PASS | D17-11 |
 | AC-06 | Travaux non commités préservés | PASS | aucune opération sur le PC hors `git fetch` ; C.6 |
-| AC-07 | Tag de restauration vérifié | BLOCKED | commit vérifié, tag absent partout ; création en attente de l'accord sur le PC (C.9) |
-| AC-08 | Tags historiques contrôlés et sauvegardés | PARTIAL | contrôle de confidentialité réussi pour les 13 ; envoi bloqué (C.9) |
+| AC-07 | Tag de restauration vérifié | PASS | `archive/avant-opt-2026-12-17` → `ff604dc`, local et distant (C.9) |
+| AC-08 | Tags historiques contrôlés et sauvegardés | PASS | 13 contrôlés et envoyés, SHA identiques (C.9) ; aucune exception |
 | AC-09 | Protection Supabase harmonisée | PASS | ligne `mcp__Supabase` ajoutée à `ask` (C.7) |
 | AC-10 | Niveau réel de validation documenté | PASS | C.7 : configurée et valide, demande d'accord non observée, prise en compte cloud non démontrée |
 | AC-11 | Référence OPT-T1 préservée | PASS | dossier du projet `opt-t1/`, inchangé ; commit `ee25263` |
@@ -846,6 +846,6 @@ Ces tags ne sont pas une sauvegarde complète : les travaux non commités, les a
 | AC-17 | Aucune perte de travail | PASS | aucune suppression, aucun reset, aucun nettoyage |
 | AC-18 | Aucun accès Supabase | PASS | aucun outil Supabase appelé |
 | AC-19 | Aucun déploiement | PASS | aucun |
-| AC-20 | Restitution complète disponible | PARTIAL | cette annexe et `OVERLAP-OPT-CLOTURE-RESTITUTION.zip` ; tableau des tags à compléter après envoi |
+| AC-20 | Restitution complète disponible | PASS | cette annexe et `OVERLAP-OPT-CLOTURE-RESTITUTION.zip` |
 
-**OPT-T0** reste « en revue » jusqu'à l'envoi des tags (seule exception restante). **OPT-T1** est clos comme campagne de référence (« terminé techniquement », validé sous conditions), sans fermer les anomalies ni les tests complémentaires. **OPT-T2** reste bloqué jusqu'à l'OADS complet ; OPT-T3 et suivants en dépendent.
+**OPT-T0** est clos (« terminé techniquement ») : consignation fusionnée, tags publiés et vérifiés. **OPT-T1** est clos comme campagne de référence (« terminé techniquement », validé sous conditions), sans fermer les anomalies ni les tests complémentaires. **OPT-T2** reste bloqué jusqu'à l'OADS complet ; OPT-T3 et suivants en dépendent.
