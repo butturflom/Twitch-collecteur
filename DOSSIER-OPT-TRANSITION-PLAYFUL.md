@@ -718,3 +718,134 @@ Les 45 autres : aucun fichier plus récent que leur index (contrôle approché p
 ### C.5 Restant à faire
 
 Réponses à Q5, Q9, Q11 ; tag et fusion ; décision sur `mcp__Supabase` ; transmission de l'OADS complet et validation de la roadmap commune avant tout lot visuel (OPT-T2 et suivants restent bloqués).
+
+### C.6 Clôture de T0 et T1 (17/12/2026, soir)
+
+Mission de clôture du propriétaire (OPT-CLOSE-01 à 13). Décisions consignées : `SUIVI.md` D17-9 (Q5), D17-10 (Q9), D17-11 (Q11), D17-12 (tags et règle Supabase). Les identifiants D17-9 à D17-12 étaient libres.
+
+**Deux commits à ne pas confondre**
+
+| Commit | Rôle |
+|---|---|
+| `ee25263a5cd906e47e3725d10500b1a7af06010f` | Point de référence initial d'OPT-T1 : code mesuré et capturé (fusion de la PR #247) |
+| `ff604dc0bad0e1436a2d6ea4e30f3380f65ee450` | Point de restauration consolidé : fusion de la PR #248 (documentation OPT, suivi, script de référence). Différence avec `ee25263` : 10 fichiers, aucun dans `app/src`, le collecteur ou `schema.sql` (`git diff --stat ee25263 ff604dc`). Tag `archive/avant-opt-2026-12-17` |
+
+**OPT-CLOSE-01, fusion vérifiée** : PR #248 fusionnée le 17/12 à 23:30 UTC, commit `ff604dc` ancêtre de `main`, CI `verifier` réussie, aucun déploiement GitHub enregistré, rien n'est arrivé sur `main` depuis. Le PC est toujours à `9a92b27` (4 commits de retard) ; rien n'y a été synchronisé : son dossier principal a des modifications locales (fins de ligne de `.claude/settings.json`, 3 éléments non suivis) et 48 worktrees, et `git pull` n'est pas nécessaire à la clôture.
+
+**OPT-CLOSE-02, cohérence** : `CLAUDE.md`, `DESIGN.md`, `SUIVI.md`, `IDEES.md`, `PLAN-AUDIT-OVERLAP.md`, le registre et son journal disent la même chose sur D17-1 à D17-12, le statut de Playful Intelligence, le rôle transitoire de Deep Space, l'attente de l'OADS et l'interdiction des lots visuels. Points corrigés dans cette clôture : `IDEES.md` (phases 3 bis et 4 suspendues, T0 et T1), registre (`META-001`, `CH-09`, `CH-13`, `ATT-13`, `ATT-14`, `OPT-T1`, `OPT-T2`, `OPT-A1` à `A3`, deux lignes `CH-09-3B` et `CH-09-4`). Restent historiques, et le disent : la section « Décision du 09/12 » de `SUIVI.md`, le titre « référentiel maître » de la ligne `CH-09`.
+
+**OPT-CLOSE-03, travaux suspendus par Q5**
+
+| Identifiant | Intitulé, objectif initial | État réel | Fait | Reste | Branche | Preuves | Motif | Reprise | Compatibilité Playful |
+|---|---|---|---|---|---|---|---|---|---|
+| CH-09-3B | Phase 3 bis : sphère de flux 3D, prototype isolé (go/no-go D9-16) | jamais commencée | évaluation `IDEES.md` (14/25, prototype d'abord) | tout | aucune | `IDEES.md` | travail purement visuel | après l'OADS, prototype isolé autorisé | inconnue : dépend de l'OADS (Motion, 3D) |
+| CH-09-4 | Phase 4 : Time-Machine 24 h (table horaire en base, interface) | jamais commencée | évaluation (16/25, « Planifier ») | tout | aucune | `IDEES.md` | interface Deep Space suspendue ; **données** = fonctionnalité métier, évaluée à part (N3) | partie données sur décision ; interface après l'OADS | partie données indépendante du design |
+| `lot4b-mobile` | Visuels mobiles (lot 4b, 2.0.34) | 3 commits sur une branche gardée | prototype | intégration | `lot4b-mobile` (worktree) | `SUIVI.md` §0, `IDEES.md` | visuel ; prototype conservé | futur chantier des visuels mobiles | à juger avec l'OADS |
+| `b3d-9` | Série des 8 titres en face cyan (ère Y2K) | branche gardée (D7), non intégrée | prototype | aucun prévu | `b3d-9` (worktree) | D7 | patrimoine visuel | non prévu | historique |
+| `lot4a-hero` | Titres de pages en images C1 (2.0.27, ère Y2K) | branche gardée (D7) | prototype | aucun prévu | `lot4a-hero` | D7 | patrimoine visuel | non prévu | historique |
+
+Pas suspendus par Q5, car ce ne sont pas des travaux artistiques : la vitrine démo V2 et V3 (mesure de trafic, D12-2 : fonctionnalité, à évaluer à part, sa publication attend une décision), le troisième passage des pics de chat (détection, calcul), les chantiers S1 à S5, IO-3. Le registre n'ayant pas d'état « suspendu », la convention est : statut inchangé, prochaine action qui commence par « SUSPENDU (D17-9) » ; la vraie distinction relève d'ENV-C, sans changer le schéma maintenant.
+
+**OPT-CLOSE-04, travaux Git locaux** (inventaire du 17/12 de C.1, relu ce soir ; aucune opération faite)
+
+| Élément | Classement | Pourquoi |
+|---|---|---|
+| Worktree `busy-clarke-e823d8` (non commité : dossier OPT et suivi) | KEEP, ARCHIVE-CANDIDATE après validation | son contenu est sur `main` depuis la PR #248 ; le worktree reste jusqu'au ménage ENV-D |
+| Worktree `reessayer-accueil` (non commité : `landing.tsx` 1 ligne, registre et journal 1 ligne chacun) | REVIEW, CONFLICT | `registry.csv` et `journal.csv` ont changé sur `main` depuis ; une ligne de code de l'accueil non relue |
+| Worktree `etat-mobile-a11y` (non commité : `IDEES.md` +47 lignes ; branche 107 commits derrière `main`) | REVIEW, CONFLICT | `IDEES.md` a beaucoup changé depuis |
+| 45 autres worktrees (rien de plus récent que leur index) | KEEP | branches déjà sur GitHub ; contrôle approché par date |
+| Branches locales absentes de GitHub : `archive/c3-trajets-deux-sauts`, `claude/busy-clarke-e823d8`, `etat-mobile-a11y`, `reessayer-accueil` | KEEP (`archive/c3…`), REVIEW (les trois autres) | la première est une archive ; les trois autres portent le travail non commité ci-dessus |
+| 4 remises (`stash`) sur `main` local | UNKNOWN | lockfiles et registre locaux du 12/12 et avant ; contenu non relu |
+| 147 branches distantes non ancêtres de `main` | UNKNOWN | intégrées en général par d'autres branches ou remplacées ; classement une à une dans ENV-D |
+| Non suivis du dossier principal (`app/.claude/settings.local.json`, `captures-c0/references-bubble/`, `package-lock.json`) | REVIEW (ENV-D) | réglages personnels, images de référence, lockfile local |
+
+Ce classement n'autorise aucune suppression. Ménage : lot ENV-D.
+
+**OPT-CLOSE-05 et 06, tags** : voir C.9.
+
+### C.7 Protection Supabase (C12, rattaché à ENV-B)
+
+| Environnement | Nom réel des outils Supabase | Règle qui s'applique | Constat |
+|---|---|---|---|
+| Claude Code sur le PC, connecteur claude.ai | `mcp__claude_ai_Supabase__<outil>` (forme documentée par Claude Code pour les connecteurs claude.ai) | `ask: mcp__claude_ai_Supabase` dans `.claude/settings.json` et dans `.claude/settings.local.json` du PC | règle présente ; le `settings.local.json` du PC autorise aussi `mcp__claude_ai_Supabase__execute_sql`, mais une règle `ask` passe avant une règle `allow` : la demande d'accord reste due |
+| Sessions cloud (fils de projet) | `mcp__Supabase__<outil>` (vu dans la liste d'outils de cette session) | **ajouté ce soir** : `ask: mcp__Supabase` | voir la limite ci-dessous |
+| Application de bureau (Cowork) | nom non relevé (le dossier OPT cite un serveur nommé par un identifiant, `mcp__5ce1566f-…`) | aucune règle par ce nom | non vérifiable d'ici |
+| Réglages utilisateur (dossier `.claude` du profil utilisateur du PC) | — | — | non lisibles : dossier protégé |
+
+Modification faite (minimale) : une ligne `"mcp__Supabase"` ajoutée à la liste `ask` de `.claude/settings.json`. Aucune règle `allow` ajoutée, aucune autre permission changée, JSON valide. Syntaxe : la documentation de Claude Code (page « Configure permissions », lue le 17/12) dit que `mcp__<serveur>` couvre tous les outils du serveur, et que l'ordre est deny, puis ask, puis allow.
+
+| Niveau | État |
+|---|---|
+| Protection configurée | oui (deux noms) |
+| Syntaxiquement valide | oui (JSON relu, forme documentée) |
+| Correspondance des outils vérifiée | oui pour le nom des sessions cloud (liste d'outils de cette session) ; déduit de la documentation pour le PC |
+| Demande d'accord effectivement observée | **non** : il faudrait appeler un outil Supabase, ce qui demande une autorisation à part |
+| Prise en compte dans les sessions cloud | **non vérifiable, probablement absente** : ces sessions démarrent hors du dossier du dépôt, et les réglages de projet se lisent depuis le dossier de travail principal ; dans cette session, les crochets du dépôt (rappel de démarrage) ne se sont pas lancés, signe que `.claude/settings.json` n'était pas chargé. La protection de ces sessions repose donc encore sur la règle écrite (`SUIVI.md` §4, mémoire du projet : accord avant toute requête) |
+
+C12 n'est donc **pas déclaré résolu** : la règle est en place et valide, son effet n'est pas démontré. Test proposé, à autoriser : dans une session cloud ouverte dans le dépôt, demander un outil Supabase sans effet (par exemple la liste des projets) et constater la demande d'accord, sans exécuter de requête sur les données.
+
+### C.8 Anomalies OPT-T1 : plans (aucune correction)
+
+- **OPT-A1 (P1)** : lot isolé à autoriser. Étapes : relever toutes les sources de vrais noms (défaut `cfg.chans` de `legacy.js`, tables comme `LANG_FIX`, textes de démo) ; remplacer par le jeu fictif de la vitrine en mode démo ; contrôler pages, sélecteurs, exports, attributs `alt`, `title`, `aria-label`, captures et requêtes externes. La liste de noms cherchés n'est pas une preuve d'anonymisation complète. Les 13 captures concernées ne se publient pas.
+- **OPT-A2 (P1, mesure)** : protocole sur le PC du propriétaire, Chrome normal avec GPU, `npm run dev` puis `?demo=map&planetes=N` pour N = 8, 25, 50, 75, 100. Pour chaque N, trois relevés de 10 s : images par seconde moyennes, écart type et 95ᵉ centile du temps entre images, temps de réponse au clic sur une planète, mémoire JavaScript, temps de chargement, CPU et GPU (gestionnaire des tâches de Chrome), pendant un déplacement, une sélection et une actualisation des données. Noter la machine, le navigateur, la résolution et le commit. Repère : 138 à 144 images/s à 100 planètes mesurées le 09/12 sur le PC (`IDEES.md`, phase 1), ce qui laisse penser que les 22 à 30 images/s du conteneur viennent de l'absence de GPU (hypothèse). Moteur de rendu inchangé ; aucune conclusion sur Three.js.
+- **OPT-A3 (P3)** : à examiner avec les travaux Foundations, ODVS et identité de l'OADS : quelle planète, d'où vient l'avatar par défaut, comportement sans nom, identité Overlap ou Twitch, mentions de Twitch à garder. Rien à supprimer d'office.
+
+**Référence OPT-T1 préservée** : captures et mesures d'origine inchangées dans le dossier du projet `opt-t1/reference-t1/` (et `reference-t1-captures.zip`), prises sur `ee25263`. Une nouvelle campagne va dans un dossier à part (`node scripts/reference-t1.mjs <autre dossier>`), avec date, commit, environnement, navigateur, jeu de données, tailles d'écran, paramètres, résultats et limites. Les résultats ne valent pas validation générale de l'accessibilité : contraste partiel (verre et dégradés non mesurés), ni téléphone réel, ni lecteur d'écran, ni données réelles, ni PGlite, ni GPU.
+
+### C.9 Tags de sauvegarde
+
+Contrôle de confidentialité fait avant envoi (dépôt public) : les 13 commits des tags `archive/*` sont **déjà publics** sur des branches GitHub du même nom (vérifié par `git branch -r --contains`) ; leurs arbres ne suivent ni `config.json`, ni `.env`, ni journal, ni `en-attente.json`, ni `lots-refuses/`, ni `clients/` (seuls `.impeccable/config.json` et `app/.impeccable/config.json`, réglages d'un outil de design sans secret) ; la recherche de motifs de secrets (clés Supabase, JWT, jetons GitHub, clés d'API, clés privées, URL de projet) ne trouve que des exemples factices (`sb_secret_xxx`, « COLLE-ICI-LA-CLE-SECRETE ») et des mentions du rôle `service_role` dans le SQL. Aucun tag distant n'existait.
+
+Le conteneur cloud ne peut pas envoyer de tags (refus du proxy, HTTP 403, en `git push` comme par l'API). L'envoi est fait depuis le PC, tag par tag, sans `--tags` ni `--force` ; résultat ci-dessous.
+
+| Tag | SHA local (PC) | SHA distant | Contrôle de confidentialité | Résultat |
+|---|---|---|---|---|
+| `archive/avant-opt-2026-12-17` | à créer sur `ff604dc0bad0e1436a2d6ea4e30f3380f65ee450` (absent en local) | absent | sans objet (commit de `main`) | **bloqué** : le contrôle de sécurité de Claude Code sur le PC demande l'accord du propriétaire |
+| `archive/b3d-3a` | `672c3d6ea991025dbba0e7405a1dbba7be6b4806` (vérifié sur le PC) | absent | réussi (commit déjà public) | **bloqué** : même attente |
+| `archive/b3d-4` | `ac157759096e17d433134491b28a57bb2d8c7851` (vérifié sur le PC) | absent | réussi (commit déjà public) | **bloqué** : même attente |
+| `archive/b3d-5` | `e508c0befd9bd6315add0d7abec457a6cfa2958a` (vérifié sur le PC) | absent | réussi (commit déjà public) | **bloqué** : même attente |
+| `archive/b3d-6` | `dc941ef188f113e4300ee523099a4b66a9c38b29` (vérifié sur le PC) | absent | réussi (commit déjà public) | **bloqué** : même attente |
+| `archive/b3d-7` | `054ecbe1937c52eea400ce71083bcbfdf5b93376` (vérifié sur le PC) | absent | réussi (commit déjà public) | **bloqué** : même attente |
+| `archive/c0-captures` | `c0ed4ed941ff403abc30b56d7116df1e2e28a216` (vérifié sur le PC) | absent | réussi (commit déjà public) | **bloqué** : même attente |
+| `archive/claude/sharp-bell-c567d0` | `d8744718c8ac0e3e9c519f4a0958b8e94782154f` (vérifié sur le PC) | absent | réussi (commit déjà public) | **bloqué** : même attente |
+| `archive/idee-varsity` | `b51b860697dff343fca644d44796c1ada7a91652` (vérifié sur le PC) | absent | réussi (commit déjà public) | **bloqué** : même attente |
+| `archive/lot3-audiences` | `7a119999eaa22259ba9d58bff713df324c7a5aa4` (vérifié sur le PC) | absent | réussi (commit déjà public) | **bloqué** : même attente |
+| `archive/lot5-carte` | `7b837422d929412d391f1e429a674a09998696b4` (vérifié sur le PC) | absent | réussi (commit déjà public) | **bloqué** : même attente |
+| `archive/suivi-pause-25-11` | `2b2c17fe4e2e41faadfe0870171c484f5246d1ef` (vérifié sur le PC) | absent | réussi (commit déjà public) | **bloqué** : même attente |
+| `archive/travail-2023` | `c3843630941b7c57202b55f0878840063fe7a938` (vérifié sur le PC) | absent | réussi (commit déjà public) | **bloqué** : même attente |
+| `archive/worktree-agent-a7ee99e28440f6db2` | `02dd1b3f2eaee293b2cc69852dfeb7e06578aa31` (vérifié sur le PC) | absent | réussi (commit déjà public) | **bloqué** : même attente |
+
+État au 17/12 vers 23:45 UTC : `git fetch` fait sur le PC, `ff604dc` ancêtre de `origin/main`, 13 SHA locaux identiques à la liste, aucun tag sur GitHub. Création et envoi en attente de l'accord du propriétaire dans Claude Code sur le PC ; le tableau sera complété avec les SHA distants après envoi.
+
+Ces tags ne sont pas une sauvegarde complète : les travaux non commités, les archives hors dépôt (`overlap-archives/`), les captures et les données Supabase n'y sont pas.
+
+### C.10 Recette de l'OADS (OPT-T2, préparée, non exécutée)
+
+À la réception, dans cet ordre, sans rien migrer : (1) intégrité de l'archive (liste des fichiers, empreintes, taille) ; (2) version reçue et point d'entrée ; (3) hiérarchie des autorités de l'OADS face à celle de `CLAUDE.md` (une seule source par information) ; (4) cohérence avec les décisions de `SUIVI.md` §4 (D9-13 à D9-20 non visuelles, D12-x, D17-x) ; (5) distinction règles validées et propositions ; (6) références visuelles et licences (dépôt public) ; (7) contraintes analytiques face à `CALCULS.md` et `ETUDE-STATISTIQUE.md` (aucun calcul changé) ; (8) contraintes techniques (fichier HTML unique, moteur de la Carte, `file://`, poids, 55 images/s, contraste 4,5:1, mouvements réduits) ; (9) dépendances ; (10) critères de validation exécutables (référence OPT-T1) ; (11) sort des chantiers suspendus (C.6) ; (12) contradictions avec le dépôt ; (13) compatibilité avec l'orchestrateur, les skills (`ui-ux-pro-max` sous `DESIGN.md`) et le Control Center ; (14) les 17 sujets attendus du §14. **Porte G1** : réception complète, intégrité, réconciliation, contradictions listées, arbitrages présentés, validation explicite du propriétaire, roadmap commune validée. L'OADS sera rangé dans `design/oads/` à ce moment-là, pas avant.
+
+### C.11 Critères de clôture
+
+| ID | Critère | État | Preuve |
+|---|---|---|---|
+| AC-01 | Fusion de la PR #248 vérifiée | PASS | `ff604dc` ancêtre de `main`, CI verte (C.6) |
+| AC-02 | Cohérence documentaire vérifiée | PASS | C.6, corrections listées |
+| AC-03 | Arbitrage Q5 consigné | PASS | D17-9, C.6 |
+| AC-04 | Arbitrage Q9 consigné | PASS | D17-10 |
+| AC-05 | Arbitrage Q11 consigné | PASS | D17-11 |
+| AC-06 | Travaux non commités préservés | PASS | aucune opération sur le PC hors `git fetch` ; C.6 |
+| AC-07 | Tag de restauration vérifié | BLOCKED | commit vérifié, tag absent partout ; création en attente de l'accord sur le PC (C.9) |
+| AC-08 | Tags historiques contrôlés et sauvegardés | PARTIAL | contrôle de confidentialité réussi pour les 13 ; envoi bloqué (C.9) |
+| AC-09 | Protection Supabase harmonisée | PASS | ligne `mcp__Supabase` ajoutée à `ask` (C.7) |
+| AC-10 | Niveau réel de validation documenté | PASS | C.7 : configurée et valide, demande d'accord non observée, prise en compte cloud non démontrée |
+| AC-11 | Référence OPT-T1 préservée | PASS | dossier du projet `opt-t1/`, inchangé ; commit `ee25263` |
+| AC-12 | Anomalies OPT-A1 à A3 suivies | PASS | registre et C.8 |
+| AC-13 | Control Center actualisé | PASS | registre et journal (`cc.mjs`) dans la PR de clôture |
+| AC-14 | Dépendances ENV identifiées | PASS | `SUIVI.md` (point OPT) et C.6, C.7 |
+| AC-15 | Recette OADS préparée | PASS | C.10 |
+| AC-16 | Aucune modification applicative | PASS | `git diff --stat origin/main` de la PR : documentation, registre, `.claude/settings.json` |
+| AC-17 | Aucune perte de travail | PASS | aucune suppression, aucun reset, aucun nettoyage |
+| AC-18 | Aucun accès Supabase | PASS | aucun outil Supabase appelé |
+| AC-19 | Aucun déploiement | PASS | aucun |
+| AC-20 | Restitution complète disponible | PARTIAL | cette annexe et `OVERLAP-OPT-CLOTURE-RESTITUTION.zip` ; tableau des tags à compléter après envoi |
+
+**OPT-T0** reste « en revue » jusqu'à l'envoi des tags (seule exception restante). **OPT-T1** est clos comme campagne de référence (« terminé techniquement », validé sous conditions), sans fermer les anomalies ni les tests complémentaires. **OPT-T2** reste bloqué jusqu'à l'OADS complet ; OPT-T3 et suivants en dépendent.
