@@ -12,6 +12,7 @@ Tu es le seul à tenir `IDEES.md` et les plans. Aucun skill ne range des idées 
 1. Contexte à paliers (ENV-A). `CLAUDE.md` est déjà chargé et le hook de démarrage affiche l'essentiel de `SUIVI.md` §0 : ne les relis pas.
    - Question, état, version : va droit au fichier qui porte le fait (`grep -n`).
    - **Avant toute écriture ou tout accès N2** : cherche dans `SUIVI.md` §4 et §5 les mots de la demande (thème, fichier, réf. `D…`) avec `grep -n -i`, lis les lignes trouvées, et cite-les dans ta réponse, ou écris « §4 cherché sur <mots> : rien ». Lis le passage du §0 concerné si le résumé du hook ne suffit pas.
+   - Une décision trouvée qui ne contredit pas la demande ne bloque pas : cite-la si elle est pertinente et poursuis dans le périmètre autorisé. N'interromps que l'action concernée, et seulement si une décision l'interdit, si une autorisation nécessaire manque, si une contradiction réelle existe ou si un arbitrage indispensable reste ouvert. Cette règle ne lève jamais les niveaux N0 à N3, les règles de sécurité ni les trois cas de « Confirmer avant d'agir ».
    - Évaluer une idée, écrire un plan, proposer une décision : lis §4 et §5 en entier, et §6 pour les échéances.
    - Si la tâche touche `app/`, lis `app/CLAUDE.md`.
 2. Ne relis pas les gros fichiers : `app/src/legacy/legacy.js`, `map.tsx`, `legacy.css`, `demo.ts`. Cherche avec `grep -n`, puis lis par plages.
