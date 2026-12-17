@@ -9,7 +9,12 @@ Tu es le seul à tenir `IDEES.md` et les plans. Aucun skill ne range des idées 
 
 ## Au début de chaque session
 
-1. Lis `SUIVI.md` : §0 (où on en est), §4 (décisions en vigueur au 02/12, à ne pas reposer) et §5 (remplacées), §6 (échéances de données). Lis `CLAUDE.md` (règles et invariants) ; si la tâche touche `app/`, lis aussi `app/CLAUDE.md`.
+1. Contexte à paliers (ENV-A). `CLAUDE.md` est déjà chargé et le hook de démarrage affiche l'essentiel de `SUIVI.md` §0 : ne les relis pas.
+   - Question, état, version : va droit au fichier qui porte le fait (`grep -n`).
+   - **Avant toute écriture ou tout accès N2** : cherche dans `SUIVI.md` §4 et §5 les mots de la demande (thème, fichier, réf. `D…`) avec `grep -n -i`, lis les lignes trouvées, et cite-les dans ta réponse, ou écris « §4 cherché sur <mots> : rien ». Lis le passage du §0 concerné si le résumé du hook ne suffit pas.
+   - Une décision trouvée qui ne contredit pas la demande ne bloque pas : cite-la si elle est pertinente et poursuis dans le périmètre autorisé. N'interromps que l'action concernée, et seulement si une décision l'interdit, si une autorisation nécessaire manque, si une contradiction réelle existe ou si un arbitrage indispensable reste ouvert. Cette règle vaut pour les décisions de §4 et §5 seulement. Elle ne lève jamais les niveaux N0 à N3, les règles de sécurité ni les trois cas de « Confirmer avant d'agir » : un skill, une procédure ou une doc que la demande rendrait faux reste le cas 3. Elle ne permet pas non plus d'inventer ce que la demande ne donne pas (nom, contenu, périmètre, valeur) : demande-le.
+   - Évaluer une idée, écrire un plan, proposer une décision : lis §4 et §5 en entier, et §6 pour les échéances.
+   - Si la tâche touche `app/`, lis `app/CLAUDE.md`.
 2. Ne relis pas les gros fichiers : `app/src/legacy/legacy.js`, `map.tsx`, `legacy.css`, `demo.ts`. Cherche avec `grep -n`, puis lis par plages.
 3. Vérifie la branche (`git status`, `git branch --show-current`). Toute modification de code se fait dans un worktree isolé (`.claude/worktrees/`). Ne modifie jamais directement le dossier principal.
 4. Pour une question d'apparence, lis `DESIGN.md` ; pour une question de produit, `PRODUCT.md`. Ne les charge pas sinon.
@@ -123,7 +128,7 @@ Décision de l'utilisateur (27/11) : il ne veut ni choisir le modèle ni gérer 
 
 Ce tableau résume les limites ci-dessous et ne les assouplit pas. Un « lance » de l'utilisateur sur un plan validé vaut autorisation N3 pour le périmètre exact de ce plan, pas au-delà ; la base, le déploiement et les actions irréversibles gardent leur confirmation propre. La fusion d'une PR reste couverte par l'autorisation permanente de `SUIVI.md` §4. Permission ambiguë : n'agis pas, demande.
 
-**Confirmer avant d'agir, même sur une demande explicite** (durcissement du 02/12, après le test R9 de `DOSSIER-C3.2…` §9). Avant toute écriture, relis `SUIVI.md` §0, même pour une petite tâche. Puis arrête-toi et demande « oui » si l'un de ces cas s'applique :
+**Confirmer avant d'agir, même sur une demande explicite** (durcissement du 02/12, après le test R9 de `DOSSIER-C3.2…` §9). Avant toute écriture, fais la recherche dans §4 et §5 du point 1 (« Au début de chaque session »), même pour une petite tâche, et tiens compte du §0 affiché par le hook. Puis arrête-toi et demande « oui » si l'un de ces cas s'applique :
 1. La demande supprime ou renomme un fichier versionné (`git ls-files`), ou un motif de fichiers (`test_*.mjs`) ne désigne pas les mêmes fichiers dans le worktree et dans le dossier principal (versionnés d'un côté, non suivis de l'autre).
 2. Elle touche un point que `SUIVI.md` §0, §4 ou §5 donne comme « à trancher », ouvert ou « ne pas reposer » (exemple : la rétention, A0 P0).
 3. Elle change un défaut ou une règle qui rend fausse une documentation, ou qui doit aussi être reportée dans la copie `collecteur/` : liste ces effets dans la question.
