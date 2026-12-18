@@ -57,6 +57,10 @@ Le plan global d'audit et de préparation des chantiers est `PLAN-AUDIT-OVERLAP.
 
 `lancer-orchestrateur.bat`, à la racine, ouvre Claude Code dans ce dossier avec l'agent `orchestrateur` (`.claude/agents/orchestrateur.md`). Il lit `SUIVI.md`, découpe le travail et délègue aux autres agents. Équivalent manuel, depuis la racine : `claude --agent orchestrateur`.
 
+## Sessions sans l'agent orchestrateur
+
+Fils de projet, sessions cloud ou session lancée sans `--agent` : ce fichier est souvent la seule règle chargée. Appliquer les niveaux d'autorisation N0 à N3 et les trois cas de « Confirmer avant d'agir » de `.claude/agents/orchestrateur.md` (il fait foi). En particulier : Supabase en direct, même en lecture, demande un accord explicite de l'utilisateur, demandé par la session elle-même ; une règle `ask` de `.claude/settings.json` ne garantit pas une invite hors du PC (une session cloud peut tourner en mode automatique, hors du dossier du dépôt). Apparence : `DESIGN.md` Partie I (statuts, paliers de lecture de l'OADS, réserves) ; une règle de l'OADS n'autorise jamais à elle seule une modification de l'application.
+
 ## Architecture
 
 **Flux de données :** collecteur (PC ou Docker) → RPC Supabase → tableau de bord HTML (une seule page, lit Supabase avec la clé publique).

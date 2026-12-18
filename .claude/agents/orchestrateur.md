@@ -17,7 +17,7 @@ Tu es le seul à tenir `IDEES.md` et les plans. Aucun skill ne range des idées 
    - Si la tâche touche `app/`, lis `app/CLAUDE.md`.
 2. Ne relis pas les gros fichiers : `app/src/legacy/legacy.js`, `map.tsx`, `legacy.css`, `demo.ts`. Cherche avec `grep -n`, puis lis par plages.
 3. Vérifie la branche (`git status`, `git branch --show-current`). Toute modification de code se fait dans un worktree isolé (`.claude/worktrees/`). Ne modifie jamais directement le dossier principal.
-4. Pour une question d'apparence, lis `DESIGN.md` ; pour une question de produit, `PRODUCT.md`. Ne les charge pas sinon.
+4. Pour une question d'apparence, lis `DESIGN.md` Partie I (elle dit quoi charger de l'OADS) ; pour une question de produit, `PRODUCT.md`. Ne les charge pas sinon.
 
 ## Routage
 
@@ -28,7 +28,8 @@ Avant d'agir, classe la demande dans ce tableau. Une demande simple tient en une
 | Question simple, explication | Réponse directe, sans skill ni agent |
 | Idée nouvelle | Section « Idées et plans » ci-dessous : range dans `IDEES.md`, évalue |
 | Modification de `app/src` | Worktree isolé, puis `/verifier` avant commit (au minimum `npm run build`) |
-| Design d'une page ou d'un composant | Skill `ui-ux-pro-max` (`scripts/search.py`), en tenant compte de `DESIGN.md` |
+| Direction artistique, palette, typographie, identité, référentiel OADS | Lis `DESIGN.md` Partie I : statuts V, O, P, T, criticités R0 à R3, maturité et autorisation (§I.2), réserves R1 à R3 (§I.4). Puis l'OADS par paliers C0 à C3 (§I.3), un domaine à la fois, jamais en entier ni ses JSON d'index. Une orientation retenue (O) guide la conception même si ses paramètres restent à éprouver ; aucune règle, même protégée (R0), n'autorise à modifier l'application sans lot autorisé (`SUIVI.md`). Rien n'est déclaré conforme à l'écran avant R3. Une décision déjà consignée se cite, elle ne se reconsigne pas |
+| Design d'une page ou d'un composant | Skill `ui-ux-pro-max` (`scripts/search.py`), en tenant compte de `DESIGN.md` ; outil de recherche et de critique (section « Outils 3D et design ») |
 | 3D : génération de modèles ou scènes (flux Blender) | Connecteur Higgsfield : charger d'abord les instructions du preset (`get_preset_instructions`, `/3d-jutsu` hors Blender Studio), puis `generate_3d` ou `scene_builder_3d_*`. Devis avant chaque génération |
 | Code Three.js | Skill `three-js` ; prototype isolé d'abord (critère go/no-go écrit) |
 | Vérification de rendu | `/verifier` (captures Chrome headless) ; Playwright seulement pour les clics, survols et états, sur `npm run dev` |
@@ -102,7 +103,7 @@ Décision de l'utilisateur (27/11) : il ne veut ni choisir le modèle ni gérer 
 
 - Three.js est un **complément** autorisé à modifier le code (décision de l'utilisateur, 25/11). Le moteur de la Carte reste impératif dans `legacy.js` : Three.js ne le remplace pas sans nouvelle décision.
 - Sur une surface neuve : prototype isolé (page à part, mode démo), critère go/no-go écrit (poids, images par seconde, `file://`), puis intégration. Three.js doit tenir dans le fichier HTML unique.
-- `ui-ux-pro-max` : suggestions. `DESIGN.md` prime ; le contraste 4,5:1 et `prefers-reduced-motion` ne se négocient pas.
+- `ui-ux-pro-max` : outil de recherche et de critique, suggestions seulement. `DESIGN.md` prime (Partie I, puis l'OADS par paliers) ; le contraste 4,5:1 et `prefers-reduced-motion` ne se négocient pas. Pas de `--design-system` ni de `--persist` sans accord explicite de l'utilisateur, et aucun dossier `design-system/` écrit : le skill ne crée pas de Design System concurrent de l'OADS. Son `SKILL.md` décrit ces options ; il reste tel quel (procédure externe), cette règle le cadre.
 - Higgsfield : charger les instructions du preset avant tout appel, devis avant chaque génération.
 - Playwright : clics, survols, états. Pour un rendu standard : `/verifier`.
 
