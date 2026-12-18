@@ -20,3 +20,15 @@
 .workstream li em{font-style:normal;color:var(--subtle);font-size:9px;white-space:nowrap}
 .workstream li .mini-dot{margin-top:4px}
 @media(max-width:900px){.workstream-board{grid-template-columns:1fr}}
+/* ENV-C C-3 : filtres, pastilles d'autorisation et de suspension, liens et contrôle du registre */
+.tag.violet{color:var(--violet);background:rgba(156,124,255,.12)}
+.progress-toolbar{align-items:center;gap:14px;margin:-6px 0 16px}
+.progress-toolbar label{display:inline-flex;align-items:center;gap:8px;color:var(--muted);font-size:11px}
+.progress-toolbar select{height:34px}
+.progress-scope{margin:0;color:var(--subtle);font-size:11px;line-height:1.45;flex:1 1 320px}
+.registry-check{margin:0 0 18px;border:1px solid var(--line);border-radius:11px;background:rgba(255,255,255,.025);padding:12px 15px;font-size:11px;color:var(--muted)}
+.registry-check summary{cursor:pointer}
+.registry-check ul{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:6px;max-height:320px;overflow:auto}
+.registry-check li b{color:var(--violet);margin:0 4px}
+.workstream li .tag{margin:2px 2px 0 0;white-space:normal}
+.row-links{display:block;color:var(--subtle);font-size:10px;margin-top:3px}

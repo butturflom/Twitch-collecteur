@@ -179,44 +179,61 @@ try {
   }
 } catch (e) { rapport.autres.push('contrôle du journal impossible (' + e.message + ')'); }
 
-// 8. Control Center (ENV-C, C-1) : écarts entre SUIVI.md et le registre
-//    a) lignes du registre que l'onglet Avancement ne rattache à aucun groupe (même calcul que l'écran : regroupement.js) ;
-//    b) identifiants cités dans SUIVI.md §0 absents du registre ;
+// 8. Control Center (ENV-C, C-1 et C-3) : contrôle du registre et écarts avec SUIVI.md et IDEES.md
+//    a) même calcul que l'écran (control-center/marqueurs.js et regroupement.js) : lignes sans groupe, identifiants
+//       vides ou en double, dépendances inconnues, auto-dépendances, cycles, alias W invalides, marqueurs mal formés,
+//       autorisations indéterminées, blocages sans cause ; rattachements ambigus et dépendances abandonnées pour information ;
+//    b) identifiants cités dans SUIVI.md §0 et §4 et dans « Plan en cours » d'IDEES.md, absents du registre ;
+//       décisions de l'OADS (DEC-0xx) citées sans ligne du registre qui les mentionne ;
 //    c) date affichée dans les titres de SUIVI.md §0 plus ancienne que le dernier commit de SUIVI.md.
 try {
   const lu = (f) => fs.readFileSync(path.join(root, f), 'utf8');
-  const [entete, ...brutes] = lireCsv(lu('control-center/data/registry.csv'));
-  const noms = entete.map((c) => c.valeur);
-  const lignes = brutes.filter((l) => l.length > 1).map((l) => Object.fromEntries(noms.map((n, i) => [n, l[i] ? l[i].valeur : ''])));
-  // regroupement.js est un script de navigateur (pas un module) : on l'évalue avec un objet module local.
-  const mod = { exports: {} };
-  new Function('module', lu('control-center/regroupement.js'))(mod);
-  const app = lu('control-center/app.js');
-  const debut = app.indexOf('const workstreams');
-  const workstreams = debut < 0 ? [] : new Function(app.slice(debut, app.indexOf('];', debut) + 2) + '\nreturn workstreams;')();
-  const { nonRattachees } = mod.exports.regrouper(lignes, workstreams);
+  const { chargerScripts, lireRegistre, lireAliasW } = await import('./cc-registre.mjs');
+  const { Regroupement } = chargerScripts();
+  const { lignes } = lireRegistre(lu('control-center/data/registry.csv'));
+  const workstreams = lireAliasW(lu('control-center/app.js'));
+  const { nonRattachees } = Regroupement.regrouper(lignes, workstreams);
   if (nonRattachees.length) rapport.autres.push('registre : ' + nonRattachees.length + ' ligne(s) sans groupe dans l’onglet Avancement (« Non rattachées ») : ' + nonRattachees.join(', ') + ' ; leur donner un chantier ou une dépendance');
+  const anomalies = Regroupement.analyser(lignes, workstreams);
+  for (const a of anomalies.filter((x) => x.gravite === 'erreur')) rapport.autres.push('registre, ' + a.code + (a.id ? ' (' + a.id + ')' : '') + ' : ' + a.detail);
+  const parCode = (g) => {
+    const m = {};
+    for (const a of anomalies.filter((x) => x.gravite === g)) (m[a.code] = m[a.code] || []).push(a.id);
+    return Object.entries(m).map(([c, ids]) => c + ' : ' + ids.length + ' (' + ids.join(', ') + ')');
+  };
+  for (const t of parCode('à compléter')) rapport.autres.push('registre, à compléter, ' + t);
+  if (!COURT) for (const t of parCode('information')) rapport.autres.push('registre, information, ' + t);
 
+  const ids = new Set(lignes.map((l) => l.id));
+  const texteRegistre = lignes.map((l) => Object.values(l).join(' ')).join('\n');
+  // ENV-07 à 09 et REC-07 à 09 sont des alias des lots ENV-A à ENV-D (décision du 17/12), pas des lignes.
+  const alias = /^(ENV|REC)-0\d$/;
+  const famille = /(?<![\w-])(?:CH|ATT|VER|ECH|DEC|ENV|OPT|AUD|CC|META|ARB)-[A-Z0-9]+(?:-[A-Z0-9]+)?(?![\w-])/g;
+  const section = (texte, debut, fin) => (texte.split(debut)[1] || '').split(fin)[0];
   const suivi = lu('SUIVI.md');
-  const s0 = (suivi.split(/^## 0\./m)[1] || '').split(/^## 1\./m)[0];
-  if (!s0) rapport.autres.push('SUIVI.md : section « ## 0. » introuvable, écarts avec le registre non contrôlés');
-  else {
-    const ids = new Set(lignes.map((l) => l.id));
-    // ENV-07 à 09 et REC-07 à 09 sont des alias des lots ENV-A à ENV-D (décision du 17/12), pas des lignes.
-    const alias = /^(ENV|REC)-0\d$/;
-    const cites = [...new Set(s0.match(/\b(?:CH|ATT|VER|ECH|DEC|ENV|OPT|AUD|CC|META)-[A-Z0-9]+(?:-[A-Z0-9]+)?\b/g) || [])];
-    const absents = cites.filter((id) => !ids.has(id) && !alias.test(id));
-    if (absents.length) rapport.autres.push('SUIVI.md §0 cite des identifiants absents du registre : ' + absents.join(', '));
-    const dernier = Number(git(['log', '-1', '--format=%ct', '--', 'SUIVI.md'], root)) || 0;
-    if (dernier) {
-      const annee = new Date(dernier * 1000).getFullYear();
-      // titre de §0 (sa première ligne, après « ## 0. ») et sous-titres « ### » de la section
-      const titres = s0.split('\n').filter((l, i) => i === 0 || /^### /.test(l)).join(' ');
-      const dates = [...titres.matchAll(/\b(\d{1,2})\/(\d{1,2})(?:\/(\d{4}))?\b/g)].map((m) => Date.UTC(Number(m[3] || annee), Number(m[2]) - 1, Number(m[1])) / 1000);
-      if (dates.length) {
-        const affichee = Math.max(...dates), jours = Math.floor((dernier - affichee) / 86400);
-        if (jours >= 2) rapport.autres.push('SUIVI.md §0 se dit à jour au ' + new Date(affichee * 1000).toLocaleDateString('fr-FR', { timeZone: 'UTC' }) + ' mais le fichier a été commité le ' + new Date(dernier * 1000).toLocaleDateString('fr-FR', { timeZone: 'Europe/Paris' }) + ' (' + jours + ' j) : mettre à jour la date des titres de §0');
-      }
+  const s0 = section(suivi, /^## 0\./m, /^## 1\./m);
+  const sources = [
+    ['SUIVI.md §0', s0],
+    ['SUIVI.md §4', section(suivi, /^## 4\./m, /^## 5\./m)],
+    ['IDEES.md « Plan en cours »', fs.existsSync(path.join(root, 'IDEES.md')) ? section(lu('IDEES.md'), /^## Plan en cours/m, /^## /m) : ''],
+  ];
+  for (const [nom, texte] of sources) {
+    if (!texte) { rapport.autres.push(nom + ' introuvable : écarts avec le registre non contrôlés'); continue; }
+    const cites = [...new Set(texte.match(famille) || [])];
+    const absents = cites.filter((id) => !/^DEC-\d{3}$/.test(id) && !ids.has(id) && !alias.test(id));
+    if (absents.length) rapport.autres.push(nom + ' cite des identifiants absents du registre : ' + absents.join(', '));
+    const oads = cites.filter((id) => /^DEC-\d{3}$/.test(id) && !texteRegistre.includes(id));
+    if (oads.length) rapport.autres.push(nom + ' cite des décisions de l’OADS qu’aucune ligne du registre ne mentionne : ' + oads.join(', '));
+  }
+  const dernier = Number(git(['log', '-1', '--format=%ct', '--', 'SUIVI.md'], root)) || 0;
+  if (s0 && dernier) {
+    const annee = new Date(dernier * 1000).getFullYear();
+    // titre de §0 (sa première ligne, après « ## 0. ») et sous-titres « ### » de la section
+    const titres = s0.split('\n').filter((l, i) => i === 0 || /^### /.test(l)).join(' ');
+    const dates = [...titres.matchAll(/\b(\d{1,2})\/(\d{1,2})(?:\/(\d{4}))?\b/g)].map((m) => Date.UTC(Number(m[3] || annee), Number(m[2]) - 1, Number(m[1])) / 1000);
+    if (dates.length) {
+      const affichee = Math.max(...dates), jours = Math.floor((dernier - affichee) / 86400);
+      if (jours >= 2) rapport.autres.push('SUIVI.md §0 se dit à jour au ' + new Date(affichee * 1000).toLocaleDateString('fr-FR', { timeZone: 'UTC' }) + ' mais le fichier a été commité le ' + new Date(dernier * 1000).toLocaleDateString('fr-FR', { timeZone: 'Europe/Paris' }) + ' (' + jours + ' j) : mettre à jour la date des titres de §0');
     }
   }
 } catch (e) { rapport.autres.push('contrôle SUIVI.md / registre impossible (' + e.message + ')'); }

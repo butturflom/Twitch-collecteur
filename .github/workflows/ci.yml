@@ -64,3 +64,6 @@ jobs:
 
       - name: "Envois retenus : aucune perte, aucun double compte, deux collecteurs alignés"
         run: node scripts/test-envois-retenus.mjs
+
+      - name: "Control Center : registre, marqueurs, rattachements, filtres (ENV-C)"
+        run: node --test control-center/tests/*.test.mjs

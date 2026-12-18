@@ -1,6 +1,6 @@
 // Control Center relié au travail (CC2). Node seul. Fonctionne depuis n'importe quel dossier :
 // il agit sur le dépôt (ou le worktree) où se trouve ce fichier.
-//   node scripts/cc.mjs lot <ID> "<statut>" [--preuve "…"] [--validation "…"] [--resume "…"] [--auteur "…"]
+//   node scripts/cc.mjs lot <ID> "<statut>" [--preuve "…"] [--validation "…"] [--resume "…"] [--auteur "…"] [--marqueur "CLÉ : valeur"]
 //   node scripts/cc.mjs sync
 // « lot » change une ligne de control-center/data/registry.csv et ajoute une note à journal.csv (versionné).
 // « sync » régénère journal-auto.csv (non versionné) depuis git et CHANGELOG.md ; il ne modifie aucun fichier versionné.
@@ -9,6 +9,7 @@ import path from 'path';
 import { execFileSync } from 'child_process';
 import { fileURLToPath } from 'url';
 import { lireCsv, champCsv, ligneCsv } from './cc-csv.mjs';
+import { chargerScripts } from './cc-registre.mjs';
 
 const RACINE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DONNEES = path.join(RACINE, 'control-center', 'data');
@@ -23,8 +24,11 @@ const VALIDATIONS = ['non demandée', 'en attente', 'validée', 'validée sous c
 const EXIGE_PREUVE = { 'terminé techniquement': 'une preuve', 'abandonné': 'une décision sourcée' };
 
 const USAGE = `Usage :
-  node scripts/cc.mjs lot <ID> "<statut>" [--preuve "…"] [--validation "…"] [--resume "…"] [--auteur "…"]
+  node scripts/cc.mjs lot <ID> "<statut>" [--preuve "…"] [--validation "…"] [--resume "…"] [--auteur "…"] [--marqueur "CLÉ : valeur"]
   node scripts/cc.mjs sync
+Marqueur : un seul par appel, écrit en tête de prochaine_action et validé par control-center/marqueurs.js
+  (ex. --marqueur "AUTORISATION : accordée (D17-14)", "SUSPENDU : D17-9", "BLOQUÉ PAR : autorisation").
+  Il recopie une autorisation consignée ailleurs (SUIVI.md, décision) : il n'en accorde aucune.
 Statuts : ${STATUTS.join(', ')}
 Validations : ${VALIDATIONS.join(', ')}`;
 
@@ -47,7 +51,7 @@ function lireOptions(args) {
     const a = args[i];
     if (!a.startsWith('--')) { positions.push(a); continue; }
     const nom = a.slice(2);
-    if (!['preuve', 'validation', 'resume', 'auteur'].includes(nom)) throw new Refus(`option inconnue : ${a}`);
+    if (!['preuve', 'validation', 'resume', 'auteur', 'marqueur'].includes(nom)) throw new Refus(`option inconnue : ${a}`);
     const v = args[++i];
     if (v === undefined || v.startsWith('--') || !uneLigne(v)) throw new Refus(`${a} attend un texte`);
     options[nom] = uneLigne(v);
@@ -89,7 +93,7 @@ function lot(args) {
   const texte = fs.readFileSync(REGISTRE, 'utf8');
   const [entete, ...lignes] = lireCsv(texte);
   const col = Object.fromEntries(entete.map((c, i) => [c.valeur, i]));
-  for (const c of ['id', 'type', 'statut_prudent', 'preuve_disponible', 'validation_utilisateur']) {
+  for (const c of ['id', 'type', 'statut_prudent', 'preuve_disponible', 'validation_utilisateur', 'prochaine_action']) {
     if (col[c] === undefined) throw new Refus(`colonne « ${c} » absente du registre`);
   }
   const trouvees = lignes.filter((l) => l[col.id].valeur === id);
@@ -109,6 +113,15 @@ function lot(args) {
     if (preuve !== ancienne) changements.preuve_disponible = preuve;
   }
   if (options.validation && options.validation !== avant.validation) changements.validation_utilisateur = options.validation;
+  if (options.marqueur) {
+    const i = options.marqueur.indexOf(':');
+    if (i < 0) throw new Refus('--marqueur attend « CLÉ : valeur »');
+    const ancienne = ligne[col.prochaine_action].valeur;
+    let nouvelle;
+    try { nouvelle = chargerScripts().Marqueurs.ecrire(ancienne, options.marqueur.slice(0, i), options.marqueur.slice(i + 1)); }
+    catch (e) { throw new Refus(`marqueur refusé : ${e.message}`); }
+    if (nouvelle !== ancienne) changements.prochaine_action = nouvelle;
+  }
   if (!Object.keys(changements).length && !options.resume) throw new Refus(`rien à changer sur « ${id} » (ajoute --resume "…" pour une simple note)`);
 
   // Seuls les champs modifiés sont réécrits, de la fin vers le début : le reste du fichier reste identique à l'octet près.
@@ -124,7 +137,7 @@ function lot(args) {
     aujourdhui(),
     ligne[col.type].valeur,
     id,
-    options.resume ? `${options.resume} (${etat}${valid})` : etat + valid,
+    (options.resume ? `${options.resume} (${etat}${valid})` : etat + valid) + (changements.prochaine_action ? ` ; marqueur ${options.marqueur}` : ''),
     options.preuve ? qualifier(options.preuve) : '',
     options.auteur || 'non précisé',
   ];
