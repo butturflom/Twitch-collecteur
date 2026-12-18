@@ -42,9 +42,10 @@ L'OADS décrit des états de référence (constats techniques sur le commit `9a9
 | Q5, Q9, Q11 | confirmation absente | tranchées : D17-9 à D17-11 |
 | C12 (règle `ask` Supabase) | à démontrer | configurée (`mcp__claude_ai_Supabase`, `mcp__Supabase`) ; jamais observée en action : ENV-B |
 | ENV-A | correction B02 proposée | fait (PR #249, ENV-A.2, D17-13) ; cible −15 % brut non atteinte, consignée |
-| ENV-B, ENV-C | non commencés | ENV-B en cours ; ENV-C à faire |
+| ENV-B, ENV-C | non commencés | ENV-B fait (PR #253, D17-15) ; ENV-C : C-1 à C-3 faits (PR #256, #257), C-4 en revue, C-5 non autorisé (D17-16) ; actualisé le 18/12 |
 | ENV-D | « suspendu » (`implementation/ROADMAP-INDEX.csv`) | **à faire, inventaire seulement** (D17-10, D17-13) : la mention « suspendu » est erronée |
 | OPT-T2 / G1 | bloqué | fait ; G1 franchie (D17-14) |
+| Chantiers suspendus DEC-061 à 074 | S | toujours S ; suivis au registre par SUS-061 à SUS-074, sans réactivation (D17-16) ; actualisé le 18/12 |
 | OPT-T3 | bloqué | fait : PR #252 fusionnée le 18/12 (`decba5f`) |
 
 `implementation/ROADMAP-INDEX.csv` est une vue de transfert, **pas un registre** : ne pas l'importer dans `control-center/`.
