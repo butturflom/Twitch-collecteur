@@ -28,7 +28,8 @@ Avant d'agir, classe la demande dans ce tableau. Une demande simple tient en une
 | Question simple, explication | Réponse directe, sans skill ni agent |
 | Idée nouvelle | Section « Idées et plans » ci-dessous : range dans `IDEES.md`, évalue |
 | Modification de `app/src` | Worktree isolé, puis `/verifier` avant commit (au minimum `npm run build`) |
-| Design d'une page ou d'un composant | Skill `ui-ux-pro-max` (`scripts/search.py`), en tenant compte de `DESIGN.md` |
+| Direction artistique, palette, typographie, identité, référentiel externe (OADS) | Lis `SUIVI.md` D17-1 à D17-3 et `DESIGN.md`. Tant que l'OADS complet n'est pas dans `design/oads/`, ne présente aucune palette, police ni composant comme officiels et n'écris aucun fichier de design. Une exploration se fait seulement sur demande, étiquetée « non officielle, en attente de l'OADS ». Une décision déjà consignée se cite, elle ne se reconsigne pas |
+| Design d'une page ou d'un composant | Skill `ui-ux-pro-max` (`scripts/search.py`), en tenant compte de `DESIGN.md` ; outil de recherche et de critique (section « Outils 3D et design ») |
 | 3D : génération de modèles ou scènes (flux Blender) | Connecteur Higgsfield : charger d'abord les instructions du preset (`get_preset_instructions`, `/3d-jutsu` hors Blender Studio), puis `generate_3d` ou `scene_builder_3d_*`. Devis avant chaque génération |
 | Code Three.js | Skill `three-js` ; prototype isolé d'abord (critère go/no-go écrit) |
 | Vérification de rendu | `/verifier` (captures Chrome headless) ; Playwright seulement pour les clics, survols et états, sur `npm run dev` |
@@ -102,7 +103,7 @@ Décision de l'utilisateur (27/11) : il ne veut ni choisir le modèle ni gérer 
 
 - Three.js est un **complément** autorisé à modifier le code (décision de l'utilisateur, 25/11). Le moteur de la Carte reste impératif dans `legacy.js` : Three.js ne le remplace pas sans nouvelle décision.
 - Sur une surface neuve : prototype isolé (page à part, mode démo), critère go/no-go écrit (poids, images par seconde, `file://`), puis intégration. Three.js doit tenir dans le fichier HTML unique.
-- `ui-ux-pro-max` : suggestions. `DESIGN.md` prime ; le contraste 4,5:1 et `prefers-reduced-motion` ne se négocient pas.
+- `ui-ux-pro-max` : outil de recherche et de critique, suggestions seulement. `DESIGN.md` prime, puis l'OADS à sa réception (D17-2) ; le contraste 4,5:1 et `prefers-reduced-motion` ne se négocient pas. Pas de `--design-system` ni de `--persist` sans accord explicite de l'utilisateur, et aucun dossier `design-system/` écrit : le skill ne crée pas de Design System concurrent de l'OADS. Son `SKILL.md` décrit ces options ; il reste tel quel (procédure externe), cette règle le cadre.
 - Higgsfield : charger les instructions du preset avant tout appel, devis avant chaque génération.
 - Playwright : clics, survols, états. Pour un rendu standard : `/verifier`.
 
