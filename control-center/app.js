@@ -149,13 +149,8 @@ function renderBars() {
 }
 // Étape d'une ligne : règle partagée avec l'audit et les tests (regroupement.js).
 function taskBucket(row) { return Regroupement.etape(row); }
-function workstreamState(items) {
-  const counts = { done: 0, active: 0, todo: 0 };
-  items.forEach(function(item) { counts[taskBucket(item)] += 1; });
-  if (counts.done === items.length) return { key: "done", label: "Réalisé selon les sources" };
-  if (counts.done > 0 || counts.active > 0) return { key: "active", label: "En cours / à confirmer" };
-  return { key: "todo", label: "À réaliser / planifié" };
-}
+// État d'un chantier (règle partagée, regroupement.js) : « Suspendu — décision consignée » si toutes ses lignes le sont.
+function workstreamState(items) { return Regroupement.etatGroupe(items); }
 // Pastilles d'une ligne : état, validation, autorisation, maturité, suspension, anomalies. Le Control Center
 // représente des autorisations consignées ailleurs (SUIVI.md, décisions) ; il n'en accorde aucune.
 const AUTH_TAG = { "accordée": "green", "non accordée": "red", "non requise": "cyan", "indéterminée": "amber" };
@@ -210,7 +205,7 @@ function renderProgress() {
   $("#workstream-board").innerHTML = groups.map(function(group) {
     const list = group.items.map(function(item) { const bucket = taskBucket(item); return '<li><span class="mini-dot ' + bucket + '"></span><span><b>' + esc(item.id) + '</b> ' + esc(item.chantier_ou_tache) + ' ' + rowTags(item, anomalies) + rowLinks(item, v.rattachements[indexOf.get(item)], byId) + '</span><em>' + (bucket === "done" ? "réalisé" : bucket === "active" ? "à confirmer" : "à faire") + '</em></li>'; }).join("");
     const owners = Array.from(new Set(group.items.map(function(item) { return item.responsable || "À attribuer"; }))).join(", "), dependencyCount = group.items.filter(function(item) { return item.dependances; }).length;
-    return '<article class="workstream ' + group.state.key + '"><div class="workstream-head"><div><p class="eyebrow">' + group.stream.id + '</p><h2>' + group.stream.title + '</h2><p>' + group.stream.description + '</p></div><span class="tag ' + (group.state.key === "done" ? "green" : group.state.key === "active" ? "amber" : "cyan") + '">' + group.state.label + '</span></div><div class="workstream-counts"><span><b>' + group.counts.done + '</b> réalisé</span><span><b>' + group.counts.active + '</b> en cours</span><span><b>' + group.counts.todo + '</b> à faire</span></div><div class="workstream-meta"><span><b>Responsable(s)</b> ' + esc(owners) + '</span><span><b>Dépendances</b> ' + dependencyCount + ' tâche(s) liées</span></div><ul>' + list + '</ul></article>';
+    return '<article class="workstream ' + group.state.key + '"><div class="workstream-head"><div><p class="eyebrow">' + group.stream.id + '</p><h2>' + group.stream.title + '</h2><p>' + group.stream.description + '</p></div><span class="tag ' + ({ done: "green", closed: "green", active: "amber", suspended: "violet" }[group.state.key] || "cyan") + '">' + group.state.label + '</span></div><div class="workstream-counts"><span><b>' + group.counts.done + '</b> réalisé</span><span><b>' + group.counts.active + '</b> en cours</span><span><b>' + group.counts.todo + '</b> à faire</span></div><div class="workstream-meta"><span><b>Responsable(s)</b> ' + esc(owners) + '</span><span><b>Dépendances</b> ' + dependencyCount + ' tâche(s) liées</span></div><ul>' + list + '</ul></article>';
   }).join("") || '<p class="muted">Aucune ligne pour ce filtre.</p>';
 }
 function renderTimeline() {

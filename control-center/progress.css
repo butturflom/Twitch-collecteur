@@ -8,6 +8,7 @@
 .workstream{border:1px solid var(--line);background:rgba(18,17,38,.78);border-radius:13px;padding:20px;box-shadow:var(--shadow)}
 .workstream.done{border-color:rgba(112,220,171,.3)}
 .workstream.active{border-color:rgba(255,210,123,.22)}
+.workstream.suspended{border-style:dashed}
 .workstream-head{display:flex;justify-content:space-between;align-items:flex-start;gap:15px}
 .workstream-head h2{margin-bottom:7px}
 .workstream-head p:not(.eyebrow){color:var(--muted);font-size:11px;line-height:1.45;margin:0;max-width:430px}

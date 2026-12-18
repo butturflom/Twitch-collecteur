@@ -1,5 +1,5 @@
-// Tests du Control Center (ENV-C, C-3) : marqueurs, regroupement, contrôle du registre, filtres et compteurs.
-// Lancement : node --test control-center/tests/   (aussi dans la CI, job verifier). Node seul, sans dépendance.
+// Tests du Control Center (ENV-C, C-3 et C-5) : marqueurs, regroupement, contrôle du registre, filtres et compteurs.
+// Lancement : node --test control-center/tests/*.test.mjs   (aussi dans la CI, job verifier). Node seul, sans dépendance.
 // Les cas négatifs utilisent des registres fictifs ; seuls les tests « registre versionné » lisent data/registry.csv.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -185,4 +185,113 @@ test('filtres et compteurs cohérents : ouverts + suspendus + terminés + abando
     assert.deepEqual({ ...vs.tout.parCategorie }, { ouvert: vs.ouverts.totaux.lignes, suspendu: vs.suspendus.totaux.lignes, terminé: vs.termines.totaux.lignes, abandonné: vs.abandonnes.totaux.lignes }, nom);
   }
   assert.throws(() => R.vue([], [], 'inconnu'));
+});
+
+// ---------- C-5 : clôture, suspensions affichées, non-régression du registre versionné ----------
+
+test('registre versionné (C-5) : 133 lignes uniques, 16 suspensions, S4 → S3 conservé en information', () => {
+  const { lignes } = lireRegistre();
+  assert.equal(lignes.length, 133);
+  assert.equal(new Set(lignes.map((l) => l.id)).size, 133);
+  const suspendus = lignes.filter((l) => R.categorie(l) === 'suspendu').map((l) => l.id).sort();
+  assert.deepEqual(suspendus, ['CH-09-3B', 'CH-09-4', ...Array.from({ length: 14 }, (_, i) => 'SUS-0' + (61 + i))].sort());
+  const s4 = R.analyser(lignes, lireAliasW()).filter((a) => a.id === 'S4');
+  assert.deepEqual(s4.map((a) => a.gravite + ':' + a.code), ['information:termine-sur-ouvert']);
+});
+
+test('registre versionné (C-5) : rattachements secondaires affichés une fois chacun, sans double comptage', () => {
+  const { lignes } = lireRegistre();
+  const alias = lireAliasW();
+  const v = R.vue(lignes, alias, 'tout');
+  assert.equal(new Set(idsAffiches(v)).size, idsAffiches(v).length);
+  const ambigus = R.analyser(lignes, alias).filter((a) => a.code === 'rattachement-ambigu').map((a) => a.id);
+  const avecSecondaires = lignes.filter((l, i) => v.rattachements[i].secondaires.length).map((l) => l.id);
+  assert.deepEqual(ambigus.sort(), avecSecondaires.sort());
+  assert.equal(ambigus.length, 17);
+});
+
+test('cartes : un chantier entièrement suspendu affiche « Suspendu — décision consignée », un chantier mixte non', () => {
+  const sus = (id) => L(id, { prochaine_action: '[SUSPENDU : D17-9]' });
+  assert.deepEqual(R.etatGroupe([CH('C1', { prochaine_action: '[SUSPENDU : DEC-061]' })]), { key: 'suspended', label: 'Suspendu — décision consignée' });
+  assert.equal(R.etatGroupe([sus('a'), sus('b')]).key, 'suspended');
+  assert.equal(R.etatGroupe([sus('a'), L('b')]).key, 'todo');
+  assert.equal(R.etatGroupe([L('a', { statut_prudent: 'terminé techniquement' })]).key, 'done');
+  // registre versionné : chaque SUS-0xx est un groupe suspendu
+  const { lignes } = lireRegistre();
+  const r = R.regrouper(lignes, lireAliasW());
+  for (const g of r.groupes.filter((x) => /^SUS-/.test(x.cle))) assert.equal(R.etatGroupe(g.lignes).key, 'suspended', g.cle);
+});
+
+test('cartes : un chantier clos avec abandons affiche « Clos — avec abandons documentés », jamais « Réalisé selon les sources »', () => {
+  const fait = (id) => L(id, { statut_prudent: 'terminé techniquement' });
+  const ab = (id) => L(id, { statut_prudent: 'abandonné' });
+  const clos = { key: 'closed', label: 'Clos — avec abandons documentés' };
+  assert.deepEqual(R.etatGroupe([fait('a'), ab('b')]), clos);
+  assert.deepEqual(R.etatGroupe([ab('a')]), clos);
+  assert.deepEqual(R.etatGroupe([fait('a'), fait('b')]), { key: 'done', label: 'Réalisé selon les sources' });
+  assert.equal(R.etatGroupe([ab('a'), L('b')]).key, 'active');
+  // non-régression : sur le registre versionné, aucun groupe contenant une ligne abandonnée n'est « Réalisé selon les sources »,
+  // et la lecture ne change ni statut ni catégorie
+  const { lignes } = lireRegistre();
+  const avant = JSON.stringify(lignes);
+  const r = R.regrouper(lignes, lireAliasW());
+  for (const g of r.groupes) {
+    const e = R.etatGroupe(g.lignes);
+    if (g.lignes.some((l) => R.categorie(l) === 'abandonné')) assert.notEqual(e.key, 'done', g.cle);
+    if (e.key === 'closed') assert.ok(g.lignes.every((l) => R.etape(l) === 'done'), g.cle);
+  }
+  assert.equal(JSON.stringify(lignes), avant);
+});
+
+test('autorisation « indéterminée » consignée : reste repérable (information), jamais accordée', () => {
+  const l = L('x', { prochaine_action: '[AUTORISATION : indéterminée] recoupement fait' });
+  assert.equal(Marqueurs.autorisation(l).etat, 'indéterminée');
+  const a = R.analyser([l]).filter((x) => x.id === 'x').map((x) => x.gravite + ':' + x.code);
+  assert.deepEqual(a, ['information:indeterminee-explicite']);
+  assert.ok(!codes([L('y', { statut_prudent: 'terminé techniquement', prochaine_action: '[AUTORISATION : indéterminée]' })]).includes('indeterminee-explicite'));
+});
+
+test('clôture : chantier terminé avec sous-lignes ouvertes, par rattachement organisationnel seulement', () => {
+  const ch = CH('C1', { statut_prudent: 'terminé techniquement' });
+  // organisationnel (dépendance vers le chantier, marqueur RATTACHEMENT, sous-chantier) : signalé
+  for (const enfant of [L('a', { dependances: 'C1' }), L('a', { prochaine_action: '[RATTACHEMENT : C1]' }), CH('a', { prochaine_action: '[RATTACHEMENT : C1]' })]) {
+    const r = R.analyser([ch, enfant]).filter((x) => x.code === 'chantier-termine-sous-lignes-ouvertes');
+    assert.equal(r.length, 1); assert.equal(r[0].gravite, 'à compléter'); assert.match(r[0].detail, /\ba\b/);
+  }
+  // technique seulement (la ligne dépend d'une sous-ligne close du chantier) : pas signalé
+  const t = [ch, L('b', { dependances: 'C1', statut_prudent: 'terminé techniquement' }), L('c', { dependances: 'b' })];
+  assert.ok(!codes(t).includes('chantier-termine-sous-lignes-ouvertes'));
+  // sous-ligne suspendue, terminée ou abandonnée : pas ouverte
+  for (const o of [{ prochaine_action: '[SUSPENDU : D17-9]' }, { statut_prudent: 'terminé techniquement' }, { statut_prudent: 'abandonné' }])
+    assert.ok(!codes([ch, L('a', { dependances: 'C1', ...o })]).includes('chantier-termine-sous-lignes-ouvertes'));
+  // chantier ouvert : pas de contrôle
+  assert.ok(!codes([CH('C1'), L('a', { dependances: 'C1' })]).includes('chantier-termine-sous-lignes-ouvertes'));
+});
+
+test('clôture : attente utilisateur close sans décision citée', () => {
+  const A = (o) => L('A1', { type: 'attente utilisateur', statut_prudent: 'terminé techniquement', ...o });
+  const signale = (l) => R.analyser([l]).filter((x) => x.code === 'attente-close-sans-decision').map((x) => x.gravite);
+  assert.deepEqual(signale(A({ preuve_disponible: 'Rapporté : fait le 11/12' })), ['à compléter']);
+  assert.deepEqual(signale(A({ preuve_disponible: 'Recoupé : SUIVI.md §4 (D17-14)' })), []);
+  assert.deepEqual(signale(A({ preuve_disponible: 'Recoupé : DEC-061' })), []);
+  assert.deepEqual(signale(A({ prochaine_action: 'Tranché par message de HU du 18/12' })), []);
+  assert.deepEqual(signale(A({ statut_prudent: 'abandonné' })), []);
+  assert.deepEqual(signale(A({ statut_prudent: 'à faire' })), []);
+});
+
+test('clôture : preuve seulement rapportée = information, pas une erreur ; abandonné jamais compté comme réalisé', () => {
+  const t = R.analyser([L('a', { statut_prudent: 'terminé techniquement', preuve_disponible: 'Rapporté : PR #1' })]);
+  assert.deepEqual(t.map((x) => x.gravite + ':' + x.code), ['information:termine-sur-preuve-rapportee']);
+  assert.deepEqual(R.analyser([L('a', { statut_prudent: 'terminé techniquement', preuve_disponible: 'Recoupé : PR #1' })]), []);
+  assert.equal(R.categorie(L('b', { statut_prudent: 'abandonné' })), 'abandonné');
+  const v = R.vue([L('a', { statut_prudent: 'terminé techniquement' }), L('b', { statut_prudent: 'abandonné' })], [], 'termines');
+  assert.deepEqual(idsAffiches(v), ['a']);
+});
+
+test('contrôles en lecture seule : analyser et etatGroupe ne modifient aucune ligne', () => {
+  const { lignes } = lireRegistre();
+  const avant = JSON.stringify(lignes);
+  R.analyser(lignes, lireAliasW());
+  R.regrouper(lignes, lireAliasW()).groupes.forEach((g) => R.etatGroupe(g.lignes));
+  assert.equal(JSON.stringify(lignes), avant);
 });

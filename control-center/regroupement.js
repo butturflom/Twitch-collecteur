@@ -30,6 +30,8 @@
   function deps(ligne) {
     return String(ligne.dependances || "").split(/[,;|]/).map(function(x) { return x.trim(); }).filter(Boolean);
   }
+  // Décision de l'utilisateur citée : Dxx, Dxx-n, DEC-…, ou un message daté de l'utilisateur (« message de HU du 18/12 »).
+  var DECISION_UTILISATEUR = /\bD\d{1,2}(?:-\d{1,3})?\b|\bDEC-[A-Z0-9-]+|\b(?:utilisateur|HU|propriétaire)\b[^.]{0,40}\b\d{1,2}\/\d{1,2}\b|\b\d{1,2}\/\d{1,2}\b[^.]{0,40}\b(?:utilisateur|HU|propriétaire)\b/i;
   function historique(ligne) { return ligne.statut_prudent === "terminé techniquement" || ligne.statut_prudent === "abandonné"; }
 
   // Catégorie : « terminé » et « abandonné » restent distincts (l'historique les réunit seulement à l'affichage) ;
@@ -49,6 +51,20 @@
     if (/en cours|en revue|bloqué|contradic|inconnu|à confirmer|arbitr|partiel|attend|non accessible|en attente|documenté avec réserves/.test(s)) return "active";
     if (/à faire|planif|proposé|non lancé|à préparer|à clarifier/.test(s)) return "todo";
     return "active";
+  }
+
+  // État affiché d'un chantier, calculé sur toutes ses lignes (quel que soit le filtre). Un chantier dont toutes les
+  // lignes sont suspendues l'affiche explicitement (ENV-C, C-5) : la suspension n'est ni « à faire » ni un abandon ;
+  // un chantier clos avec abandons ne se lit pas « réalisé ».
+  function etatGroupe(lignes) {
+    if (lignes.length && lignes.every(function(l) { return categorie(l) === "suspendu"; })) return { key: "suspended", label: "Suspendu — décision consignée" };
+    var c = { done: 0, active: 0, todo: 0 };
+    lignes.forEach(function(l) { c[etape(l)]++; });
+    // Toutes closes dont au moins une abandonnée : lecture visuelle seulement, aucun statut ni donnée modifiés (C-5).
+    if (c.done === lignes.length && lignes.some(function(l) { return categorie(l) === "abandonné"; })) return { key: "closed", label: "Clos — avec abandons documentés" };
+    if (c.done === lignes.length) return { key: "done", label: "Réalisé selon les sources" };
+    if (c.done > 0 || c.active > 0) return { key: "active", label: "En cours / à confirmer" };
+    return { key: "todo", label: "À réaliser / planifié" };
   }
 
   function regrouper(lignes, alias) {
@@ -152,6 +168,9 @@
       if (m.REPRISE && !m.SUSPENDU) signale("information", "reprise-sans-suspension", l.id, "REPRISE sans SUSPENDU");
       if (ouvert && l.type === "lot" && !M().autorisation(l).explicite) signale("à compléter", "autorisation-indeterminee", l.id, "lot ouvert sans marqueur AUTORISATION : indéterminée (jamais « autorisé » par défaut)");
       var a = M().autorisation(l);
+      if (ouvert && a.explicite && a.etat === "indéterminée") signale("information", "indeterminee-explicite", l.id, "autorisation consignée comme « indéterminée » : ni accordée ni refusée, à trancher");
+      if (l.statut_prudent === "terminé techniquement" && /^\s*Rapporté/i.test(l.preuve_disponible || "")) signale("information", "termine-sur-preuve-rapportee", l.id, "terminée sur une preuve seulement rapportée : à recouper, pas invalide pour autant");
+      if (l.type === "attente utilisateur" && l.statut_prudent === "terminé techniquement" && !DECISION_UTILISATEUR.test((l.preuve_disponible || "") + " " + (l.prochaine_action || ""))) signale("à compléter", "attente-close-sans-decision", l.id, "attente utilisateur close sans décision citée (Dxx, DEC-… ou message daté de l'utilisateur)");
       if (a.explicite && a.etat === "non accordée" && /^(en cours|en revue)$/.test(l.statut_prudent)) signale("erreur", "execution-non-autorisee", l.id, "« " + l.statut_prudent + " » alors que l'autorisation est « non accordée »");
     });
     // Cycles (parcours en profondeur, chaque cycle signalé une fois).
@@ -171,8 +190,21 @@
       wvus[w.id] = true;
       (w.ids || []).forEach(function(x) { if (!(x in idx)) signale("erreur", "alias-invalide", w.id, "le groupe " + w.id + " cite « " + x + " », absent du registre"); });
     });
-    // Rattachements ambigus : information, la ligne reste dans un seul groupe.
     var r = regrouper(lignes, alias);
+    // Chantier terminé dont une ligne rattachée est encore ouverte. Seuls comptent les rattachements organisationnels
+    // (groupe W, marqueur RATTACHEMENT, dépendance vers le chantier) et les sous-chantiers ; une dépendance technique
+    // ne fait pas d'une ligne une sous-ligne. Une ligne suspendue n'est pas ouverte.
+    var ouvertesDe = {};
+    lignes.forEach(function(l, i) {
+      var p = r.rattachements[i].principal;
+      if (l.type !== "chantier" && p.nature === "organisationnel" && categorie(l) === "ouvert") (ouvertesDe[p.cle] = ouvertesDe[p.cle] || []).push(l.id);
+    });
+    r.groupes.forEach(function(g) { if (g.parent && g.chantier && categorie(g.chantier) === "ouvert") (ouvertesDe[g.parent] = ouvertesDe[g.parent] || []).push(g.chantier.id); });
+    r.groupes.forEach(function(g) {
+      var c = g.chantier;
+      if (c && c.statut_prudent === "terminé techniquement" && ouvertesDe[g.cle]) signale("à compléter", "chantier-termine-sous-lignes-ouvertes", c.id, "chantier terminé alors que ces lignes rattachées sont ouvertes : " + ouvertesDe[g.cle].join(", "));
+    });
+    // Rattachements ambigus : information, la ligne reste dans un seul groupe.
     lignes.forEach(function(l, i) {
       var s = r.rattachements[i].secondaires;
       if (s.length) signale("information", "rattachement-ambigu", l.id, "principal " + r.rattachements[i].principal.cle + " ; aussi " + s.map(function(x) { return x.cle + " (via " + x.via + ", " + x.nature + ")"; }).join(", "));
@@ -197,5 +229,5 @@
     return { filtre: filtre, groupes: groupes, totaux: totaux, parCategorie: parCategorie, rattachements: r.rattachements, regroupement: r };
   }
 
-  racine.Regroupement = { regrouper: regrouper, analyser: analyser, vue: vue, categorie: categorie, etape: etape, deps: deps, NON_RATTACHEES: NON_RATTACHEES, FILTRES: FILTRES };
+  racine.Regroupement = { regrouper: regrouper, analyser: analyser, vue: vue, etatGroupe: etatGroupe, categorie: categorie, etape: etape, deps: deps, NON_RATTACHEES: NON_RATTACHEES, FILTRES: FILTRES };
 })(typeof globalThis !== "undefined" ? globalThis : this);
