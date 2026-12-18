@@ -1,0 +1,21 @@
+id,objet,dependances_proposees,responsable_propose,etat_documentaire,preuve_rapportee,critere_sortie
+OPT-T0,Sauvegarde et consignation,,Orchestrateur,en revue,PR 248 fusionnée rapportée; tags et clôture à confirmer,"Inventaire, SHA, confidentialité, C12 et exceptions"
+OPT-T1,Baseline non-régression,OPT-T0,Orchestrateur,en revue,"Annexe C, 64 captures, tests rapportés",Préserver baseline; vérifier reproductibilité et limites
+TR-03.10,Consolidation v1.0,,ChatGPT,livré pour recette,"OADS v1.0, manifeste et audit final","Manifestes, index, arbitrages et paquet de transfert"
+OPT-T2,Recette OADS,"TR-03.10, OPT-T0, OPT-T1",Orchestrateur,bloqué,ATT-13,"Rapport §14, accord recevable G1"
+OPT-T3,Bascule documentaire,OPT-T2,Orchestrateur,bloqué,,"Autorité unique, audit, archive Deep Space"
+OPT-T4,Alias de tokens à rendu constant,"OPT-T3, OPT-T1",Orchestrateur,bloqué,,"RG, captures et exports, rollback"
+OPT-T5,Prototype pilote isolé,OPT-T4,Orchestrateur,bloqué,,"Choix propriétaire, budget, critères go/no-go"
+OPT-T6,Intégration pilote,OPT-T5,Orchestrateur,bloqué,,"Parité, tests, accord; déploiement distinct"
+OPT-T7,Migration pages une par une,OPT-T6,Orchestrateur,bloqué,,"Chaque page validée, version/changelog"
+OPT-T8,Carte et 3D,OPT-T7,Orchestrateur,bloqué,,"Benchmark comparable, fallback, parité, accord moteur"
+OPT-T9,"Partage, rapports et vitrine",OPT-T8,Orchestrateur,bloqué,,"Exports, confidentialité, publication distincte"
+OPT-T10,"Logo, Bean et accueil",OPT-T9,Orchestrateur,bloqué,,Assets validés; aucune reprise implicite animation
+OPT-T11,Audit et clôture,OPT-T10,Orchestrateur,bloqué,,"Audit, preuves, archives, bilan, alias contrôlés"
+ENV-A,Contexte et efficacité,,Orchestrateur,en revue,36 exécutions rapportées; objectif brut non atteint,"B02, sécurité, A-09, accord avant fusion"
+ENV-B,Routage et permissions,,Orchestrateur,à faire,CORRESPONDANCE-ENV,"B03, C12, skills; autorisation distincte"
+ENV-C,Control Center,,Orchestrateur,à faire,CORRESPONDANCE-ENV,"Visibilité exhaustive, conventions, tests registre"
+ENV-D,Maintenance Git,,Orchestrateur,suspendu,Inventaire T0,Aucune suppression; autorisation distincte
+OPT-A1,Noms réels démo,OPT-T1,Orchestrateur,à faire,13 captures signalées,"Correction isolée autorisée séparément, anonymisation vérifiée"
+OPT-A2,Mesure Carte GPU,OPT-T1,Orchestrateur,à faire,22–30 FPS sans GPU à 100,Mesures PC comparables avant conclusion
+OPT-A3,Planète sans nom,OPT-T1,Orchestrateur,à faire,Annexe C,"Identifier origine, fallback; correction séparée"

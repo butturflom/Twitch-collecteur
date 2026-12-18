@@ -1,0 +1,9 @@
+# Patrimoine et référence existante
+Deux patrimoines séparés : cible artistique consultative et preuve de l'existant. Les 64 PNG T1 sont indexés avec empreinte, dimensions et chemin interne. Les 13 signalements de noms réels proviennent de mesures.json; absence de signalement ne vaut pas anonymisation. Toutes les captures restent privées. Aucun nom réel recopié dans l'index. Le ZIP original est conservé séparément, sans modification.
+
+Référence T1 : ee25263; PR documentaire #248 fusionnée selon vérification précédente, ff604dc0. Ne pas confondre les commits. A1–A3 restent ouverts. Les captures ne prouvent pas à elles seules la conformité fonctionnelle, statistique ou d'accessibilité. Comparer même fixture, écran, état, navigateur et commit; conserver la baseline et les nouvelles campagnes séparément.
+
+Deep Space v2 : référence de maintenance de l'existant jusqu'à bascule OPT-T3. Y2K : historique. Les documents DESIGN.md, ART_DIRECTION.md et UI_DESIGN_SYSTEM.md sont disponibles séparément; le PDF maître du 09/12 et les archives locales originales ne sont pas établis comme présents dans cette livraison. Demander les pièces manquantes si nécessaires. Ne rien supprimer ni déplacer dans le dépôt. Les travaux suspendus DEC-061–074 et motion/CHANTIERS-SUSPENDUS.md restent suspendus; les planches ne constituent pas une autorisation de reprise.
+
+## Contrat de validation candidat
+VR01 intégrité des originaux; VR02 identifiants uniques; VR03 correspondance image/décision vérifiée; VR04 séparation cible/existant; VR05 confidentialité et droits; VR06 absence de reproduction contradictoire; VR07 parité analytique; VR08 accessibilité réelle; VR09 preuve de mouvement; VR10 conservation historique; VR11 routage contextuel; VR12 retour arrière. VR01–02 contrôles structurels effectués sur les fichiers disponibles; VR03–12 non validés intégralement.
