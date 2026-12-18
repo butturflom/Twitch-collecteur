@@ -186,6 +186,10 @@ try {
 //    b) identifiants cités dans SUIVI.md §0 et §4 et dans « Plan en cours » d'IDEES.md, absents du registre ;
 //       décisions de l'OADS (DEC-0xx) citées sans ligne du registre qui les mentionne ;
 //    c) date affichée dans les titres de SUIVI.md §0 plus ancienne que le dernier commit de SUIVI.md.
+//    d) contrôles de clôture (C-5) : chantier terminé sur des lignes rattachées ouvertes, attente close sans décision
+//       (à compléter) ; preuve seulement rapportée, autorisation « indéterminée » consignée (information) ;
+//       commits de la branche (depuis origin/main) qui modifient SUIVI.md sans le registre (information, D5).
+//    Tout est en lecture seule : aucun contrôle ne corrige le registre.
 try {
   const lu = (f) => fs.readFileSync(path.join(root, f), 'utf8');
   const { chargerScripts, lireRegistre, lireAliasW } = await import('./cc-registre.mjs');
@@ -236,6 +240,14 @@ try {
       if (jours >= 2) rapport.autres.push('SUIVI.md §0 se dit à jour au ' + new Date(affichee * 1000).toLocaleDateString('fr-FR', { timeZone: 'UTC' }) + ' mais le fichier a été commité le ' + new Date(dernier * 1000).toLocaleDateString('fr-FR', { timeZone: 'Europe/Paris' }) + ' (' + jours + ' j) : mettre à jour la date des titres de §0');
     }
   }
+  // d) D5 : SUIVI.md et le registre changent dans la même PR. Commits propres à la branche seulement (fusions exclues).
+  let base = '';
+  try { base = git(['merge-base', 'HEAD', 'origin/main'], root); } catch { base = ''; }
+  if (base) {
+    const seuls = git(['log', '--no-merges', '--format=%h', base + '..HEAD', '--', 'SUIVI.md'], root).split('\n').filter(Boolean)
+      .filter((h) => !git(['show', '--name-only', '--format=', h], root).split('\n').includes('control-center/data/registry.csv'));
+    if (seuls.length && !COURT) rapport.autres.push('registre, information, suivi-sans-registre : ' + seuls.length + ' commit(s) de la branche modifient SUIVI.md sans control-center/data/registry.csv (' + seuls.join(', ') + ') ; vérifier que le registre suit dans la même PR (D5)');
+  } else if (!COURT) rapport.autres.push('registre, information : origin/main introuvable, contrôle SUIVI.md sans registre (D5) non fait');
 } catch (e) { rapport.autres.push('contrôle SUIVI.md / registre impossible (' + e.message + ')'); }
 
 // Restitution

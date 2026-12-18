@@ -31,6 +31,7 @@ Le registre garde ses 10 colonnes (D17-13). L'autorisation, la suspension, la ca
 - `SUSPENDU : <décision>` (avec `REPRISE : <conditions>`) : ni abandonné ni bloqué ; visible et filtrable, exclu des travaux ouverts. La suspension cite une décision.
 - `BLOQUÉ PAR : dépendance <id> | autorisation | externe (…)` : la cause d'un état « bloqué ».
 - Un marqueur mal formé est une anomalie : l'audit le signale et l'autorisation de la ligne redevient indéterminée.
+- Clôture (C-5) : les obligations sont dans la section « Clôture » de `.claude/agents/orchestrateur.md`, seule table. L'écran et l'audit signalent, sans rien corriger, un chantier terminé dont une ligne rattachée (organisationnellement) est ouverte, une attente close sans décision citée, une preuve seulement rapportée et une autorisation consignée « indéterminée ». Un chantier entièrement suspendu affiche « Suspendu — décision consignée ».
 
 Tests : `node --test control-center/tests/*.test.mjs` (registres fictifs pour les cas négatifs), lancés aussi par la CI.
 

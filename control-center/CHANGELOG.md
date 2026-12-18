@@ -1,5 +1,14 @@
 # Historique Control Center
 
+## 0.8.0 — 18 décembre 2026
+
+- ENV-C, lot C-5 (autorisé seul par l'utilisateur le 18/12, D17-17). Schéma du registre inchangé ; seule la ligne ENV-C est mise à jour (suivi).
+- Clôture : table unique des obligations de clôture dans `.claude/agents/orchestrateur.md` (section « Clôture »), renvoi et règle minimale dans `CLAUDE.md`.
+- `regroupement.js`, contrôles de clôture en lecture seule : chantier terminé dont une ligne rattachée (rattachement organisationnel ou sous-chantier, jamais une dépendance technique) est ouverte, et attente utilisateur close sans décision citée (« à compléter ») ; ligne terminée sur une preuve seulement rapportée, autorisation consignée « indéterminée » (information). Aucun contrôle ne corrige le registre.
+- Écran : un chantier dont toutes les lignes sont suspendues affiche « Suspendu — décision consignée » (règle partagée `etatGroupe`), en violet et en pointillés.
+- `scripts/audit-projet.mjs` : les mêmes contrôles, plus les commits de la branche qui modifient `SUIVI.md` sans le registre (information, D5).
+- Tests : 25 (17 conservés, 8 nouveaux : 133 lignes uniques, 16 suspensions, S4 en information, rattachements secondaires, cartes suspendues, indéterminées repérables, clôture des chantiers et des attentes, preuve rapportée, lecture seule).
+
 ## 0.7.0 — 18 décembre 2026
 
 - ENV-C, lot C-3 (autorisé par l'utilisateur le 18/12, arbitrages du plan C-3 à C-5). Schéma du registre inchangé, registre non modifié.

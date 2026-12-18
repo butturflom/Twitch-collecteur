@@ -59,7 +59,7 @@ Le plan global d'audit et de préparation des chantiers est `PLAN-AUDIT-OVERLAP.
 
 ## Sessions sans l'agent orchestrateur
 
-Fils de projet, sessions cloud ou session lancée sans `--agent` : ce fichier est souvent la seule règle chargée. Appliquer les niveaux d'autorisation N0 à N3 et les trois cas de « Confirmer avant d'agir » de `.claude/agents/orchestrateur.md` (il fait foi). En particulier : Supabase en direct, même en lecture, demande un accord explicite de l'utilisateur, demandé par la session elle-même ; une règle `ask` de `.claude/settings.json` ne garantit pas une invite hors du PC (une session cloud peut tourner en mode automatique, hors du dossier du dépôt). Apparence : `DESIGN.md` Partie I (statuts, paliers de lecture de l'OADS, réserves) ; une règle de l'OADS n'autorise jamais à elle seule une modification de l'application.
+Fils de projet, sessions cloud ou session lancée sans `--agent` : ce fichier est souvent la seule règle chargée. Appliquer les niveaux d'autorisation N0 à N3 et les trois cas de « Confirmer avant d'agir » de `.claude/agents/orchestrateur.md` (il fait foi). En particulier : Supabase en direct, même en lecture, demande un accord explicite de l'utilisateur, demandé par la session elle-même ; une règle `ask` de `.claude/settings.json` ne garantit pas une invite hors du PC (une session cloud peut tourner en mode automatique, hors du dossier du dépôt). Apparence : `DESIGN.md` Partie I (statuts, paliers de lecture de l'OADS, réserves) ; une règle de l'OADS n'autorise jamais à elle seule une modification de l'application. Avant de clore un lot ou un chantier : « Clôture » d'`orchestrateur.md` (seule table) ; test non exécuté ≠ réussi ; validation de l'utilisateur distincte.
 
 ## Architecture
 
