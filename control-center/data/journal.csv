@@ -155,3 +155,6 @@ date,type,ligne_registre,resume,preuve,auteur
 2026-12-18,attente utilisateur,ATT-09,"Dépendance vers ECH-04 retirée (échéance sans objet, D9-5), trace conservée dans la ligne",Recoupé : décision du 09/12 (D9-5),"Claude (fil ENV, C-4)"
 2026-12-18,lot,S4,"Écart S4 / S3 documenté, dépendance conservée",Recoupé : registre relu le 18/12,"Claude (fil ENV, C-4)"
 2026-12-18,méta,META-001,"Méta : ENV-C C-1 à C-3 fusionnés, C-4 en revue",Recoupé : PR #256 et #257 fusionnées,"Claude (fil ENV, C-4)"
+2026-12-18,lot,OPT-T8,"Dépendance CH-09-3B retirée : référence historique, pas prérequis ; suspension D17-9 inchangée","Recoupé : design/oads/implementation/ROADMAP-INDEX.csv et ROADMAP.md ; confirmé par le fil OPT","Claude (fil ENV, C-4)"
+2026-12-18,lot,OPT-00,"Périmètre D17-3 précisé sur OPT-00 à OPT-08 : préparation seule, ni reprise ni OPT-T4 à OPT-T11","Recoupé : SUIVI.md §4 D17-3 et D17-14 ; confirmé par le fil OPT","Claude (fil ENV, C-4)"
+2026-12-18,lot,ENV-C,"Réserves pour C-5 consignées ; préparation documentaire de C-5 validée, exécution non autorisée","Rapporté : message de l'utilisateur du 18/12","Claude (fil ENV, C-4)"
