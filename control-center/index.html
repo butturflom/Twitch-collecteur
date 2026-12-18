@@ -15,7 +15,7 @@
         <span class="brand-mark" aria-hidden="true"><i></i><i></i></span>
         <span><b>OVERLAP</b><small>CONTROL CENTER</small></span>
       </a>
-      <div class="topbar-meta"><span class="status-dot"></span><span>Control Center v0.6</span><span class="muted">09.12.2026</span></div>
+      <div class="topbar-meta"><span class="status-dot"></span><span>Control Center v0.7</span><span class="muted">18.12.2026</span></div>
     </header>
     <div class="shell">
       <aside class="sidebar">
@@ -47,7 +47,9 @@
         <section class="view" id="view-progress" data-panel="progress">
           <div class="page-head compact"><div><p class="eyebrow">Lecture projet</p><h1>Avancement des chantiers</h1><p class="lede">Une vue de synthèse pour distinguer ce qui est réalisé selon les preuves, ce qui avance ou doit être confirmé, et ce qui reste à faire.</p></div></div>
           <div class="progress-legend"><span><i class="legend-dot done"></i> Réalisé selon les sources</span><span><i class="legend-dot active"></i> En cours / à confirmer</span><span><i class="legend-dot todo"></i> À réaliser / planifié</span></div>
+          <div class="toolbar progress-toolbar"><label>Afficher <select id="progress-filter" aria-label="Filtrer l'avancement"><option value="ouverts" selected>Travaux ouverts (autorisés ou non)</option><option value="suspendus">Chantiers suspendus</option><option value="historique">Historique (terminés et abandonnés)</option><option value="termines">Terminés</option><option value="abandonnes">Abandonnés</option><option value="tout">Vue complète</option></select></label><p class="progress-scope" id="progress-scope"></p></div>
           <div class="metric-grid" id="progress-metrics"></div>
+          <div class="registry-check" id="registry-check"></div>
           <div class="workstream-board" id="workstream-board"></div>
           <article class="card timeline-card"><div class="card-head"><div><p class="eyebrow">Jalons documentés</p><h2>Chronologie du projet</h2></div><span class="tag cyan">Sources datées</span></div><div class="timeline" id="timeline"></div></article>
         </section>
@@ -77,7 +79,7 @@
         </section>
         <section class="view" id="view-registry" data-panel="registry">
           <div class="page-head compact"><div><p class="eyebrow">Vue dérivée de SUIVI.md et IDEES.md</p><h1>Registre des chantiers</h1><p class="lede">Chaque ligne garde son identifiant, son état prudent, sa preuve et son prochain geste.</p></div><div class="head-actions"><button class="button secondary" id="export-csv">Exporter CSV <span>↓</span></button></div></div>
-          <div class="toolbar"><label class="search"><span>⌕</span><input id="registry-search" type="search" placeholder="Rechercher une tâche, un ID, une preuve…" /></label><select id="type-filter" aria-label="Filtrer par type"><option value="">Tous les types</option></select><select id="status-filter" aria-label="Filtrer par statut"><option value="">Tous les statuts</option></select><select id="priority-filter" aria-label="Filtrer par priorité"><option value="">Toutes les priorités</option><option>P0</option><option>P1</option><option>P2</option><option>P3</option></select></div>
+          <div class="toolbar"><label class="search"><span>⌕</span><input id="registry-search" type="search" placeholder="Rechercher une tâche, un ID, une preuve…" /></label><select id="type-filter" aria-label="Filtrer par type"><option value="">Tous les types</option></select><select id="status-filter" aria-label="Filtrer par statut"><option value="">Tous les statuts</option></select><select id="priority-filter" aria-label="Filtrer par priorité"><option value="">Toutes les priorités</option><option>P0</option><option>P1</option><option>P2</option><option>P3</option></select><select id="category-filter" aria-label="Filtrer par catégorie"><option value="">Toutes catégories</option><option value="ouvert">Ouverts</option><option value="suspendu">Suspendus</option><option value="terminé">Terminés</option><option value="abandonné">Abandonnés</option></select></div>
           <div class="registry-summary" id="registry-summary"></div><div class="table-wrap"><table class="registry-table"><thead><tr><th>ID</th><th>Chantier / tâche</th><th>État prudent</th><th>Priorité</th><th>Responsable</th><th>Validation produit</th><th></th></tr></thead><tbody id="registry-body"></tbody></table></div><div id="empty-registry" class="empty-state hidden">Aucune entrée ne correspond à ces filtres.</div>
         </section>
         <section class="view" id="view-journal" data-panel="journal">
@@ -106,7 +108,8 @@
         </section>
       </main>
     </div>
-    <footer class="footer">Overlap Control Center · édition 0.6 · <a href="SPECIFICATIONS.md">Spécifications</a></footer>
+    <footer class="footer">Overlap Control Center · édition 0.7 · <a href="SPECIFICATIONS.md">Spécifications</a></footer>
+    <script src="marqueurs.js" defer></script>
     <script src="regroupement.js" defer></script>
     <script src="app.js" defer></script>
   </body>

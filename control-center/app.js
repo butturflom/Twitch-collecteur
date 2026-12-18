@@ -1,4 +1,4 @@
-const state = { rows: [], openRow: null, overrides: {}, history: [], ideas: [], visualReferences: [] };
+const state = { rows: [], anomalies: [], openRow: null, overrides: {}, history: [], ideas: [], visualReferences: [] };
 const STORAGE_OVERRIDES = "overlap-control-center-overrides-v1";
 const STORAGE_HISTORY = "overlap-control-center-history-v1";
 const STORAGE_IDEAS = "overlap-control-center-ideas-v1";
@@ -103,7 +103,7 @@ function applyLocalState() {
   state.rows = state.rows.map(function(row) {
     const override = state.overrides[row.id];
     if (!override) return row;
-    return Object.assign({}, row, { statut_prudent: override.statut_prudent || row.statut_prudent, validation_utilisateur: override.validation_utilisateur || row.validation_utilisateur, prochaine_action: override.note ? override.note : row.prochaine_action, local_override: true });
+    return Object.assign({}, row, { statut_prudent: override.statut_prudent || row.statut_prudent, validation_utilisateur: override.validation_utilisateur || row.validation_utilisateur, prochaine_action: override.note ? override.note : row.prochaine_action, prochaine_action_source: row.prochaine_action, local_override: true });
   });
 }
 function saveLocalOverride(id, status, validation, note) {
@@ -147,13 +147,8 @@ function renderBars() {
   const max = Math.max.apply(null, groups.map(function(g) { return state.rows.filter(g[1]).length; }).concat([1]));
   $("#status-bars").innerHTML = groups.map(function(g) { const count = state.rows.filter(g[1]).length; return '<div class="bar-row"><span>' + g[0] + '</span><div class="bar-track"><div class="bar-fill" style="width:' + count / max * 100 + '%;background:var(--' + g[2] + ')"></div></div><b>' + count + '</b></div>'; }).join("");
 }
-function taskBucket(row) {
-  const s = norm(row.statut_prudent);
-  if (s.includes("construit") || s.includes("validé par") || s.includes("livré") || s.includes("terminé") || s.includes("abandonné") || s.includes("clos") || s.includes("consolidé") || s.includes("évaluation terminée") || s.includes("appliqué selon")) return "done";
-  if (s.includes("en cours") || s.includes("en revue") || s.includes("bloqué") || s.includes("contradic") || s.includes("inconnu") || s.includes("à confirmer") || s.includes("arbitr") || s.includes("partiel") || s.includes("attend") || s.includes("non accessible") || s.includes("en attente") || s.includes("documenté avec réserves")) return "active";
-  if (s.includes("à faire") || s.includes("planif") || s.includes("proposé") || s.includes("non lancé") || s.includes("à préparer") || s.includes("à clarifier")) return "todo";
-  return "active";
-}
+// Étape d'une ligne : règle partagée avec l'audit et les tests (regroupement.js).
+function taskBucket(row) { return Regroupement.etape(row); }
 function workstreamState(items) {
   const counts = { done: 0, active: 0, todo: 0 };
   items.forEach(function(item) { counts[taskBucket(item)] += 1; });
@@ -161,32 +156,62 @@ function workstreamState(items) {
   if (counts.done > 0 || counts.active > 0) return { key: "active", label: "En cours / à confirmer" };
   return { key: "todo", label: "À réaliser / planifié" };
 }
+// Pastilles d'une ligne : état, validation, autorisation, maturité, suspension, anomalies. Le Control Center
+// représente des autorisations consignées ailleurs (SUIVI.md, décisions) ; il n'en accorde aucune.
+const AUTH_TAG = { "accordée": "green", "non accordée": "red", "non requise": "cyan", "indéterminée": "amber" };
+function rowTags(row, anomalies) {
+  const lu = Marqueurs.de(row), a = Marqueurs.autorisation(row), tags = [];
+  // Sans marqueur, l'autorisation est « indéterminée » : affichée pour les lots ouverts (ceux qui exécutent), comme l'audit.
+  if (a.explicite || a.invalide || (row.type === "lot" && Regroupement.categorie(row) === "ouvert")) tags.push('<span class="tag ' + AUTH_TAG[a.etat] + '" title="' + esc(a.invalide ? "Marqueur invalide sur la ligne : autorisation indéterminée" : a.explicite ? "Autorisation consignée : " + a.etat + (a.source ? " (" + a.source + ")" : "") : "Aucun marqueur AUTORISATION : indéterminée, jamais « autorisé » par défaut") + '">autorisation ' + esc(a.etat) + (a.source ? " · " + esc(a.source) : "") + '</span>');
+  if (lu.marqueurs.SUSPENDU) tags.push('<span class="tag violet" title="' + esc(lu.marqueurs.REPRISE ? "Reprise : " + lu.marqueurs.REPRISE : "Suspendu, ni abandonné ni bloqué") + '">suspendu · ' + esc(lu.marqueurs.SUSPENDU) + '</span>');
+  if (lu.marqueurs["BLOQUÉ PAR"]) tags.push('<span class="tag red">bloqué par ' + esc(lu.marqueurs["BLOQUÉ PAR"]) + '</span>');
+  if (lu.marqueurs["MATURITÉ"]) tags.push('<span class="tag cyan">maturité ' + esc(lu.marqueurs["MATURITÉ"]) + '</span>');
+  const errs = (anomalies[row.id] || []).filter(function(x) { return x.gravite === "erreur"; });
+  if (errs.length) tags.push('<span class="tag red" title="' + esc(errs.map(function(x) { return x.detail; }).join(" ; ")) + '">⚠ ' + errs.length + ' anomalie' + (errs.length > 1 ? "s" : "") + '</span>');
+  return tags.join(" ");
+}
+function rowLinks(row, rattachement, byId) {
+  const parts = [], d = Regroupement.deps(row);
+  const tech = d.filter(function(id) { return !(byId[id] && byId[id].type === "chantier"); });
+  if (tech.length) parts.push("dépend de " + tech.map(function(id) { const t = byId[id]; return esc(id) + (t ? " (" + esc(t.statut_prudent) + ")" : " (inconnu)"); }).join(", "));
+  if (rattachement && rattachement.secondaires.length) parts.push("aussi lié à " + rattachement.secondaires.map(function(x) { return esc(x.cle) + " via " + esc(x.via); }).join(", "));
+  return parts.length ? '<small class="row-links">' + parts.join(" · ") + '</small>' : "";
+}
+function anomaliesById() {
+  const map = {};
+  state.anomalies.forEach(function(x) { (map[x.id] = map[x.id] || []).push(x); });
+  return map;
+}
 function renderProgress() {
-  // Groupes calculés depuis le registre (regroupement.js, ENV-C C-2) : chaque ligne apparaît une fois,
-  // les groupes W-01 à W-08 restent des alias, le reste suit chantiers et dépendances.
-  const byId = Object.fromEntries(state.rows.map(function(row) { return [row.id, row]; }));
-  const calcul = Regroupement.regrouper(state.rows, workstreams);
-  const groups = calcul.groupes.map(function(g) {
-    const items = g.ids.map(function(id) { return byId[id]; }).filter(Boolean), counts = { done: 0, active: 0, todo: 0 };
-    items.forEach(function(item) { counts[taskBucket(item)] += 1; });
+  // Groupes calculés depuis le registre (regroupement.js, ENV-C C-2 et C-3) : chaque ligne retenue apparaît une fois,
+  // les groupes W-01 à W-08 restent des alias, les rattachements secondaires sont affichés sans double comptage.
+  const filtre = ($("#progress-filter") && $("#progress-filter").value) || "ouverts";
+  const v = Regroupement.vue(state.rows, workstreams, filtre), anomalies = anomaliesById();
+  const byId = {}; state.rows.forEach(function(row) { if (!(row.id in byId)) byId[row.id] = row; });
+  const indexOf = new Map(state.rows.map(function(row, i) { return [row, i]; }));
+  const complets = {}; v.regroupement.groupes.forEach(function(g) { complets[g.cle] = g.lignes; });
+  const groups = v.groupes.map(function(g) {
     const orphan = g.cle === Regroupement.NON_RATTACHEES;
     const eyebrow = orphan ? "À rattacher" : [g.chantier ? g.chantier.id : null, g.alias ? g.alias.id : null].filter(Boolean).join(" · ") + (g.parent ? " · sous-chantier de " + g.parent : "");
     const title = orphan ? "Non rattachées" : g.alias ? g.alias.title : g.chantier.chantier_ou_tache;
     const description = orphan ? "Lignes du registre sans chantier ni dépendance rattachée : à relier dans registry.csv." : g.alias ? g.alias.description : (g.chantier.statut_prudent || "");
-    return { stream: { id: esc(eyebrow), title: esc(title), description: esc(description) }, items: items, counts: counts, state: workstreamState(items) };
+    return { stream: { id: esc(eyebrow), title: esc(title), description: esc(description) }, items: g.lignes, counts: g.comptes, state: workstreamState(complets[g.cle] || g.lignes) }; // état du chantier entier, quel que soit le filtre
   });
-  const totals = groups.reduce(function(acc, group) { Object.keys(acc).forEach(function(key) { acc[key] += group.counts[key]; }); return acc; }, { done: 0, active: 0, todo: 0 });
+  const pc = v.parCategorie, label = { ouverts: "travaux ouverts", suspendus: "chantiers suspendus", historique: "historique", termines: "terminés", abandonnes: "abandonnés", tout: "vue complète" }[filtre];
+  $("#progress-scope").textContent = v.totaux.lignes + " ligne(s) affichée(s), " + label + ". Registre : " + state.rows.length + " lignes : " + pc.ouvert + " ouvertes (autorisées ou non), " + pc.suspendu + " suspendues (exclues des travaux ouverts), " + pc["terminé"] + " terminées, " + pc["abandonné"] + " abandonnées. Rien n'est supprimé.";
   $("#progress-metrics").innerHTML = [
-    ["Chantiers suivis", groups.length, "regroupements de pilotage"],
-    ["Réalisé selon les sources", totals.done, "preuve ou état livré rapporté"],
-    ["En cours / à confirmer", totals.active, "réserves, contradictions ou validation"],
-    ["À réaliser / planifié", totals.todo, "prochaines tâches identifiées"]
+    ["Chantiers suivis", groups.length, "regroupements affichés"],
+    ["Réalisé selon les sources", v.totaux.done, "preuve ou état livré rapporté"],
+    ["En cours / à confirmer", v.totaux.active, "réserves, contradictions ou validation"],
+    ["À réaliser / planifié", v.totaux.todo, "prochaines tâches identifiées"]
   ].map(function(item) { return '<div class="metric"><span class="metric-label">' + item[0] + '</span><strong class="metric-value">' + item[1] + '</strong><span class="metric-note">' + item[2] + '</span></div>'; }).join("");
+  const errs = state.anomalies.filter(function(x) { return x.gravite === "erreur"; }), todo = state.anomalies.filter(function(x) { return x.gravite === "à compléter"; }), info = state.anomalies.filter(function(x) { return x.gravite === "information"; });
+  $("#registry-check").innerHTML = '<details><summary><b>Contrôle du registre</b> · ' + errs.length + ' anomalie(s), ' + todo.length + ' à compléter, ' + info.length + ' information(s)</summary><ul>' + state.anomalies.map(function(x) { return '<li><span class="tag ' + (x.gravite === "erreur" ? "red" : x.gravite === "à compléter" ? "amber" : "cyan") + '">' + esc(x.gravite) + '</span> <b>' + esc(x.id) + '</b> ' + esc(x.detail) + '</li>'; }).join("") + '</ul><p class="muted">Même contrôle que <code>node scripts/audit-projet.mjs</code>. Une anomalie ne retire aucune ligne de l\'écran.</p></details>';
   $("#workstream-board").innerHTML = groups.map(function(group) {
-    const list = group.items.map(function(item) { const bucket = taskBucket(item); return '<li><span class="mini-dot ' + bucket + '"></span><span><b>' + esc(item.id) + '</b> ' + esc(item.chantier_ou_tache) + '</span><em>' + (bucket === "done" ? "réalisé" : bucket === "active" ? "à confirmer" : "à faire") + '</em></li>'; }).join("");
+    const list = group.items.map(function(item) { const bucket = taskBucket(item); return '<li><span class="mini-dot ' + bucket + '"></span><span><b>' + esc(item.id) + '</b> ' + esc(item.chantier_ou_tache) + ' ' + rowTags(item, anomalies) + rowLinks(item, v.rattachements[indexOf.get(item)], byId) + '</span><em>' + (bucket === "done" ? "réalisé" : bucket === "active" ? "à confirmer" : "à faire") + '</em></li>'; }).join("");
     const owners = Array.from(new Set(group.items.map(function(item) { return item.responsable || "À attribuer"; }))).join(", "), dependencyCount = group.items.filter(function(item) { return item.dependances; }).length;
     return '<article class="workstream ' + group.state.key + '"><div class="workstream-head"><div><p class="eyebrow">' + group.stream.id + '</p><h2>' + group.stream.title + '</h2><p>' + group.stream.description + '</p></div><span class="tag ' + (group.state.key === "done" ? "green" : group.state.key === "active" ? "amber" : "cyan") + '">' + group.state.label + '</span></div><div class="workstream-counts"><span><b>' + group.counts.done + '</b> réalisé</span><span><b>' + group.counts.active + '</b> en cours</span><span><b>' + group.counts.todo + '</b> à faire</span></div><div class="workstream-meta"><span><b>Responsable(s)</b> ' + esc(owners) + '</span><span><b>Dépendances</b> ' + dependencyCount + ' tâche(s) liées</span></div><ul>' + list + '</ul></article>';
-  }).join("");
+  }).join("") || '<p class="muted">Aucune ligne pour ce filtre.</p>';
 }
 function renderTimeline() {
   const sourceItems = timeline.map(function(item) { return '<div class="timeline-item"><span class="timeline-date">' + item[0] + '</span><span class="timeline-node ' + item[3] + '"></span><div><h3>' + item[1] + '</h3><p>' + item[2] + '</p></div></div>'; }).join("");
@@ -221,12 +246,12 @@ function submitIdea(event) {
   form.reset(); renderIdeas();
 }
 function renderRegistry() {
-  const q = norm($("#registry-search").value), type = $("#type-filter").value, status = $("#status-filter").value, priority = $("#priority-filter").value;
-  const filtered = state.rows.filter(function(r) { return (!q || Object.values(r).some(function(v) { return norm(v).includes(q); })) && (!type || r.type === type) && (!status || r.statut_prudent === status) && (!priority || r.priorite === priority); });
+  const q = norm($("#registry-search").value), type = $("#type-filter").value, status = $("#status-filter").value, priority = $("#priority-filter").value, category = $("#category-filter").value, anomalies = anomaliesById();
+  const filtered = state.rows.filter(function(r) { return (!q || Object.values(r).some(function(v) { return norm(v).includes(q); })) && (!type || r.type === type) && (!status || r.statut_prudent === status) && (!priority || r.priorite === priority) && (!category || Regroupement.categorie(r) === category); });
   $("#registry-summary").textContent = filtered.length + " entrée" + (filtered.length > 1 ? "s" : "") + " affichée" + (filtered.length > 1 ? "s" : "") + " sur " + state.rows.length;
   $("#empty-registry").classList.toggle("hidden", filtered.length > 0);
   $("#registry-body").innerHTML = filtered.map(function(r) {
-    const open = state.openRow === r.id, local = state.overrides[r.id], detail = open ? '<tr class="detail-row"><td colspan="7"><div class="detail"><div><b>Dépendances</b><p>' + esc(r.dependances || "Aucune indiquée") + '</p></div><div><b>Preuve disponible</b><p>' + esc(r.preuve_disponible) + '</p></div><div><b>Prochaine action</b><p>' + esc(r.prochaine_action) + '</p></div><div><b>Responsable</b><p>' + esc(r.responsable || "À attribuer") + '</p></div><div class="detail-edit"><b>État local</b><select data-edit-status="' + esc(r.id) + '">' + statusOptions(r.statut_prudent) + '</select><b>Validation produit</b><select data-edit-validation="' + esc(r.id) + '">' + validationOptions(r.validation_utilisateur) + '</select><input data-edit-note="' + esc(r.id) + '" placeholder="Note ou prochaine action" value="' + esc(local && local.note ? local.note : "") + '" /><button class="button secondary save-edit" data-save-edit="' + esc(r.id) + '">Enregistrer localement</button><small>Conservé dans ce navigateur uniquement</small></div></div></td></tr>' : "";
+    const open = state.openRow === r.id, local = state.overrides[r.id], detail = open ? '<tr class="detail-row"><td colspan="7"><div class="detail"><div><b>Dépendances</b><p>' + esc(r.dependances || "Aucune indiquée") + '</p></div><div><b>Preuve disponible</b><p>' + esc(r.preuve_disponible) + '</p></div><div><b>Prochaine action</b><p>' + esc(r.prochaine_action) + '</p></div><div><b>Autorisation, suspension, maturité</b><p>' + (rowTags(r, anomalies) || "—") + '</p></div><div><b>Contrôle</b><p>' + esc((anomalies[r.id] || []).map(function(x) { return x.gravite + " : " + x.detail; }).join(" ; ") || "Aucune remarque") + '</p></div><div><b>Responsable</b><p>' + esc(r.responsable || "À attribuer") + '</p></div><div class="detail-edit"><b>État local</b><select data-edit-status="' + esc(r.id) + '">' + statusOptions(r.statut_prudent) + '</select><b>Validation produit</b><select data-edit-validation="' + esc(r.id) + '">' + validationOptions(r.validation_utilisateur) + '</select><input data-edit-note="' + esc(r.id) + '" placeholder="Note ou prochaine action" value="' + esc(local && local.note ? local.note : "") + '" /><button class="button secondary save-edit" data-save-edit="' + esc(r.id) + '">Enregistrer localement</button><small>Conservé dans ce navigateur uniquement</small></div></div></td></tr>' : "";
     return '<tr><td>' + esc(r.id) + '</td><td>' + esc(r.chantier_ou_tache) + (r.local_override ? ' <span class="tag cyan">local</span>' : '') + '</td><td><span class="tag ' + stateClass(r.statut_prudent) + '">' + esc(r.statut_prudent) + '</span>' + (norm(r.preuve_disponible).startsWith("rapporté") ? ' <span class="tag amber" title="État tiré d un document, pas encore recoupé">rapporté</span>' : '') + '</td><td><span class="tag ' + (r.priorite === "P0" ? "red" : r.priorite === "P1" ? "amber" : "cyan") + '">' + esc(r.priorite) + '</span></td><td>' + esc(r.responsable) + '</td><td>' + esc(r.validation_utilisateur) + '</td><td><button class="row-toggle" data-row="' + esc(r.id) + '" aria-label="Afficher les détails">' + (open ? "−" : "+") + '</button></td></tr>' + detail;
   }).join("");
 }
@@ -389,7 +414,7 @@ async function init() {
   loadLocalState();
   let loadError = "";
   try {
-    const response = await fetch("data/registry.csv"); if (!response.ok) throw new Error("data/registry.csv introuvable"); state.rows = parseCsv(await response.text()); applyLocalState();
+    const response = await fetch("data/registry.csv"); if (!response.ok) throw new Error("data/registry.csv introuvable"); state.rows = parseCsv(await response.text()); applyLocalState(); state.anomalies = Regroupement.analyser(state.rows, workstreams);
   } catch (error) { state.rows = []; loadError = "Le registre n'a pas pu être chargé. Lance lancer-control-center.bat à la racine du projet (ouvrir index.html par double-clic ne suffit pas : le navigateur refuse de lire data/registry.csv en file://)."; }
   renderMetrics(); renderAttention(); renderBars(); renderProgress(); renderTimeline(); renderDisciplines(); populateFilters(); renderRegistry(); renderDecisions(); renderReferences();
   if (loadError) { const banner = document.createElement("div"); banner.setAttribute("role", "alert"); banner.textContent = loadError; banner.style.cssText = "position:sticky;top:0;z-index:50;padding:14px 20px;background:#7a1f2b;color:#fff;font:600 15px/1.4 system-ui,sans-serif;text-align:center"; document.body.insertBefore(banner, document.body.firstChild); }
@@ -417,13 +442,15 @@ document.addEventListener("click", function(event) {
   if (saveButton) {
     const id = saveButton.dataset.saveEdit, status = document.querySelector("[data-edit-status='" + id + "']").value, validation = document.querySelector("[data-edit-validation='" + id + "']").value, note = document.querySelector("[data-edit-note='" + id + "']").value;
     saveLocalOverride(id, status, validation, note);
-    state.rows = state.rows.map(function(row) { return row.id === id ? Object.assign({}, row, { statut_prudent: status, validation_utilisateur: validation, prochaine_action: note || row.prochaine_action, local_override: true }) : row; });
+    state.rows = state.rows.map(function(row) { return row.id === id ? Object.assign({}, row, { statut_prudent: status, validation_utilisateur: validation, prochaine_action: note || row.prochaine_action, prochaine_action_source: row.prochaine_action_source != null ? row.prochaine_action_source : row.prochaine_action, local_override: true }) : row; });
+    state.anomalies = Regroupement.analyser(state.rows, workstreams);
     renderMetrics(); renderAttention(); renderBars(); renderProgress(); renderTimeline(); renderRegistry();
   }
   if (event.target.id === "export-csv") downloadCsv();
   if (event.target.id === "sync-github" || event.target.closest("#sync-github")) syncGithub();
 });
-["registry-search", "type-filter", "status-filter", "priority-filter"].forEach(function(id) { document.addEventListener("input", function(event) { if (event.target.id === id) renderRegistry(); }); });
+document.addEventListener("change", function(event) { if (event.target.id === "progress-filter") renderProgress(); });
+["registry-search", "type-filter", "status-filter", "priority-filter", "category-filter"].forEach(function(id) { document.addEventListener("input", function(event) { if (event.target.id === id) renderRegistry(); }); });
 window.addEventListener("hashchange", navigate);
 const visualDropzone = $("#visual-dropzone");
 ["dragenter", "dragover"].forEach(function(type) { visualDropzone.addEventListener(type, function(event) { event.preventDefault(); visualDropzone.classList.add("dragging"); }); });
