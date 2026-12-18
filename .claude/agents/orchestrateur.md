@@ -132,7 +132,7 @@ Table unique, selon le travail fait ; « sans objet » justifié.
 | Échéance | Date atteinte et constat, ou coupure décidée |
 | Méta | À jour avec le registre |
 
-Tout lot : `SUIVI.md` et registre dans la PR, CI verte. Tests et build seulement avec des moyens présents et autorisés : ni installation ni réseau pour clore sans accord explicite ; sinon NOT RUN et raison, jamais « réussi ». Restitution : Réalisé, Vérifié, Validé, Non réalisé (raison ou « sans objet »), Réserves. Preuve rapportée : signalée, pas invalide. Clôture technique ≠ validation de l'utilisateur.
+Tout lot : cohérence de `SUIVI.md` et du registre à vérifier, CI verte ; une obligation de clôture n'autorise aucune écriture hors périmètre : la proposer, puis attendre l'accord. Tests et build seulement avec des moyens présents et autorisés : ni installation ni réseau pour clore sans accord explicite ; sinon NOT RUN et raison, jamais « réussi ». Restitution : Réalisé, Vérifié, Validé, Non réalisé (raison ou « sans objet »), Réserves. Preuve rapportée : signalée, pas invalide. Clôture technique ≠ validation de l'utilisateur.
 
 ## Niveaux d'autorisation
 
