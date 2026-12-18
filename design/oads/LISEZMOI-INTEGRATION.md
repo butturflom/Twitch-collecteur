@@ -45,7 +45,7 @@ L'OADS décrit des états de référence (constats techniques sur le commit `9a9
 | ENV-B, ENV-C | non commencés | ENV-B en cours ; ENV-C à faire |
 | ENV-D | « suspendu » (`implementation/ROADMAP-INDEX.csv`) | **à faire, inventaire seulement** (D17-10, D17-13) : la mention « suspendu » est erronée |
 | OPT-T2 / G1 | bloqué | fait ; G1 franchie (D17-14) |
-| OPT-T3 | bloqué | en revue (cette intégration) |
+| OPT-T3 | bloqué | fait : PR #252 fusionnée le 18/12 (`decba5f`) |
 
 `implementation/ROADMAP-INDEX.csv` est une vue de transfert, **pas un registre** : ne pas l'importer dans `control-center/`.
 
