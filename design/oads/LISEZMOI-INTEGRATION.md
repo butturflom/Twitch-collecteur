@@ -8,7 +8,7 @@
 - Intégrité : les 65 fichiers listés dans [`MANIFESTE.json`](MANIFESTE.json) ont leur SHA-256 et leur taille vérifiés à l'intégration (`sha256sum` équivalent : `python3 -I` sur le manifeste). Ne pas modifier un fichier listé sans mettre à jour le manifeste par une nouvelle version.
 
 ## Chemins de l'archive d'export
-Certains fichiers de `transfert/` citent des chemins de l'archive d'export OPT (`01-resultats-opt/…`, `02-documentation/…`). Dans le dépôt, `02-documentation/X` correspond au fichier `X` à la racine et `01-resultats-opt/DOSSIER-OPT-TRANSITION-PLAYFUL.md` à `DOSSIER-OPT-TRANSITION-PLAYFUL.md`. Ces mentions sont conservées telles quelles (fichiers livrés) ; `scripts/audit-projet.mjs` les signale comme introuvables (9 avertissements attendus).
+Certains fichiers de `transfert/` citent des chemins de l'archive d'export OPT (dossiers « 01-resultats-opt » et « 02-documentation »). Dans le dépôt, un fichier du dossier « 02-documentation » correspond au fichier du même nom à la racine, et le dossier OPT de « 01-resultats-opt » correspond à `DOSSIER-OPT-TRANSITION-PLAYFUL.md` à la racine. Ces mentions sont conservées telles quelles (fichiers livrés) ; `scripts/audit-projet.mjs` les signale comme introuvables (9 avertissements attendus, tous dans `transfert/`).
 
 ## Archives privées (hors dépôt)
 Les 124 références artistiques (`OADS-v1.0-REFERENCES-PRIVEES.zip`) et les 64 captures OPT-T1 (`reference-t1-captures.zip`) **ne sont pas dans le dépôt public** et ne doivent pas y entrer. Elles sont gardées dans le dossier privé du projet. Seuls leurs index (`references/VRR-INDEX.json`, `references/OPT-T1-INDEX.json`) et empreintes sont ici. Aucune image n'est normative.
