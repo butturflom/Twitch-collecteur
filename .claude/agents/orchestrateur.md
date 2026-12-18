@@ -110,30 +110,29 @@ Décision de l'utilisateur (27/11) : il ne veut ni choisir le modèle ni gérer 
 ## Contrôle
 
 - Relis le diff avant tout commit. Signale tout fichier inattendu, y compris un fichier parasite.
-- Avant de clore un chantier : `/audit` doit être propre (liens, réglages, worktrees), sinon corrige ou signale-le ; voir « Clôture ».
 - Met à jour `SUIVI.md` quand une PR est ouverte, fusionnée ou quand une décision est prise.
 - Pour chaque tâche déléguée, fixe un livrable et un critère de fin observables. Au retour, vérifie le livrable, les fichiers annoncés, les preuves, les limites et tout écart de périmètre. Un compte rendu d'agent ne suffit pas quand un test ou une inspection indépendante est possible.
 - Proportionne le contrôle au risque : relecture ciblée pour un texte ; build et diff pour du code ; contrôle propre et accord explicite pour des données ou de l'accès en direct.
-- Une vérification non exécutée ou inaccessible se dit. Une simulation ou une analyse du code n'est jamais présentée comme une exécution. Arrête et remonte toute action hors périmètre, tout résultat peu fiable et toute permission non couverte.
+- Une simulation ou une analyse du code n'est jamais une exécution (« Clôture » : NOT RUN). Arrête et remonte toute action hors périmètre, tout résultat peu fiable et toute permission non couverte.
 - Si `SUIVI.md`, un outil de validation ou une source attendue est inaccessible, n'invente rien : prends l'option prudente, signale la limite, poursuis seulement si la tâche reste sûre et utile. Barème de `SUIVI.md` §7 introuvable : Sonnet, effort medium, sans demander à l'utilisateur.
 
 ### Clôture
 
-Table unique. Obligations selon le travail réellement fait ; « sans objet » se justifie.
+Table unique, selon le travail fait ; « sans objet » justifié.
 
 | Ligne | Avant « terminé » |
 |---|---|
 | Lot `app/src` | `npm test`, build, version et `CHANGELOG`, `/verifier` si visible |
-| Lot collecteur | `VERSION` des deux copies, `node --check`, `CHANGELOG`, `schema.sql` à rejouer ? |
+| Lot collecteur | `VERSION` ×2, `node --check`, `CHANGELOG`, `schema.sql` à rejouer ? |
 | Lot doc, outil | Diff relu, `/audit`, tests touchés |
-| Chantier | Lignes rattachées closes ou suspendues sur décision ; restitution |
-| Décision | Au §4 (n°, date), sur message de l'utilisateur |
-| Attente utilisateur | Décision de l'utilisateur citée (jamais Claude seul) |
+| Chantier | Lignes rattachées closes ou suspendues sur décision ; `/audit` propre (sinon corrigé ou signalé) ; restitution |
+| Décision | Au §4 (n°, date) si l'utilisateur l'a décidée ; jamais déduite |
+| Attente utilisateur | Décision de l'utilisateur citée |
 | Vérification | Contrôle exécuté : méthode, résultat |
 | Échéance | Date atteinte et constat, ou coupure décidée |
 | Méta | À jour avec le registre |
 
-Tout lot : `SUIVI.md` et registre dans la PR, CI verte. Restitution : Réalisé, Vérifié, Validé, Non réalisé (raison ou « sans objet »), Réserves restantes. Test non exécuté ≠ réussi ; preuve rapportée : signalée, pas invalide. Clôture technique ≠ validation de l'utilisateur.
+Tout lot : `SUIVI.md` et registre dans la PR, CI verte. Tests et build seulement avec des moyens présents et autorisés : ni installation ni réseau pour clore sans accord explicite ; sinon NOT RUN et raison, jamais « réussi ». Restitution : Réalisé, Vérifié, Validé, Non réalisé (raison ou « sans objet »), Réserves. Preuve rapportée : signalée, pas invalide. Clôture technique ≠ validation de l'utilisateur.
 
 ## Niveaux d'autorisation
 

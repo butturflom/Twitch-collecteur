@@ -54,11 +54,14 @@
   }
 
   // État affiché d'un chantier, calculé sur toutes ses lignes (quel que soit le filtre). Un chantier dont toutes les
-  // lignes sont suspendues l'affiche explicitement (ENV-C, C-5) : la suspension n'est ni « à faire » ni un abandon.
+  // lignes sont suspendues l'affiche explicitement (ENV-C, C-5) : la suspension n'est ni « à faire » ni un abandon ;
+  // un chantier clos avec abandons ne se lit pas « réalisé ».
   function etatGroupe(lignes) {
     if (lignes.length && lignes.every(function(l) { return categorie(l) === "suspendu"; })) return { key: "suspended", label: "Suspendu — décision consignée" };
     var c = { done: 0, active: 0, todo: 0 };
     lignes.forEach(function(l) { c[etape(l)]++; });
+    // Toutes closes dont au moins une abandonnée : lecture visuelle seulement, aucun statut ni donnée modifiés (C-5).
+    if (c.done === lignes.length && lignes.some(function(l) { return categorie(l) === "abandonné"; })) return { key: "closed", label: "Clos — avec abandons documentés" };
     if (c.done === lignes.length) return { key: "done", label: "Réalisé selon les sources" };
     if (c.done > 0 || c.active > 0) return { key: "active", label: "En cours / à confirmer" };
     return { key: "todo", label: "À réaliser / planifié" };

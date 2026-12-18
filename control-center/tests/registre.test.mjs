@@ -222,6 +222,27 @@ test('cartes : un chantier entièrement suspendu affiche « Suspendu — décisi
   for (const g of r.groupes.filter((x) => /^SUS-/.test(x.cle))) assert.equal(R.etatGroupe(g.lignes).key, 'suspended', g.cle);
 });
 
+test('cartes : un chantier clos avec abandons affiche « Clos — avec abandons documentés », jamais « Réalisé selon les sources »', () => {
+  const fait = (id) => L(id, { statut_prudent: 'terminé techniquement' });
+  const ab = (id) => L(id, { statut_prudent: 'abandonné' });
+  const clos = { key: 'closed', label: 'Clos — avec abandons documentés' };
+  assert.deepEqual(R.etatGroupe([fait('a'), ab('b')]), clos);
+  assert.deepEqual(R.etatGroupe([ab('a')]), clos);
+  assert.deepEqual(R.etatGroupe([fait('a'), fait('b')]), { key: 'done', label: 'Réalisé selon les sources' });
+  assert.equal(R.etatGroupe([ab('a'), L('b')]).key, 'active');
+  // non-régression : sur le registre versionné, aucun groupe contenant une ligne abandonnée n'est « Réalisé selon les sources »,
+  // et la lecture ne change ni statut ni catégorie
+  const { lignes } = lireRegistre();
+  const avant = JSON.stringify(lignes);
+  const r = R.regrouper(lignes, lireAliasW());
+  for (const g of r.groupes) {
+    const e = R.etatGroupe(g.lignes);
+    if (g.lignes.some((l) => R.categorie(l) === 'abandonné')) assert.notEqual(e.key, 'done', g.cle);
+    if (e.key === 'closed') assert.ok(g.lignes.every((l) => R.etape(l) === 'done'), g.cle);
+  }
+  assert.equal(JSON.stringify(lignes), avant);
+});
+
 test('autorisation « indéterminée » consignée : reste repérable (information), jamais accordée', () => {
   const l = L('x', { prochaine_action: '[AUTORISATION : indéterminée] recoupement fait' });
   assert.equal(Marqueurs.autorisation(l).etat, 'indéterminée');
