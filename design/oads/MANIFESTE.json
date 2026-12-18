@@ -1,0 +1,343 @@
+{
+  "version": "1.0",
+  "status": "delivery-for-recipe-not-approved",
+  "files": [
+    {
+      "path": "00-START-HERE.md",
+      "bytes": 1407,
+      "sha256": "0bd4a681ebea5a9ee6d66073dede4d7decc95a98ae055f298ee303877a37e895"
+    },
+    {
+      "path": "01-CONSTITUTION.md",
+      "bytes": 12965,
+      "sha256": "c37f9a4ad36777167be0a6d542d77aaf5d7e9ad46cc7078f2a74a406fb029a51"
+    },
+    {
+      "path": "02-MASTER-SPECIFICATION.md",
+      "bytes": 3584,
+      "sha256": "b6a57ba22deef7ea45714d240d15fa7b1578a9618379db0f87411269a1331e4d"
+    },
+    {
+      "path": "03-MASTER-INDEX.md",
+      "bytes": 8389,
+      "sha256": "d138702ae9bb3265924d2e5c00f97c64c57cb1555a2cb130fa77f07414ee2302"
+    },
+    {
+      "path": "CHANGELOG-OADS.md",
+      "bytes": 3211,
+      "sha256": "59d2898f47dcdb8245dd40a62b812301dc475c6398f2ad93fb5e58011028fa75"
+    },
+    {
+      "path": "analytics/CATALOGUE-USAGES.md",
+      "bytes": 2897,
+      "sha256": "fa5f8cd8d1984f17dc005fdc543e92938e58536da5421cac56edef098e4e0b27"
+    },
+    {
+      "path": "analytics/COMMUNITY-INTELLIGENCE.md",
+      "bytes": 2606,
+      "sha256": "15d9585863d2f92a5b894a1292053f52f5019bffda1960f58cc88bb1e9452bbe"
+    },
+    {
+      "path": "analytics/INSIGHTS-ET-METHODOLOGIE.md",
+      "bytes": 1876,
+      "sha256": "905066bd3ca9c69c7a6804a1137391ad2dd8a9d36c1816e49904ee7aaaf6390d"
+    },
+    {
+      "path": "analytics/OAS.md",
+      "bytes": 3045,
+      "sha256": "215a1e4a879dc7200d90973247e86990f6736f32c2c5044554e24b781d0ef85e"
+    },
+    {
+      "path": "analytics/REFERENCE-OPT-T1.md",
+      "bytes": 1649,
+      "sha256": "2294a6eb8bb256864150b3b8d37caefee2a6706029c46b51d7964afae069f4cf"
+    },
+    {
+      "path": "analytics/VALIDATION-ANALYTICS.md",
+      "bytes": 2123,
+      "sha256": "ddc7c2aee1a407840a56f5918feb14aa81729a50656981c6e878e69a68db0cb0"
+    },
+    {
+      "path": "foundations/FOUNDATIONS.md",
+      "bytes": 11231,
+      "sha256": "422fd216c14550623620765d2d8004244c32f00e1880336fb0b3c1fbb3fa6014"
+    },
+    {
+      "path": "implementation/CONTROL-CENTER.md",
+      "bytes": 1771,
+      "sha256": "0dc72dc5fd6b25266d774c88c09397e11521ac8f04102ed39c3822b23d456581"
+    },
+    {
+      "path": "implementation/MANIFESTE-IMP.md",
+      "bytes": 686,
+      "sha256": "7f552dd254e1ac55144a4aa8340b26a011291616f8b9795d3fd4809116284a2f"
+    },
+    {
+      "path": "implementation/RECETTE-G1.md",
+      "bytes": 1880,
+      "sha256": "4c0ce1c5f005cfb5c68e756417fd1e7d2b7f24472106e7360443ba50bbe65116"
+    },
+    {
+      "path": "implementation/ROADMAP-INDEX.csv",
+      "bytes": 2591,
+      "sha256": "e4ba395efa330a9443c894083532848ad7d30796e544bde986c59f10e1a675d5"
+    },
+    {
+      "path": "implementation/ROADMAP.md",
+      "bytes": 3168,
+      "sha256": "848676b6f838c66518bd5e1c94013d8dfa022de94824e2d01aff007ff883a640"
+    },
+    {
+      "path": "motion/CHANTIERS-SUSPENDUS.md",
+      "bytes": 2077,
+      "sha256": "8b5ec9bddf3f0d4eb00564c435d9e28f2de6b0426abede149fe60f637258494e"
+    },
+    {
+      "path": "motion/MOTION-TOKENS.md",
+      "bytes": 2178,
+      "sha256": "6e9df5c85815477c726dcf883196b1de082cbca5313ad1cb25fa3cfa191bd147"
+    },
+    {
+      "path": "motion/OMS.md",
+      "bytes": 8361,
+      "sha256": "2d84da43cd547950e15c4c137bf20d1cf4faba221d9b1761299d33f1ba9e9031"
+    },
+    {
+      "path": "motion/VALIDATION-MOTION.md",
+      "bytes": 3230,
+      "sha256": "cda5fb5324394576e9df2be8871aac1c2b45ef2f5841659ea8695500021fdb0a"
+    },
+    {
+      "path": "odvs/ODVS.md",
+      "bytes": 15399,
+      "sha256": "28953a6e373d703afd15a2ede4ea5dcce0ff012ee428e6c3c257d52f54ccdcfc"
+    },
+    {
+      "path": "references/ARCHIVES-ET-OPT-T1.md",
+      "bytes": 1924,
+      "sha256": "8aaa5bbcc4c873b311150b644fa3cb99a88e1697c4864b39d5fc863b0426a81e"
+    },
+    {
+      "path": "references/GARDE-FOUS-VISUELS.md",
+      "bytes": 1520,
+      "sha256": "fd56d30c15bad229f30ea9aead1d2a5c517748c9a6a924dff69c412035c75345"
+    },
+    {
+      "path": "references/MANIFESTE-VRR.md",
+      "bytes": 595,
+      "sha256": "c5ee53221f58eb5edfc52f952523e7e56be8e7a2d616ae1854fffebb665f99a4"
+    },
+    {
+      "path": "references/OPT-T1-INDEX.json",
+      "bytes": 25118,
+      "sha256": "0ff3c6b4e8e2ed14346359860661132e99cb1989771a2c8ec8fe041c91deef1e"
+    },
+    {
+      "path": "references/TRANSFERT-PRIVE.md",
+      "bytes": 894,
+      "sha256": "3fe72cd6e193f1ab3a1276bc6a16584921532f1818239bc7632f4860920ec2fa"
+    },
+    {
+      "path": "references/VRR-INDEX.json",
+      "bytes": 69504,
+      "sha256": "5af443c1a1a97731264530d27556f0079dee6c7603222f5d3f9197dafa7f80a0"
+    },
+    {
+      "path": "references/VRR.md",
+      "bytes": 2163,
+      "sha256": "6230628afcbcd35e4a4af2d3aca1e310e6c4e0a936f4f04b63ca3639931b009a"
+    },
+    {
+      "path": "registries/MANIFESTE-REGISTRES.md",
+      "bytes": 431,
+      "sha256": "4cfbe86f7cd54060eda7f876e5d9ecb4bcc7f00f0e3e50e0158b674f85067b2c"
+    },
+    {
+      "path": "registries/MIGRATION-REGISTRES.md",
+      "bytes": 2581,
+      "sha256": "729090794b2acf7b18a89e257018993acd35a13ac06c1d354d6c2f7c8292e805"
+    },
+    {
+      "path": "registries/OMR-INDEX.json",
+      "bytes": 55798,
+      "sha256": "7fa89b32231fd90b3a8a8dd838a6e60ce7e34e43d7d03b026bd710e8ebd6bbad"
+    },
+    {
+      "path": "registries/OMR.md",
+      "bytes": 2807,
+      "sha256": "e527d2152d913d4950fdcf10ab4b68ee9dbcc12244c6536e643303a412565495"
+    },
+    {
+      "path": "registries/OTR-CATALOGUE.json",
+      "bytes": 19425,
+      "sha256": "71fe6be1b9f45a16ef9ceb27641d228e4dbdc05b78b8fb5b11e0518d56d01d9a"
+    },
+    {
+      "path": "registries/OTR.md",
+      "bytes": 2253,
+      "sha256": "695c3e43da346a6035d93dcfb58810d2eb9af3d89bb652ec232aaee31c6673ad"
+    },
+    {
+      "path": "transfert/AUDIT-FINAL.md",
+      "bytes": 1482,
+      "sha256": "77568a6331d56cec70fdf6a546b46b3a37934a8eda9a6adb6bc598ecf6925ce5"
+    },
+    {
+      "path": "transfert/CARTOGRAPHIE-AUTORITES.md",
+      "bytes": 9818,
+      "sha256": "21173e79f4981141e77418ba72d3de36e7602805476ffb4b9db7ae0faab1c68a"
+    },
+    {
+      "path": "transfert/ETAT-ET-ARBITRAGES.md",
+      "bytes": 3922,
+      "sha256": "b2dbab3eb3996ec8dc43e53be7679fd76023da3d16365c932c7082f6110baa20"
+    },
+    {
+      "path": "transfert/PROMPT-CLAUDE-CODE.md",
+      "bytes": 2737,
+      "sha256": "9eb7ada3f468d552eded230db626ec4530e12371960694075988af5f50883a3a"
+    },
+    {
+      "path": "transfert/PROTOCOLE-RECEPTION.md",
+      "bytes": 2435,
+      "sha256": "e95c5fd2a7636b6ed21f6e2d1ae31f001b4c35cbffa3d49cf6af179cc4df1779"
+    },
+    {
+      "path": "transfert/REGISTRE-DECISIONS.md",
+      "bytes": 12099,
+      "sha256": "84b565b9b1465e8023e105a359d5780b158803ce50906af3f5691902987ccef0"
+    },
+    {
+      "path": "transfert/rec-02/MATRICE-MIGRATION-DOCUMENTAIRE.md",
+      "bytes": 4376,
+      "sha256": "6912fd36f9590e34405b96ba84766aeb80353ad3f127ac03fb30ea7092a2b1b7"
+    },
+    {
+      "path": "transfert/rec-02/PROTOCOLE-RECONCILIATION.md",
+      "bytes": 2298,
+      "sha256": "6c01396f589ea0410974295873fd194d115b472f1ec83d660c648aa934e31241"
+    },
+    {
+      "path": "transfert/rec-02/REGISTRE-CONTRADICTIONS-OPT.md",
+      "bytes": 4807,
+      "sha256": "a3ccfe28f63dd64da9e4bc7865b2209ccb2b65e6d3f9fe8076e78e9fa11037be"
+    },
+    {
+      "path": "transfert/rec-03/EXPORTS-ET-RAPPORTS.md",
+      "bytes": 1345,
+      "sha256": "4636cacdd78f131da7264b2bef281a1c2443d8369cbc37f08be610912b751729"
+    },
+    {
+      "path": "transfert/rec-03/RECONCILIATION-ARTISTIQUE.md",
+      "bytes": 6847,
+      "sha256": "3714f43d3da871f0e1779b27cb276e95296193a0fd34a55f667e70e3f621a187"
+    },
+    {
+      "path": "transfert/rec-03/TON-ET-MICROCOPIE.md",
+      "bytes": 1444,
+      "sha256": "ce22643c87c606c3cb63d00e4729722668fdb1ce5bbb6e216c7c4d8c47213e06"
+    },
+    {
+      "path": "transfert/rec-04/CONTRAT-NON-REGRESSION.md",
+      "bytes": 2686,
+      "sha256": "809d967ef96c08a86c6d38ee1529dae7cae2c53ed86f36048ff5c56cac713f72"
+    },
+    {
+      "path": "transfert/rec-04/INVENTAIRE-FONCTIONNEL.md",
+      "bytes": 2901,
+      "sha256": "2bf39d4a34b85a01d68a1cdc7fe66aed2070220d9b7f52a3ac62d652429c4007"
+    },
+    {
+      "path": "transfert/rec-04/MATRICE-FONCTIONNALITES-OADS.md",
+      "bytes": 987,
+      "sha256": "f03350b5da38189b3227275472c7015a4d4e472ab6efd96c664556112d11d0db"
+    },
+    {
+      "path": "transfert/rec-04/REGISTRE-ECARTS-FONCTIONNELS.md",
+      "bytes": 1565,
+      "sha256": "f2b8c01065b888e61d8b39e6d0d437d2391f58baf86021c92a5bda16715efec0"
+    },
+    {
+      "path": "transfert/rec-05/CONTRAT-INTEGRITE-ANALYTIQUE.md",
+      "bytes": 2616,
+      "sha256": "721d98a3549cf8a0365adc46479ab655a136b702b86599e3b408d1760e53340e"
+    },
+    {
+      "path": "transfert/rec-05/INVENTAIRE-ANALYTIQUE.md",
+      "bytes": 62258,
+      "sha256": "f3511190bc259d92e7352e00d41b605090ab7eba4514772af7092d484a5904ad"
+    },
+    {
+      "path": "transfert/rec-05/MATRICE-METRIQUES-ODVS.md",
+      "bytes": 2797,
+      "sha256": "63ad9b89dcfad8a1d99760d8783923581ce94121eeb9799088adffd775bd09d4"
+    },
+    {
+      "path": "transfert/rec-05/MATRICE-SOURCES-DONNEES.md",
+      "bytes": 17445,
+      "sha256": "977398caad58fc5de80fe44aea7febbe3667a0c0ec0dd4695cea1b076254d68b"
+    },
+    {
+      "path": "transfert/rec-05/REGISTRE-ROBUSTESSE.md",
+      "bytes": 15441,
+      "sha256": "a7a56a2bc57542da1af2f9a299eb03a56555dc79ed48a8091d21adad71f77c98"
+    },
+    {
+      "path": "transfert/rec-06/CARTOGRAPHIE-TECHNIQUE.md",
+      "bytes": 2385,
+      "sha256": "0f993a6393987171848147dd8b7810421d447a57d6534da915350f42b21070e1"
+    },
+    {
+      "path": "transfert/rec-06/CONTRAT-PERFORMANCE.md",
+      "bytes": 2740,
+      "sha256": "f0c7cf88e506927dc0ec02d00d2be8fe07148e0c3bb4c18b805297c5f2f244a0"
+    },
+    {
+      "path": "transfert/rec-06/PROTOCOLE-MIGRATION-TECHNIQUE.md",
+      "bytes": 2434,
+      "sha256": "b0c4654b97d06e07708349993059e4b2f8de1c2d51778bb392f30849c0f6b49e"
+    },
+    {
+      "path": "transfert/rec-06/REGISTRE-ECARTS-TECHNIQUES.md",
+      "bytes": 1860,
+      "sha256": "db35a0b15213bc2a75f0211ef4d3771f8e257a7120e7c8ddccf0f2477ad44c30"
+    },
+    {
+      "path": "transfert/rec-06/STRATEGIE-MIGRATION-3D.md",
+      "bytes": 2666,
+      "sha256": "04af448faf1f34f43348dd2ab57b2e17c438672aab04fbe2ca8e1631fceee696"
+    },
+    {
+      "path": "transfert/rec-06/STRATEGIE-TOKENS.md",
+      "bytes": 2211,
+      "sha256": "04a92354c02076003eb170528fb23136c1b6b3995ac9cad55f1976b29355b8d1"
+    },
+    {
+      "path": "ui/OUI.md",
+      "bytes": 13198,
+      "sha256": "be6769b13b00f6c8e62fc80177c7f0ee09bec14e3f3e7f3d05b7cdd8380dd3bb"
+    },
+    {
+      "path": "validation/CONTRAT-MASTER.md",
+      "bytes": 3179,
+      "sha256": "b4cba6153e4ee7116b3891d724102010759f8163290df29c7898ded9f22d0ad0"
+    },
+    {
+      "path": "validation/INDEX-TESTS.json",
+      "bytes": 31659,
+      "sha256": "8c8cf6468dfc716a952bacb51431af2aeae5de46c1b543207de2b791374c8f11"
+    }
+  ],
+  "private_archives": [
+    {
+      "filename": "OADS-v1.0-REFERENCES-PRIVEES.zip",
+      "sha256": "2ce2f9b572788928f0da96c4aa876e031e7cba7ecb5bb611dcc5dfd22b617ecb",
+      "bytes": 234202270
+    },
+    {
+      "filename": "reference-t1-captures.zip",
+      "sha256": "c92fb752fa2a0cbbb1a04f367632f76c845817674102a197a6453a2c91861243",
+      "bytes": 23580237
+    }
+  ]
+}

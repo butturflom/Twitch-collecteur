@@ -1,0 +1,8 @@
+# IMP-13 — Intégration au suivi existant
+SUIVI.md reste autorité des décisions et de l'avancement ; Control Center est dérivé. Ne pas importer automatiquement ROADMAP-INDEX.csv. Lire le registre actuel, rapprocher par ID/alias, détecter collisions et conserver les entrées historiques. D5 : SUIVI et registre dans la même PR, journal selon scripts existants.
+
+Pour chaque chantier, compléter le passeport : ID, objectif, périmètre, exclusions, responsable, dépendances, état d'exécution, maturité, autorisation, validation utilisateur, preuves, prochaine action, condition de reprise, historique. Mapper les dix colonnes existantes sans ajouter de colonne sans accord. Les champs supplémentaires restent dans le dossier du lot ou SUIVI. Les statuts suspendu, bloqué, en attente, abandonné et archivé ne sont pas synonymes ; si le schéma ne les distingue pas, convention explicite dans la prochaine action et traitement ENV-C.
+
+Contrôles ENV-C : aucune ligne invisible dans Avancement, chaque dépendance résolue ou signalée, absence de cycles, ID unique, état et preuve cohérents, aucun lot bloqué présenté comme prêt, aucune tâche historique effacée. Les 14 chantiers suspendus restent référencés par motion/CHANTIERS-SUSPENDUS.md et DEC-061–074 ; ne pas dupliquer leurs IDs. Rapprocher également F01–F20, TEC, EF, anomalies OPT, ATT-13/14, META-001 et échéances métier. Le CSV de cette livraison n'est pas exhaustif du projet ; Claude Code doit réconcilier le registre vivant.
+
+Routage : C0 mission/invariants ; C1 décisions pertinentes ; C2 système et registre spécialisé ; C3 archives si besoin. Pas d'injection intégrale OADS au démarrage. Mesurer les gains avec ENV-A/B, pas de promesse de réduction automatique.

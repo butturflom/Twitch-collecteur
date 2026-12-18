@@ -1,13 +1,71 @@
 ---
 name: Overlap
-description: Deep Space + Dark Glassmorphism — identité visuelle officielle d'Overlap.
+description: Point d'entrée artistique d'Overlap — direction Playful Intelligence (référentiel OADS dans design/oads/) ; Deep Space v2.0 conservée comme référence de l'implémentation existante.
 ---
 
-# OVERLAP — DIRECTION ARTISTIQUE OFFICIELLE
-## Deep Space + Dark Glassmorphism
-Version 2.0 — référence officielle à partir du 09/12/2026.
+# OVERLAP — DESIGN : POINT D'ENTRÉE ARTISTIQUE
+Version 3.0 — 18/12/2026 (OPT-T3, bascule documentaire ; décisions D17-1 à D17-14 de `SUIVI.md`).
 
-> **État de la migration (17/12/2026, D17-1 à D17-8 de `SUIVI.md`)** : « Playful Intelligence » est la direction artistique officielle. Son référentiel, l'OADS, n'est pas encore transmis ; il sera rangé dans `design/oads/` et ce fichier restera le point d'entrée qui y renvoie. **D'ici la bascule, la v2.0 ci-dessous décrit l'implémentation existante** (référence de l'existant, plus la cible) : elle s'applique aux corrections et à la maintenance, pas à un nouveau design. Aucune règle « Playful » n'est à déduire de ce fichier. Lots, preuves et référence de non-régression : `DOSSIER-OPT-TRANSITION-PLAYFUL.md`.
+Ce fichier est la **porte d'entrée** pour toute question d'apparence. Il dit où se trouve chaque règle ; il ne recopie pas l'OADS.
+
+# Partie I — Point d'entrée
+
+## I.1 Direction et statut
+
+| Direction | Statut | Où |
+|---|---|---|
+| **Playful Intelligence** | direction artistique **officielle** (D17-1, D17-5, D17-11) | référentiel **OADS v1.0** : [`design/oads/`](design/oads/00-START-HERE.md), reçu le 18/12/2026, **recevable sous réserves** (D17-14) |
+| **Deep Space v2.0** | **référence de l'implémentation existante** jusqu'à la bascule visuelle par lots ; plus une cible | Partie II de ce fichier |
+| Y2K DREAMSCAPE | historique (D9-15) | `ART_DIRECTION.md`, `UI_DESIGN_SYSTEM.md`, `PLAN-REFONTE-V2.md`, `archives/` |
+
+Recevable veut dire **validation documentaire** : aucune spécification de l'OADS n'est conforme à l'écran avant une validation effective (réserve R3). Le code en service reste décrit par la Partie II tant qu'un lot autorisé ne l'a pas changé.
+
+## I.2 Qui fait foi, pour quoi
+
+| Responsabilité | Autorité | Ce que l'OADS en fait |
+|---|---|---|
+| Décisions de l'utilisateur | `SUIVI.md` §4 (et la session en cours) | les `DEC-xxx` de l'OADS sont des **alias** ; voir `design/oads/LISEZMOI-INTEGRATION.md` |
+| Produit | `PRODUCT.md` | priorités produit candidates (Community Intelligence) sans remplacer `PRODUCT.md` |
+| Calculs, métriques | `CALCULS.md`, `ETUDE-STATISTIQUE.md` | l'OMR les **indexe**, sans nouvelle formule |
+| Conformité, vie privée | `CONFORMITE.md`, `CLAUDE.md` (invariants) | jamais affaiblis par une orientation |
+| Apparence cible (Playful) | **OADS** (`design/oads/`) | référentiel artistique et fonctionnel spécialisé |
+| Apparence en service | Partie II (Deep Space v2.0) | référence de non-régression avec `scripts/reference-t1.mjs` |
+| Outils de design (`ui-ux-pro-max`…) | consultatifs | pas de design system concurrent de l'OADS |
+
+Dans l'OADS, **statut, criticité, maturité et autorisation sont distincts** (décision de l'utilisateur du 18/12) :
+- **V** (décision validée, rapprochée de `SUIVI.md` §4) : s'applique.
+- **O** (orientation artistique retenue) : guide dès maintenant la conception et les prototypes, même quand ses paramètres techniques restent à éprouver. Elle ne fige aucune valeur.
+- **P** (proposition) : ne s'applique pas sans décision.
+- **T** (paramètre technique à éprouver) : se teste avant d'être figé. Les valeurs de l'OTR (jetons) sont candidates : 0 validée, 42 nulles au 18/12.
+- **R0 à R3** : criticité de la règle, pas autorisation. Une règle protégée n'autorise pas à modifier l'application.
+- **Maturité** : OADS v1.0 recevable sous réserves R1 à R3 (§I.4) ; aucune spécification n'est conforme à l'écran avant la validation de R3.
+- **Autorisation** : seul un lot autorisé (`SUIVI.md`, niveaux N0 à N3) ouvre une modification.
+
+Les images de référence ne fixent aucun paramètre. Cette section est la seule qui définit ces statuts : les autres documents (`CLAUDE.md`, orchestrateur, hooks) y renvoient sans la recopier.
+
+## I.3 Lire l'OADS sans tout charger
+
+1. Toujours : ce fichier, puis [`design/oads/02-MASTER-SPECIFICATION.md`](design/oads/02-MASTER-SPECIFICATION.md) (3,5 Ko).
+2. Selon la mission, un seul domaine par [`design/oads/03-MASTER-INDEX.md`](design/oads/03-MASTER-INDEX.md) : `foundations/` (identité), `ui/` (composants), `odvs/` (représentations des données), `motion/` (mouvement), `analytics/` (interprétation), `registries/` (jetons, métriques), `validation/` (preuves), `implementation/` (lots).
+3. `references/` et `transfert/` seulement au besoin (archives, preuves, réconciliations historiques).
+4. Ne jamais injecter tout le dossier, ni les JSON d'index en entier, dans un hook ou au démarrage.
+
+L'état actuel (lots, PR, décisions) n'est pas dans l'OADS, qui décrit des états de référence datés : il est dans `SUIVI.md`, le Control Center et `design/oads/LISEZMOI-INTEGRATION.md`.
+
+## I.4 Réserves ouvertes (D17-14)
+
+- **R1 — Thème** : sombre, clair ou les deux, non tranché. Orientations acquises : F03 pour les espaces analytiques, environnements sombres pour les expériences immersives. À trancher par l'utilisateur **avant OPT-T4 et OPT-T5**.
+- **R2 — États** : les états datés de l'OADS sont réconciliés dans `design/oads/LISEZMOI-INTEGRATION.md` (OPT-T3).
+- **R3 — Écran** : aucune conformité artistique déclarée avant validation effective (prototype OPT-T5, comparé à l'OADS et à la référence OPT-T1). La décision finale sur le rendu appartient à l'utilisateur.
+
+## I.5 Ce qui ne change pas avec cette version
+
+Aucun jeton, aucune couleur, aucun composant, aucun calcul, aucune donnée. Les règles de lecture gardées par D9-15 tiennent toujours : couleur propre à chaque chaîne, contraste 4,5:1, `prefers-reduced-motion`, cibles tactiles, mobile lisible (320 et 390 px). Les 14 chantiers artistiques suspendus de l'OADS (DEC-061 à 074) et les travaux suspendus par D17-9 restent suspendus.
+
+---
+
+# Partie II — Deep Space v2.0 : référence de l'implémentation existante
+Version 2.0 du 09/12/2026, inchangée sur le fond. Numérotation des sections conservée (les renvois `DESIGN.md §2`, `§3`, `§5`, `§8` du code et de `CALCULS.md` restent valides). S'applique aux corrections et à la maintenance de l'existant, pas à un nouveau design.
 
 Cette version remplace entièrement Y2K DREAMSCAPE v1.1, abandonnée le 09/12/2026 par décision de l'utilisateur. Sont abandonnés : la palette violet-rose-cyan-or, la typographie Bubble 3D, le Soft 3D et le Glossy, l'alternance Dark Cosmic / Light Editorial / Mixed, les titres laqués en Quantico, le Hero, l'intro Bubble 3D et le logo aux deux orbes irisés. L'ancien texte reste lisible dans l'historique git ; il ne fait plus foi.
 
@@ -200,6 +258,6 @@ Pages lisibles à 320 et 390 px : rien de rogné, rien qui se chevauche. Pas de 
 
 ## Règles d'arbitrage
 
-- Cette charte fait foi à compter du 09/12/2026. Elle remplace Y2K DREAMSCAPE v1.1 et toute règle visuelle antérieure.
+- Cette charte a fait foi du 09/12/2026 au 17/12/2026 comme cible ; depuis D17-1, elle décrit l'**implémentation existante** jusqu'à la bascule visuelle par lots (OPT-T4 et suivants). Elle avait remplacé Y2K DREAMSCAPE v1.1.
 - Les règles de précision des données, d'accessibilité, de confidentialité et de fonctionnement produit ne sont pas annulées par cette charte.
 - Un jeton verrouillé (§2, §3) ne change que par décision de l'utilisateur.
