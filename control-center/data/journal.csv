@@ -105,3 +105,4 @@ date,type,ligne_registre,resume,preuve,auteur
 2026-12-18,lot,OPT-T2,"Recette OADS faite, recevable sous réserves (« bloqué » → « terminé techniquement » ; validation « non demandée » → « validée sous conditions »)","Recoupé : Décision du 18/12 (D17-14) ; restitution OPT-T2 : manifeste 65/65, 124 références et 64 captures conformes, 17 attentes 0 FAIL",Claude (fil du projet)
 2026-12-18,lot,OPT-T3,Bascule documentaire lancée (autorisée D17-14) (« bloqué » → « en cours »),,Claude (fil du projet)
 2026-12-18,attente utilisateur,ATT-15,"Ligne créée : réserve R1, choix du thème, ouverte jusqu'à décision explicite de l'utilisateur, à trancher avant OPT-T4 et OPT-T5",Recoupé : décision du 18/12 (D17-14),Claude (fil du projet)
+2026-12-18,lot,OPT-T3,PR brouillon ouverte (« en cours » → « en revue »),"Rapporté : PR #252 (brouillon), bascule documentaire",Claude (fil du projet)
