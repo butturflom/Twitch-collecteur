@@ -1,0 +1,1398 @@
+[
+  {
+    "id": "NR-F01",
+    "source": "transfert/rec-04/CONTRAT-NON-REGRESSION.md",
+    "line": 7,
+    "original": [
+      "Recharger puis vérifier le comportement de première visite",
+      "Non exécuté"
+    ],
+    "execution": "NOT RUN",
+    "proof": null
+  },
+  {
+    "id": "NR-F02",
+    "source": "transfert/rec-04/CONTRAT-NON-REGRESSION.md",
+    "line": 8,
+    "original": [
+      "Même jeu de données, mêmes relations et sélection",
+      "Non exécuté"
+    ],
+    "execution": "NOT RUN",
+    "proof": null
+  },
+  {
+    "id": "NR-F03",
+    "source": "transfert/rec-04/CONTRAT-NON-REGRESSION.md",
+    "line": 9,
+    "original": [
+      "Modifier constellation, vérifier périmètre et absence de recommandation si source indisponible",
+      "Non exécuté"
+    ],
+    "execution": "NOT RUN",
+    "proof": null
+  },
+  {
+    "id": "NR-F04",
+    "source": "transfert/rec-04/CONTRAT-NON-REGRESSION.md",
+    "line": 10,
+    "original": [
+      "Comparer événements et états vides",
+      "Non exécuté"
+    ],
+    "execution": "NOT RUN",
+    "proof": null
+  },
+  {
+    "id": "NR-F05",
+    "source": "transfert/rec-04/CONTRAT-NON-REGRESSION.md",
+    "line": 11,
+    "original": [
+      "Image HD sans lien base ni données brutes",
+      "Non exécuté"
+    ],
+    "execution": "NOT RUN",
+    "proof": null
+  },
+  {
+    "id": "NR-F06",
+    "source": "transfert/rec-04/CONTRAT-NON-REGRESSION.md",
+    "line": 12,
+    "original": [
+      "Comparer chiffres, périodes et notes de périmètre",
+      "Non exécuté"
+    ],
+    "execution": "NOT RUN",
+    "proof": null
+  },
+  {
+    "id": "NR-F07",
+    "source": "transfert/rec-04/CONTRAT-NON-REGRESSION.md",
+    "line": 13,
+    "original": [
+      "Dénominateurs, filtres et unités inchangés",
+      "Non exécuté"
+    ],
+    "execution": "NOT RUN",
+    "proof": null
+  },
+  {
+    "id": "NR-F08",
+    "source": "transfert/rec-04/CONTRAT-NON-REGRESSION.md",
+    "line": 14,
+    "original": [
+      "Comparer directions, fenêtres et observations",
+      "Non exécuté"
+    ],
+    "execution": "NOT RUN",
+    "proof": null
+  },
+  {
+    "id": "NR-F09",
+    "source": "transfert/rec-04/CONTRAT-NON-REGRESSION.md",
+    "line": 15,
+    "original": [
+      "Comparer groupe, période et estimation",
+      "Non exécuté"
+    ],
+    "execution": "NOT RUN",
+    "proof": null
+  },
+  {
+    "id": "NR-F10",
+    "source": "transfert/rec-04/CONTRAT-NON-REGRESSION.md",
+    "line": 16,
+    "original": [
+      "Comparer contenu et confidentialité des exports",
+      "Non exécuté"
+    ],
+    "execution": "NOT RUN",
+    "proof": null
+  },
+  {
+    "id": "NR-F11",
+    "source": "transfert/rec-04/CONTRAT-NON-REGRESSION.md",
+    "line": 17,
+    "original": [
+      "Comparer valeurs et disponibilité historique",
+      "Non exécuté"
+    ],
+    "execution": "NOT RUN",
+    "proof": null
+  },
+  {
+    "id": "NR-F12",
+    "source": "transfert/rec-04/CONTRAT-NON-REGRESSION.md",
+    "line": 18,
+    "original": [
+      "Respecter restrictions statistiques et états indisponibles",
+      "Non exécuté"
+    ],
+    "execution": "NOT RUN",
+    "proof": null
+  },
+  {
+    "id": "NR-F13",
+    "source": "transfert/rec-04/CONTRAT-NON-REGRESSION.md",
+    "line": 19,
+    "original": [
+      "Comparer population et effet médian sans causalité ajoutée",
+      "Non exécuté"
+    ],
+    "execution": "NOT RUN",
+    "proof": null
+  },
+  {
+    "id": "NR-F14",
+    "source": "transfert/rec-04/CONTRAT-NON-REGRESSION.md",
+    "line": 20,
+    "original": [
+      "Vérifier agrégats, aucun texte brut",
+      "Non exécuté"
+    ],
+    "execution": "NOT RUN",
+    "proof": null
+  },
+  {
+    "id": "NR-F15",
+    "source": "transfert/rec-04/CONTRAT-NON-REGRESSION.md",
+    "line": 21,
+    "original": [
+      "Tri participation par viewers moyens, notes et seuils conservés",
+      "Non exécuté"
+    ],
+    "execution": "NOT RUN",
+    "proof": null
+  },
+  {
+    "id": "NR-F16",
+    "source": "transfert/rec-04/CONTRAT-NON-REGRESSION.md",
+    "line": 22,
+    "original": [
+      "Comparer liste et états vides; contrôles exacts à inventorier",
+      "Non exécuté"
+    ],
+    "execution": "NOT RUN",
+    "proof": null
+  },
+  {
+    "id": "NR-F17",
+    "source": "transfert/rec-04/CONTRAT-NON-REGRESSION.md",
+    "line": 23,
+    "original": [
+      "Tester sur fixture, jamais sur configuration réelle sans autorisation",
+      "Non exécuté"
+    ],
+    "execution": "NOT RUN",
+    "proof": null
+  },
+  {
+    "id": "NR-F18",
+    "source": "transfert/rec-04/CONTRAT-NON-REGRESSION.md",
+    "line": 24,
+    "original": [
+      "Tester horodatage, source, actualisation et build local",
+      "Non exécuté"
+    ],
+    "execution": "NOT RUN",
+    "proof": null
+  },
+  {
+    "id": "NR-F19",
+    "source": "transfert/rec-04/CONTRAT-NON-REGRESSION.md",
+    "line": 25,
+    "original": [
+      "Comparer chiffres, pagination et notes sur fixture",
+      "Non exécuté"
+    ],
+    "execution": "NOT RUN",
+    "proof": null
+  },
+  {
+    "id": "NR-F20",
+    "source": "transfert/rec-04/CONTRAT-NON-REGRESSION.md",
+    "line": 26,
+    "original": [
+      "Aucune donnée réelle, aucun appel réseau interdit; ne pas publier",
+      "Non exécuté"
+    ],
+    "execution": "NOT RUN",
+    "proof": null
+  },
+  {
+    "id": "A01",
+    "source": "transfert/rec-05/CONTRAT-INTEGRITE-ANALYTIQUE.md",
+    "line": 9,
+    "original": [
+      "mêmes données, période et filtres dans F/E/I",
+      "mêmes valeurs et unités"
+    ],
+    "execution": "NOT RUN",
+    "proof": null
+  },
+  {
+    "id": "A02",
+    "source": "transfert/rec-05/CONTRAT-INTEGRITE-ANALYTIQUE.md",
+    "line": 10,
+    "original": [
+      "6 jours terminés + aujourd’hui vs 7 terminés",
+      "fenêtres explicites, aucune fusion silencieuse"
+    ],
+    "execution": "NOT RUN",
+    "proof": null
+  },
+  {
+    "id": "A03",
+    "source": "transfert/rec-05/CONTRAT-INTEGRITE-ANALYTIQUE.md",
+    "line": 11,
+    "original": [
+      "données manquantes, zéro mesuré, collecte interrompue",
+      "états distincts"
+    ],
+    "execution": "NOT RUN",
+    "proof": null
+  },
+  {
+    "id": "A04",
+    "source": "transfert/rec-05/CONTRAT-INTEGRITE-ANALYTIQUE.md",
+    "line": 12,
+    "original": [
+      "actifs A=100, B=200, communs=20 (fixture fictive)",
+      "A→B 20%, B→A 10%, épaisseur historique 20%"
+    ],
+    "execution": "NOT RUN",
+    "proof": null
+  },
+  {
+    "id": "A05",
+    "source": "transfert/rec-05/CONTRAT-INTEGRITE-ANALYTIQUE.md",
+    "line": 13,
+    "original": [
+      "passages répétés d’un auteur",
+      "distinguer passages et personnes distinctes"
+    ],
+    "execution": "NOT RUN",
+    "proof": null
+  },
+  {
+    "id": "A06",
+    "source": "transfert/rec-05/CONTRAT-INTEGRITE-ANALYTIQUE.md",
+    "line": 14,
+    "original": [
+      "même auteur sur trois jours",
+      "trois personnes-jours, pas trois uniques"
+    ],
+    "execution": "NOT RUN",
+    "proof": null
+  },
+  {
+    "id": "A07",
+    "source": "transfert/rec-05/CONTRAT-INTEGRITE-ANALYTIQUE.md",
+    "line": 15,
+    "original": [
+      "HLL et union de 31 chaînes",
+      "estimation et limite documentées ; pas d’union par lots"
+    ],
+    "execution": "NOT RUN",
+    "proof": null
+  },
+  {
+    "id": "A08",
+    "source": "transfert/rec-05/CONTRAT-INTEGRITE-ANALYTIQUE.md",
+    "line": 16,
+    "original": [
+      "ratio 0,9999",
+      "jamais 100%"
+    ],
+    "execution": "NOT RUN",
+    "proof": null
+  },
+  {
+    "id": "A09",
+    "source": "transfert/rec-05/CONTRAT-INTEGRITE-ANALYTIQUE.md",
+    "line": 17,
+    "original": [
+      "médiane [1,2,3,10]",
+      "2,5"
+    ],
+    "execution": "NOT RUN",
+    "proof": null
+  },
+  {
+    "id": "A10",
+    "source": "transfert/rec-05/CONTRAT-INTEGRITE-ANALYTIQUE.md",
+    "line": 18,
+    "original": [
+      "paire signalée chat partagé",
+      "conserver signal et règles propres à la vue"
+    ],
+    "execution": "NOT RUN",
+    "proof": null
+  },
+  {
+    "id": "A11",
+    "source": "transfert/rec-05/CONTRAT-INTEGRITE-ANALYTIQUE.md",
+    "line": 19,
+    "original": [
+      "raid avec bilan proche de zéro",
+      "aucune hausse/baisse I2 ni causalité"
+    ],
+    "execution": "NOT RUN",
+    "proof": null
+  },
+  {
+    "id": "A12",
+    "source": "transfert/rec-05/CONTRAT-INTEGRITE-ANALYTIQUE.md",
+    "line": 20,
+    "original": [
+      "classement P1 ou métrique instable",
+      "absent ; restrictions conservées"
+    ],
+    "execution": "NOT RUN",
+    "proof": null
+  },
+  {
+    "id": "A13",
+    "source": "transfert/rec-05/CONTRAT-INTEGRITE-ANALYTIQUE.md",
+    "line": 21,
+    "original": [
+      "C2 variante sans exclusion",
+      "verdict non transféré à la définition propre"
+    ],
+    "execution": "NOT RUN",
+    "proof": null
+  },
+  {
+    "id": "A14",
+    "source": "transfert/rec-05/CONTRAT-INTEGRITE-ANALYTIQUE.md",
+    "line": 22,
+    "original": [
+      "planète sélectionnée, caméra et hors ligne",
+      "encodage audience inchangé, hors ligne distinct"
+    ],
+    "execution": "NOT RUN",
+    "proof": null
+  },
+  {
+    "id": "A15",
+    "source": "transfert/rec-05/CONTRAT-INTEGRITE-ANALYTIQUE.md",
+    "line": 23,
+    "original": [
+      "export PDF/CSV/image",
+      "période, source, limites, confidentialité et parité"
+    ],
+    "execution": "NOT RUN",
+    "proof": null
+  },
+  {
+    "id": "A16",
+    "source": "transfert/rec-05/CONTRAT-INTEGRITE-ANALYTIQUE.md",
+    "line": 24,
+    "original": [
+      "journées écartées",
+      "nombre visible conformément à D12-3"
+    ],
+    "execution": "NOT RUN",
+    "proof": null
+  },
+  {
+    "id": "A17",
+    "source": "transfert/rec-05/CONTRAT-INTEGRITE-ANALYTIQUE.md",
+    "line": 25,
+    "original": [
+      "filtre de langue sur historique réseau global",
+      "périmètre réel annoncé, pas de faux filtrage"
+    ],
+    "execution": "NOT RUN",
+    "proof": null
+  },
+  {
+    "id": "A18",
+    "source": "transfert/rec-05/CONTRAT-INTEGRITE-ANALYTIQUE.md",
+    "line": 26,
+    "original": [
+      "minutes sans message",
+      "ne pas inventer une ligne ni une durée de live"
+    ],
+    "execution": "NOT RUN",
+    "proof": null
+  },
+  {
+    "id": "TEC-T01",
+    "source": "transfert/rec-06/CONTRAT-PERFORMANCE.md",
+    "line": 8,
+    "original": [
+      "Build et TypeScript",
+      "commandes existantes, logs, HTML généré"
+    ],
+    "execution": "NOT RUN",
+    "proof": null
+  },
+  {
+    "id": "TEC-T02",
+    "source": "transfert/rec-06/CONTRAT-PERFORMANCE.md",
+    "line": 9,
+    "original": [
+      "npm test",
+      "aucune régression, comparer 73/73 rapportés à commit égal"
+    ],
+    "execution": "NOT RUN",
+    "proof": null
+  },
+  {
+    "id": "TEC-T03",
+    "source": "transfert/rec-06/CONTRAT-PERFORMANCE.md",
+    "line": 10,
+    "original": [
+      "npm run fumee",
+      "Carte/Audiences, positions finies, raids, erreurs JS"
+    ],
+    "execution": "NOT RUN",
+    "proof": null
+  },
+  {
+    "id": "TEC-T04",
+    "source": "transfert/rec-06/CONTRAT-PERFORMANCE.md",
+    "line": 11,
+    "original": [
+      "Captures",
+      "9 pages 1440×900 et 390×844, environnement et données figés"
+    ],
+    "execution": "NOT RUN",
+    "proof": null
+  },
+  {
+    "id": "TEC-T05",
+    "source": "transfert/rec-06/CONTRAT-PERFORMANCE.md",
+    "line": 12,
+    "original": [
+      "Mobile",
+      "320 et 390 px, clavier, focus, cibles tactiles"
+    ],
+    "execution": "NOT RUN",
+    "proof": null
+  },
+  {
+    "id": "TEC-T06",
+    "source": "transfert/rec-06/CONTRAT-PERFORMANCE.md",
+    "line": 13,
+    "original": [
+      "Contrastes",
+      "4,5:1 texte normal, 3:1 éléments concernés, surfaces réelles"
+    ],
+    "execution": "NOT RUN",
+    "proof": null
+  },
+  {
+    "id": "TEC-T07",
+    "source": "transfert/rec-06/CONTRAT-PERFORMANCE.md",
+    "line": 14,
+    "original": [
+      "Carte 100 planètes",
+      "référence historique 55 FPS, ?demo=map&planetes=100"
+    ],
+    "execution": "NOT RUN",
+    "proof": null
+  },
+  {
+    "id": "TEC-T08",
+    "source": "transfert/rec-06/CONTRAT-PERFORMANCE.md",
+    "line": 15,
+    "original": [
+      "Temps de frame",
+      "p50/p95, FPS, zoom et sélection, même matériel"
+    ],
+    "execution": "NOT RUN",
+    "proof": null
+  },
+  {
+    "id": "TEC-T09",
+    "source": "transfert/rec-06/CONTRAT-PERFORMANCE.md",
+    "line": 16,
+    "original": [
+      "Mémoire",
+      "cycles montage/démontage, ressources libérées, cache borné"
+    ],
+    "execution": "NOT RUN",
+    "proof": null
+  },
+  {
+    "id": "TEC-T10",
+    "source": "transfert/rec-06/CONTRAT-PERFORMANCE.md",
+    "line": 17,
+    "original": [
+      "HTML unique",
+      "taille brute et compressée, delta par police/asset/JS"
+    ],
+    "execution": "NOT RUN",
+    "proof": null
+  },
+  {
+    "id": "TEC-T11",
+    "source": "transfert/rec-06/CONTRAT-PERFORMANCE.md",
+    "line": 18,
+    "original": [
+      "file://",
+      "chargement sans serveur ni CDN, hors ligne pour assets ; données live nécessitent réseau"
+    ],
+    "execution": "NOT RUN",
+    "proof": null
+  },
+  {
+    "id": "TEC-T12",
+    "source": "transfert/rec-06/CONTRAT-PERFORMANCE.md",
+    "line": 19,
+    "original": [
+      "Réseau",
+      "démo isolée sans accès externe, aucune nouvelle requête réelle"
+    ],
+    "execution": "NOT RUN",
+    "proof": null
+  },
+  {
+    "id": "TEC-T13",
+    "source": "transfert/rec-06/CONTRAT-PERFORMANCE.md",
+    "line": 20,
+    "original": [
+      "Mouvement réduit",
+      "préférences système et absence de perte d’information"
+    ],
+    "execution": "NOT RUN",
+    "proof": null
+  },
+  {
+    "id": "TEC-T14",
+    "source": "transfert/rec-06/CONTRAT-PERFORMANCE.md",
+    "line": 21,
+    "original": [
+      "Fallback",
+      "WebGL indisponible/perdu, valeurs et sélection conservées"
+    ],
+    "execution": "NOT RUN",
+    "proof": null
+  },
+  {
+    "id": "TEC-T15",
+    "source": "transfert/rec-06/CONTRAT-PERFORMANCE.md",
+    "line": 22,
+    "original": [
+      "Exports",
+      "chiffres, notes, couleurs, confidentialité, poids"
+    ],
+    "execution": "NOT RUN",
+    "proof": null
+  },
+  {
+    "id": "TEC-T16",
+    "source": "transfert/rec-06/CONTRAT-PERFORMANCE.md",
+    "line": 23,
+    "original": [
+      "Vitrine si touchée",
+      "npm run verifier:vitrine, aucune publication"
+    ],
+    "execution": "NOT RUN",
+    "proof": null
+  },
+  {
+    "id": "TEC-T17",
+    "source": "transfert/rec-06/CONTRAT-PERFORMANCE.md",
+    "line": 24,
+    "original": [
+      "Parité analytique",
+      "REC-05, mêmes entrées et valeurs"
+    ],
+    "execution": "NOT RUN",
+    "proof": null
+  },
+  {
+    "id": "TEC-T18",
+    "source": "transfert/rec-06/CONTRAT-PERFORMANCE.md",
+    "line": 25,
+    "original": [
+      "Latence",
+      "LCP/INP/CLS si mesurables, interactions locales et démarrage"
+    ],
+    "execution": "NOT RUN",
+    "proof": null
+  },
+  {
+    "id": "OMS-T01",
+    "source": "motion/VALIDATION-MOTION.md",
+    "line": 6,
+    "original": [
+      "Réduction système",
+      "activer avant chargement puis pendant animation",
+      "état final, pas de déplacement décoratif",
+      "NOT RUN"
+    ],
+    "execution": "NOT RUN",
+    "proof": null
+  },
+  {
+    "id": "OMS-T02",
+    "source": "motion/VALIDATION-MOTION.md",
+    "line": 7,
+    "original": [
+      "Réduction manuelle",
+      "activer/désactiver avec préférence système",
+      "priorité à la réduction",
+      "NOT RUN"
+    ],
+    "execution": "NOT RUN",
+    "proof": null
+  },
+  {
+    "id": "OMS-T03",
+    "source": "motion/VALIDATION-MOTION.md",
+    "line": 8,
+    "original": [
+      "Clavier",
+      "ouvrir panneau puis fermer",
+      "focus restauré, pas de piège",
+      "NOT RUN"
+    ],
+    "execution": "NOT RUN",
+    "proof": null
+  },
+  {
+    "id": "OMS-T04",
+    "source": "motion/VALIDATION-MOTION.md",
+    "line": 9,
+    "original": [
+      "Toucher",
+      "activer sans survol",
+      "même fonction et cible stable",
+      "NOT RUN"
+    ],
+    "execution": "NOT RUN",
+    "proof": null
+  },
+  {
+    "id": "OMS-T05",
+    "source": "motion/VALIDATION-MOTION.md",
+    "line": 10,
+    "original": [
+      "Pression répétée",
+      "double action rapide",
+      "pas de double opération involontaire",
+      "NOT RUN"
+    ],
+    "execution": "NOT RUN",
+    "proof": null
+  },
+  {
+    "id": "OMS-T06",
+    "source": "motion/VALIDATION-MOTION.md",
+    "line": 11,
+    "original": [
+      "Attente réseau",
+      "retarder réponse fixture",
+      "accusé distinct du succès",
+      "NOT RUN"
+    ],
+    "execution": "NOT RUN",
+    "proof": null
+  },
+  {
+    "id": "OMS-T07",
+    "source": "motion/VALIDATION-MOTION.md",
+    "line": 12,
+    "original": [
+      "Erreur",
+      "faire échouer fixture",
+      "aucun succès affiché",
+      "NOT RUN"
+    ],
+    "execution": "NOT RUN",
+    "proof": null
+  },
+  {
+    "id": "OMS-T08",
+    "source": "motion/VALIDATION-MOTION.md",
+    "line": 13,
+    "original": [
+      "Annulation",
+      "changer filtre pendant attente",
+      "ancienne réponse ignorée",
+      "NOT RUN"
+    ],
+    "execution": "NOT RUN",
+    "proof": null
+  },
+  {
+    "id": "OMS-T09",
+    "source": "motion/VALIDATION-MOTION.md",
+    "line": 14,
+    "original": [
+      "Interruption",
+      "inverser transition à mi-course",
+      "état cohérent, pas de blocage",
+      "NOT RUN"
+    ],
+    "execution": "NOT RUN",
+    "proof": null
+  },
+  {
+    "id": "OMS-T10",
+    "source": "motion/VALIDATION-MOTION.md",
+    "line": 15,
+    "original": [
+      "Parité",
+      "comparer trois rendus disponibles",
+      "mêmes chiffres et limites",
+      "NOT RUN"
+    ],
+    "execution": "NOT RUN",
+    "proof": null
+  },
+  {
+    "id": "OMS-T11",
+    "source": "motion/VALIDATION-MOTION.md",
+    "line": 16,
+    "original": [
+      "Manquant",
+      "injecter null puis zéro",
+      "états distincts",
+      "NOT RUN"
+    ],
+    "execution": "NOT RUN",
+    "proof": null
+  },
+  {
+    "id": "OMS-T12",
+    "source": "motion/VALIDATION-MOTION.md",
+    "line": 17,
+    "original": [
+      "Planète",
+      "sélectionner sans changer audience",
+      "rayon analytique inchangé",
+      "NOT RUN"
+    ],
+    "execution": "NOT RUN",
+    "proof": null
+  },
+  {
+    "id": "OMS-T13",
+    "source": "motion/VALIDATION-MOTION.md",
+    "line": 18,
+    "original": [
+      "Mobilité",
+      "fixture agrégée",
+      "aucune trajectoire individuelle inventée",
+      "NOT RUN"
+    ],
+    "execution": "NOT RUN",
+    "proof": null
+  },
+  {
+    "id": "OMS-T14",
+    "source": "motion/VALIDATION-MOTION.md",
+    "line": 19,
+    "original": [
+      "Restriction S4",
+      "fixture métrique instable",
+      "pas de classement ou célébration interdite",
+      "NOT RUN"
+    ],
+    "execution": "NOT RUN",
+    "proof": null
+  },
+  {
+    "id": "OMS-T15",
+    "source": "motion/VALIDATION-MOTION.md",
+    "line": 20,
+    "original": [
+      "Contexte",
+      "changer représentation incompatible",
+      "perte annoncée, retour possible",
+      "NOT RUN"
+    ],
+    "execution": "NOT RUN",
+    "proof": null
+  },
+  {
+    "id": "OMS-T16",
+    "source": "motion/VALIDATION-MOTION.md",
+    "line": 21,
+    "original": [
+      "Gel",
+      "figer puis reprendre",
+      "collecteur non affecté",
+      "NOT RUN"
+    ],
+    "execution": "NOT RUN",
+    "proof": null
+  },
+  {
+    "id": "OMS-T17",
+    "source": "motion/VALIDATION-MOTION.md",
+    "line": 22,
+    "original": [
+      "Responsive",
+      "redimensionner pendant transition",
+      "contrôles accessibles",
+      "NOT RUN"
+    ],
+    "execution": "NOT RUN",
+    "proof": null
+  },
+  {
+    "id": "OMS-T18",
+    "source": "motion/VALIDATION-MOTION.md",
+    "line": 23,
+    "original": [
+      "Lecteur écran",
+      "mise à jour rapide",
+      "annonces utiles sans spam",
+      "NOT RUN"
+    ],
+    "execution": "NOT RUN",
+    "proof": null
+  },
+  {
+    "id": "OMS-T19",
+    "source": "motion/VALIDATION-MOTION.md",
+    "line": 24,
+    "original": [
+      "Onglet masqué",
+      "masquer puis revenir",
+      "décor arrêté, état actualisé",
+      "NOT RUN"
+    ],
+    "execution": "NOT RUN",
+    "proof": null
+  },
+  {
+    "id": "OMS-T20",
+    "source": "motion/VALIDATION-MOTION.md",
+    "line": 25,
+    "original": [
+      "Démontage",
+      "répéter montage/démontage",
+      "pas de fuite timers/RAF/abonnements",
+      "NOT RUN"
+    ],
+    "execution": "NOT RUN",
+    "proof": null
+  },
+  {
+    "id": "OMS-T21",
+    "source": "motion/VALIDATION-MOTION.md",
+    "line": 26,
+    "original": [
+      "Fallback",
+      "simuler perte WebGL si applicable",
+      "2D et contexte préservés",
+      "NOT RUN"
+    ],
+    "execution": "NOT RUN",
+    "proof": null
+  },
+  {
+    "id": "OMS-T22",
+    "source": "motion/VALIDATION-MOTION.md",
+    "line": 27,
+    "original": [
+      "Performance",
+      "100 planètes et interactions identiques",
+      "traces avant/après, seuils historiques distingués",
+      "NOT RUN"
+    ],
+    "execution": "NOT RUN",
+    "proof": null
+  },
+  {
+    "id": "OMS-T23",
+    "source": "motion/VALIDATION-MOTION.md",
+    "line": 28,
+    "original": [
+      "HTML autonome",
+      "ouvrir build file:// sans CDN",
+      "assets et contrôles disponibles",
+      "NOT RUN"
+    ],
+    "execution": "NOT RUN",
+    "proof": null
+  },
+  {
+    "id": "OMS-T24",
+    "source": "motion/VALIDATION-MOTION.md",
+    "line": 29,
+    "original": [
+      "Exports",
+      "export pendant transition",
+      "snapshot confirmé, chiffres et notes préservés",
+      "NOT RUN"
+    ],
+    "execution": "NOT RUN",
+    "proof": null
+  },
+  {
+    "id": "AN-01",
+    "source": "analytics/VALIDATION-ANALYTICS.md",
+    "line": 6,
+    "original": [
+      "A=100 B=200 communs=20",
+      "parts 20/10 %, épaisseur 20 %, union 280"
+    ],
+    "execution": "NOT RUN",
+    "proof": null
+  },
+  {
+    "id": "AN-02",
+    "source": "analytics/VALIDATION-ANALYTICS.md",
+    "line": 7,
+    "original": [
+      "dénominateur nul",
+      "aucune part inventée"
+    ],
+    "execution": "NOT RUN",
+    "proof": null
+  },
+  {
+    "id": "AN-03",
+    "source": "analytics/VALIDATION-ANALYTICS.md",
+    "line": 8,
+    "original": [
+      "1 personne sur 3 jours",
+      "3 personnes-jours, 1 unique si identifiants compatibles"
+    ],
+    "execution": "NOT RUN",
+    "proof": null
+  },
+  {
+    "id": "AN-04",
+    "source": "analytics/VALIDATION-ANALYTICS.md",
+    "line": 9,
+    "original": [
+      "31 chaînes historiques",
+      "limite documentée 30, pas union par lots"
+    ],
+    "execution": "NOT RUN",
+    "proof": null
+  },
+  {
+    "id": "AN-05",
+    "source": "analytics/VALIDATION-ANALYTICS.md",
+    "line": 10,
+    "original": [
+      "cannibalisation estimée 2 %",
+      "libellé moins de 3 %"
+    ],
+    "execution": "NOT RUN",
+    "proof": null
+  },
+  {
+    "id": "AN-06",
+    "source": "analytics/VALIDATION-ANALYTICS.md",
+    "line": 11,
+    "original": [
+      "paire-jour avant 12/12 à 50 % puis 51 %",
+      "seul 51 % marqué probable selon règle historique"
+    ],
+    "execution": "NOT RUN",
+    "proof": null
+  },
+  {
+    "id": "AN-07",
+    "source": "analytics/VALIDATION-ANALYTICS.md",
+    "line": 12,
+    "original": [
+      "paire-jour à partir du 12/12",
+      "pas de marquage par cette heuristique historique"
+    ],
+    "execution": "NOT RUN",
+    "proof": null
+  },
+  {
+    "id": "AN-08",
+    "source": "analytics/VALIDATION-ANALYTICS.md",
+    "line": 13,
+    "original": [
+      "activité 7 jours avec chaîne retirée",
+      "périmètre réseau collecté et exception du jour affichés"
+    ],
+    "execution": "NOT RUN",
+    "proof": null
+  },
+  {
+    "id": "AN-09",
+    "source": "analytics/VALIDATION-ANALYTICS.md",
+    "line": 14,
+    "original": [
+      "P1 tri et changement période",
+      "pas de classement ni comparaison P1"
+    ],
+    "execution": "NOT RUN",
+    "proof": null
+  },
+  {
+    "id": "AN-10",
+    "source": "analytics/VALIDATION-ANALYTICS.md",
+    "line": 15,
+    "original": [
+      "C2 variante propre",
+      "ne pas hériter du verdict variante sans exclusion"
+    ],
+    "execution": "NOT RUN",
+    "proof": null
+  },
+  {
+    "id": "AN-11",
+    "source": "analytics/VALIDATION-ANALYTICS.md",
+    "line": 16,
+    "original": [
+      "I2 quatre raids puis cinq",
+      "seuil respecté, pas hausse/baisse"
+    ],
+    "execution": "NOT RUN",
+    "proof": null
+  },
+  {
+    "id": "AN-12",
+    "source": "analytics/VALIDATION-ANALYTICS.md",
+    "line": 17,
+    "original": [
+      "modération 199 puis 200 messages",
+      "taux absent puis admissible selon couverture"
+    ],
+    "execution": "NOT RUN",
+    "proof": null
+  },
+  {
+    "id": "AN-13",
+    "source": "analytics/VALIDATION-ANALYTICS.md",
+    "line": 18,
+    "original": [
+      "donnée absente vs zéro mesuré",
+      "états distincts"
+    ],
+    "execution": "NOT RUN",
+    "proof": null
+  },
+  {
+    "id": "AN-14",
+    "source": "analytics/VALIDATION-ANALYTICS.md",
+    "line": 19,
+    "original": [
+      "passage observé",
+      "pas de trajectoire individuelle inventée"
+    ],
+    "execution": "NOT RUN",
+    "proof": null
+  },
+  {
+    "id": "AN-15",
+    "source": "analytics/VALIDATION-ANALYTICS.md",
+    "line": 20,
+    "original": [
+      "changement ODVS",
+      "même valeur et contexte compatible"
+    ],
+    "execution": "NOT RUN",
+    "proof": null
+  },
+  {
+    "id": "AN-16",
+    "source": "analytics/VALIDATION-ANALYTICS.md",
+    "line": 21,
+    "original": [
+      "filtre incompatible",
+      "signalement et restauration"
+    ],
+    "execution": "NOT RUN",
+    "proof": null
+  },
+  {
+    "id": "AN-17",
+    "source": "analytics/VALIDATION-ANALYTICS.md",
+    "line": 22,
+    "original": [
+      "export petit effectif",
+      "masquage et absence de déduction indirecte selon CALCULS"
+    ],
+    "execution": "NOT RUN",
+    "proof": null
+  },
+  {
+    "id": "AN-18",
+    "source": "analytics/VALIDATION-ANALYTICS.md",
+    "line": 23,
+    "original": [
+      "7 dernières lignes non contiguës",
+      "ne pas libeller 7 jours calendaires"
+    ],
+    "execution": "NOT RUN",
+    "proof": null
+  },
+  {
+    "id": "AN-19",
+    "source": "analytics/VALIDATION-ANALYTICS.md",
+    "line": 24,
+    "original": [
+      "journées écartées",
+      "nombre visible avec chiffre"
+    ],
+    "execution": "NOT RUN",
+    "proof": null
+  },
+  {
+    "id": "AN-20",
+    "source": "analytics/VALIDATION-ANALYTICS.md",
+    "line": 25,
+    "original": [
+      "gel et reprise",
+      "collecte non modifiée, fraîcheur explicite"
+    ],
+    "execution": "NOT RUN",
+    "proof": null
+  },
+  {
+    "id": "RG01",
+    "source": "registries/MIGRATION-REGISTRES.md",
+    "line": 13,
+    "original": [
+      "IDs uniques et références résolues",
+      "rapport de lint"
+    ],
+    "execution": "NOT RUN",
+    "proof": null
+  },
+  {
+    "id": "RG02",
+    "source": "registries/MIGRATION-REGISTRES.md",
+    "line": 14,
+    "original": [
+      "alias sans cycle",
+      "test graphe"
+    ],
+    "execution": "NOT RUN",
+    "proof": null
+  },
+  {
+    "id": "RG03",
+    "source": "registries/MIGRATION-REGISTRES.md",
+    "line": 15,
+    "original": [
+      "valeurs candidates exclues de production",
+      "test build"
+    ],
+    "execution": "NOT RUN",
+    "proof": null
+  },
+  {
+    "id": "RG04",
+    "source": "registries/MIGRATION-REGISTRES.md",
+    "line": 16,
+    "original": [
+      "parité CSS/Canvas/exports",
+      "fixtures et captures"
+    ],
+    "execution": "NOT RUN",
+    "proof": null
+  },
+  {
+    "id": "RG05",
+    "source": "registries/MIGRATION-REGISTRES.md",
+    "line": 17,
+    "original": [
+      "contraste surfaces réelles",
+      "mesures manuelles et automatiques"
+    ],
+    "execution": "NOT RUN",
+    "proof": null
+  },
+  {
+    "id": "RG06",
+    "source": "registries/MIGRATION-REGISTRES.md",
+    "line": 18,
+    "original": [
+      "identité communautaire préservée",
+      "comparaison avant/après"
+    ],
+    "execution": "NOT RUN",
+    "proof": null
+  },
+  {
+    "id": "RG07",
+    "source": "registries/MIGRATION-REGISTRES.md",
+    "line": 19,
+    "original": [
+      "reduced motion",
+      "test préférences"
+    ],
+    "execution": "NOT RUN",
+    "proof": null
+  },
+  {
+    "id": "RG08",
+    "source": "registries/MIGRATION-REGISTRES.md",
+    "line": 20,
+    "original": [
+      "HTML autonome",
+      "build et file://"
+    ],
+    "execution": "NOT RUN",
+    "proof": null
+  },
+  {
+    "id": "RG09",
+    "source": "registries/MIGRATION-REGISTRES.md",
+    "line": 21,
+    "original": [
+      "variantes métriques distinctes",
+      "mapping code"
+    ],
+    "execution": "NOT RUN",
+    "proof": null
+  },
+  {
+    "id": "RG10",
+    "source": "registries/MIGRATION-REGISTRES.md",
+    "line": 22,
+    "original": [
+      "unités, populations et dénominateurs",
+      "fixtures"
+    ],
+    "execution": "NOT RUN",
+    "proof": null
+  },
+  {
+    "id": "RG11",
+    "source": "registries/MIGRATION-REGISTRES.md",
+    "line": 23,
+    "original": [
+      "périodes effectives et lacunes",
+      "fixtures Paris"
+    ],
+    "execution": "NOT RUN",
+    "proof": null
+  },
+  {
+    "id": "RG12",
+    "source": "registries/MIGRATION-REGISTRES.md",
+    "line": 24,
+    "original": [
+      "restrictions S4/D12-3",
+      "tests UI et exports"
+    ],
+    "execution": "NOT RUN",
+    "proof": null
+  },
+  {
+    "id": "RG13",
+    "source": "registries/MIGRATION-REGISTRES.md",
+    "line": 25,
+    "original": [
+      "parité ODVS",
+      "mêmes valeurs et contexte"
+    ],
+    "execution": "NOT RUN",
+    "proof": null
+  },
+  {
+    "id": "RG14",
+    "source": "registries/MIGRATION-REGISTRES.md",
+    "line": 26,
+    "original": [
+      "inconnu distinct de zéro",
+      "fixtures"
+    ],
+    "execution": "NOT RUN",
+    "proof": null
+  },
+  {
+    "id": "RG15",
+    "source": "registries/MIGRATION-REGISTRES.md",
+    "line": 27,
+    "original": [
+      "estimations signalées",
+      "fixtures HLL"
+    ],
+    "execution": "NOT RUN",
+    "proof": null
+  },
+  {
+    "id": "RG16",
+    "source": "registries/MIGRATION-REGISTRES.md",
+    "line": 28,
+    "original": [
+      "retour arrière",
+      "restauration isolée"
+    ],
+    "execution": "NOT RUN",
+    "proof": null
+  },
+  {
+    "id": "VR01",
+    "source": "references/ARCHIVES-ET-OPT-T1.md",
+    "execution": "PARTIAL",
+    "proof": "Contrôles structurels rapportés v0.9, à reproduire à la recette"
+  },
+  {
+    "id": "VR02",
+    "source": "references/ARCHIVES-ET-OPT-T1.md",
+    "execution": "PARTIAL",
+    "proof": "Contrôles structurels rapportés v0.9, à reproduire à la recette"
+  },
+  {
+    "id": "VR03",
+    "source": "references/ARCHIVES-ET-OPT-T1.md",
+    "execution": "NOT RUN",
+    "proof": null
+  },
+  {
+    "id": "VR04",
+    "source": "references/ARCHIVES-ET-OPT-T1.md",
+    "execution": "NOT RUN",
+    "proof": null
+  },
+  {
+    "id": "VR05",
+    "source": "references/ARCHIVES-ET-OPT-T1.md",
+    "execution": "NOT RUN",
+    "proof": null
+  },
+  {
+    "id": "VR06",
+    "source": "references/ARCHIVES-ET-OPT-T1.md",
+    "execution": "NOT RUN",
+    "proof": null
+  },
+  {
+    "id": "VR07",
+    "source": "references/ARCHIVES-ET-OPT-T1.md",
+    "execution": "NOT RUN",
+    "proof": null
+  },
+  {
+    "id": "VR08",
+    "source": "references/ARCHIVES-ET-OPT-T1.md",
+    "execution": "NOT RUN",
+    "proof": null
+  },
+  {
+    "id": "VR09",
+    "source": "references/ARCHIVES-ET-OPT-T1.md",
+    "execution": "NOT RUN",
+    "proof": null
+  },
+  {
+    "id": "VR10",
+    "source": "references/ARCHIVES-ET-OPT-T1.md",
+    "execution": "NOT RUN",
+    "proof": null
+  },
+  {
+    "id": "VR11",
+    "source": "references/ARCHIVES-ET-OPT-T1.md",
+    "execution": "NOT RUN",
+    "proof": null
+  },
+  {
+    "id": "VR12",
+    "source": "references/ARCHIVES-ET-OPT-T1.md",
+    "execution": "NOT RUN",
+    "proof": null
+  }
+]

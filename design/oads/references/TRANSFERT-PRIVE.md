@@ -1,0 +1,4 @@
+# Patrimoine privé — transfert séparé
+- OADS-v1.0-REFERENCES-PRIVEES.zip : 124 originaux, chemin `artistiques/<filename>` ; SHA-256 contrôlés contre VRR-INDEX.json.
+- reference-t1-captures.zip : 64 PNG et mesures.json ; SHA-256 des PNG contrôlés contre OPT-T1-INDEX.json.
+Les deux archives restent privées, hors dépôt public. Ne pas publier les images, même sans signalement de noms. Les droits et l'anonymisation ne sont pas certifiés. Conserver les originaux inchangés ; toute nouvelle campagne est distincte. Les références historiques non identifiées (PDF Deep Space, assets locaux, planches individuelles éventuellement absentes) doivent être demandées seulement si nécessaires. Les 124 originaux disponibles ne prouvent pas l'exhaustivité historique. Les identifiants physiques restent provisoires ; vérifier les correspondances en pleine résolution avant usage.

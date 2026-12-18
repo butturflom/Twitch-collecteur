@@ -1,0 +1,781 @@
+[
+  {
+    "id": "token.primitive.color.violet",
+    "value": "#9254E8",
+    "unit": "hex",
+    "source": "Foundations FND-02",
+    "status": "T",
+    "note": "",
+    "version": "0.8",
+    "proof": "NOT RUN"
+  },
+  {
+    "id": "token.primitive.color.bleu",
+    "value": "#5279ED",
+    "unit": "hex",
+    "source": "Foundations FND-02",
+    "status": "T",
+    "note": "",
+    "version": "0.8",
+    "proof": "NOT RUN"
+  },
+  {
+    "id": "token.primitive.color.framboise",
+    "value": "#F34D7B",
+    "unit": "hex",
+    "source": "Foundations FND-02",
+    "status": "T",
+    "note": "",
+    "version": "0.8",
+    "proof": "NOT RUN"
+  },
+  {
+    "id": "token.primitive.color.jaune",
+    "value": "#FFC64A",
+    "unit": "hex",
+    "source": "Foundations FND-02",
+    "status": "T",
+    "note": "",
+    "version": "0.8",
+    "proof": "NOT RUN"
+  },
+  {
+    "id": "token.primitive.color.turquoise",
+    "value": "#45B5A4",
+    "unit": "hex",
+    "source": "Foundations FND-02",
+    "status": "T",
+    "note": "",
+    "version": "0.8",
+    "proof": "NOT RUN"
+  },
+  {
+    "id": "token.primitive.color.blanc",
+    "value": "#FFFFFF",
+    "unit": "hex",
+    "source": "Foundations FND-02",
+    "status": "T",
+    "note": "",
+    "version": "0.8",
+    "proof": "NOT RUN"
+  },
+  {
+    "id": "token.primitive.color.neutre-clair",
+    "value": "#F7F7F9",
+    "unit": "hex",
+    "source": "Foundations FND-02",
+    "status": "T",
+    "note": "",
+    "version": "0.8",
+    "proof": "NOT RUN"
+  },
+  {
+    "id": "token.primitive.color.neutre-moyen",
+    "value": "#E9E9EF",
+    "unit": "hex",
+    "source": "Foundations FND-02",
+    "status": "T",
+    "note": "",
+    "version": "0.8",
+    "proof": "NOT RUN"
+  },
+  {
+    "id": "token.primitive.color.neutre-secondaire",
+    "value": "#72727F",
+    "unit": "hex",
+    "source": "Foundations FND-02",
+    "status": "T",
+    "note": "",
+    "version": "0.8",
+    "proof": "NOT RUN"
+  },
+  {
+    "id": "token.primitive.color.neutre-sombre",
+    "value": "#20202A",
+    "unit": "hex",
+    "source": "Foundations FND-02",
+    "status": "T",
+    "note": "",
+    "version": "0.8",
+    "proof": "NOT RUN"
+  },
+  {
+    "id": "token.surface.f03.background",
+    "value": "#AAA0C5",
+    "unit": "hex",
+    "source": "Foundations FND-03",
+    "status": "T",
+    "note": "",
+    "version": "0.8",
+    "proof": "NOT RUN"
+  },
+  {
+    "id": "token.surface.f03.sidebar",
+    "value": "#C2B9D7",
+    "unit": "hex",
+    "source": "Foundations FND-03",
+    "status": "T",
+    "note": "",
+    "version": "0.8",
+    "proof": "NOT RUN"
+  },
+  {
+    "id": "token.surface.f03.card",
+    "value": "#F5F2FA",
+    "unit": "hex",
+    "source": "Foundations FND-03",
+    "status": "T",
+    "note": "",
+    "version": "0.8",
+    "proof": "NOT RUN"
+  },
+  {
+    "id": "token.surface.f03.secondary",
+    "value": "#E8E2F0",
+    "unit": "hex",
+    "source": "Foundations FND-03",
+    "status": "T",
+    "note": "",
+    "version": "0.8",
+    "proof": "NOT RUN"
+  },
+  {
+    "id": "token.surface.f03.border",
+    "value": "#D3C9E2",
+    "unit": "hex",
+    "source": "Foundations FND-03",
+    "status": "T",
+    "note": "",
+    "version": "0.8",
+    "proof": "NOT RUN"
+  },
+  {
+    "id": "token.surface.f03.text",
+    "value": "#211B35",
+    "unit": "hex",
+    "source": "Foundations FND-03",
+    "status": "T",
+    "note": "",
+    "version": "0.8",
+    "proof": "NOT RUN"
+  },
+  {
+    "id": "token.surface.f03.text-secondary",
+    "value": "#625B75",
+    "unit": "hex",
+    "source": "Foundations FND-03",
+    "status": "T",
+    "note": "",
+    "version": "0.8",
+    "proof": "NOT RUN"
+  },
+  {
+    "id": "token.font.heading",
+    "value": "Bricolage Grotesque",
+    "unit": "family",
+    "source": "Foundations FND-04",
+    "status": "O",
+    "note": "Licences, chargement et chiffres à vérifier",
+    "version": "0.8",
+    "proof": "NOT RUN"
+  },
+  {
+    "id": "token.font.body",
+    "value": "Manrope",
+    "unit": "family",
+    "source": "Foundations FND-04",
+    "status": "O",
+    "note": "Licences, chargement et chiffres à vérifier",
+    "version": "0.8",
+    "proof": "NOT RUN"
+  },
+  {
+    "id": "token.motion.duration.instant",
+    "value": [
+      0,
+      0
+    ],
+    "unit": "ms",
+    "source": "motion/MOTION-TOKENS.md",
+    "status": "T",
+    "note": "Plage candidate ; ne réactive aucun chantier suspendu",
+    "version": "0.8",
+    "proof": "NOT RUN"
+  },
+  {
+    "id": "token.motion.duration.press",
+    "value": [
+      60,
+      100
+    ],
+    "unit": "ms",
+    "source": "motion/MOTION-TOKENS.md",
+    "status": "T",
+    "note": "Plage candidate ; ne réactive aucun chantier suspendu",
+    "version": "0.8",
+    "proof": "NOT RUN"
+  },
+  {
+    "id": "token.motion.duration.hover",
+    "value": [
+      100,
+      150
+    ],
+    "unit": "ms",
+    "source": "motion/MOTION-TOKENS.md",
+    "status": "T",
+    "note": "Plage candidate ; ne réactive aucun chantier suspendu",
+    "version": "0.8",
+    "proof": "NOT RUN"
+  },
+  {
+    "id": "token.motion.duration.filter",
+    "value": [
+      150,
+      200
+    ],
+    "unit": "ms",
+    "source": "motion/MOTION-TOKENS.md",
+    "status": "T",
+    "note": "Plage candidate ; ne réactive aucun chantier suspendu",
+    "version": "0.8",
+    "proof": "NOT RUN"
+  },
+  {
+    "id": "token.motion.duration.menu",
+    "value": [
+      150,
+      250
+    ],
+    "unit": "ms",
+    "source": "motion/MOTION-TOKENS.md",
+    "status": "T",
+    "note": "Plage candidate ; ne réactive aucun chantier suspendu",
+    "version": "0.8",
+    "proof": "NOT RUN"
+  },
+  {
+    "id": "token.motion.duration.card",
+    "value": [
+      250,
+      400
+    ],
+    "unit": "ms",
+    "source": "motion/MOTION-TOKENS.md",
+    "status": "T",
+    "note": "Plage candidate ; ne réactive aucun chantier suspendu",
+    "version": "0.8",
+    "proof": "NOT RUN"
+  },
+  {
+    "id": "token.motion.duration.inspector",
+    "value": [
+      250,
+      400
+    ],
+    "unit": "ms",
+    "source": "motion/MOTION-TOKENS.md",
+    "status": "T",
+    "note": "Plage candidate ; ne réactive aucun chantier suspendu",
+    "version": "0.8",
+    "proof": "NOT RUN"
+  },
+  {
+    "id": "token.motion.duration.chart",
+    "value": [
+      200,
+      500
+    ],
+    "unit": "ms",
+    "source": "motion/MOTION-TOKENS.md",
+    "status": "T",
+    "note": "Plage candidate ; ne réactive aucun chantier suspendu",
+    "version": "0.8",
+    "proof": "NOT RUN"
+  },
+  {
+    "id": "token.motion.duration.bean",
+    "value": [
+      320,
+      650
+    ],
+    "unit": "ms",
+    "source": "motion/MOTION-TOKENS.md",
+    "status": "T",
+    "note": "Plage candidate ; ne réactive aucun chantier suspendu",
+    "version": "0.8",
+    "proof": "NOT RUN"
+  },
+  {
+    "id": "token.motion.duration.bounce",
+    "value": [
+      400,
+      650
+    ],
+    "unit": "ms",
+    "source": "motion/MOTION-TOKENS.md",
+    "status": "T",
+    "note": "Plage candidate ; ne réactive aucun chantier suspendu",
+    "version": "0.8",
+    "proof": "NOT RUN"
+  },
+  {
+    "id": "token.motion.duration.planet",
+    "value": [
+      400,
+      800
+    ],
+    "unit": "ms",
+    "source": "motion/MOTION-TOKENS.md",
+    "status": "T",
+    "note": "Plage candidate ; ne réactive aucun chantier suspendu",
+    "version": "0.8",
+    "proof": "NOT RUN"
+  },
+  {
+    "id": "token.motion.duration.camera",
+    "value": [
+      400,
+      1500
+    ],
+    "unit": "ms",
+    "source": "motion/MOTION-TOKENS.md",
+    "status": "T",
+    "note": "Plage candidate ; ne réactive aucun chantier suspendu",
+    "version": "0.8",
+    "proof": "NOT RUN"
+  },
+  {
+    "id": "token.motion.duration.branding",
+    "value": [
+      800,
+      2000
+    ],
+    "unit": "ms",
+    "source": "motion/MOTION-TOKENS.md",
+    "status": "T",
+    "note": "Plage candidate ; ne réactive aucun chantier suspendu",
+    "version": "0.8",
+    "proof": "NOT RUN"
+  },
+  {
+    "id": "token.material.soft-clay",
+    "value": null,
+    "unit": "PBR",
+    "source": "Foundations FND-08",
+    "status": "O",
+    "note": "Famille retenue ; paramètres non définis",
+    "version": "0.8",
+    "proof": "NOT RUN"
+  },
+  {
+    "id": "token.material.soft-plastic",
+    "value": null,
+    "unit": "PBR",
+    "source": "Foundations FND-08",
+    "status": "O",
+    "note": "Famille retenue ; paramètres non définis",
+    "version": "0.8",
+    "proof": "NOT RUN"
+  },
+  {
+    "id": "token.material.stylized-stone",
+    "value": null,
+    "unit": "PBR",
+    "source": "Foundations FND-08",
+    "status": "O",
+    "note": "Famille retenue ; paramètres non définis",
+    "version": "0.8",
+    "proof": "NOT RUN"
+  },
+  {
+    "id": "token.material.soft-glass",
+    "value": null,
+    "unit": "PBR",
+    "source": "Foundations FND-08",
+    "status": "O",
+    "note": "Famille retenue ; paramètres non définis",
+    "version": "0.8",
+    "proof": "NOT RUN"
+  },
+  {
+    "id": "token.material.ceramic",
+    "value": null,
+    "unit": "PBR",
+    "source": "Foundations FND-08",
+    "status": "O",
+    "note": "Famille retenue ; paramètres non définis",
+    "version": "0.8",
+    "proof": "NOT RUN"
+  },
+  {
+    "id": "token.action.primary",
+    "value": null,
+    "unit": "unresolved",
+    "source": "OUI / OMS / REC-03 / ODVS selon famille",
+    "status": "P",
+    "note": "Résolution et source précise à confirmer avant usage",
+    "version": "0.8",
+    "proof": "NOT RUN"
+  },
+  {
+    "id": "token.action.focus",
+    "value": null,
+    "unit": "unresolved",
+    "source": "OUI / OMS / REC-03 / ODVS selon famille",
+    "status": "P",
+    "note": "Résolution et source précise à confirmer avant usage",
+    "version": "0.8",
+    "proof": "NOT RUN"
+  },
+  {
+    "id": "token.state.error",
+    "value": null,
+    "unit": "unresolved",
+    "source": "OUI / OMS / REC-03 / ODVS selon famille",
+    "status": "P",
+    "note": "Résolution et source précise à confirmer avant usage",
+    "version": "0.8",
+    "proof": "NOT RUN"
+  },
+  {
+    "id": "token.state.success",
+    "value": null,
+    "unit": "unresolved",
+    "source": "OUI / OMS / REC-03 / ODVS selon famille",
+    "status": "P",
+    "note": "Résolution et source précise à confirmer avant usage",
+    "version": "0.8",
+    "proof": "NOT RUN"
+  },
+  {
+    "id": "token.state.disabled",
+    "value": null,
+    "unit": "unresolved",
+    "source": "OUI / OMS / REC-03 / ODVS selon famille",
+    "status": "P",
+    "note": "Résolution et source précise à confirmer avant usage",
+    "version": "0.8",
+    "proof": "NOT RUN"
+  },
+  {
+    "id": "token.data.series",
+    "value": null,
+    "unit": "unresolved",
+    "source": "OUI / OMS / REC-03 / ODVS selon famille",
+    "status": "P",
+    "note": "Résolution et source précise à confirmer avant usage",
+    "version": "0.8",
+    "proof": "NOT RUN"
+  },
+  {
+    "id": "token.data.community",
+    "value": null,
+    "unit": "unresolved",
+    "source": "OUI / OMS / REC-03 / ODVS selon famille",
+    "status": "P",
+    "note": "Résolution et source précise à confirmer avant usage",
+    "version": "0.8",
+    "proof": "NOT RUN"
+  },
+  {
+    "id": "token.data.missing",
+    "value": null,
+    "unit": "unresolved",
+    "source": "OUI / OMS / REC-03 / ODVS selon famille",
+    "status": "P",
+    "note": "Résolution et source précise à confirmer avant usage",
+    "version": "0.8",
+    "proof": "NOT RUN"
+  },
+  {
+    "id": "token.surface.immersive",
+    "value": null,
+    "unit": "unresolved",
+    "source": "OUI / OMS / REC-03 / ODVS selon famille",
+    "status": "P",
+    "note": "Résolution et source précise à confirmer avant usage",
+    "version": "0.8",
+    "proof": "NOT RUN"
+  },
+  {
+    "id": "token.surface.elevation",
+    "value": null,
+    "unit": "unresolved",
+    "source": "OUI / OMS / REC-03 / ODVS selon famille",
+    "status": "P",
+    "note": "Résolution et source précise à confirmer avant usage",
+    "version": "0.8",
+    "proof": "NOT RUN"
+  },
+  {
+    "id": "token.surface.opacity",
+    "value": null,
+    "unit": "unresolved",
+    "source": "OUI / OMS / REC-03 / ODVS selon famille",
+    "status": "P",
+    "note": "Résolution et source précise à confirmer avant usage",
+    "version": "0.8",
+    "proof": "NOT RUN"
+  },
+  {
+    "id": "token.surface.radius",
+    "value": null,
+    "unit": "unresolved",
+    "source": "OUI / OMS / REC-03 / ODVS selon famille",
+    "status": "P",
+    "note": "Résolution et source précise à confirmer avant usage",
+    "version": "0.8",
+    "proof": "NOT RUN"
+  },
+  {
+    "id": "token.layout.spacing",
+    "value": null,
+    "unit": "unresolved",
+    "source": "OUI / OMS / REC-03 / ODVS selon famille",
+    "status": "P",
+    "note": "Résolution et source précise à confirmer avant usage",
+    "version": "0.8",
+    "proof": "NOT RUN"
+  },
+  {
+    "id": "token.layout.control-height",
+    "value": null,
+    "unit": "unresolved",
+    "source": "OUI / OMS / REC-03 / ODVS selon famille",
+    "status": "P",
+    "note": "Résolution et source précise à confirmer avant usage",
+    "version": "0.8",
+    "proof": "NOT RUN"
+  },
+  {
+    "id": "token.font.scale",
+    "value": null,
+    "unit": "unresolved",
+    "source": "OUI / OMS / REC-03 / ODVS selon famille",
+    "status": "P",
+    "note": "Résolution et source précise à confirmer avant usage",
+    "version": "0.8",
+    "proof": "NOT RUN"
+  },
+  {
+    "id": "token.icon.stroke",
+    "value": null,
+    "unit": "unresolved",
+    "source": "OUI / OMS / REC-03 / ODVS selon famille",
+    "status": "P",
+    "note": "Résolution et source précise à confirmer avant usage",
+    "version": "0.8",
+    "proof": "NOT RUN"
+  },
+  {
+    "id": "token.lighting.ambient",
+    "value": null,
+    "unit": "unresolved",
+    "source": "OUI / OMS / REC-03 / ODVS selon famille",
+    "status": "P",
+    "note": "Résolution et source précise à confirmer avant usage",
+    "version": "0.8",
+    "proof": "NOT RUN"
+  },
+  {
+    "id": "token.export.print",
+    "value": null,
+    "unit": "unresolved",
+    "source": "OUI / OMS / REC-03 / ODVS selon famille",
+    "status": "P",
+    "note": "Résolution et source précise à confirmer avant usage",
+    "version": "0.8",
+    "proof": "NOT RUN"
+  },
+  {
+    "id": "token.export.digital",
+    "value": null,
+    "unit": "unresolved",
+    "source": "OUI / OMS / REC-03 / ODVS selon famille",
+    "status": "P",
+    "note": "Résolution et source précise à confirmer avant usage",
+    "version": "0.8",
+    "proof": "NOT RUN"
+  },
+  {
+    "id": "token.motion.easing",
+    "value": null,
+    "unit": "unresolved",
+    "source": "OUI / OMS / REC-03 / ODVS selon famille",
+    "status": "P",
+    "note": "Résolution et source précise à confirmer avant usage",
+    "version": "0.8",
+    "proof": "NOT RUN"
+  },
+  {
+    "id": "token.motion.spring",
+    "value": null,
+    "unit": "unresolved",
+    "source": "OUI / OMS / REC-03 / ODVS selon famille",
+    "status": "P",
+    "note": "Résolution et source précise à confirmer avant usage",
+    "version": "0.8",
+    "proof": "NOT RUN"
+  },
+  {
+    "id": "token.motion.delay",
+    "value": null,
+    "unit": "unresolved",
+    "source": "OUI / OMS / REC-03 / ODVS selon famille",
+    "status": "P",
+    "note": "Résolution et source précise à confirmer avant usage",
+    "version": "0.8",
+    "proof": "NOT RUN"
+  },
+  {
+    "id": "token.motion.distance",
+    "value": null,
+    "unit": "unresolved",
+    "source": "OUI / OMS / REC-03 / ODVS selon famille",
+    "status": "P",
+    "note": "Résolution et source précise à confirmer avant usage",
+    "version": "0.8",
+    "proof": "NOT RUN"
+  },
+  {
+    "id": "token.motion.scale",
+    "value": null,
+    "unit": "unresolved",
+    "source": "OUI / OMS / REC-03 / ODVS selon famille",
+    "status": "P",
+    "note": "Résolution et source précise à confirmer avant usage",
+    "version": "0.8",
+    "proof": "NOT RUN"
+  },
+  {
+    "id": "token.motion.rotation",
+    "value": null,
+    "unit": "unresolved",
+    "source": "OUI / OMS / REC-03 / ODVS selon famille",
+    "status": "P",
+    "note": "Résolution et source précise à confirmer avant usage",
+    "version": "0.8",
+    "proof": "NOT RUN"
+  },
+  {
+    "id": "token.motion.opacity",
+    "value": null,
+    "unit": "unresolved",
+    "source": "OUI / OMS / REC-03 / ODVS selon famille",
+    "status": "P",
+    "note": "Résolution et source précise à confirmer avant usage",
+    "version": "0.8",
+    "proof": "NOT RUN"
+  },
+  {
+    "id": "token.motion.deformation",
+    "value": null,
+    "unit": "unresolved",
+    "source": "OUI / OMS / REC-03 / ODVS selon famille",
+    "status": "P",
+    "note": "Résolution et source précise à confirmer avant usage",
+    "version": "0.8",
+    "proof": "NOT RUN"
+  },
+  {
+    "id": "token.motion.stagger",
+    "value": null,
+    "unit": "unresolved",
+    "source": "OUI / OMS / REC-03 / ODVS selon famille",
+    "status": "P",
+    "note": "Résolution et source précise à confirmer avant usage",
+    "version": "0.8",
+    "proof": "NOT RUN"
+  },
+  {
+    "id": "token.motion.frequency",
+    "value": null,
+    "unit": "unresolved",
+    "source": "OUI / OMS / REC-03 / ODVS selon famille",
+    "status": "P",
+    "note": "Résolution et source précise à confirmer avant usage",
+    "version": "0.8",
+    "proof": "NOT RUN"
+  },
+  {
+    "id": "token.motion.intensity",
+    "value": null,
+    "unit": "unresolved",
+    "source": "OUI / OMS / REC-03 / ODVS selon famille",
+    "status": "P",
+    "note": "Résolution et source précise à confirmer avant usage",
+    "version": "0.8",
+    "proof": "NOT RUN"
+  },
+  {
+    "id": "token.motion.velocity",
+    "value": null,
+    "unit": "unresolved",
+    "source": "OUI / OMS / REC-03 / ODVS selon famille",
+    "status": "P",
+    "note": "Résolution et source précise à confirmer avant usage",
+    "version": "0.8",
+    "proof": "NOT RUN"
+  },
+  {
+    "id": "token.motion.damping",
+    "value": null,
+    "unit": "unresolved",
+    "source": "OUI / OMS / REC-03 / ODVS selon famille",
+    "status": "P",
+    "note": "Résolution et source précise à confirmer avant usage",
+    "version": "0.8",
+    "proof": "NOT RUN"
+  },
+  {
+    "id": "token.motion.interruption",
+    "value": null,
+    "unit": "unresolved",
+    "source": "OUI / OMS / REC-03 / ODVS selon famille",
+    "status": "P",
+    "note": "Résolution et source précise à confirmer avant usage",
+    "version": "0.8",
+    "proof": "NOT RUN"
+  },
+  {
+    "id": "token.motion.reduced",
+    "value": null,
+    "unit": "unresolved",
+    "source": "OUI / OMS / REC-03 / ODVS selon famille",
+    "status": "P",
+    "note": "Résolution et source précise à confirmer avant usage",
+    "version": "0.8",
+    "proof": "NOT RUN"
+  },
+  {
+    "id": "token.component.button.primary",
+    "value": null,
+    "unit": "unresolved",
+    "source": "OUI / OMS / REC-03 / ODVS selon famille",
+    "status": "P",
+    "note": "Résolution et source précise à confirmer avant usage",
+    "version": "0.8",
+    "proof": "NOT RUN"
+  },
+  {
+    "id": "token.component.card.kpi",
+    "value": null,
+    "unit": "unresolved",
+    "source": "OUI / OMS / REC-03 / ODVS selon famille",
+    "status": "P",
+    "note": "Résolution et source précise à confirmer avant usage",
+    "version": "0.8",
+    "proof": "NOT RUN"
+  },
+  {
+    "id": "token.component.inspector",
+    "value": null,
+    "unit": "unresolved",
+    "source": "OUI / OMS / REC-03 / ODVS selon famille",
+    "status": "P",
+    "note": "Résolution et source précise à confirmer avant usage",
+    "version": "0.8",
+    "proof": "NOT RUN"
+  }
+]
