@@ -179,6 +179,48 @@ try {
   }
 } catch (e) { rapport.autres.push('contrôle du journal impossible (' + e.message + ')'); }
 
+// 8. Control Center (ENV-C, C-1) : écarts entre SUIVI.md et le registre
+//    a) lignes du registre que l'onglet Avancement ne rattache à aucun groupe (même calcul que l'écran : regroupement.js) ;
+//    b) identifiants cités dans SUIVI.md §0 absents du registre ;
+//    c) date affichée dans les titres de SUIVI.md §0 plus ancienne que le dernier commit de SUIVI.md.
+try {
+  const lu = (f) => fs.readFileSync(path.join(root, f), 'utf8');
+  const [entete, ...brutes] = lireCsv(lu('control-center/data/registry.csv'));
+  const noms = entete.map((c) => c.valeur);
+  const lignes = brutes.filter((l) => l.length > 1).map((l) => Object.fromEntries(noms.map((n, i) => [n, l[i] ? l[i].valeur : ''])));
+  // regroupement.js est un script de navigateur (pas un module) : on l'évalue avec un objet module local.
+  const mod = { exports: {} };
+  new Function('module', lu('control-center/regroupement.js'))(mod);
+  const app = lu('control-center/app.js');
+  const debut = app.indexOf('const workstreams');
+  const workstreams = debut < 0 ? [] : new Function(app.slice(debut, app.indexOf('];', debut) + 2) + '\nreturn workstreams;')();
+  const { nonRattachees } = mod.exports.regrouper(lignes, workstreams);
+  if (nonRattachees.length) rapport.autres.push('registre : ' + nonRattachees.length + ' ligne(s) sans groupe dans l’onglet Avancement (« Non rattachées ») : ' + nonRattachees.join(', ') + ' ; leur donner un chantier ou une dépendance');
+
+  const suivi = lu('SUIVI.md');
+  const s0 = (suivi.split(/^## 0\./m)[1] || '').split(/^## 1\./m)[0];
+  if (!s0) rapport.autres.push('SUIVI.md : section « ## 0. » introuvable, écarts avec le registre non contrôlés');
+  else {
+    const ids = new Set(lignes.map((l) => l.id));
+    // ENV-07 à 09 et REC-07 à 09 sont des alias des lots ENV-A à ENV-D (décision du 17/12), pas des lignes.
+    const alias = /^(ENV|REC)-0\d$/;
+    const cites = [...new Set(s0.match(/\b(?:CH|ATT|VER|ECH|DEC|ENV|OPT|AUD|CC|META)-[A-Z0-9]+(?:-[A-Z0-9]+)?\b/g) || [])];
+    const absents = cites.filter((id) => !ids.has(id) && !alias.test(id));
+    if (absents.length) rapport.autres.push('SUIVI.md §0 cite des identifiants absents du registre : ' + absents.join(', '));
+    const dernier = Number(git(['log', '-1', '--format=%ct', '--', 'SUIVI.md'], root)) || 0;
+    if (dernier) {
+      const annee = new Date(dernier * 1000).getFullYear();
+      // titre de §0 (sa première ligne, après « ## 0. ») et sous-titres « ### » de la section
+      const titres = s0.split('\n').filter((l, i) => i === 0 || /^### /.test(l)).join(' ');
+      const dates = [...titres.matchAll(/\b(\d{1,2})\/(\d{1,2})(?:\/(\d{4}))?\b/g)].map((m) => Date.UTC(Number(m[3] || annee), Number(m[2]) - 1, Number(m[1])) / 1000);
+      if (dates.length) {
+        const affichee = Math.max(...dates), jours = Math.floor((dernier - affichee) / 86400);
+        if (jours >= 2) rapport.autres.push('SUIVI.md §0 se dit à jour au ' + new Date(affichee * 1000).toLocaleDateString('fr-FR', { timeZone: 'UTC' }) + ' mais le fichier a été commité le ' + new Date(dernier * 1000).toLocaleDateString('fr-FR', { timeZone: 'Europe/Paris' }) + ' (' + jours + ' j) : mettre à jour la date des titres de §0');
+      }
+    }
+  }
+} catch (e) { rapport.autres.push('contrôle SUIVI.md / registre impossible (' + e.message + ')'); }
+
 // Restitution
 rapport.reglages = [...rapport.reglages];
 const total = Object.values(rapport).reduce((n, l) => n + l.length, 0);

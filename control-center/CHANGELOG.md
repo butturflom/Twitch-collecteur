@@ -1,5 +1,11 @@
 # Historique Control Center
 
+## 0.6.1 — 18 décembre 2026
+
+- ENV-C, lot C-2 : l'onglet Avancement calcule ses groupes depuis le registre (`regroupement.js`, partagé avec l'audit). Avant, seules les 70 lignes listées à la main dans les groupes W-01 à W-08 de `app.js` étaient visibles : 40 sur 110 manquaient, dont tout le chantier OPT, ATT-13 à ATT-15 et les lots ENV. Désormais 14 groupes, 110 lignes, aucune non rattachée. Les groupes W restent des alias ; un sous-chantier affiche son chantier parent ; un groupe « Non rattachées » apparaît si besoin.
+- ENV-C, lot C-1 : `scripts/audit-projet.mjs` signale les lignes du registre sans groupe, les identifiants cités dans `SUIVI.md` §0 absents du registre, et une date de titre de §0 plus ancienne que le dernier commit de `SUIVI.md`.
+- Schéma du registre inchangé (10 colonnes).
+
 ## 0.6.0 — 9 décembre 2026
 
 - Control Center relié au travail (CC2) : `data/journal.csv` (versionné, notes de lot) et `data/journal-auto.csv` (non versionné, PR fusionnées et versions).

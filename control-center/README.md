@@ -50,7 +50,7 @@ node scripts/cc.mjs sync
 ## Ce que montre l'application
 
 - Vue générale : indicateurs, points en attente (bloqués ou validation attendue), répartition des états.
-- Avancement : les chantiers regroupés, avec leurs lots, décisions, échéances et attentes.
+- Avancement : les chantiers regroupés, avec leurs lots, décisions, échéances et attentes. Les groupes se calculent depuis le registre (`regroupement.js`) : un groupe par chantier, les anciens groupes W-01 à W-08 restent des alias (titre, description), toute autre ligne suit sa colonne `dependances`. Une ligne sans rattachement va dans « Non rattachées », et `node scripts/audit-projet.mjs` la signale : aucune ligne du registre ne disparaît de l'écran.
 - Journal : les deux fichiers fusionnés, du plus récent au plus ancien, avec leur origine (git ou note) ; les modifications faites dans le navigateur y sont listées à part, en « notes locales », et ne sont jamais écrites dans les fichiers.
 - Registre filtrable, extensible ligne par ligne ; modification locale d'un statut et d'une validation, avec historique conservé dans le navigateur.
 - Disciplines, triage local des idées, décisions D1 à D8, contradictions, recommandations, références, chronologie.
