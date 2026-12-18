@@ -162,11 +162,18 @@ function workstreamState(items) {
   return { key: "todo", label: "À réaliser / planifié" };
 }
 function renderProgress() {
+  // Groupes calculés depuis le registre (regroupement.js, ENV-C C-2) : chaque ligne apparaît une fois,
+  // les groupes W-01 à W-08 restent des alias, le reste suit chantiers et dépendances.
   const byId = Object.fromEntries(state.rows.map(function(row) { return [row.id, row]; }));
-  const groups = workstreams.map(function(stream) {
-    const items = stream.ids.map(function(id) { return byId[id]; }).filter(Boolean), counts = { done: 0, active: 0, todo: 0 };
+  const calcul = Regroupement.regrouper(state.rows, workstreams);
+  const groups = calcul.groupes.map(function(g) {
+    const items = g.ids.map(function(id) { return byId[id]; }).filter(Boolean), counts = { done: 0, active: 0, todo: 0 };
     items.forEach(function(item) { counts[taskBucket(item)] += 1; });
-    return { stream: stream, items: items, counts: counts, state: workstreamState(items) };
+    const orphan = g.cle === Regroupement.NON_RATTACHEES;
+    const eyebrow = orphan ? "À rattacher" : [g.chantier ? g.chantier.id : null, g.alias ? g.alias.id : null].filter(Boolean).join(" · ") + (g.parent ? " · sous-chantier de " + g.parent : "");
+    const title = orphan ? "Non rattachées" : g.alias ? g.alias.title : g.chantier.chantier_ou_tache;
+    const description = orphan ? "Lignes du registre sans chantier ni dépendance rattachée : à relier dans registry.csv." : g.alias ? g.alias.description : (g.chantier.statut_prudent || "");
+    return { stream: { id: esc(eyebrow), title: esc(title), description: esc(description) }, items: items, counts: counts, state: workstreamState(items) };
   });
   const totals = groups.reduce(function(acc, group) { Object.keys(acc).forEach(function(key) { acc[key] += group.counts[key]; }); return acc; }, { done: 0, active: 0, todo: 0 });
   $("#progress-metrics").innerHTML = [
