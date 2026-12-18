@@ -38,11 +38,11 @@ test('registre versionné : ATT-15 sous CH-13, lots ENV sous CH-14', () => {
 // ---------- marqueurs ----------
 
 test('marqueurs : lecture, quatre états d\'autorisation, absence = indéterminée', () => {
-  assert.deepEqual(Marqueurs.autorisation(L('A', { prochaine_action: '[AUTORISATION : accordée (D17-14)] suite' })), { etat: 'accordée', source: 'D17-14', explicite: true });
+  assert.deepEqual(Marqueurs.autorisation(L('A', { prochaine_action: '[AUTORISATION : accordée (D17-14)] suite' })), { etat: 'accordée', source: 'D17-14', explicite: true, invalide: false });
   assert.equal(Marqueurs.autorisation(L('A', { prochaine_action: '[AUTORISATION : non accordée] x' })).etat, 'non accordée');
   assert.equal(Marqueurs.autorisation(L('A', { prochaine_action: '[AUTORISATION : non requise]' })).etat, 'non requise');
   assert.equal(Marqueurs.autorisation(L('A', { prochaine_action: '[AUTORISATION : indéterminée]' })).etat, 'indéterminée');
-  assert.deepEqual(Marqueurs.autorisation(L('A', { prochaine_action: 'texte libre seulement' })), { etat: 'indéterminée', source: '', explicite: false });
+  assert.deepEqual(Marqueurs.autorisation(L('A', { prochaine_action: 'texte libre seulement' })), { etat: 'indéterminée', source: '', explicite: false, invalide: false });
 });
 
 test('marqueurs : accordée sans décision identifiable, valeur inconnue, clé inconnue ou doublon = mal formé, donc indéterminée', () => {
@@ -53,6 +53,33 @@ test('marqueurs : accordée sans décision identifiable, valeur inconnue, clé i
   }
   assert.equal(Marqueurs.autorisation(L('A', { prochaine_action: '[AUTORISATION : accordée] x' })).etat, 'indéterminée');
   assert.ok(Marqueurs.de(L('A', { prochaine_action: 'texte [AUTORISATION : non requise]' })).erreurs.length, 'marqueur après le texte libre');
+});
+
+test('non-régression : un marqueur invalide n\'importe où sur la ligne rend l\'autorisation indéterminée', () => {
+  for (const pa of [
+    '[AUTORISATION : accordée (D17-14)] [MATURITÉ : impossible]',
+    '[AUTORISATION : accordée (D17-14)] [AUTORISATION : non accordée]',
+    '[AUTORISATION : accordée (D17-14)] [INCONNU : x]',
+    '[AUTORISATION : accordée (D17-14)] [SUSPENDU : plus tard]',
+    '[AUTORISATION : accordée (D17-14)] texte [MATURITÉ : prototype]',
+  ]) {
+    const a = Marqueurs.autorisation(L('A', { prochaine_action: pa }));
+    assert.equal(a.etat, 'indéterminée', pa);
+    assert.equal(a.explicite, false, pa);
+    assert.equal(a.invalide, true, pa);
+  }
+});
+
+test('non-régression : une référence générique (N0 à N3, §) ne vaut jamais permission effective', () => {
+  for (const pa of ['[AUTORISATION : accordée (N0)]', '[AUTORISATION : accordée (N3)]', '[AUTORISATION : accordée (§4)]', '[AUTORISATION : accordée (selon N0, D17)]x'.replace('D17', 'règle'), '[AUTORISATION : accordée] (D17-14)']) {
+    const l = L('A', { prochaine_action: pa });
+    assert.notEqual(Marqueurs.autorisation(l).etat, 'accordée', pa);
+    assert.ok(codes([l]).includes('marqueur-mal-forme'), pa);
+  }
+  assert.throws(() => Marqueurs.ecrire('', 'AUTORISATION', 'accordée (N0)'));
+  assert.equal(Marqueurs.autorisation(L('A', { prochaine_action: '[AUTORISATION : non requise (N0)]' })).etat, 'non requise');
+  assert.equal(Marqueurs.autorisation(L('A', { prochaine_action: '[AUTORISATION : accordée (DEC-061)]' })).etat, 'accordée');
+  assert.ok(Marqueurs.de(L('A', { prochaine_action: '[SUSPENDU : N0]' })).erreurs.length, 'suspension sans décision');
 });
 
 test('marqueurs : écriture centralisée, remplace sans toucher au texte libre ni aux autres marqueurs, refuse l\'invalide', () => {
@@ -125,16 +152,25 @@ test('autorisations indéterminées, exécution non autorisée, blocage sans cau
 
 // ---------- suspendus, filtres, compteurs ----------
 
-test('chantiers suspendus : visibles et filtrables, exclus des travaux actifs, distincts des abandons', () => {
+test('chantiers suspendus : visibles et filtrables, exclus des travaux ouverts, distincts des abandons', () => {
   const lignes = [CH('CH-1'), L('S', { dependances: 'CH-1', prochaine_action: '[AUTORISATION : non accordée (D17-9)] [SUSPENDU : D17-9] [REPRISE : après OPT-T5]' }), L('A', { dependances: 'CH-1', statut_prudent: 'abandonné' }), L('E', { dependances: 'CH-1', statut_prudent: 'en cours', prochaine_action: '[AUTORISATION : non requise]' })];
   assert.equal(R.categorie(lignes[1]), 'suspendu');
-  assert.equal(R.categorie(lignes[2]), 'historique');
+  assert.equal(R.categorie(lignes[2]), 'abandonné');
   assert.deepEqual(idsAffiches(R.vue(lignes, [], 'suspendus')), ['S']);
-  assert.ok(!idsAffiches(R.vue(lignes, [], 'actifs')).includes('S'));
+  assert.ok(!idsAffiches(R.vue(lignes, [], 'ouverts')).includes('S'));
+  assert.ok(!idsAffiches(R.vue(lignes, [], 'abandonnes')).includes('S'));
   assert.ok(codes([CH('CH-1'), L('S2', { dependances: 'CH-1', prochaine_action: '[SUSPENDU : plus tard]' })]).includes('marqueur-mal-forme'));
 });
 
-test('filtres et compteurs cohérents : actifs + suspendus + historique = vue complète, totaux = lignes affichées', () => {
+test('terminés et abandonnés restent distincts ; l\'historique les réunit', () => {
+  const lignes = [CH('CH-1'), L('T', { dependances: 'CH-1', statut_prudent: 'terminé techniquement' }), L('A', { dependances: 'CH-1', statut_prudent: 'abandonné' })];
+  assert.deepEqual([R.categorie(lignes[1]), R.categorie(lignes[2])], ['terminé', 'abandonné']);
+  assert.deepEqual(idsAffiches(R.vue(lignes, [], 'termines')), ['T']);
+  assert.deepEqual(idsAffiches(R.vue(lignes, [], 'abandonnes')), ['A']);
+  assert.deepEqual(idsAffiches(R.vue(lignes, [], 'historique')).sort(), ['A', 'T']);
+});
+
+test('filtres et compteurs cohérents : ouverts + suspendus + terminés + abandonnés = vue complète, totaux = lignes affichées', () => {
   for (const [nom, lignes, alias] of [['fictif', [CH('CH-1'), L('A', { dependances: 'CH-1' }), L('B', { dependances: 'CH-1', statut_prudent: 'terminé techniquement' }), L('C', { dependances: 'CH-1', prochaine_action: '[SUSPENDU : D17-9]' }), L('D')], []], ['versionné', lireRegistre().lignes, lireAliasW()]]) {
     const vs = Object.fromEntries(R.FILTRES.map((f) => [f, R.vue(lignes, alias, f)]));
     for (const f of R.FILTRES) {
@@ -143,9 +179,10 @@ test('filtres et compteurs cohérents : actifs + suspendus + historique = vue co
       assert.equal(idsAffiches(v).length, v.totaux.lignes, nom + ' ' + f);
       assert.equal(new Set(v.groupes.flatMap((g) => g.lignes)).size, v.totaux.lignes, nom + ' ' + f + ' : une ligne dans un seul groupe');
     }
-    assert.equal(vs.actifs.totaux.lignes + vs.suspendus.totaux.lignes + vs.historique.totaux.lignes, vs.tout.totaux.lignes, nom);
+    assert.equal(vs.ouverts.totaux.lignes + vs.suspendus.totaux.lignes + vs.termines.totaux.lignes + vs.abandonnes.totaux.lignes, vs.tout.totaux.lignes, nom);
+    assert.equal(vs.termines.totaux.lignes + vs.abandonnes.totaux.lignes, vs.historique.totaux.lignes, nom);
     assert.equal(vs.tout.totaux.lignes, lignes.length, nom);
-    assert.deepEqual(vs.tout.parCategorie, { actif: vs.actifs.totaux.lignes, suspendu: vs.suspendus.totaux.lignes, historique: vs.historique.totaux.lignes }, nom);
+    assert.deepEqual({ ...vs.tout.parCategorie }, { ouvert: vs.ouverts.totaux.lignes, suspendu: vs.suspendus.totaux.lignes, terminé: vs.termines.totaux.lignes, abandonné: vs.abandonnes.totaux.lignes }, nom);
   }
   assert.throws(() => R.vue([], [], 'inconnu'));
 });

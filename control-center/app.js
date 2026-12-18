@@ -162,7 +162,7 @@ const AUTH_TAG = { "accordée": "green", "non accordée": "red", "non requise": 
 function rowTags(row, anomalies) {
   const lu = Marqueurs.de(row), a = Marqueurs.autorisation(row), tags = [];
   // Sans marqueur, l'autorisation est « indéterminée » : affichée pour les lots ouverts (ceux qui exécutent), comme l'audit.
-  if (a.explicite || (row.type === "lot" && Regroupement.categorie(row) !== "historique")) tags.push('<span class="tag ' + AUTH_TAG[a.etat] + '" title="' + esc(a.explicite ? "Autorisation consignée : " + a.etat + (a.source ? " (" + a.source + ")" : "") : "Aucun marqueur AUTORISATION : indéterminée, jamais « autorisé » par défaut") + '">autorisation ' + esc(a.etat) + (a.source ? " · " + esc(a.source) : "") + '</span>');
+  if (a.explicite || a.invalide || (row.type === "lot" && Regroupement.categorie(row) === "ouvert")) tags.push('<span class="tag ' + AUTH_TAG[a.etat] + '" title="' + esc(a.invalide ? "Marqueur invalide sur la ligne : autorisation indéterminée" : a.explicite ? "Autorisation consignée : " + a.etat + (a.source ? " (" + a.source + ")" : "") : "Aucun marqueur AUTORISATION : indéterminée, jamais « autorisé » par défaut") + '">autorisation ' + esc(a.etat) + (a.source ? " · " + esc(a.source) : "") + '</span>');
   if (lu.marqueurs.SUSPENDU) tags.push('<span class="tag violet" title="' + esc(lu.marqueurs.REPRISE ? "Reprise : " + lu.marqueurs.REPRISE : "Suspendu, ni abandonné ni bloqué") + '">suspendu · ' + esc(lu.marqueurs.SUSPENDU) + '</span>');
   if (lu.marqueurs["BLOQUÉ PAR"]) tags.push('<span class="tag red">bloqué par ' + esc(lu.marqueurs["BLOQUÉ PAR"]) + '</span>');
   if (lu.marqueurs["MATURITÉ"]) tags.push('<span class="tag cyan">maturité ' + esc(lu.marqueurs["MATURITÉ"]) + '</span>');
@@ -185,7 +185,7 @@ function anomaliesById() {
 function renderProgress() {
   // Groupes calculés depuis le registre (regroupement.js, ENV-C C-2 et C-3) : chaque ligne retenue apparaît une fois,
   // les groupes W-01 à W-08 restent des alias, les rattachements secondaires sont affichés sans double comptage.
-  const filtre = ($("#progress-filter") && $("#progress-filter").value) || "actifs";
+  const filtre = ($("#progress-filter") && $("#progress-filter").value) || "ouverts";
   const v = Regroupement.vue(state.rows, workstreams, filtre), anomalies = anomaliesById();
   const byId = {}; state.rows.forEach(function(row) { if (!(row.id in byId)) byId[row.id] = row; });
   const indexOf = new Map(state.rows.map(function(row, i) { return [row, i]; }));
@@ -197,8 +197,8 @@ function renderProgress() {
     const description = orphan ? "Lignes du registre sans chantier ni dépendance rattachée : à relier dans registry.csv." : g.alias ? g.alias.description : (g.chantier.statut_prudent || "");
     return { stream: { id: esc(eyebrow), title: esc(title), description: esc(description) }, items: g.lignes, counts: g.comptes, state: workstreamState(complets[g.cle] || g.lignes) }; // état du chantier entier, quel que soit le filtre
   });
-  const pc = v.parCategorie, label = { actifs: "travaux actifs", suspendus: "chantiers suspendus", historique: "historique", tout: "vue complète" }[filtre];
-  $("#progress-scope").textContent = v.totaux.lignes + " ligne(s) affichée(s), " + label + ". Registre : " + state.rows.length + " lignes, dont " + pc.actif + " actives, " + pc.suspendu + " suspendues (exclues des travaux actifs) et " + pc.historique + " en historique (terminées ou abandonnées, rien n'est supprimé).";
+  const pc = v.parCategorie, label = { ouverts: "travaux ouverts", suspendus: "chantiers suspendus", historique: "historique", termines: "terminés", abandonnes: "abandonnés", tout: "vue complète" }[filtre];
+  $("#progress-scope").textContent = v.totaux.lignes + " ligne(s) affichée(s), " + label + ". Registre : " + state.rows.length + " lignes : " + pc.ouvert + " ouvertes (autorisées ou non), " + pc.suspendu + " suspendues (exclues des travaux ouverts), " + pc["terminé"] + " terminées, " + pc["abandonné"] + " abandonnées. Rien n'est supprimé.";
   $("#progress-metrics").innerHTML = [
     ["Chantiers suivis", groups.length, "regroupements affichés"],
     ["Réalisé selon les sources", v.totaux.done, "preuve ou état livré rapporté"],

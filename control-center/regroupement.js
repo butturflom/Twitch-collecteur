@@ -20,7 +20,8 @@
 (function(racine) {
   "use strict";
   var NON_RATTACHEES = "NON-RATTACHEES";
-  var FILTRES = ["actifs", "suspendus", "historique", "tout"];
+  // « ouverts » : ni terminés, ni abandonnés, ni suspendus. Ouvert ne veut pas dire autorisé (voir l'autorisation de la ligne).
+  var FILTRES = ["ouverts", "suspendus", "historique", "termines", "abandonnes", "tout"];
 
   function M() {
     if (!racine.Marqueurs) throw new Error("marqueurs.js doit être chargé avant regroupement.js");
@@ -31,12 +32,15 @@
   }
   function historique(ligne) { return ligne.statut_prudent === "terminé techniquement" || ligne.statut_prudent === "abandonné"; }
 
-  // Actif, suspendu (marqueur SUSPENDU, jamais un abandon) ou historique (terminé ou abandonné).
+  // Catégorie : « terminé » et « abandonné » restent distincts (l'historique les réunit seulement à l'affichage) ;
+  // « suspendu » (marqueur SUSPENDU) n'est jamais un abandon ; le reste est « ouvert », qu'il soit autorisé ou non.
   function categorie(ligne) {
-    if (historique(ligne)) return "historique";
+    if (ligne.statut_prudent === "terminé techniquement") return "terminé";
+    if (ligne.statut_prudent === "abandonné") return "abandonné";
     if (M().de(ligne).marqueurs.SUSPENDU) return "suspendu";
-    return "actif";
+    return "ouvert";
   }
+  var GARDE = { ouverts: ["ouvert"], suspendus: ["suspendu"], historique: ["terminé", "abandonné"], termines: ["terminé"], abandonnes: ["abandonné"], tout: null };
 
   // Étape d'avancement d'une ligne (reprend la règle de l'écran depuis l'édition 0.5).
   function etape(ligne) {
@@ -179,13 +183,13 @@
   // Vue de l'onglet Avancement pour un filtre : groupes stables (calculés sur tout le registre), lignes filtrées,
   // comptes par groupe et totaux. Chaque ligne retenue apparaît dans exactement un groupe.
   function vue(lignes, alias, filtre) {
-    filtre = filtre || "actifs";
+    filtre = filtre || "ouverts";
     if (FILTRES.indexOf(filtre) < 0) throw new Error("filtre inconnu : " + filtre);
-    var garde = { actifs: "actif", suspendus: "suspendu", historique: "historique" }[filtre];
-    var r = regrouper(lignes, alias), totaux = { done: 0, active: 0, todo: 0, lignes: 0 }, parCategorie = { actif: 0, suspendu: 0, historique: 0 };
+    var garde = GARDE[filtre];
+    var r = regrouper(lignes, alias), totaux = { done: 0, active: 0, todo: 0, lignes: 0 }, parCategorie = { ouvert: 0, suspendu: 0, terminé: 0, abandonné: 0 };
     lignes.forEach(function(l) { parCategorie[categorie(l)]++; });
     var groupes = r.groupes.map(function(g) {
-      var ls = g.lignes.filter(function(l) { return !garde || categorie(l) === garde; }), comptes = { done: 0, active: 0, todo: 0 };
+      var ls = g.lignes.filter(function(l) { return !garde || garde.indexOf(categorie(l)) >= 0; }), comptes = { done: 0, active: 0, todo: 0 };
       ls.forEach(function(l) { comptes[etape(l)]++; });
       return { cle: g.cle, alias: g.alias, chantier: g.chantier, parent: g.parent, lignes: ls, comptes: comptes };
     }).filter(function(g) { return g.lignes.length; });

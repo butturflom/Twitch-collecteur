@@ -3,12 +3,12 @@
 ## 0.7.0 — 18 décembre 2026
 
 - ENV-C, lot C-3 (autorisé par l'utilisateur le 18/12, arbitrages du plan C-3 à C-5). Schéma du registre inchangé, registre non modifié.
-- `marqueurs.js` (nouveau) : seul endroit qui lit, écrit et valide les marqueurs de `prochaine_action` (AUTORISATION à quatre états, SUSPENDU, REPRISE, BLOQUÉ PAR, MATURITÉ, RATTACHEMENT). Sans marqueur, autorisation indéterminée.
-- `regroupement.js` : rattachement organisationnel et dépendance technique distingués, règle explicite, rattachements secondaires sans double comptage ; contrôle du registre (`analyser`) : identifiants vides ou en double, dépendances inconnues, auto-dépendances, cycles, alias W invalides, marqueurs mal formés, autorisations indéterminées, exécution non autorisée, blocage sans cause ; dépendances abandonnées et rattachements ambigus pour information ; filtres actifs, suspendus, historique, vue complète (`vue`). Une anomalie ne retire jamais une ligne.
-- Écran : filtre de l'Avancement (travaux actifs par défaut), pastilles d'autorisation, de suspension, de blocage et de maturité, dépendances par ligne avec leur état, encadré « Contrôle du registre » ; filtre par catégorie dans le Registre. Les notes locales du navigateur ne masquent plus les marqueurs versionnés.
+- `marqueurs.js` (nouveau) : seul endroit qui lit, écrit et valide les marqueurs de `prochaine_action` (AUTORISATION à quatre états, SUSPENDU, REPRISE, BLOQUÉ PAR, MATURITÉ, RATTACHEMENT). Sans marqueur, ou avec un seul marqueur invalide sur la ligne, autorisation indéterminée ; « accordée » exige une décision (Dxx, DEC-…), jamais une référence générique (N0 à N3, §).
+- `regroupement.js` : rattachement organisationnel et dépendance technique distingués, règle explicite, rattachements secondaires sans double comptage ; contrôle du registre (`analyser`) : identifiants vides ou en double, dépendances inconnues, auto-dépendances, cycles, alias W invalides, marqueurs mal formés, autorisations indéterminées, exécution non autorisée, blocage sans cause ; dépendances abandonnées et rattachements ambigus pour information ; filtres ouverts, suspendus, historique, terminés, abandonnés, vue complète (`vue`) ; terminé et abandonné restent distincts. Une anomalie ne retire jamais une ligne.
+- Écran : filtre de l'Avancement (travaux ouverts par défaut, autorisés ou non), pastilles d'autorisation, de suspension, de blocage et de maturité, dépendances par ligne avec leur état, encadré « Contrôle du registre » ; filtre par catégorie dans le Registre. Les notes locales du navigateur ne masquent plus les marqueurs versionnés.
 - `scripts/cc.mjs` : option `--marqueur "CLÉ : valeur"`, validée par `marqueurs.js`. `scripts/cc-registre.mjs` (nouveau) charge les scripts partagés dans Node.
 - `scripts/audit-projet.mjs` : même contrôle que l'écran ; identifiants absents du registre cherchés aussi dans `SUIVI.md` §4 et « Plan en cours » d'`IDEES.md` ; décisions de l'OADS (DEC-0xx) citées sans ligne qui les mentionne.
-- Tests `control-center/tests/registre.test.mjs` (14, registres fictifs pour les cas négatifs), ajoutés au job `verifier` de la CI.
+- Tests `control-center/tests/registre.test.mjs` (17, dont 2 de non-régression sur les autorisations, registres fictifs pour les cas négatifs), ajoutés au job `verifier` de la CI.
 
 ## 0.6.1 — 18 décembre 2026
 
