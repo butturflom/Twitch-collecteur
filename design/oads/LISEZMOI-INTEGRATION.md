@@ -30,7 +30,7 @@ Les 84 `DEC-xxx` de [`transfert/REGISTRE-DECISIONS.md`](transfert/REGISTRE-DECIS
 - DEC-012 (pause des questionnaires et planches) : décision de conversation non consignée dans `SUIVI.md` ; règle ODC-G11 associée.
 - Q5, Q9, Q11 → D17-9, D17-10, D17-11 (formulations de `SUIVI.md` plus précises que l'addendum DEC).
 - DEC-013 à 060 restent O, P ou T ; DEC-061 à 074 restent **S** (suspendus).
-- Les criticités R0 à R3 de la Constitution ne sont pas des autorisations : les niveaux N0 à N3 (`SUIVI.md`, orchestrateur) restent seuls valables.
+- Statuts V, O, P, T, criticités R0 à R3, maturité et autorisation : définis une seule fois dans [`DESIGN.md` §I.2](../../DESIGN.md) (une orientation O guide la conception ; une criticité R n'autorise rien ; seuls les niveaux N0 à N3 et un lot autorisé ouvrent une modification).
 
 ## États actuels au 18/12/2026 (réserve R2)
 L'OADS décrit des états de référence (constats techniques sur le commit `9a92b27`). L'état actuel est dans `SUIVI.md` et le Control Center ; résumé à la date de l'intégration :

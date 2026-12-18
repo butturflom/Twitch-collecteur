@@ -32,7 +32,16 @@ Recevable veut dire **validation documentaire** : aucune spécification de l'OAD
 | Apparence en service | Partie II (Deep Space v2.0) | référence de non-régression avec `scripts/reference-t1.mjs` |
 | Outils de design (`ui-ux-pro-max`…) | consultatifs | pas de design system concurrent de l'OADS |
 
-Dans l'OADS, seules les règles marquées **V** (décision rapprochée de `SUIVI.md`) s'appliquent. Les **O** (orientations), **P** (propositions) et **T** (à tester) guident les prototypes ; elles ne s'appliquent pas d'office. Les valeurs de l'OTR (jetons) sont **candidates** : 0 validée, 42 nulles au 18/12. Les images de référence ne fixent aucun paramètre.
+Dans l'OADS, **statut, criticité, maturité et autorisation sont distincts** (décision de l'utilisateur du 18/12) :
+- **V** (décision validée, rapprochée de `SUIVI.md` §4) : s'applique.
+- **O** (orientation artistique retenue) : guide dès maintenant la conception et les prototypes, même quand ses paramètres techniques restent à éprouver. Elle ne fige aucune valeur.
+- **P** (proposition) : ne s'applique pas sans décision.
+- **T** (paramètre technique à éprouver) : se teste avant d'être figé. Les valeurs de l'OTR (jetons) sont candidates : 0 validée, 42 nulles au 18/12.
+- **R0 à R3** : criticité de la règle, pas autorisation. Une règle protégée n'autorise pas à modifier l'application.
+- **Maturité** : OADS v1.0 recevable sous réserves R1 à R3 (§I.4) ; aucune spécification n'est conforme à l'écran avant la validation de R3.
+- **Autorisation** : seul un lot autorisé (`SUIVI.md`, niveaux N0 à N3) ouvre une modification.
+
+Les images de référence ne fixent aucun paramètre. Cette section est la seule qui définit ces statuts : les autres documents (`CLAUDE.md`, orchestrateur, hooks) y renvoient sans la recopier.
 
 ## I.3 Lire l'OADS sans tout charger
 
