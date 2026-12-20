@@ -51,4 +51,4 @@ L'OADS décrit des états de référence (constats techniques sur le commit `9a9
 `implementation/ROADMAP-INDEX.csv` est une vue de transfert, **pas un registre** : ne pas l'importer dans `control-center/`.
 
 ## Réserves ouvertes
-R1 thème (avant OPT-T4 et OPT-T5), R2 états (traitée ici, à tenir à jour par `SUIVI.md`), R3 validation à l'écran (prototype OPT-T5). Détail : `DESIGN.md` §I.4.
+R1 thème (levée le 20/12, `SUIVI.md` D20-2 : clair et sombre au choix de l'utilisateur), R2 états (traitée ici, à tenir à jour par `SUIVI.md`), R3 validation à l'écran (prototype OPT-T5). Détail : `DESIGN.md` §I.4.

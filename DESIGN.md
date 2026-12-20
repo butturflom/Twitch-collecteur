@@ -38,7 +38,7 @@ Dans l'OADS, **statut, criticité, maturité et autorisation sont distincts** (d
 - **P** (proposition) : ne s'applique pas sans décision.
 - **T** (paramètre technique à éprouver) : se teste avant d'être figé. Les valeurs de l'OTR (jetons) sont candidates : 0 validée, 42 nulles au 18/12.
 - **R0 à R3** : criticité de la règle, pas autorisation. Une règle protégée n'autorise pas à modifier l'application.
-- **Maturité** : OADS v1.0 recevable sous réserves R1 à R3 (§I.4) ; aucune spécification n'est conforme à l'écran avant la validation de R3.
+- **Maturité** : OADS v1.0 recevable sous réserves R1 à R3 (§I.4 ; R1 levée le 20/12) ; aucune spécification n'est conforme à l'écran avant la validation de R3.
 - **Autorisation** : seul un lot autorisé (`SUIVI.md`, niveaux N0 à N3) ouvre une modification.
 
 Les images de référence ne fixent aucun paramètre. Cette section est la seule qui définit ces statuts : les autres documents (`CLAUDE.md`, orchestrateur, hooks) y renvoient sans la recopier.
@@ -52,9 +52,9 @@ Les images de référence ne fixent aucun paramètre. Cette section est la seule
 
 L'état actuel (lots, PR, décisions) n'est pas dans l'OADS, qui décrit des états de référence datés : il est dans `SUIVI.md`, le Control Center et `design/oads/LISEZMOI-INTEGRATION.md`.
 
-## I.4 Réserves ouvertes (D17-14)
+## I.4 Réserves (D17-14)
 
-- **R1 — Thème** : sombre, clair ou les deux, non tranché. Orientations acquises : F03 pour les espaces analytiques, environnements sombres pour les expériences immersives. À trancher par l'utilisateur **avant OPT-T4 et OPT-T5**.
+- **R1 — Thème** : **levée le 20/12** (`SUIVI.md` D20-2) : un thème clair et un thème sombre, **au choix de l'utilisateur** de l'application. Orientations acquises, inchangées : F03 pour les espaces analytiques, environnements sombres pour les expériences immersives. À préciser dans les lots, sans les présumer : thème par défaut, Carte en thème clair, thème des exports. La levée n'autorise aucun lot (OPT-T4 et suivants restent non autorisés).
 - **R2 — États** : les états datés de l'OADS sont réconciliés dans `design/oads/LISEZMOI-INTEGRATION.md` (OPT-T3).
 - **R3 — Écran** : aucune conformité artistique déclarée avant validation effective (prototype OPT-T5, comparé à l'OADS et à la référence OPT-T1). La décision finale sur le rendu appartient à l'utilisateur.
 

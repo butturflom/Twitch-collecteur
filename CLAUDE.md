@@ -34,7 +34,7 @@ Autres commandes (agences, rapport mensuel, Control Center) et ce que couvrent l
 ## Direction et plan directeur
 
 - `PLAN-AUDIT-OVERLAP.md` est le fil conducteur des audits, en lecture seule : rien à modifier (code, données, SQL, configuration) ni à déployer sans autorisation explicite. Détail : `ARCHITECTURE.md`, « Plan directeur ».
-- « Playful Intelligence » est la direction artistique officielle (D17-1 à D17-14, `SUIVI.md` §4). Point d'entrée : `DESIGN.md` Partie I (statuts V, O, P, T, criticités R0 à R3, réserves R1 thème, R2 états, R3 écran) ; l'OADS v1.0 (`design/oads/`) se lit par paliers, jamais en entier. Une règle de l'OADS n'autorise jamais à elle seule une modification de l'application.
+- « Playful Intelligence » est la direction artistique officielle (D17-1 à D17-14, `SUIVI.md` §4). Point d'entrée : `DESIGN.md` Partie I (statuts V, O, P, T, criticités R0 à R3, réserves R1 thème, levée le 20/12, R2 états, R3 écran) ; l'OADS v1.0 (`design/oads/`) se lit par paliers, jamais en entier. Une règle de l'OADS n'autorise jamais à elle seule une modification de l'application.
 - Lots visuels (OPT-T4 et suivants) : chacun sur autorisation explicite, réversible, un à la fois, validé par l'utilisateur entre chaque. Préserver toutes les fonctionnalités, la collecte, Supabase, les API, les calculs et les modèles de données.
 
 ## Lancer Claude Code en orchestrateur
