@@ -161,3 +161,5 @@ date,type,ligne_registre,resume,preuve,auteur
 2026-12-18,lot,ENV-C,"C-4 validé et fusionné (1650bbb) ; C-5 seul autorisé (D17-17), en revue","Rapporté : message de l'utilisateur du 18/12 ; SUIVI.md §4 D17-17","Claude (fil ENV, C-5)"
 2026-12-20,lot,STO-01,"Ménage en panne depuis le 17/12 (57014) : rattrapage, vacuum full, job daily-cleanup ; base 426 → 207 Mo",Recoupé : relevés en base du 20/12 ; PR #261,Claude (fil base Supabase)
 2026-12-20,chantier,CH-14,"Ménage du contexte de démarrage, choix de l'utilisateur du 20/12 : CLAUDE.md allégé (détail dans ARCHITECTURE.md), hook réduit, SUIVI §0 réécrit court (texte complet dans archives/suivi-historique.md), PR #262 (statut « en cours »)",,Claude (fil ménage du contexte)
+2026-12-20,chantier,CH-14,"PR #262 fusionnée (61bc8b5) : démarrage de l'orchestrateur 69 444 → 62 198 tokens mesuré sur le PC, B08 conforme (statut « en cours »)",,Claude (fil ménage du contexte)
+2026-12-20,chantier,CH-14,"Ménage du contexte clos par l'utilisateur le 20/12 : démarrage à 55,6 k sur le PC, fenêtre portée à 400 000 (statut « en cours »)",,Claude (fil ménage du contexte)
