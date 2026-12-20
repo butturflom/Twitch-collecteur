@@ -83,6 +83,8 @@ Les résumés quotidiens, jamais purgés, nourrissent l'historique et les pério
 
 ### Quand la base est presque pleine
 
+**Vérifie d'abord que le ménage passe.** Le collecteur le lance toutes les heures, mais Supabase coupe toute demande de plus de 8 secondes : du 17 au 20/12/2026, il a échoué à chaque fois (`Ménage impossible` dans `collecteur.log`) et la base est montée à 426 Mo, dont trois quarts de lignes déjà périmées. Depuis le 20/12, la base refait aussi le ménage chaque nuit à 04:20 UTC (job `daily-cleanup` de `scripts/cron_rollup.sql`, durées 7, 1, 3, 3 écrites en dur : à changer si tu modifies les durées de `config.json`). Après un gros ménage, la taille annoncée ne baisse qu'avec un `vacuum full` de la table, qui la bloque quelques secondes.
+
 Les durées par défaut sont déjà courtes, et `joursPresence` est à son minimum. Les leviers restants :
 
 - **Suivre moins de chaînes** (**Réglages** → **Chaînes suivies**).
