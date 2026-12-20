@@ -87,130 +87,27 @@ Les parties II (9 pages) et III (références) reprennent l'atelier évalué en 
 
 ### V1 · Vue d'ensemble : barre d'outils compacte et KPI en Bento (09/12)
 
-État réel avant de juger (`hero.tsx`, `activity.tsx`, 2.0.57) : l'en-tête de la Vue d'ensemble porte déjà le titre et les filtres sous le titre, sur un ciel étoilé avec une composition Soft 3D (visible dès 1320 px) et un bloc « En direct » ; les KPI sont déjà en **deux groupes par source** (« Sur Twitch · nombre annoncé » : pic et chaînes passées en live ; « Dans le chat · viewers actifs » : actifs uniques, actifs dans 2 chats ou plus, messages), avec une tendance (`trend`) par carte quand elle existe. Les phrases sous les chiffres sont des **repères d'interprétation** (dates, filtre de langue, « tout le réseau collecté »), pas du texte décoratif.
-
-**Partie 1 : barre d'outils à la place de la Hero Card**
-
-| Critère | Note | Raison |
-|---|---|---|
-| Valeur | 3 | Libère de la hauteur sur la page où tout commence ; ne change pas une décision d'analyse. |
-| Cohérence | 3 | Remet en cause un choix validé : propositions C0 du 02/12 (Vue d'ensemble « Mixed »), orbe du hero qui porte seul la lueur ambiante (`DESIGN.md` §7), titres en images (04/12). [ton choix] : tu l'acceptes ou non. |
-| Faisabilité | 4 | React et CSS seulement, aucune donnée nouvelle. |
-| Risque | 4 | Touche `App.tsx` (en-tête commun à tous les onglets) ; pas la Carte, pas `legacy.js`. |
-
-**Plus-value 17/25, coût M. Verdict : Prototype d'abord** : c'est un choix de design, pas une retouche. Avant de coder : références demandées, 2 ou 3 variantes montrées à l'écran à 390 et 1440 px (Opus high), critère de réussite écrit (hauteur gagnée au-dessus de la première carte, filtres atteignables au clavier et au toucher, une seule interaction par filtre).
-Point de vigilance : des **menus déroulants** pour Période et Langue ajoutent un clic là où le contrôle segmenté actuel en demande un seul ; à garder en segmenté pour 3 à 4 choix.
-
-**Partie 2 : grille Bento et infobulles**
-
-| Critère | Note | Raison |
-|---|---|---|
-| Valeur | 2 | La hiérarchie grand/petit est utile, mais le vrai gain (lire d'abord le pic et les actifs) se fait déjà par les deux groupes. |
-| Cohérence | 2 | Met côte à côte, en « primaires », un chiffre **annoncé par Twitch** (pic) et un chiffre **compté dans le chat** (actifs uniques) : on perd la séparation par source de `CALCULS.md`. Cacher l'avertissement du collecteur (« le pic a pu être manqué, les totaux sont plus bas ») dans une infobulle va contre « honnête sur ce qu'on mesure ». |
-| Faisabilité | 3 | Le badge de variation existe ; la sparkline demande une série par jour pour chaque indicateur, donc un nouvel événement `legacy:overview` (calcul dans `legacy.js`). |
-| Risque | 3 | Nouvelle donnée à travers le pont legacy ; les infobulles au survol ne marchent ni au toucher ni au clavier, ce que l'état des lieux du 09/12 vient de relever comme défaut. |
-
-**Plus-value 12/25, coût M à L. Verdict : Écarter tel quel.** On perd la possibilité de gros chiffres pour les deux indicateurs phares et la sparkline. Ce qui peut être repris dans le prototype de la partie 1 : tailles différentes **à l'intérieur de chaque groupe**, repères longs rangés dans le bouton « i » existant (`Hint`, accessible au clavier et au toucher), avertissement du collecteur et mention « Données incomplètes » **toujours visibles**. Sparkline : à replanifier seulement après S1 (séries par jour), si l'utilisateur la veut encore.
-
-Ce qu'on ne fait pas : pas de changement de la Hero tant que le prototype n'est pas validé ; pas de lot avant la fin de L6a si les deux touchent `App.tsx` (même fichier, l'un après l'autre).
+Archivé le 20/12/2026 (ménage du contexte) : texte intégral dans `archives/idees-historique.md`, même titre.
 
 ### A1 · Atelier design : annotations des 9 pages et dossier de références (09/12)
 
-Entrées : le fichier d'annotations (9 pages, statut « validée pour atelier »), dossier de références, maquette de la Carte sphérique (image `.webp`, **pas un prototype** : aucune preuve de faisabilité, de poids ni de fluidité). Direction commune : fond « espace profond », surfaces en verre sombre (`backdrop-blur`, bordure 1 px), plus de titres arcade ni de Hero, barre supérieure compacte, KPI en Bento avec sparklines et odomètre, **3 onglets par page à la place du défilement**, sélecteur de chaîne avec recherche, explications déplacées dans des « ⓘ ».
-
-**Décisions du §4 qu'il faut lever pour avancer (oui explicite de l'utilisateur, une par une)** : (1) flou derrière les cartes et verre translucide (refus du 25/11, panneaux « console » remplacés le 02/12) ; (2) fond « espace profond » sur toutes les pages (le refus vise le **canvas 3D** de la Carte sur les autres pages : ici, image ou CSS statique, pas de canvas) ; (3) titres Quantico laqués supprimés (décision du 04/12, la tienne) ; (4) Hero et Vue d'ensemble « Mixed » (C0, 02/12) ; (5) fond `#080918` : c'est un bleu nuit, proche de la **palette bleutée refusée le 25/11** ; les jetons du dépôt sont `--background` #09090b et `--deep-space` #171426 ; (6) lueurs : la « bordure spéculaire qui suit le curseur » et le « bloom » rompent la convention de `DESIGN.md` §7 (aucune lueur sur les données) ; (7) planètes : anneaux supprimés partout et planètes agrandies (R5 « B2 » du 27/11, « ne pas y toucher sans demande ») ; (8) moteur de la Carte : une sphère 3D en Three.js demande une décision à part (le moteur impératif de `legacy.js` reste la règle).
-
-**Points que je ne suis pas tels quels, et pourquoi**
-- **Notes « tout en ⓘ au survol »** : le survol n'existe ni au toucher ni au clavier (constat de l'état des lieux du 09/12), et certaines notes font l'honnêteté des chiffres (période couverte, « sans filtre de langue », « le collecteur n'a rien écouté : le pic a pu être manqué »). Règle proposée : une note qui change la lecture d'un chiffre reste visible, en **une ligne** ; le reste va dans un « ⓘ » qui s'ouvre au clic, au toucher et au clavier (composant `Hint` existant).
-- **Carte sphérique** : la maquette montre des arcs « convergeant vers Twitch ». Dans la vraie Carte, les liens relient **deux chaînes** (ressemblance d'audience, épaisseur = communs ÷ la plus petite, `CALCULS.md`) ; Twitch au centre est un repère, pas une destination. Des arcs vers Twitch diraient des flux qui n'existent pas. La maquette affiche aussi « 87 % overlap » par chaîne : cette valeur n'existe pas pour une chaîne seule.
-- **Podium d'emotes avec images 7TV, BTTV, FFZ** : la base ne garde que les **noms** d'emotes comptés par chaîne et par jour (30 jours). Les images demanderaient des appels à des services tiers (un par fournisseur, jeux d'emotes par chaîne) : dépendance et vie privée (`CONFORMITE.md`). Retenu : prototype limité aux emotes Twitch ; 7TV, BTTV et FFZ écartés pour l'instant.
-- **Suggestion « Équipe Esport » (Rosters)** : aucune donnée de catégorie d'équipe ; retirée. « Top 5 FR » et « Duos fréquents » s'appuient sur la langue et les recoupements : gardées.
-- **Jauge « Base 274/500 Mo » (Réglages)** : la taille de la base n'est pas lue par le tableau de bord (nouvelle RPC dans `schema.sql`, niveau N3) : écartée pour l'instant ; le reste de la page se fait sans.
-- **Seuils (≥ 50 msg/min, ≥ 100 messages, ≥ 2 passages)** : à caler sur les données, pas à figer d'avance (lien avec S1 à S5).
-- **Déplacer « Participation / Modération / Pub déclarée » de la Vue d'ensemble vers Chat** : accepté (réorganisation, aucun calcul changé) ; à faire dans le même lot que l'onglet Chat, sinon les tableaux disparaissent entre deux lots.
-- **Onglets à la place du défilement** : accepté, avec un vrai composant d'onglets accessible (`radix-ui` est déjà là), lien direct vers un onglet, et PDF et rapports qui continuent de sortir **toutes** les sections.
-- **Odomètre, sparkline au survol** : séries par jour à fournir par `legacy.js` (nouvel événement) ; `prefers-reduced-motion` coupe l'odomètre.
-
-| Lot | Valeur | Cohérence | Faisabilité | Risque | Plus-value /25 | Coût | Verdict |
-|---|---|---|---|---|---|---|---|
-| **Socle** : fond, surfaces en verre, barre compacte, ⓘ cliquable, onglets, KPI Bento | 4 | 3 | 4 | 3 | 18 | L | **Prototype d'abord**, sur la Vue d'ensemble, après la levée des décisions 1 à 6 |
-| **Vue d'ensemble** | 4 | 3 | 3 | 3 | 17 | L | Planifier après le socle |
-| **Par chaîne** (8 écrans à 3 onglets, sélecteur à recherche) | 5 | 4 | 3 | 3 | 20 | L | Planifier après le socle (premier gain de lecture) |
-| **Audiences** (3 onglets, migrations plein cadre, heatmap) | 4 | 4 | 3 | 3 | 18 | L | Planifier après le socle |
-| **Carte, partie 2D** (fond, étiquettes décalées, planètes agrandies sans anneaux, fiche à 3 infos, ouverture en deux temps) | 4 | 4 | 4 | 2 | 18 | M | **Faire** après le socle (touche `legacy.js` et `map.tsx`, Sonnet high) |
-| **Carte, sphère de flux 3D** | 4 | 2 | 2 | 1 | 13 | L | **Prototype d'abord**, isolé, go/no-go : poids dans le HTML unique, 55 images/s à 100 planètes, `file://`, contraste des étiquettes, sens des arcs inchangé |
-| **Par jeu** (podium, Top 10, 3 onglets) | 3 | 4 | 4 | 4 | 18 | M | Faire après le socle |
-| **Chat** (3 onglets, seuil de volume, tableaux venus de la Vue d'ensemble) | 3 | 4 | 3 | 4 | 17 | M | Faire après le socle, sans images d'emotes |
-| **Clip** (KPI en tête, filtre anti-bruit, badges d'intensité) | 3 | 4 | 4 | 4 | 18 | S à M | Faire après le socle |
-| **Rosters** (2 onglets, état vide actif) | 3 | 3 | 4 | 4 | 17 | M | Faire après le socle, sans « Équipe Esport » |
-| **Réglages** (navigation latérale, danger isolé) | 2 | 4 | 3 | 3 | 14 | S à M | Planifier en fin de campagne, sans jauge de Mo |
-| **Podium d'emotes en images** | 3 | 2 | 2 | 2 | 12 | M | Prototype limité aux emotes Twitch ; 7TV, BTTV, FFZ écartés |
-| **Odomètre, bordure qui suit le curseur** | 2 | 3 | 4 | 4 | 15 | S | Planifier après le socle (décision 6 d'abord) |
-
-**Plan, un chantier à la fois** (modèle d'après `SUIVI.md` §7)
-1. **Décisions** (toi et moi, pas de code) : les 8 points ci-dessus, consignés dans `SUIVI.md` §4 et `DESIGN.md` en une PR. Critère de fin : chaque point porte « levé », « gardé » ou « levé sous condition ».
-2. **Socle et prototype de la Vue d'ensemble** : tokens et fond (statique), surfaces en verre, barre compacte, `Hint` cliquable, composant d'onglets, KPI Bento ; Opus high pour la direction (2 variantes d'opacité du verre à l'écran), puis Sonnet high. Critères écrits : contraste ≥ 4,5:1 **mesuré au pire point du fond** sous chaque panneau ; premier écran avec KPI et « En direct » sans défilement à 1440×900 et 390×844 ; `prefers-reduced-motion` ; coût du flou mesuré sur un profil mobile ralenti ; poids du HTML ; onglet atteignable par lien. Abandon : si le contraste ne tient pas sur le verre, panneaux à fond opaque à 85 % sans flou.
-3. **Vue d'ensemble complète** (avec le déplacement des tableaux vers Chat), puis **Carte 2D**, **Par chaîne**, **Audiences**, **Chat, Clip, Par jeu**, **Rosters et Réglages**. L6c et L6d se font dans ces lots, pas à part.
-4. **Carte 3D** : prototype isolé, après les autres, go/no-go écrit.
-
-Coût estimé : 12 à 15 sessions (environ 3 à 4 d'Opus pour les directions : socle, Par chaîne, Audiences, Carte 3D ; le reste en Sonnet high ou medium). Barème à corriger après le socle. Ce qu'on ne fait pas : images d'emotes tierces, « Équipe Esport », jauge de Mo, arcs vers Twitch, notes uniquement au survol, valeurs de seuil figées avant les données.
+Archivé le 20/12/2026 (ménage du contexte) : texte intégral dans `archives/idees-historique.md`, même titre.
 
 ### V2 · Vue d'ensemble en scène plein viewport avec HUD flottant (09/12)
 
-Elle reprend la barre d'outils et les infobulles de V1 (mêmes réserves), et y ajoute une scène plein écran, du verre sombre, des panneaux latéraux et un tiroir pour l'analyse.
-
-**Conflit avec des décisions en vigueur** (`SUIVI.md` §4, ligne « Design » du 25/11, maintenue le 02/12 ; à ne pas reproposer sans l'utilisateur) : **flou derrière les cartes** refusé (le verre dépoli du HUD en est un) ; **ciel 3D de la Carte sur les autres pages** refusé (canvas trop lourd) ; **panneaux « console » translucides** remplacés par les cartes Y2K (C0, 02/12) ; **lueurs** limitées à une convention (`DESIGN.md` §7 : aucune lueur diffuse sur les données, le « bloom » demandé la rompt). [ton choix] : ces refus sont les tiens ; si tu veux les rouvrir, dis-le, je n'ai pas de raison de les lever seul.
-
-| Critère | Note | Raison |
-|---|---|---|
-| Valeur | 2 | Fort effet visuel, mais la scène centrale reproduit la Carte, qui existe déjà comme onglet ; aucune décision d'analyse ne change. Cacher « Jour par jour » dans un tiroir rend le contenu central moins trouvable. |
-| Cohérence | 1 | Contredit les refus ci-dessus, l'honnêteté de mesure (avertissement du collecteur en infobulle) et `DESIGN.md` §10 (mobile : corriger, pas de fonctions propres au téléphone). |
-| Faisabilité | 2 | Données déjà là, mais un canvas plein écran, deux panneaux latéraux qui ne tiennent pas à 390 px, un tiroir et une scène à brancher sur le moteur de la Carte (`legacy.js`). |
-| Risque | 1 | Poids dans le fichier HTML unique, performance sur téléphone, contraste 4,5:1 non garanti sur un fond animé et translucide, `prefers-reduced-motion`, moteur de la Carte. |
-
-**Plus-value 8/25, coût L. Verdict : Écarter.** Ce qu'on perd en n'agissant pas : un effet de profondeur et une première impression plus forte, mais la Carte (l'onglet d'ouverture du groupe « Observatoire ») la donne déjà. À reprendre sans rouvrir de refus : le badge « N/100 live » à côté du titre (déjà dans le bloc « En direct », à ranger dans le prototype de V1). Piste à part, si le goût du « HUD » persiste : deux ou trois KPI en surimpression de la **Carte** (qui a déjà sa propre scène), en prototype isolé, critère go/no-go écrit (poids, images par seconde, contraste mesuré) ; à n'évaluer qu'à ta demande.
+Archivé le 20/12/2026 (ménage du contexte) : texte intégral dans `archives/idees-historique.md`, même titre.
 
 ### CC2 · Control Center relié au travail (09/12)
 
-Proposition : (1) un **journal** `control-center/data/journal.csv`, en ajout seul (date, type, ligne du registre liée, résumé, preuve, auteur) ; (2) un petit outil `scripts/cc.mjs` : `lot L2 "en cours" --preuve "PR #…"` change le statut d'une ligne du registre et écrit le journal ; `sync` lit `git log` (PR fusionnées sur `main`) et `CHANGELOG.md` (versions) et ajoute ce qui manque, sans doublon ; (3) le **hook `post-merge`** existant lance `sync` après chaque `git pull` : toute fusion est notée, même faite hors de Claude (Codex, à la main) ; (4) une vue **Journal** dans le Control Center ; (5) règle de l'orchestrateur : au début et à la fin de chaque lot, passer par `cc.mjs` (plus d'édition du CSV à la main). Limite : les changements faits dans le navigateur restent locaux (IndexedDB) ; ils seront affichés comme « notes locales », jamais réécrits dans le registre.
-
-| Critère | Note | Raison |
-|---|---|---|
-| Valeur | 3 | Ton pilotage devient fiable sans ressaisie ; le 07/12 aurait été visible tout de suite. Ne sert pas directement les agences. |
-| Cohérence | 4 | Reste une vue dérivée (D5) : le journal vient de git et de `CHANGELOG.md`, `SUIVI.md` garde les décisions. |
-| Faisabilité | 4 | Node seul, hook déjà en place, application statique déjà lancée par `lancer-control-center.bat`. |
-| Risque | 4 | Local, sans accès à la base ni écriture sur GitHub ; le hook ne doit jamais bloquer un `git pull` (échec silencieux noté). |
-
-**Plus-value 18/25, coût M (une session, Sonnet medium). Verdict : Faire**, sur « lance CC2 ». **Fait le 09/12** (« lance CC2 »), avec un écart au point (3) : le hook n'écrit que `journal-auto.csv`, non versionné, car un fichier versionné modifié après un `git pull` aurait sali le dossier principal et bloqué les pulls suivants. Limite : une PR arrivée dans la branche d'une autre (cas de la #192) n'apparaît que par sa version.
+Archivé le 20/12/2026 (ménage du contexte) : texte intégral dans `archives/idees-historique.md`, même titre.
 
 ### Control Center gardé (08/12)
 
-**Remet en cause [ton choix]** : la règle « il n'y a plus de second suivi » (`orchestrateur.md`). Tu l'acceptes en gardant `control-center/` ; il devient une **vue dérivée** de `SUIVI.md` et `IDEES.md`, pas une seconde source.
-
-| Critère | Note | Raison |
-|---|---|---|
-| Valeur | 3 | Sert ton pilotage (le 07/12, le travail fait avec Codex n'était visible nulle part côté Claude) ; ne sert pas directement les agences. |
-| Cohérence | 3 | Acceptable seulement comme vue dérivée ; l'audit a trouvé 2 lignes fausses sur 6 contrôlées (onglets « à planifier », carte des migrations « à arbitrer »). |
-| Faisabilité | 4 | Application et registre existent (`app.js`, `data/registry.csv`, 52 lignes). |
-| Risque | 4 | Local, sans accès à la base ; la commande de lancement qui exposait `config.json` est corrigée le 08/12. |
-
-**Plus-value 17/25, coût S. Verdict : Faire** (lot CC1 du plan de l'audit) : registre resynchronisé, mis à jour par l'orchestrateur dans la même PR que `SUIVI.md`, contrôle de cohérence (date et version) dans `scripts/audit-projet.mjs`. Un générateur automatique du registre (coût M) seulement si la tenue à la main dérive. **Dossier `audit/`** (édition 0.1 du 06/12, réconciliation documentaire) : dépassé par l'audit complet ; recommandation : le ranger dans `archives/`. **Fait le 09/12 (CC1, accord de l'utilisateur)** : spécification gardée dans `control-center/SPECIFICATIONS.md`, reste dans `archives/audit-control-center-2026-12-06/`.
+Archivé le 20/12/2026 (ménage du contexte) : texte intégral dans `archives/idees-historique.md`, même titre.
 
 ### OSOS écarté, idées gardées (05/12)
 
-Audit OSOS-00 fait le 05/12 en lecture seule (analyse statique ; base non consultée). La cible complète est écartée par l'utilisateur ; voici ce qu'on en garde.
-
-| Idée gardée | Valeur | Cohérence | Faisabilité | Risque | Plus-value | Coût | Verdict |
-|---|---|---|---|---|---|---|---|
-| S1 · inventaire des données (métrique, données requises, disponibles, limites) | 4 : dit ce qu'on peut promettre | 5 : « honnête sur ses limites » | 4 : sources présentes | 5 : lecture seule | **22** | M | **Après l'audit des calculs et du pipeline** |
-| S2 · indice de confiance par chiffre (couverture, complétude, volume, fraîcheur), séparé de toute note de performance | 4 : évite de montrer un chiffre fragile | 5 : même principe | 3 : traces à vérifier en S1 | 5 : calcul à part | **21** | M | **Après S1** |
-| S3 et S4 · définitions écrites (unités, fenêtres, population, exclusions) puis robustesse, avec une revue contradictoire | 4 : chiffres défendables devant une agence | 5 : prolonge `CALCULS.md` | 3 : historique court | 4 : calculs | **20** | L | **Après S1** |
-| Verdict de fin de lot : validé, validé sous conditions, refusé | 2 : outillage | 4 : prolonge « Contrôle » | 5 : convention | 5 : aucun fichier de code | **18** | S | **Faire**, dès D2 |
-| Garde-fous : sort du dépôt public ; confirmation avant écriture Supabase ; refus de lecture de `clients/**` et `collecteur/config.json` ; version corrigée dans `CLAUDE.md` | 2 : protection | 4 : niveaux N0 à N3 | 5 : réglages | 4 : réglages Claude | **17** | S | **Faire sur « lance garde-fous »** |
-| Cohortes, rétention, structure sociale, raids avancés, détection automatique de changements | 4 : analyses rares | 4 : à ne pas dire causales | 1 : agrégats et historique manquants | 3 : vie privée à revoir | **16** | L | **Pas de date avant S1** |
-| Indice communautaire unique (CPI) à six dimensions pondérées | 3 : synthèse parlante | 2 : score fragile | 1 : fidélité, structure et résilience non mesurables à ce jour | 2 : trompeur | **11** | L | **Écarté en l'état** |
-
-Déjà en place, rien à construire : autorisations limitées à une action et un périmètre ; rapports qui séparent vérifié, hypothèse et non vérifié ; un seul chantier à la fois.
+Archivé le 20/12/2026 (ménage du contexte) : texte intégral dans `archives/idees-historique.md`, même titre.
 
 ### Stockage durable (09/12)
 
