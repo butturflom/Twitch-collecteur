@@ -189,10 +189,10 @@ test('filtres et compteurs cohérents : ouverts + suspendus + terminés + abando
 
 // ---------- C-5 : clôture, suspensions affichées, non-régression du registre versionné ----------
 
-test('registre versionné (C-5) : 133 lignes uniques, 16 suspensions, S4 → S3 conservé en information', () => {
+test('registre versionné (C-5, STO-01 le 20/12) : 134 lignes uniques, 16 suspensions, S4 → S3 conservé en information', () => {
   const { lignes } = lireRegistre();
-  assert.equal(lignes.length, 133);
-  assert.equal(new Set(lignes.map((l) => l.id)).size, 133);
+  assert.equal(lignes.length, 134);
+  assert.equal(new Set(lignes.map((l) => l.id)).size, 134);
   const suspendus = lignes.filter((l) => R.categorie(l) === 'suspendu').map((l) => l.id).sort();
   assert.deepEqual(suspendus, ['CH-09-3B', 'CH-09-4', ...Array.from({ length: 14 }, (_, i) => 'SUS-0' + (61 + i))].sort());
   const s4 = R.analyser(lignes, lireAliasW()).filter((a) => a.id === 'S4');

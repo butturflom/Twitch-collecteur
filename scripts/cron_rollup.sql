@@ -67,6 +67,33 @@ select cron.schedule('daily-index-rebuild-snaps',  '45 4 * * *', $$ select publi
 select cron.schedule('purge-rare-words',     '0 5 * * *', $$ select public.purge_rare_words(3, 1); $$);
 select cron.schedule('purge-board-attempts', '5 5 * * *', $$ select public.purge_board_code_attempts(24); $$);
 
+-- 20/12/2026 : APPLIQUÉ en production (accord de l'utilisateur du 20/12). Filet du ménage : le collecteur appelle cleanup() toutes
+-- les heures par l'API, où le rôle authenticator coupe toute requête au bout de 8 s (statement_timeout). Du 17/12 vers 01:00 UTC au
+-- 20/12, chaque appel a été coupé (57014, journaux Supabase) : 820 000 lignes expirées sont restées (presence 524 000 sur 700 000),
+-- et la base est montée de 364 à 426 Mo. Plus le retard grossit, plus le premier paquet est long : le ménage ne se rattrape jamais seul.
+-- pg_cron n'a pas cette limite de 8 s. Ce job appelle cleanup() par paquets de 20 000 lignes par table jusqu'à ce qu'il ne reste rien
+-- (100 passes au plus) ; un appel sans suppression reconstruit aussi les index *_rev gonflés (voir cleanup() dans schema.sql).
+-- Horaire : 04:20 UTC, après le rollup, les esquisses et la récupération (03:30 à 04:00, qui lisent les présences de la veille) et
+-- avant la reconstruction des index (04:30). Les présences supprimées sont celles d'avant-hier et plus vieilles (joursPresence = 1).
+-- DURÉES ÉCRITES EN DUR : 7, 1, 3, 3 (D1, SUIVI.md §8), les mêmes que les défauts du collecteur. Si config.json en change une, changer
+-- aussi ce job, sinon il effacera selon les anciennes durées (une durée plus courte ici que dans config.json efface plus tôt).
+-- Mesuré au rattrapage du 20/12 (rôle postgres) : 112 000 lignes en 6,7 s ; 50 000 lignes par table et par appel passent sans souci.
+-- cron.schedule avec le même nom met à jour le job existant : rejouable.
+select cron.schedule('daily-cleanup', '20 4 * * *', $$
+  do $c$ declare n bigint; i int := 0;
+  begin
+    loop
+      n := public.cleanup(7, 1, 3, 3, 20000); i := i + 1;
+      exit when n <= 0 or i >= 100;
+    end loop;
+  end $c$;
+$$);
+-- Vérification (le lendemain) : select d.status, d.start_time, d.end_time - d.start_time as duree, d.return_message
+--   from cron.job_run_details d join cron.job j on j.jobid = d.jobid where j.jobname = 'daily-cleanup' order by d.start_time desc limit 3;
+--   attendu : status = succeeded. Retard restant (attendu : 0) :
+--   select count(*) from presence where d < to_char(now() - interval '1 day', 'YYYY-MM-DD');
+-- Retirer le job : select cron.unschedule('daily-cleanup');
+
 -- Rattrapage unique de words (après le rejeu de schema.sql), dans le SQL Editor. Renvoie le nombre de lignes (chaîne, jour) modifiées ;
 -- un second appel de suite doit renvoyer 0 :
 -- select public.purge_rare_words(3, 1);
