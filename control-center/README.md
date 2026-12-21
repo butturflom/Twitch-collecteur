@@ -39,7 +39,7 @@ Colonnes du registre : `id`, `type` (méta, chantier, lot, décision, échéance
 
 ## Tenir le registre à jour
 
-L'orchestrateur met `data/registry.csv` à jour **dans la même PR** que `SUIVI.md`, et change la ligne `META-001` (date, versions). **Au début et à la fin de chaque lot, il passe par `scripts/cc.mjs` : le statut ne se modifie plus à la main.** Les autres colonnes (prochaine action, dépendances) et les lignes nouvelles s'écrivent encore à la main. `node scripts/audit-projet.mjs` avertit si `SUIVI.md` a été modifié par un commit plus récent que le registre, ou si la version de `app/package.json` n'apparaît ni dans le registre ni dans ce fichier. Un générateur automatique ne serait utile que si la tenue à la main dérivait (`IDEES.md`, « Control Center gardé »).
+L'orchestrateur met `data/registry.csv` à jour **dans la même PR** que `SUIVI.md`, et change la ligne `META-001` (date, versions). **Une fois l'écriture acceptée par l'utilisateur, le statut passe par `scripts/cc.mjs`, jamais à la main** (D21-1). Les autres colonnes (prochaine action, dépendances) et les lignes nouvelles s'écrivent encore à la main. `node scripts/audit-projet.mjs` avertit si `SUIVI.md` a été modifié par un commit plus récent que le registre, ou si la version de `app/package.json` n'apparaît ni dans le registre ni dans ce fichier. Un générateur automatique ne serait utile que si la tenue à la main dérivait (`IDEES.md`, « Control Center gardé »).
 
 ## Journaux et `scripts/cc.mjs`
 
