@@ -26,7 +26,7 @@ Version courte, à lire avec `grep`. Le §0 complet tel qu'il était le 20/12 (r
 
 **État**
 - Tableau de bord **2.6.1**, collecteur **1.6.19** en service sur le PC (vu le 12/12). Rétention **7, 1, 3, 3** (D1).
-- **Base : 207 Mo sur 500 le 20/12 à 11:10 UTC**, après rattrapage du ménage (D20-1, STO-01, PR #261 : `cleanup()` par paquets, `vacuum full`, job `daily-cleanup` à 04:20 UTC). Alerte à 400 Mo ; au-delà de 500 Mo, erreurs 402. Journaux Supabase : compteur des journaux **lus** dépassé, pas de `query_logs` sans accord.
+- **Base : 207 Mo sur 500 le 20/12 à 11:10 UTC**, après rattrapage du ménage (D20-1, STO-01, PR #261 : `cleanup()` par paquets, `vacuum full`, job `daily-cleanup` à 04:20 UTC). **Vérifié le 21/12 à 20:43 UTC** : premier passage de `daily-cleanup` en `succeeded` (13 s), aucune présence expirée, ménage horaire du collecteur de nouveau accepté (42 appels en 200 sur 24 h), base 258 Mo (deux jours de présences). Alerte à 400 Mo ; au-delà de 500 Mo, erreurs 402. Journaux Supabase : compteur des journaux **lus** dépassé, pas de `query_logs` sans accord.
 - Faits : audit du 08/12 (L1 à L11), Deep Space phases 1 à 3 (2.1.0 à 2.5.0), S1 à S4 (`ETUDE-STATISTIQUE.md`), IO-1 et IO-2, chat partagé (1.6.18, 2.5.1), OPT-T0 à OPT-T3, ENV-A, ENV-B, ENV-C de C-1 à C-5 (PR #249 à #260).
 - Dépôt GitHub public : voulu. OSOS écarté. Control Center : vue dérivée, statuts par `node scripts/cc.mjs lot`.
 
