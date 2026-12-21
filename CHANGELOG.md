@@ -1070,3 +1070,11 @@ Chat → Participation : le tableau « Participation du chat pendant les lives �
 
 - « Aujourd'hui » et les périodes de plusieurs jours suivent le même ordre. Le tableau montre toujours 10 lignes avant dépliage : ce sont désormais les 10 chaînes les plus regardées.
 - Inchangés : « Communautés les plus impliquées » (Vue d'ensemble) et le rang affiché dans « Par chaîne », toujours classés par cette part.
+
+## Tableau de bord 2.6.2 (21/12/2026)
+
+Couche de jetons et mécanisme de thème (lot OPT-T4). **Aucun changement visible** : le tableau de bord reste sombre, sans sélecteur de thème. Aucun calcul, aucune requête ni donnée modifiés. **`schema.sql` n'est pas à rejouer** ; collecteur inchangé.
+
+- **Jetons de rôle** (`app/src/index.css` : surfaces, texte, bordures, actions, états) ; les anciens noms restent, en alias, et `legacy.css` pointe vers ces rôles. Canvas (planètes, ciel de la Carte, images de partage) et rapport PDF lisent `app/src/lib/jetons.ts` ; `scripts/rapport-mensuel.mjs` garde ses valeurs, dont la parité est testée.
+- **Thème** (`app/src/lib/theme.ts`) : sombre, clair ou système, défaut voulu : celui du système (D21-2). Interrupteur coupé dans `app/src/main.tsx` : la production rend toujours le sombre et les valeurs claires, candidates et non validées à l'écran, ne sont pas dans `twitch-overlap.html`.
+- **Démo** (`npm run dev`) : `?demo=…&theme=clair|sombre|systeme` pour les captures et les contrôles. Le clair est partiel : Carte (ciel), images de partage, rapports, couleurs de données et d'état, et classes écrites en dur dans les composants restent sombres.

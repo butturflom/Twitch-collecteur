@@ -8,9 +8,11 @@ import { Dialog } from "radix-ui"
 import { Check, Copy, Download, Share2, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
+import { CIEL, ROLES } from "@/lib/jetons"
 import { cleanPng, SHARE_SCALE, SHARE_SIZES, type ShareFormat } from "@/lib/share-image"
 
-export const INK = "#E6E8F5", INK2 = "#AEB4D6", INK3 = "#8189B3", CYAN = "#75DFF5", SPACE = "#080918", AMBER = "#FBBF24"
+// encres et fond des images de partage : toujours sombres (lib/jetons.ts)
+export const INK = ROLES.textPrimary, INK2 = ROLES.textSecondary, INK3 = ROLES.textMuted, CYAN = ROLES.actionPrimary, SPACE = ROLES.surfaceBase, AMBER = ROLES.statusWarning
 
 export type Made = { url: string; blob: Blob; name: string; title: string; notes: string[] } | { error: string }
 export type Font = (weight: number, px: number) => string
@@ -52,7 +54,7 @@ export function sky(x: CanvasRenderingContext2D, w: number, h: number) {
   let seed = 11
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647
   for (let i = 0, n = Math.round((w * h) / 5200); i < n; i++) {
-    x.fillStyle = `rgba(230,232,245,${(0.12 + rnd() * 0.45).toFixed(2)})`
+    x.fillStyle = `rgba(${CIEL.etoileRgb},${(0.12 + rnd() * 0.45).toFixed(2)})`
     x.beginPath()
     x.arc(rnd() * w, rnd() * h, 0.35 + rnd() * 0.9, 0, Math.PI * 2)
     x.fill()
@@ -127,7 +129,7 @@ export function drawFoot(s: Sheet, notes: string[], brand: string, stamp: string
   let ny = brandBase - 30 - 16 - (noteLines(s, notes) - 1) * 22
   x.font = f(400, 16)
   for (const n of notes) for (const l of wrap(x, n, inner, 2)) { x.fillText(l, pad, ny); ny += 22 }
-  x.fillStyle = "rgba(230,232,245,.12)"
+  x.fillStyle = `rgba(${CIEL.etoileRgb},.12)`
   x.fillRect(pad, brandBase - 36, inner, 1)
   x.font = f(700, 28)
   x.fillStyle = INK

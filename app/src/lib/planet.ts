@@ -5,6 +5,8 @@
 // window.planetInner (av()) et window.planetSvgBody (la Carte). Chaque planète est UNE image tirée d'un cache de compositions.
 // Une composition est faite une fois, par petites tranches ; quand elle est prête, seules les images concernées sont remplacées.
 
+import { PLANETE } from "./jetons.ts"
+
 declare global {
   interface Window {
     /** Balisage intérieur d'une planète en HTML (image, anneau éventuel) ; l'enveloppe .planet est posée par l'appelant. */
@@ -73,7 +75,7 @@ let sonde: CanvasRenderingContext2D | undefined
 /** N'importe quelle couleur CSS (hex, hsl…) en [r, v, b]. */
 function rgb(color: string): number[] {
   sonde ??= document.createElement("canvas").getContext("2d")!
-  sonde.fillStyle = "#808080"
+  sonde.fillStyle = PLANETE.sonde
   sonde.fillStyle = color
   const s = sonde.fillStyle as string
   return s.startsWith("#") ? [1, 3, 5].map((i) => parseInt(s.slice(i, i + 2), 16)) : (s.match(/[\d.]+/g) ?? ["128", "128", "128"]).slice(0, 3).map(Number)
@@ -125,9 +127,9 @@ function peindre(x: CanvasRenderingContext2D, mx: number, my: number, r: number,
 
     // Ombrage sphérique pour galber la photo
     const shade = x.createRadialGradient(m - r * 0.34, my - r * 0.38, r * 0.15, m + r * 0.1, my + r * 0.1, r * 1.05)
-    shade.addColorStop(0, "rgba(255,255,255,0.06)")
-    shade.addColorStop(0.55, "rgba(9,9,20,0.08)")
-    shade.addColorStop(1, "rgba(9,9,20,0.58)")
+    shade.addColorStop(0, `rgba(${PLANETE.lumiereRgb},0.06)`)
+    shade.addColorStop(0.55, `rgba(${PLANETE.ombreRgb},0.08)`)
+    shade.addColorStop(1, `rgba(${PLANETE.ombreRgb},0.58)`)
     x.fillStyle = shade
     x.fillRect(m - r, my - r, r * 2, r * 2)
   }
@@ -145,9 +147,9 @@ function peindre(x: CanvasRenderingContext2D, mx: number, my: number, r: number,
   x.translate(m - r * 0.34, my - r * 0.42)
   x.rotate(-0.45)
   const spec = x.createRadialGradient(0, 0, 0, 0, 0, r * 0.42)
-  spec.addColorStop(0, "rgba(255,255,255,0.62)")
-  spec.addColorStop(0.55, "rgba(255,255,255,0.18)")
-  spec.addColorStop(1, "rgba(255,255,255,0)")
+  spec.addColorStop(0, `rgba(${PLANETE.lumiereRgb},0.62)`)
+  spec.addColorStop(0.55, `rgba(${PLANETE.lumiereRgb},0.18)`)
+  spec.addColorStop(1, `rgba(${PLANETE.lumiereRgb},0)`)
   x.fillStyle = spec
   x.scale(1, 0.52)
   x.beginPath()
@@ -160,10 +162,10 @@ function peindre(x: CanvasRenderingContext2D, mx: number, my: number, r: number,
     x.font = `700 ${r * 0.92}px ${police()}`
     x.textAlign = "center"
     x.textBaseline = "middle"
-    x.shadowColor = "rgba(5,4,26,.7)"
+    x.shadowColor = PLANETE.ombreInitiale
     x.shadowBlur = r * 0.14
     x.shadowOffsetY = r * 0.05
-    x.fillStyle = "#fafafa"
+    x.fillStyle = PLANETE.initiale
     x.fillText(lettre, m, my + r * 0.05)
   }
 

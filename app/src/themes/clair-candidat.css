@@ -1,0 +1,70 @@
+/* Thème clair CANDIDAT (OPT-T4). Statut T : valeurs de l'OADS (design/oads/foundations/FOUNDATIONS.md, FND-03 F03 et FND-02),
+   ni validées à l'écran (réserve R3, OPT-T5) ni comme contrastes. Chargé seulement selon lib/theme.ts : absent de la production tant
+   que THEME_CLAIR_EN_PRODUCTION vaut false.
+
+   F03 : fond #AAA0C5, sidebar #C2B9D7, cartes #F5F2FA, secondaire #E8E2F0, bordure #D3C9E2, texte #211B35, secondaire #625B75.
+   FND-02 : violet #9254E8 (action et focus : correspondance choisie ici, l'OADS laisse ce rôle à null), blanc #FFFFFF.
+   Rôles sans valeur F03, repris d'une candidate voisine plutôt qu'inventés : texte discret = texte secondaire.
+   Sans candidate, donc inchangés : états (erreur, alerte, succès), palette des données, couleurs des chaînes, canvas (Carte,
+   images de partage), rapports, et les classes écrites en dur dans les composants (text-white, bg-white/…, bg-[#…]). */
+:root[data-theme="clair"] {
+  color-scheme: light;
+
+  --surface-base: #aaa0c5;
+  --surface-raised: #f5f2fa;
+  --surface-overlay: #f5f2fa;
+  --surface-sunken: #e8e2f0;
+  --surface-secondary: #e8e2f0;
+  --surface-accent: #d3c9e2;
+  --surface-sidebar: #c2b9d7;
+  --surface-hover: #e8e2f0;
+  --text-primary: #211b35;
+  --text-secondary: #625b75;
+  --text-muted: #625b75;
+  --text-on-action: #211b35;
+  --border-subtle: #d3c9e2;
+  --border-input: #d3c9e2;
+  --border-raised: #d3c9e2;
+  --border-field: #625b75;
+  --action-primary: #9254e8;
+
+  --surface-legacy-base: #aaa0c5;
+  --surface-legacy-input: #f5f2fa;
+  --surface-legacy-sidebar: #c2b9d7;
+  --surface-legacy-card: #f5f2fa;
+  --surface-legacy-secondary: #e8e2f0;
+  --surface-legacy-accent: #d3c9e2;
+  --border-legacy-subtle: #d3c9e2;
+  --border-legacy-strong: #d3c9e2;
+  --border-legacy-grid: #d3c9e2;
+  --text-legacy-primary: #211b35;
+  --text-legacy-secondary: #625b75;
+  --text-legacy-muted: #625b75;
+  --action-legacy-primary: #9254e8;
+  --action-legacy-soft: #9254e8;
+
+  /* surfaces : opaques, sans verre derrière les données (FND-03, P) */
+  --glass: #f5f2fa;
+  --glass-dense: #f5f2fa;
+  --cosmic-black: #e8e2f0;
+  --primary-foreground: #ffffff;
+  --violet-ink: #211b35;
+  --violet-hover: #211b35;
+  --live-ink: #211b35;
+  --chatcn-fg-muted: #211b35;
+
+  /* gris teintés des composants (@theme de index.css) : encres et surfaces F03 */
+  --color-zinc-50: #211b35;
+  --color-zinc-100: #211b35;
+  --color-zinc-200: #211b35;
+  --color-zinc-300: #211b35;
+  --color-zinc-400: #625b75;
+  --color-zinc-500: #625b75;
+  --color-zinc-600: #625b75;
+  --color-zinc-700: #d3c9e2;
+  --color-zinc-800: #d3c9e2;
+  --color-zinc-900: #e8e2f0;
+  --color-zinc-950: #f5f2fa;
+}
+/* le ciel étoilé des pages est un décor du thème sombre */
+:root[data-theme="clair"] .to2-sky { display: none; }
