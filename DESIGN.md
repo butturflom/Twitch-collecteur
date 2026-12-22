@@ -54,7 +54,7 @@ L'état actuel (lots, PR, décisions) n'est pas dans l'OADS, qui décrit des ét
 
 ## I.4 Réserves (D17-14)
 
-- **R1 — Thème** : **levée le 20/12** (`SUIVI.md` D20-2) : un thème clair et un thème sombre, **au choix de l'utilisateur** de l'application. Orientations acquises, inchangées : F03 pour les espaces analytiques, environnements sombres pour les expériences immersives. À préciser dans les lots, sans les présumer : thème par défaut, Carte en thème clair, thème des exports. La levée n'autorise aucun lot (OPT-T4 et suivants restent non autorisés).
+- **R1 — Thème** : **levée le 20/12** (`SUIVI.md` D20-2) : un thème clair et un thème sombre, **au choix de l'utilisateur** de l'application. Orientations acquises, inchangées : F03 pour les espaces analytiques, environnements sombres pour les expériences immersives. Précisé depuis : thème par défaut, celui du système (D21-2) ; Carte au ciel sombre et panneaux clairs en thème clair (D22-1, à revoir à l'écran dans OPT-T5) ; thème clair hors production jusqu'à cette validation. Encore ouvert : thème des exports. La levée n'autorise aucun lot (OPT-T4 et suivants restent non autorisés).
 - **R2 — États** : les états datés de l'OADS sont réconciliés dans `design/oads/LISEZMOI-INTEGRATION.md` (OPT-T3).
 - **R3 — Écran** : aucune conformité artistique déclarée avant validation effective (prototype OPT-T5, comparé à l'OADS et à la référence OPT-T1). La décision finale sur le rendu appartient à l'utilisateur.
 
