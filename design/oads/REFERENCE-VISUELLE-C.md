@@ -1,0 +1,256 @@
+# Référence visuelle C — complément de l'OADS v1.0
+
+22/12/2026. Décision de l'utilisateur : **D22-9** (`SUIVI.md` §4). Ce fichier complète l'OADS sans réécrire les fichiers livrés (il n'est pas dans `MANIFESTE.json`). Il porte les valeurs et les règles visuelles de Playful Intelligence ; les statuts V, O, P, T sont définis dans [`DESIGN.md` §I.2](../../DESIGN.md).
+
+## 1. Statut, source et limites
+
+- **V sur le plan artistique** : la version C de la maquette « Vue d'ensemble » est la référence visuelle de **toute l'application**, en thème clair, sur ordinateur.
+- **Source** : la page C telle qu'elle s'affiche, mesurée dans le navigateur à 1672 × 941. Témoin figé dans le dossier privé du projet, `repartir-de-zero/reference-c/` (page, captures, valeurs mesurées, sources, empreintes). SHA-256 de la page : `cedab61f93c62b41f0e49118a0769397ce680cd87f31742d3ada311ad0b4c180`. Si ce fichier et le témoin se contredisent, **le témoin gagne** et ce fichier est corrigé.
+- **Archives** : les versions A (fond de VR-P117) et B (violet plus soutenu) restent dans le même témoin, pour comparaison seulement.
+- **Rien n'est dans l'application.** D22-9 n'autorise ni code, ni calcul, ni donnée, ni mise en production. Aucun écran de l'application n'est déclaré conforme avant sa validation à l'écran (réserve R3).
+- Portée : **[T]** vaut pour toute l'application, **[VE]** pour la Vue d'ensemble seulement (§4).
+- Les valeurs sont relevées sur C. Une règle marquée **(P)** est déduite de C pour les autres pages : C ne la prouve pas à elle seule, l'utilisateur la confirme ou la corrige sur la première page déclinée.
+
+## 2. L'esprit, en six règles [T]
+
+1. **Le violet vif se mérite** : il est réservé à l'action principale, à la sélection, aux données et au repère « En direct ». Le fond et le menu sont violets, mais plus doux.
+2. **Les surfaces sont claires et opaques** ; la vivacité vient des objets, des chiffres et des boutons, pas du fond.
+3. **Trois niveaux de relief, pas plus** (§3.4) : tout ne flotte pas.
+4. **Un seul moment illustré par page** (P) ; les tableaux denses restent sobres (VR-P119), sans objet 3D dans les cellules.
+5. **Le chiffre d'abord** : grand, noir violacé, avec sa source, sa période et son unité à côté.
+6. **L'illustration ne dit jamais un chiffre** : retirer tous les objets 3D ne fait perdre aucune information.
+
+## 3. Règles et valeurs communes [T]
+
+### 3.1 Échelle et grille (OUI-10)
+
+L'unité est le `rem` : `clamp(14px, min(.957vw, 1.84vh), 19px)`, soit 14 px à 1440 × 900, 16 px à 1672 × 941, 18,4 px à 1920 × 1080. Tout grandit ensemble. Les pixels ci-dessous sont donnés à 16 px.
+
+| Élément | Valeur |
+|---|---|
+| Structure | menu fixe à gauche 16,4 rem (262 px), contenu fluide, largeur maximale 112 rem |
+| Marges du contenu | .75 rem en haut, 1,25 rem sur les côtés, 2,5 rem en bas |
+| Écart entre cartes | .75 rem ; entre indicateurs .65 rem ; entre groupes d'indicateurs .7 rem |
+| Marge intérieure d'une carte | .8 rem × 1,15 rem ; indicateur .55 / 1,05 / .85 / 1,1 rem |
+| Écart titre → contenu | .35 rem ; entre commandes .6 rem |
+| Lignes de liste | 3,25 rem de haut, séparées par un trait de 1 px |
+
+Fenêtre étroite : menu réduit à une colonne d'icônes **avec leur libellé** (6,4 rem) dès 1270 px ; blocs empilés sous 1040 px ; une colonne sous 860 px. Aucun défilement horizontal de 700 à 2560 px.
+
+### 3.2 Couleurs et usages (FND-02, FND-03)
+
+| Rôle | Valeur | Usage |
+|---|---|---|
+| Fond des pages | dégradé 168° `#B197F3` → `#A585EE` (45 %) → `#9B78EA`, fixe | toutes les pages analytiques |
+| Menu | dégradé 180° `#D1BFF8` → `#BFA7F3` | toujours plus clair que le fond |
+| Carte | dégradé 176° `#FDFBFF` → `#F6F0FF` | surface standard, opaque |
+| Indicateur | dégradé 176° `#FFFFFF` (30 %) → `#F8F2FF` | chiffres clés |
+| Tuile dans une carte | `#FFFFFF`, liseré `#E6DAFB` | jamais une seconde carte en relief |
+| Plateau de regroupement | blanc à 22 % sur le fond | regrouper des indicateurs de même source |
+| Texte principal | `#0F0545` ; grands chiffres `#0B0238` | sur carte, menu et fond |
+| Texte secondaire | `#46376F` | sur carte seulement |
+| Texte posé sur le fond ou le menu | `#1E0C55` | sous-titres, titres de groupe |
+| **Action principale** | dégradé `#9546F8` → `#8730F4` (48 %) → `#7520E6`, texte blanc | un bouton principal par zone (P) |
+| **Sélection** | dégradé `#9040F6` → `#7D2BEE`, texte blanc | onglet, période, mesure choisis |
+| Lien, info | `#5A1EC4` | texte et icône d'aide |
+| Icône de titre | `#7A22EE` | bicolore, sans conteneur |
+| Pastille neutre | fond `#E2D6F8`, texte `#4A1A9E` | précision courte (« au total ») |
+| Hausse | fond `#C9F5D5`, texte `#0A5A2B` | avec une flèche et un signe, jamais la couleur seule |
+| Source Twitch / source chat | `#2F55C4` / `#0D6B55` | pastille devant le nom de la source, écrit en toutes lettres |
+| En ligne / en direct | `#1FAE62` / `#FF4F7E` | point à côté du mot |
+| Jaune | `#FFDF5D` → `#FFC414` → `#F5A800` | part d'un total, accents d'objets ; **valeur toujours écrite à côté** (contraste du jaune trop faible seul) |
+| Traits / piste vide | `#E3D7FA` / `#E2D6F8` | séparateurs, fond de barre |
+| Valeur absente | `#5F4E96` | tiret long et explication |
+| Focus | contour 3 px `#2B0A8F`, décalé de 3 px | partout, visible au clavier |
+
+Contrastes mesurés sur la page : 4,97:1 au plus bas pour un texte ; blanc sur l'action, 4,66 à 6,76:1 ; texte secondaire sur carte, 9,2:1. La couleur propre d'une chaîne ne devient jamais une couleur d'état ou d'action.
+
+### 3.3 Typographie (FND-04)
+
+Titres et chiffres en **Bricolage Grotesque** ; texte et interface en **Manrope**. Chiffres tabulaires. Phrases normales, pas de capitales forcées.
+
+| Rôle | Police, graisse | Taille | Interligne, approche |
+|---|---|---|---|
+| Titre de page | Bricolage 800 | 2,65 rem (42 px) | 1 ; −.028em |
+| Titre de section | Bricolage 800 | 1,75 rem (28 px) | 1,1 ; −.03em |
+| Titre de carte | Bricolage 800 | 1,32 rem (21 px) | 1,1 ; −.02em |
+| Titre d'indicateur | Bricolage 750 | 1,13 rem (18 px) | 1,12 ; −.012em |
+| Grand chiffre | Bricolage 800 | 3,12 rem (50 px) | 1 ; −.03em |
+| Chiffre de liste / de tuile | Bricolage 800 | 1,08 / 1,8 rem | 1 |
+| Sous-titre de page | Manrope 650 | 1,02 rem (16 px) | 1,4 |
+| Menu | Manrope 700 | .97 rem (15,5 px) | — |
+| Bouton / sélecteur | Manrope 800 / 700 | .92 / .9 rem | — |
+| Corps | Manrope 500 à 700 | .875 rem (14 px) | 1,4 |
+| Aide, axe, légende | Manrope 600 | .75 à .82 rem (12 à 13 px) | 1 à 1,25 |
+
+### 3.4 Arrondis et relief (OUI-01, OUI-03)
+
+| Élément | Rayon |
+|---|---|
+| Plateau | 1,95 rem (31 px) |
+| Fenêtre | 1,8 rem |
+| Carte, indicateur | 1,6 rem (26 px) |
+| Sélecteur / son choix actif | 1,5 / 1,2 rem |
+| Bouton | 1,35 rem (forme de pilule) |
+| Tuile | 1,25 rem (20 px) |
+| Entrée de menu, pastille, barre | 1 rem |
+
+Un élément contenu a toujours un rayon plus petit que son contenant.
+
+| Niveau | Pour quoi | Ombre |
+|---|---|---|
+| **1, fort** | indicateurs, action principale, page active du menu | indicateur : `inset 0 .12rem 0 #fff, inset 0 -.17rem 0 #cdb6fa, 0 .18rem .3rem rgba(60,14,165,.2), 0 1.05rem 1.5rem -.6rem rgba(50,6,150,.58)` ; action : `inset 0 .12rem .1rem rgba(255,255,255,.42), inset 0 -.18rem .2rem rgba(66,8,170,.48), 0 .5rem .85rem -.3rem rgba(60,8,170,.7)` |
+| **2, moyen** | cartes | `inset 0 .08rem 0 #fff, inset 0 0 0 1px rgba(255,255,255,.75), 0 .06rem .12rem rgba(60,14,165,.2), 0 .5rem .9rem -.55rem rgba(60,14,165,.46)` |
+| **3, léger** | boutons secondaires, sélecteurs ; tuiles : liseré seul | `inset 0 .07rem 0 #fff, inset 0 0 0 1px rgba(255,255,255,.7), 0 .06rem .16rem rgba(60,14,165,.2)` |
+
+Ombres toujours violettes, jamais grises ni noires. Pas de lueur, pas de verre flouté derrière des données.
+
+### 3.5 Navigation (OUI-04)
+
+- Menu à gauche : logo, pages groupées (Observatoire, Audiences, Détail, Configuration), actions en bas. Mêmes pages et mêmes noms que l'application en service.
+- Entrée : 2,5 rem de haut, icône 1,5 rem et libellé, écart .85 rem. Page active : 2,9 rem, fond d'action, texte blanc, `aria-current`. Survol : blanc à 42 %.
+- Titre de groupe : Manrope 700, .78 rem, `#1E0C55`.
+- Haut de page : titre à gauche ; période, état du collecteur et écoute à droite, sur une ligne. Sections internes en sélecteur sous le titre, avec la plage exacte écrite à côté.
+- Le menu et le haut de page sont **sur le fond**, jamais dans une barre sombre.
+
+### 3.6 Commandes et états (OUI-02, OUI-05)
+
+| État | Rendu |
+|---|---|
+| Principal | fond d'action, texte blanc, relief 1 ; 2,5 rem de haut (40 px) |
+| Secondaire | fond de carte, texte `#0F0545`, relief 3, même hauteur |
+| Sélecteur | rail clair, choix de 2,02 rem dans l'en-tête et 1,75 rem dans une carte |
+| Lien | `#5A1EC4`, flèche, souligné au survol |
+| Survol | luminosité +5 % ; choix non actif : fond `#E2D6F8` |
+| Appui | descend de .14 rem |
+| Choisi | fond de sélection, texte blanc, `aria-pressed` ou `aria-selected` |
+| Focus clavier | contour 3 px (§3.2) |
+| Désactivé | texte `#75699B`, curseur interdit, pas de survol ; la raison reste lisible à côté ou en infobulle |
+
+Transitions de .12 à .25 s, coupées par `prefers-reduced-motion`. Un bouton rond sans texte a un nom accessible. L'arrêt d'une action reste à côté de son démarrage.
+
+### 3.7 Cartes (OUI-03)
+
+- Une carte porte un titre, une icône bicolore et, si besoin, une aide ou un lien à droite.
+- Indicateur : objet 3D à gauche, titre et portée à droite, grand chiffre, puis une petite visualisation ou une barre. Hauteurs égales sur une rangée.
+- Taille d'une carte = importance éditoriale, jamais la valeur.
+- Fenêtre : fond de carte, rayon 1,8 rem, voile `rgba(26,8,80,.5)`, fermeture en haut à droite et par Échap.
+
+### 3.8 Graphiques et tableaux (OUI-06, ODVS-01)
+
+- **Courbe** : trait plein arrondi en trois tons (`#5A14CF` ombre, `#8B37F5` corps, `#C493FF` reflet), aire `#8B37F5` de 50 % à 5 %, points blancs cerclés `#7A27EA`. Bulle de valeur : fond d'action, Bricolage 800.
+- **Barres** : dégradé `#B478FF` → `#7C2BEC`, sommet arrondi, origine à zéro.
+- **Jour en cours** : hachures `#DCC6FF` / `#9A55FA`, segment pointillé, cercle `#A862FF` et mention « en cours ».
+- **Anneau** : C en montre trois parts, `#8B37F5` → `#B06BFF`, `#FFB800` → `#FFD84D`, `#F0407F` → `#FF85B1`, chacune avec son nom et sa valeur dans la liste voisine. Seulement si les parts s'additionnent : jamais pour des audiences qui se recoupent.
+- **Axes** : traits horizontaux `#E3D7FA`, libellés `#46376F`, zéro visible, dernière date en gras.
+- **Tableau** : même carte, bouton graphique ou tableau à côté, chiffres alignés à droite, un trait entre les lignes, ni zébrure, ni objet, ni couleur de fond. Le signe ≈ précède une estimation.
+- Toute valeur du graphique est atteignable au clavier et dans le tableau.
+
+### 3.9 Données absentes (OUI-09)
+
+Inconnu n'est jamais zéro. Jour sans donnée : zone hachurée et **mots** (« pas de données », « pic non connu »). Valeur absente : tiret long `#5F4E96`, barre hachurée et raison (« détail gardé quelques jours seulement »). La plage réellement couverte reste écrite dans l'indicateur.
+
+### 3.10 Logo (FND-05)
+
+Lettres blanches épaisses et inclinées, socle violet, planète violette derrière, anneau doré qui passe derrière le mot puis devant le pied du O et du P, deux étoiles. 15 rem de large dans le menu, 6 rem (84 px) dans le menu réduit, où il reste lisible. Direction **V** ; dessin final **à finaliser** (§5). Jamais recoloré, jamais posé dans un cadre.
+
+### 3.11 Bean (FND-09)
+
+- Un seul gabarit : gélule un peu plus large en bas, bras décollés, deux jambes nettes, **sans visage ni accessoire**. Une seule matière. Seule la couleur change.
+- Couleurs relevées : jaune `#FFD02B` → `#FFAE00`, violet `#A052FF` → `#7626F0`, rose `#FF5C9C` → `#EE2F7C`, lavande `#D2A8FF` → `#A05AF8`.
+- Il illustre un groupe ou une ambiance. Il ne représente jamais un viewer, un nombre ni un comportement observé.
+
+### 3.12 Matières 3D et lumière (FND-07, FND-08)
+
+| Matière (famille OADS) | Réglage relevé | Objets |
+|---|---|---|
+| Argile (Soft Clay) | rugosité .92, sans vernis, grain fin | planètes, rochers, nuages, cadeau, micro |
+| Plastique doux (Soft Plastic) | rugosité .36, vernis .42 | télé, planète du logo, pointe de la fusée ; Bean (vernis .34) |
+| Céramique (Ceramic) | rugosité .20, vernis 1 | anneaux, étoiles, corps de la fusée, écran ; lettres du logo (rugosité .30, vernis .60) |
+| Verre doux (Soft Glass) | rugosité .08 à .14, bord lumineux | bulle de message, hublot, cristaux |
+
+- Une matière par rôle : deux objets voisins de matière différente doivent se distinguer au premier coup d'œil.
+- **Une seule lumière** pour tous les objets : principale en haut à gauche, appoint rosé à droite, contre-jour violet. Vue de face, sans perspective, ombre portée violette et courte.
+- Planètes : quasi-sphères, cratères légers, couleur propre de la chaîne ; anneau décoratif sans valeur.
+- Or commun aux anneaux, étoiles et antennes : `#FFD128` environ.
+- Taille : objet d'indicateur 5,4 rem, tuile 3,95 rem, liste 4 rem. Image fixe, fond transparent, texte alternatif vide quand elle est décorative.
+
+### 3.13 Icônes (FND-06)
+
+Trait et aplat violets, sans conteneur, 1,85 rem devant un titre et 1,5 rem dans le menu. Les objets 3D sont des illustrations, jamais des boutons.
+
+## 4. Propre à la Vue d'ensemble [VE]
+
+À ne pas recopier d'office sur une autre page :
+- les deux plateaux « Sur Twitch » (un indicateur) et « Dans le chat » (trois), en 1 / 3,06, et le choix de ces quatre chiffres ; la **séparation des sources**, elle, vaut partout ;
+- les quatre objets : télé, trio de Bean, bulle, deux anneaux liés ;
+- la scène « En direct » (planète, Bean, cristaux, nuages) et son dégradé ;
+- la rangée « Jour par jour » / « En direct » (1,32 / 1) et la rangée « Jeux », « Streamers montants », « Repères » (1,1 / 1,12 / 1) ;
+- les hauteurs fixes : indicateurs 12,35 rem, deuxième rangée 15,9 rem, troisième 14,3 rem ;
+- les onglets Radar, Trafic, Hall of Fame et la suite « En direct et chaînes ».
+
+Chaque autre page garde son contenu et ses fonctions, choisit sa composition avec les règles du §3 et, au plus, un moment illustré à elle.
+
+## 5. Encore à définir
+
+| Sujet | Ce qui manque |
+|---|---|
+| **Thème sombre** | tout : fond, menu, cartes, textes, ombres (elles disparaissent sur du sombre), violet d'action, couleurs des graphiques, rendu des objets et du logo. Acquis : il existe, au choix de l'utilisateur, système par défaut (D20-2, D21-2). En service : Deep Space (`DESIGN.md` Partie II) |
+| **Carte** | aucun choix fait à partir de C ; « ciel sombre, panneaux clairs » (D22-1) est à revoir ; OPT-T8 non autorisé |
+| Autres pages | aucune n'est dessinée d'après C, ni Trafic, ni Hall of Fame |
+| **Petits textes et petites commandes** | à 1440 × 900, les plus petites légendes de C tombent à 10,1 px (11,5 px à 1672) et les sélecteurs à 28 px de haut (32 px à 1672, 28 px dans une carte), sous la règle historique de 36 à 40 px. Proposition (P) : aucun texte sous 12 px, et une zone cliquable d'au moins 36 px autour d'un dessin inchangé |
+| Focus dans le menu | le contour du premier élément d'un groupe touche le titre du groupe ; à corriger à la réalisation |
+| Tableaux denses | C ne montre que cinq lignes ; en-têtes fixes, tri, longues listes : à dessiner selon VR-P119 |
+| Séries nombreuses | au-delà de trois couleurs, règle à fixer, daltonisme compris |
+| États | chargement, erreur, collecteur arrêté, connexion refusée ; baisse d'une valeur ; action destructive ; champs de saisie |
+| Mobile | rien sous 700 px ; règle gardée : 320 et 390 px lisibles |
+| Logo | version définitive, monochrome, petit format, icône d'onglet, fond sombre, licence du lettrage |
+| Matières | attribution par chaîne ou catégorie non décidée ; pierre stylisée (Stylized Stone) non utilisée dans C |
+| Mouvement | C n'a que des transitions courtes ; animations suspendues (OMS, DEC-061 et suivantes) |
+| Technique | poids des images dans la page unique, licences et chargement des polices |
+| Exports | images de partage, PDF et rapport mensuel : thème non décidé |
+
+## 6. Comparer un écran à C
+
+**Méthode** : mêmes tailles, mêmes données fictives, côte à côte.
+1. Capturer l'écran à 1440 × 900, 1920 × 1080 et en panneau de 1100 × 800, puis le poser à côté de C (l'outil « comparer.js » du témoin privé fait les captures et les mesures).
+2. Passer les douze contrôles. Verdict par ligne : conforme, écart voulu, écart à corriger.
+3. Montrer à l'utilisateur l'image côte à côte et la liste des écarts. **Lui seul valide** ; un contrôle réussi ne vaut pas validation.
+
+| # | Contrôle | Attendu |
+|---|---|---|
+| 1 | Fond et menu | dégradés du §3.2 ; menu plus clair que le fond ; aucune barre sombre |
+| 2 | Violet vif | actions, sélections, données, « En direct » seulement ; un bouton principal par zone ; environ 3 à 4 % de la vue sur C |
+| 3 | Surfaces | cartes claires et opaques ; rayons du §3.4 |
+| 4 | Relief | trois niveaux ; les cartes ordinaires ne flottent pas |
+| 5 | Texte | deux polices, tailles du §3.3, chiffres tabulaires |
+| 6 | Grille | écarts de .65 à .75 rem ; l'essentiel sans défiler à 1440 × 900 ; aucun défilement horizontal |
+| 7 | Commandes | hauteurs et états du §3.6 : repos, survol, appui, choisi, focus, désactivé |
+| 8 | Données | couleurs du §3.8 ; jour en cours, estimation et donnée absente reconnaissables avec des mots |
+| 9 | Sources | Twitch et chat nommés, jamais additionnés ; période écrite |
+| 10 | Objets 3D | matières et lumière du §3.12 ; Bean sans visage ; un seul moment illustré ; aucun objet dans un tableau |
+| 11 | Lisibilité | contraste d'au moins 4,5:1 mesuré sur le fond réel ; focus visible |
+| 12 | Fonctions | mêmes chiffres, mêmes commandes et mêmes libellés que la page en service ; rien de perdu |
+
+Essai du 22/12 : C passe les contrôles 1 à 11 (le 12 se juge contre l'application) ; A échoue au contrôle 1 ; le prototype « Vif » échoue aux contrôles 1, 3 et 5 (fond `#7440D8`, barres `#32167A`, rayons de 12 à 16 px, police Inter).
+
+## 7. Correspondance avec l'OADS
+
+Les sections de l'OADS restent lues telles quelles ; là où elles donnent un candidat (T), C donne la valeur à viser.
+
+| Section | Ce que C fixe | Ce qui change par rapport au candidat |
+|---|---|---|
+| FND-02 | §3.2 | `#9254E8` n'est plus le violet d'action ; bleu, framboise, jaune et turquoise candidats remplacés, dans leurs rôles, par les teintes du §3.2 |
+| FND-03 (F03) | §3.2 | le fond clair n'est plus « désaturé » (`#AAA0C5`) ; menu, cartes, bordures et textes F03 remplacés ; l'orientation « immersif sombre » reste O |
+| FND-04 | §3.3 | échelle fixée ; polices confirmées ; licences toujours T |
+| FND-05 | §3.10 | direction confirmée ; logo final toujours à faire |
+| FND-06 | §3.13 | tailles fixées |
+| FND-07, FND-08 | §3.12 | quatre des cinq matières réglées ; attribution par profil toujours T |
+| FND-09, FND-10 | §3.11, §3.2 | gabarit et couleurs relevés ; densité et agrégation toujours T |
+| OUI-01 | §3.1, §3.4 | base en `rem` proportionnel au lieu de 4 px ; rayons candidats remplacés |
+| OUI-02, OUI-05 | §3.6 | états présents dans C ; les autres au §5 |
+| OUI-03, OUI-04 | §3.5, §3.7 | règles appliquées ; menu réduit défini |
+| OUI-06, ODVS-01 | §3.8 | rendu fixé ; définitions et calculs inchangés (`CALCULS.md`) |
+| OUI-09, OUI-10 | §3.9, §3.1 | données absentes et paliers fixés ; chargement et erreurs au §5 |
+| OUI-07, OUI-08, ODVS-03, OMS | — | non traités par C |
+| OTR | — | catalogue inchangé (0 jeton validé) ; les valeurs de C y entreront par un lot autorisé |
