@@ -158,11 +158,11 @@ function Clips({ d }: { d: ClipTabData }) {
     ...(VITRINE ? [] : [{ head: "", list: "action" as const, cell: (r: ClipRow) => <a href={`https://clips.twitch.tv/${encodeURIComponent(r.id)}`} target="_blank" rel="noopener" className={ext}>Clip <ExternalLink aria-hidden className="size-3" /><span className="sr-only"> (nouvel onglet)</span></a> }]),
   ]
   const sorter = c.rows.length > 1 && (
-    <div role="group" aria-label="Trier les clips" className="inline-flex gap-1 rounded-xl border border-glass-edge bg-(--glass) p-1">
+    <div role="group" aria-label="Trier les clips" data-bascule className="inline-flex gap-1 rounded-xl border border-glass-edge bg-(--glass) p-1">
       {SORTS.map(([k, label]) => (
         <button key={k} type="button" aria-pressed={by === k} onClick={() => setBy(k)}
           className={cn("inline-flex min-h-12 items-center rounded-lg px-3 text-[12.5px] font-medium whitespace-nowrap text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transition-none sm:min-h-8",
-            by === k && "bg-accent-indigo text-white shadow-[inset_0_0_0_1px_var(--accent-cyan)]")}>
+            by === k && "bg-(--choix-fond) text-(--choix-encre) shadow-(--choix-ombre)")}>
           {label}
         </button>
       ))}

@@ -138,3 +138,9 @@ Mesuré en clair sur Par jeu, démo et états fictifs (30 catégories, matrice 8
 moins, interface à 3:1 au moins (les petites barres de repère sous les valeurs et les hachures, décoratives, ne sont pas mesurées), repères
 de focus à 3:1 au moins, aucun débordement de page à 320 et 390 px (les onglets défilent dans leur zone : 84 px à 320, 14 px à 390),
 aucun mouvement en mouvement réduit, 0 requête, 0 erreur.
+
+## Lot Clip (OPT-T7, 2.6.6, 22/12)
+
+**Clip** rejoint le prototype (`?page=clip`). Mesuré en clair, démo et états fictifs (une chaîne, hors live, sans moment, sans clip, clips non
+couverts, chargement, erreur) : texte à 4,5:1 au moins, interface et repères de focus à 3:1 au moins, aucun débordement de page à 320 et
+390 px, 0 requête, 0 erreur.

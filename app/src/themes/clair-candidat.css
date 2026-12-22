@@ -1,7 +1,7 @@
 /* Thème clair CANDIDAT, force « Vif » (OPT-T6 ; choix de l'utilisateur, SUIVI.md D22-3 et D22-4). Statut T : rien n'est validé à
    l'écran (réserve R3) ni mis en production. Chargé seulement selon lib/theme.ts : absent du build tant que
    THEME_CLAIR_EN_PRODUCTION vaut false. Base : l'OADS (FND-02 et FND-03 F03) ; « Vif » s'en écarte à la demande de l'utilisateur
-   (fond violet soutenu, au lieu du violet désaturé F03). Seuls « Par chaîne » (OPT-T6), « Audiences » et « Par jeu » (OPT-T7) et le cadre
+   (fond violet soutenu, au lieu du violet désaturé F03). Seuls « Par chaîne » (OPT-T6), « Audiences », « Par jeu » et « Clip » (OPT-T7) et le cadre
    (barre latérale, haut de page) sont repris.
 
    Trois surfaces : les cartes (défaut, :root), le fond des pages ([data-surface="fond"], <main>) et le cadre violet profond
@@ -226,6 +226,17 @@
 [data-theme="clair"] [data-surface="fond"] [data-filtres] { --foreground: var(--clair-texte); --muted-foreground: var(--clair-texte2); --dusk: var(--clair-texte2); --state-ink: var(--clair-texte2); }
 [data-theme="clair"] [data-surface="fond"] :is(a[target="_blank"].border, button[aria-haspopup="dialog"]:not(.text-dusk):hover) { border-color: var(--border-field); }
 [data-theme="clair"] [data-surface="fond"] [data-slot="button"][data-variant="outline"] { background: var(--clair-carte); border-color: var(--border-field); color: #3d3655; }
+
+/* lien ou bouton-texte nu posé sur le fond (« Afficher le moment hors live ») : le violet soutenu des liens de cartes
+   y serait illisible ; blanc et souligné */
+[data-theme="clair"] [data-surface="fond"] :is(a, button).text-primary-soft:not(:is(.to2-card, .to2-state, table, .bg-card, .surface-glass) *) {
+  color: #ffffff; text-decoration-line: underline; text-underline-offset: 3px; --ring: #ffffff;
+}
+[data-theme="clair"] [data-surface="fond"] :is(a, button).text-primary-soft:not(:is(.to2-card, .to2-state, table, .bg-card, .surface-glass) *):focus-visible { outline: 2px solid #ffffff; outline-offset: 2px; }
+[data-theme="clair"] [data-surface="fond"] :is(a, button).text-primary-soft:not(:is(.to2-card, .to2-state, table, .bg-card, .surface-glass) *):hover { color: var(--clair-hors); }
+
+/* tri des clips : l'option choisie garde son texte blanc au survol */
+[data-theme="clair"] [data-surface="fond"] [data-bascule] button[aria-pressed="true"] { --foreground: var(--choix-encre); }
 
 /* champ de recherche posé sur le fond (Par jeu) : blanc, texte et loupe sombres ; l'anneau de focus, autour, reste blanc */
 [data-theme="clair"] [data-surface="fond"] [data-champ] { --foreground: var(--clair-texte); --muted-foreground: var(--clair-texte2); }

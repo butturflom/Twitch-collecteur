@@ -1,4 +1,4 @@
-// Prototype du thème clair (SUIVI.md D22-2) : les pages reprises (« Par jeu », « Audiences » et « Par chaîne ») réelles, données de la démo, en clair
+// Prototype du thème clair (SUIVI.md D22-2) : les pages reprises (« Par jeu », « Clip », « Audiences » et « Par chaîne ») réelles, données de la démo, en clair
 // et en sombre. Jamais dans la production.
 import "./isolement"
 import { useEffect, useState } from "react"
@@ -11,7 +11,7 @@ import { demarrerDemo, installVitrine } from "../../vitrine"
 const demande = new URLSearchParams(location.search)
 
 /** Les pages déjà reprises en clair, avec le paramètre d'adresse de leurs onglets. Les autres restent grisées dans la navigation. */
-const PAGES = { game: ["jeu", "Par jeu"], audiences: ["audiences", "Audiences"], channel: ["profil", "Par chaîne"] } as const
+const PAGES = { game: ["jeu", "Par jeu"], clip: ["clip", "Clip"], audiences: ["audiences", "Audiences"], channel: ["profil", "Par chaîne"] } as const
 type Page = keyof typeof PAGES
 // ?page=… ou le paramètre d'un onglet choisit la page ; sans rien, Par jeu
 const page: Page = (Object.keys(PAGES) as Page[]).find((p) => demande.get("page") === p)
@@ -82,7 +82,7 @@ function Selecteur() {
       for (const b of entrees) if (!ouvertes.includes(b.textContent!.trim())) b.setAttribute("aria-disabled", "true")
       window.showTab = (t) => {
         if (t in PAGES) return vrai(t)
-        setNote("Prototype : seules les pages « Par jeu », « Audiences » et « Par chaîne » sont disponibles.")
+        setNote("Prototype : seules les pages « Par jeu », « Clip », « Audiences » et « Par chaîne » sont disponibles.")
         clearTimeout(timer)
         timer = window.setTimeout(() => setNote(""), 3000)
       }

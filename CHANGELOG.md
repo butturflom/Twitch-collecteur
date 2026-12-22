@@ -1103,3 +1103,11 @@ La page Par jeu passe en clair « Vif » (deuxième lot d'OPT-T7). **En producti
 - **Par jeu en clair** (en démo seulement, `?demo=game&theme=clair`) : les trois onglets, le podium (la première marche en violet plein, chiffre blanc), la recherche, les tableaux et listes, la matrice (ordinateur et téléphone), les bulles « ⓘ », les états vide, chargement et erreur.
 - **Couleurs** : celles qui étaient écrites en dur dans ces composants sont devenues des rôles (`app/src/index.css`, mêmes valeurs qu'avant en sombre), redéfinis par `app/src/themes/clair-candidat.css`. La marche de podium est désormais un composant commun à Par jeu et Chat (`components/shared/marche.tsx`) : le podium des emotes en profite, mais la page Chat n'est pas reprise.
 - Les autres pages (Rosters, Chat, Clip, Vue d'ensemble, Réglages, Carte) ne sont pas reprises.
+
+## Tableau de bord 2.6.6 (22/12/2026)
+
+La page Clip passe en clair « Vif » (troisième lot d'OPT-T7). **En production, rien ne change à l'écran** : le tableau de bord reste sombre, sans sélecteur de thème, et les valeurs claires ne sont pas dans `twitch-overlap.html`. Aucun calcul, aucune requête ni donnée modifiés. **`schema.sql` n'est pas à rejouer** ; collecteur inchangé.
+
+- **Clip en clair** (en démo seulement, `?demo=clip&theme=clair`) : indicateurs, moments à clipper, clips et chat, tri, sélecteur de chaîne, bulles « ⓘ », états vide, chargement et erreur.
+- **Corrigé en clair** : le lien « Afficher le moment hors live » (violet sur violet) est blanc et souligné ; le tri Vues / Msg/min / vs normal est lisible, l'option choisie en violet plein ; les pastilles « ×2,9 » ont un chiffre sombre.
+- Les autres pages (Rosters, Chat, Vue d'ensemble, Réglages, Carte) ne sont pas reprises.
