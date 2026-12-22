@@ -50,7 +50,7 @@ Contrairement aux sites de stats publics (TwitchTracker, SullyGnome…), Overlap
 - Nom : « Overlap » (décision du 29/11/2026, à cause de la marque Twitch). « Twitch » reste le nom de la plateforme dans les phrases. Icône : `twitch-overlap.ico` (les noms de fichiers ne changent pas).
 - Vie privée : les pseudos des viewers sont remplacés par une empreinte avant l'envoi, le texte des messages n'est jamais conservé, ni le pseudo des personnes qui créent les clips. Aucune fonction future ne doit revenir là-dessus.
 - Langue : français, ton direct et tutoyé, comme dans `LISEZMOI.md`.
-- Apparence : `DESIGN.md` est le point d'entrée (v3.0, 18/12/2026) : direction officielle « Playful Intelligence », référentiel OADS dans `design/oads/` ; la Partie II (Deep Space + verre sombre, v2.0) décrit l'implémentation existante jusqu'à la bascule visuelle par lots.
+- Apparence : `DESIGN.md` est le point d'entrée (v3.1, 22/12/2026) : direction officielle « Playful Intelligence », référentiel OADS dans `design/oads/`, référence visuelle C (`DESIGN.md` §I.6) ; la Partie II (Deep Space + verre sombre, v2.0) décrit l'implémentation existante jusqu'à la bascule visuelle par lots.
 
 ## Evidence on Hand
 

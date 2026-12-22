@@ -1,10 +1,10 @@
 ---
 name: Overlap
-description: Point d'entrée artistique d'Overlap — direction Playful Intelligence (référentiel OADS dans design/oads/) ; Deep Space v2.0 conservée comme référence de l'implémentation existante.
+description: Point d'entrée artistique d'Overlap — direction Playful Intelligence (référentiel OADS dans design/oads/, référence visuelle C) ; Deep Space v2.0 conservée comme référence de l'implémentation existante.
 ---
 
 # OVERLAP — DESIGN : POINT D'ENTRÉE ARTISTIQUE
-Version 3.0 — 18/12/2026 (OPT-T3, bascule documentaire ; décisions D17-1 à D17-14 de `SUIVI.md`).
+Version 3.1 — 22/12/2026 (référence visuelle C, D22-9, §I.6). Version 3.0 — 18/12/2026 (OPT-T3, bascule documentaire ; décisions D17-1 à D17-14 de `SUIVI.md`).
 
 Ce fichier est la **porte d'entrée** pour toute question d'apparence. Il dit où se trouve chaque règle ; il ne recopie pas l'OADS.
 
@@ -14,7 +14,7 @@ Ce fichier est la **porte d'entrée** pour toute question d'apparence. Il dit o�
 
 | Direction | Statut | Où |
 |---|---|---|
-| **Playful Intelligence** | direction artistique **officielle** (D17-1, D17-5, D17-11) | référentiel **OADS v1.0** : [`design/oads/`](design/oads/00-START-HERE.md), reçu le 18/12/2026, **recevable sous réserves** (D17-14) |
+| **Playful Intelligence** | direction artistique **officielle** (D17-1, D17-5, D17-11) | référentiel **OADS v1.0** : [`design/oads/`](design/oads/00-START-HERE.md), reçu le 18/12/2026, **recevable sous réserves** (D17-14) ; **référence visuelle : version C** (D22-9), [`REFERENCE-VISUELLE-C.md`](design/oads/REFERENCE-VISUELLE-C.md), §I.6 |
 | **Deep Space v2.0** | **référence de l'implémentation existante** jusqu'à la bascule visuelle par lots ; plus une cible | Partie II de ce fichier |
 | Y2K DREAMSCAPE | historique (D9-15) | `ART_DIRECTION.md`, `UI_DESIGN_SYSTEM.md`, `PLAN-REFONTE-V2.md`, `archives/` |
 
@@ -28,7 +28,7 @@ Recevable veut dire **validation documentaire** : aucune spécification de l'OAD
 | Produit | `PRODUCT.md` | priorités produit candidates (Community Intelligence) sans remplacer `PRODUCT.md` |
 | Calculs, métriques | `CALCULS.md`, `ETUDE-STATISTIQUE.md` | l'OMR les **indexe**, sans nouvelle formule |
 | Conformité, vie privée | `CONFORMITE.md`, `CLAUDE.md` (invariants) | jamais affaiblis par une orientation |
-| Apparence cible (Playful) | **OADS** (`design/oads/`) | référentiel artistique et fonctionnel spécialisé |
+| Apparence cible (Playful) | **référence visuelle C** pour les valeurs et le rendu (`design/oads/REFERENCE-VISUELLE-C.md`), puis l'**OADS** (`design/oads/`) | référentiel artistique et fonctionnel spécialisé ; ses valeurs candidates cèdent devant celles de C |
 | Apparence en service | Partie II (Deep Space v2.0) | référence de non-régression avec `scripts/reference-t1.mjs` |
 | Outils de design (`ui-ux-pro-max`…) | consultatifs | pas de design system concurrent de l'OADS |
 
@@ -54,13 +54,24 @@ L'état actuel (lots, PR, décisions) n'est pas dans l'OADS, qui décrit des ét
 
 ## I.4 Réserves (D17-14)
 
-- **R1 — Thème** : **levée le 20/12** (`SUIVI.md` D20-2) : un thème clair et un thème sombre, **au choix de l'utilisateur** de l'application. Orientations acquises, inchangées : F03 pour les espaces analytiques, environnements sombres pour les expériences immersives. Précisé depuis : thème par défaut, celui du système (D21-2) ; Carte au ciel sombre et panneaux clairs en thème clair (D22-1, à revoir à l'écran dans OPT-T5) ; thème clair hors production jusqu'à cette validation. Encore ouvert : thème des exports. La levée n'autorise aucun lot (OPT-T4 et suivants restent non autorisés).
+- **R1 — Thème** : **levée le 20/12** (`SUIVI.md` D20-2) : un thème clair et un thème sombre, **au choix de l'utilisateur** de l'application. Orientations acquises, inchangées : F03 pour les espaces analytiques, environnements sombres pour les expériences immersives. Précisé depuis : thème par défaut, celui du système (D21-2) ; Carte au ciel sombre et panneaux clairs en thème clair (D22-1, à revoir à l'écran dans OPT-T5) ; thème clair hors production jusqu'à cette validation. Encore ouvert : thème des exports. **Depuis D22-9 (22/12)** : l'apparence du thème clair est celle de C, plus F03 désaturé ni « Vif » ; la Carte et le thème sombre restent à définir. La levée n'autorise aucun lot (OPT-T4 et suivants restent non autorisés).
 - **R2 — États** : les états datés de l'OADS sont réconciliés dans `design/oads/LISEZMOI-INTEGRATION.md` (OPT-T3).
-- **R3 — Écran** : aucune conformité artistique déclarée avant validation effective (prototype OPT-T5, comparé à l'OADS et à la référence OPT-T1). La décision finale sur le rendu appartient à l'utilisateur.
+- **R3 — Écran** : aucune conformité artistique déclarée avant validation effective (prototype OPT-T5, comparé à l'OADS et à la référence OPT-T1). La décision finale sur le rendu appartient à l'utilisateur. **Depuis D22-9** : l'écran se compare à C ; les validations de pages en « Vif » (D22-6, D22-7) ne valent pas conformité à C, R3 est donc ouverte pour toutes les pages.
 
 ## I.5 Ce qui ne change pas avec cette version
 
 Aucun jeton, aucune couleur, aucun composant, aucun calcul, aucune donnée. Les règles de lecture gardées par D9-15 tiennent toujours : couleur propre à chaque chaîne, contraste 4,5:1, `prefers-reduced-motion`, cibles tactiles, mobile lisible (320 et 390 px). Les 14 chantiers artistiques suspendus de l'OADS (DEC-061 à 074) et les travaux suspendus par D17-9 restent suspendus.
+
+## I.6 Référence visuelle : la version C (D22-9, 22/12/2026)
+
+L'utilisateur a validé la **version C** de la maquette « Vue d'ensemble » sur le plan artistique et en fait la référence visuelle de Playful Intelligence **pour toute l'application**.
+
+- **Valeurs, règles, points ouverts et liste de contrôles** : [`design/oads/REFERENCE-VISUELLE-C.md`](design/oads/REFERENCE-VISUELLE-C.md), seul fichier qui les porte. Il distingue ce qui vaut partout (§3) de ce qui est propre à la Vue d'ensemble (§4).
+- **Témoin** : la page, ses captures, ses mesures et les archives A et B, dans le dossier privé du projet (`repartir-de-zero/reference-c/`). Ni la maquette ni les planches n'entrent dans le dépôt.
+- **En bref** : fond et menu violets mais doux, cartes claires et opaques, violet vif gardé pour l'action, la sélection et les données, trois niveaux de relief, grands chiffres en Bricolage Grotesque, objets 3D aux matières distinctes, un seul moment illustré par page.
+- **Remplace** : le violet `#9254E8` (D22-1, point 2), le thème « Vif » (D22-3, D22-4) et la portée artistique des validations de pages (D22-5 à D22-7) ; détail et historique dans `SUIVI.md` §4 et §5.
+- **À définir** : le thème sombre en entier, la Carte, les autres pages, le logo final (§5 du même fichier).
+- **N'autorise rien dans l'application** : le code du thème clair « Vif » reste en place, désactivé en production, et la Partie II décrit toujours ce qui est en service.
 
 ---
 

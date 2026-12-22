@@ -7,6 +7,9 @@
 - Point d'entrée : [`DESIGN.md`](../../DESIGN.md) (Partie I). Hiérarchie des sources : `CLAUDE.md` à la racine.
 - Intégrité : les 65 fichiers listés dans [`MANIFESTE.json`](MANIFESTE.json) ont leur SHA-256 et leur taille vérifiés à l'intégration (`sha256sum` équivalent : `python3 -I` sur le manifeste). Ne pas modifier un fichier listé sans mettre à jour le manifeste par une nouvelle version.
 
+## Référence visuelle C (22/12/2026, D22-9)
+Les valeurs de l'OADS étaient candidates. La version C de la maquette « Vue d'ensemble », validée par l'utilisateur sur le plan artistique, fixe désormais l'apparence à viser. Elle est décrite dans [`REFERENCE-VISUELLE-C.md`](REFERENCE-VISUELLE-C.md), complément hors manifeste, comme cette note : les fichiers livrés ne sont pas réécrits. Pour un sujet visuel, lire la section de l'OADS **puis** sa ligne dans la table de correspondance (§7 du complément) : FND-02 à FND-10, OUI-01 à OUI-06, OUI-09, OUI-10 et ODVS-01 sont concernées. Là où les valeurs diffèrent, C gagne ; pour ce que C ne traite pas (immersion, inspecteurs, mouvement), l'OADS reste seul. Le catalogue OTR ne change pas (0 jeton validé).
+
 ## Chemins de l'archive d'export
 Certains fichiers de `transfert/` citent des chemins de l'archive d'export OPT (dossiers « 01-resultats-opt » et « 02-documentation »). Dans le dépôt, un fichier du dossier « 02-documentation » correspond au fichier du même nom à la racine, et le dossier OPT de « 01-resultats-opt » correspond à `DOSSIER-OPT-TRANSITION-PLAYFUL.md` à la racine. Ces mentions sont conservées telles quelles (fichiers livrés) ; `scripts/audit-projet.mjs` les signale comme introuvables (9 avertissements attendus, tous dans `transfert/`).
 
@@ -17,6 +20,7 @@ Les 124 références artistiques (`OADS-v1.0-REFERENCES-PRIVEES.zip`) et les 64 
 | Palier | Quoi | Quand |
 |---|---|---|
 | C0 | `DESIGN.md` Partie I, `02-MASTER-SPECIFICATION.md` | toute question d'apparence |
+| C1 | `REFERENCE-VISUELLE-C.md`, les sections utiles | dessiner, déplacer ou comparer un écran |
 | C1 | décisions pertinentes de `SUIVI.md` §4 ; cette note | avant d'agir |
 | C2 | un domaine par `03-MASTER-INDEX.md` (`foundations/`, `ui/`, `odvs/`, `motion/`, `analytics/`, `registries/`, `validation/`, `implementation/`) | selon le lot |
 | C3 | `references/`, `transfert/` | preuve ou historique, au besoin |
@@ -51,4 +55,4 @@ L'OADS décrit des états de référence (constats techniques sur le commit `9a9
 `implementation/ROADMAP-INDEX.csv` est une vue de transfert, **pas un registre** : ne pas l'importer dans `control-center/`.
 
 ## Réserves ouvertes
-R1 thème (levée le 20/12, `SUIVI.md` D20-2 : clair et sombre au choix de l'utilisateur), R2 états (traitée ici, à tenir à jour par `SUIVI.md`), R3 validation à l'écran (prototype OPT-T5). Détail : `DESIGN.md` §I.4.
+R1 thème (levée le 20/12, `SUIVI.md` D20-2 : clair et sombre au choix de l'utilisateur), R2 états (traitée ici, à tenir à jour par `SUIVI.md`), R3 validation à l'écran (prototype OPT-T5 ; depuis le 22/12, comparaison à la version C, D22-9). Détail : `DESIGN.md` §I.4.
