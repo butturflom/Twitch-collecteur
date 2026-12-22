@@ -1,6 +1,6 @@
 # Référence visuelle C — complément de l'OADS v1.0
 
-22/12/2026. Décision de l'utilisateur : **D22-9** (`SUIVI.md` §4). Ce fichier complète l'OADS sans réécrire les fichiers livrés (il n'est pas dans `MANIFESTE.json`). Il porte les valeurs et les règles visuelles de Playful Intelligence ; les statuts V, O, P, T sont définis dans [`DESIGN.md` §I.2](../../DESIGN.md).
+22/12/2026. Décisions de l'utilisateur : **D22-9** (la version C), **D22-11** (Audiences et trois règles communes) (`SUIVI.md` §4). Ce fichier complète l'OADS sans réécrire les fichiers livrés (il n'est pas dans `MANIFESTE.json`). Il porte les valeurs et les règles visuelles de Playful Intelligence ; les statuts V, O, P, T sont définis dans [`DESIGN.md` §I.2](../../DESIGN.md).
 
 ## 1. Statut, source et limites
 
@@ -9,14 +9,14 @@
 - **Archives** : les versions A (fond de VR-P117) et B (violet plus soutenu) restent dans le même témoin, pour comparaison seulement.
 - **Rien n'est dans l'application.** D22-9 n'autorise ni code, ni calcul, ni donnée, ni mise en production. Aucun écran de l'application n'est déclaré conforme avant sa validation à l'écran (réserve R3).
 - Portée : **[T]** vaut pour toute l'application, **[VE]** pour la Vue d'ensemble seulement (§4).
-- Les valeurs sont relevées sur C. Une règle marquée **(P)** est déduite de C pour les autres pages : C ne la prouve pas à elle seule, l'utilisateur la confirme ou la corrige sur la première page déclinée.
+- Les valeurs sont relevées sur C. Une règle marquée **(P)** est déduite de C pour les autres pages : C ne la prouve pas à elle seule, l'utilisateur la confirme ou la corrige sur la première page déclinée. Trois l'ont été le 22/12 sur Audiences (D22-11) et ne portent plus le (P).
 
 ## 2. L'esprit, en six règles [T]
 
 1. **Le violet vif se mérite** : il est réservé à l'action principale, à la sélection, aux données et au repère « En direct ». Le fond et le menu sont violets, mais plus doux.
 2. **Les surfaces sont claires et opaques** ; la vivacité vient des objets, des chiffres et des boutons, pas du fond.
 3. **Trois niveaux de relief, pas plus** (§3.4) : tout ne flotte pas.
-4. **Un seul moment illustré par page** (P) ; les tableaux denses restent sobres (VR-P119), sans objet 3D dans les cellules.
+4. **Au plus un moment illustré par page, ou par onglet quand la page en a** (V, D22-11) ; une vue de lecture peut n'en avoir aucun. Les **tableaux denses restent sobres** (VR-P119 ; V, D22-11) : aucun décor, en-tête toujours visible, et la petite planète n'y sert qu'à reconnaître la chaîne.
 5. **Le chiffre d'abord** : grand, noir violacé, avec sa source, sa période et son unité à côté.
 6. **L'illustration ne dit jamais un chiffre** : retirer tous les objets 3D ne fait perdre aucune information.
 
@@ -191,16 +191,24 @@ Trait et aplat violets, sans conteneur, 1,85 rem devant un titre et 1,5 rem dans
 
 Chaque autre page garde son contenu et ses fonctions, choisit sa composition avec les règles du §3 et, au plus, un moment illustré à elle.
 
+### 4 bis. Propre à Audiences (D22-11)
+
+Maquette validée sur le plan artistique le 22/12, en clair, sur ordinateur : dossier privé du projet, `repartir-de-zero/maquette-3-audiences/` (page, captures, sources, écarts avec la page en service). SHA-256 de la page : `c578d2bf1de4cea0f3d2ac3198e0faee1926f50da6bcceca75f4ee3d8a0a6cfe`.
+- Onglets et plage sous le titre, comme sur la Vue d'ensemble ; indicateurs communs aux trois onglets, en deux plateaux (« Dans le chat », « Raids reçus »).
+- **Migrations** : la carte est le moment illustré, en pleine largeur, la liste des trajets dessous (demande de la 2.2.1). Flèche en tube, à la couleur de la chaîne de départ ; de petits Bean remplacent les points animés et disparaissent en mouvements réduits.
+- **En commun** : aucun moment illustré ; grille en dégradé violet, texte foncé dans toutes les cases.
+- **Raids et parcours** : scène du dernier raid, les quatre précédents à côté ; quatre raids et quatre parcours visibles, le reste à déplier.
+
 ## 5. Encore à définir
 
 | Sujet | Ce qui manque |
 |---|---|
-| **Thème sombre** | tout : fond, menu, cartes, textes, ombres (elles disparaissent sur du sombre), violet d'action, couleurs des graphiques, rendu des objets et du logo. Acquis : il existe, au choix de l'utilisateur, système par défaut (D20-2, D21-2). En service : Deep Space (`DESIGN.md` Partie II) |
+| **Thème sombre** | en maquette depuis le 22/12 (D22-11), sur la Vue d'ensemble et Audiences ; rien de validé. À définir : tout, fond, menu, cartes, textes, ombres (elles disparaissent sur du sombre), violet d'action, couleurs des graphiques, rendu des objets et du logo. Acquis : il existe, au choix de l'utilisateur, système par défaut (D20-2, D21-2). En service : Deep Space (`DESIGN.md` Partie II) |
 | **Carte** | aucun choix fait à partir de C ; « ciel sombre, panneaux clairs » (D22-1) est à revoir ; OPT-T8 non autorisé |
-| Autres pages | aucune n'est dessinée d'après C, ni Trafic, ni Hall of Fame |
-| **Petits textes et petites commandes** | à 1440 × 900, les plus petites légendes de C tombent à 10,1 px (11,5 px à 1672) et les sélecteurs à 28 px de haut (32 px à 1672, 28 px dans une carte), sous la règle historique de 36 à 40 px. Proposition (P) : aucun texte sous 12 px, et une zone cliquable d'au moins 36 px autour d'un dessin inchangé |
-| Focus dans le menu | le contour du premier élément d'un groupe touche le titre du groupe ; à corriger à la réalisation |
-| Tableaux denses | C ne montre que cinq lignes ; en-têtes fixes, tri, longues listes : à dessiner selon VR-P119 |
+| Autres pages | seule Audiences est dessinée d'après C (§4 bis) ; ni les autres pages, ni Trafic, ni Hall of Fame |
+| **Petits textes et petites commandes** | à 1440 × 900, les plus petites légendes de C tombent à 10,1 px (11,5 px à 1672) et les sélecteurs à 28 px de haut (32 px à 1672, 28 px dans une carte), sous la règle historique de 36 à 40 px. **Règle confirmée (V, D22-11)** : aucun texte sous 12 px, et une zone cliquable d'au moins 36 px autour d'un dessin inchangé. Appliquée sur Audiences ; à reporter sur la Vue d'ensemble à la réalisation |
+| Focus dans le menu | sur C, le contour du premier élément d'un groupe touche le titre du groupe ; corrigé sur Audiences par un contour intérieur, à reprendre partout |
+| Tableaux denses | règle posée (§2, D22-11) et dessinée jusqu'à douze lignes sur Audiences ; restent le tri et les longues listes |
 | Séries nombreuses | au-delà de trois couleurs, règle à fixer, daltonisme compris |
 | États | chargement, erreur, collecteur arrêté, connexion refusée ; baisse d'une valeur ; action destructive ; champs de saisie |
 | Mobile | rien sous 700 px ; règle gardée : 320 et 390 px lisibles |
