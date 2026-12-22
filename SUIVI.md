@@ -18,9 +18,9 @@
 
 La décision du 30/11 (Y2K DREAMSCAPE) et `PLAN-REFONTE-V2.md` sont remplacés (§5). Les fonctionnalités, la collecte, Supabase, les calculs et les modèles de données restent préservés ; aucun changement de données pour des raisons esthétiques.
 
-## 0. Pour reprendre (mis à jour le 20/12)
+## 0. Pour reprendre (mis à jour le 22/12)
 
-### ▶ Reprise (état au 20/12)
+### ▶ Reprise (état au 22/12)
 
 Version courte, à lire avec `grep`. Le §0 complet tel qu'il était le 20/12 (relevés chiffrés, PR, détail de chaque chantier) est dans `archives/suivi-historique.md`, section « §0 au 20/12/2026, avant le ménage du contexte » : rien n'y a été retiré.
 
