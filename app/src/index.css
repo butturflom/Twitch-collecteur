@@ -16,25 +16,77 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/* Jetons « Deep Space + verre sombre » (DESIGN.md v2.0, §2 et §3), lus par les classes shadcn/Tailwind (thème sombre uniquement).
+/* Jetons « Deep Space + verre sombre » (DESIGN.md v2.0, §2 et §3), lus par les classes shadcn/Tailwind.
    Texte : primaire #E6E8F5, secondaire #AEB4D6, discret #8189B3 (jamais plus bas). Accents verrouillés : cyan #75DFF5 (élément actif,
-   pic, valeur gagnante), indigo #3A22A8 (fonds et remplissages actifs ; jamais de texte dessus, jamais seul comme indicateur). */
+   pic, valeur gagnante), indigo #3A22A8 (fonds et remplissages actifs ; jamais de texte dessus, jamais seul comme indicateur).
+
+   Couche de jetons (OPT-T4, OADS : OUI-01 et OTR) : les valeurs sont portées par des noms de rôle (surface, texte, bordure, action,
+   état) ; les anciens noms sont gardés en alias et aucun n'est supprimé. Les valeurs ci-dessous sont le thème sombre, le seul rendu
+   en production ; le thème clair candidat est dans themes/clair-candidat.css (voir lib/theme.ts). Les canvas et les rapports lisent
+   lib/jetons.ts, tenu à parité avec ce bloc par lib/jetons.test.ts. */
 :root {
   --radius: 0.75rem;
-  --space: #080918;
+
+  /* rôles : surfaces */
+  --surface-base: #080918;
+  --surface-raised: #11132c;
+  --surface-overlay: #151834;
+  --surface-sunken: #0b0d22;
+  --surface-secondary: #1a1d3d;
+  --surface-accent: #22264a;
+  --surface-sidebar: rgba(19, 21, 48, 0.65);
+  --surface-hover: rgba(199, 210, 254, 0.06);
+  /* rôles : texte (--text-primary, --text-secondary et --text-muted portaient déjà un nom de rôle) */
   --text-primary: #e6e8f5;
   --text-secondary: #aeb4d6;
   --text-muted: #8189b3;
-  --accent-cyan: #75dff5;
-  --accent-indigo: #3a22a8;
-  --alert-error: #f87171;
-  --alert-warning: #fbbf24;
-  --alert-success: #4ade80;
+  --text-on-action: #ffffff;
+  /* rôles : bordures */
+  --border-subtle: rgba(199, 210, 254, 0.1);
+  --border-input: rgba(199, 210, 254, 0.14);
+  --border-raised: rgba(199, 210, 254, 0.12);
+  --border-field: #6b7299;
+  /* rôles : actions et états */
+  --action-primary: #75dff5;
+  --action-primary-strong: #3a22a8;
+  --action-focus: var(--action-primary);
+  --status-error: #f87171;
+  --status-warning: #fbbf24;
+  --status-success: #4ade80;
+  /* rôles de l'ancienne interface (legacy.css) : valeurs distinctes de la charte, conservées à l'identique */
+  --surface-legacy-base: #09090c;
+  --surface-legacy-input: #0c0c10;
+  --surface-legacy-sidebar: #0d0d11;
+  --surface-legacy-card: #121217;
+  --surface-legacy-secondary: #16161c;
+  --surface-legacy-accent: #1d1d25;
+  --border-legacy-subtle: rgba(255, 255, 255, .075);
+  --border-legacy-strong: rgba(255, 255, 255, .12);
+  --border-legacy-grid: rgba(255, 255, 255, .05);
+  --text-legacy-primary: #ececf1;
+  --text-legacy-secondary: #9a9aa8;
+  --text-legacy-muted: #868693;
+  --action-legacy-primary: #8b7cff;
+  --action-legacy-soft: #b3a9ff;
+  --action-legacy-wash: rgba(139, 124, 255, .13);
+  --status-legacy-success: #3ccf86;
+  --status-legacy-warning: #e0ad4a;
+  --status-legacy-error: #f2636f;
+  --data-legacy-sequence: #5b93ff;
+  --data-legacy-gap: rgba(154, 154, 168, .08);
+
+  /* anciens noms : alias des rôles */
+  --space: var(--surface-base);
+  --accent-cyan: var(--action-primary);
+  --accent-indigo: var(--action-primary-strong);
+  --alert-error: var(--status-error);
+  --alert-warning: var(--status-warning);
+  --alert-success: var(--status-success);
   --background: var(--space);
   --foreground: var(--text-primary);
   --card: var(--surface-solid);
   --card-foreground: var(--text-primary);
-  --popover: #151834;
+  --popover: var(--surface-overlay);
   --popover-foreground: var(--text-primary);
   /* repères actifs (anneau de focus, barre de l'onglet actif, liens) : cyan */
   --primary: var(--accent-cyan);
@@ -43,9 +95,9 @@
   /* fond des boutons principaux : indigo, texte blanc (10,6:1 ; button.tsx l'écrit en text-white) */
   --primary-strong: var(--accent-indigo);
   --primary-soft: var(--accent-cyan);
-  --secondary: #1a1d3d;
+  --secondary: var(--surface-secondary);
   --secondary-foreground: var(--text-primary);
-  --muted: #151834;
+  --muted: var(--surface-overlay);
   --muted-foreground: var(--text-secondary);
   /* notes, en-têtes de tableau, indications : le texte discret de la charte */
   --dusk: var(--text-muted);
@@ -55,26 +107,26 @@
   --star-core: #fff3d1;
   --map-veil: rgba(9, 9, 11, 0.34);
   --map-veil-gradient: radial-gradient(ellipse 60% 65% at 50% 50%, var(--map-veil), rgba(9, 9, 11, 0.16) 55%, rgba(9, 9, 11, 0) 85%);
-  --accent: #22264a;
+  --accent: var(--surface-accent);
   --accent-foreground: var(--text-primary);
   --destructive: var(--alert-error);
-  --border: rgba(199, 210, 254, 0.1);
-  --input: rgba(199, 210, 254, 0.14);
+  --border: var(--border-subtle);
+  --input: var(--border-input);
   /* bord d'un champ de saisie : au moins 3:1 contre le fond et contre les surfaces */
-  --field-edge: #6b7299;
-  --ring: var(--accent-cyan);
+  --field-edge: var(--border-field);
+  --ring: var(--action-focus);
   --chart-1: var(--data-neutral);
   --chart-2: var(--data-twitch);
   --chart-3: var(--data-chat);
   --chart-4: var(--data-msg);
   --chart-5: var(--data-3);
-  --sidebar: rgba(19, 21, 48, 0.65);
+  --sidebar: var(--surface-sidebar);
   --sidebar-foreground: var(--text-secondary);
   --sidebar-primary: var(--accent-cyan);
-  --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: rgba(199, 210, 254, 0.06);
-  --sidebar-accent-foreground: #ffffff;
-  --sidebar-border: rgba(199, 210, 254, 0.12);
+  --sidebar-primary-foreground: var(--text-on-action);
+  --sidebar-accent: var(--surface-hover);
+  --sidebar-accent-foreground: var(--text-on-action);
+  --sidebar-border: var(--border-raised);
   --sidebar-ring: var(--accent-cyan);
 }
 
@@ -101,9 +153,9 @@
 :root {
   --glass: rgba(19, 21, 48, 0.65);
   --glass-dense: rgba(19, 21, 48, 0.85);
-  --glass-edge: rgba(199, 210, 254, 0.12);
+  --glass-edge: var(--border-raised);
   --glass-blur: 16px;
-  --surface-solid: #11132c;
+  --surface-solid: var(--surface-raised);
 }
 
 /* Couleurs reprises par les surfaces héritées (ancien moteur, Carte), nommées ici pour que chaque règle les référence par une
@@ -200,9 +252,9 @@
 
 /* Surfaces et signaux de l'interface, nommés pour les classes Tailwind. Signaux : alertes de la charte (DESIGN.md §3). */
 :root {
-  --dome-crest: #151834;
-  --dome: #11132c;
-  --well: #0b0d22;
+  --dome-crest: var(--surface-overlay);
+  --dome: var(--surface-raised);
+  --well: var(--surface-sunken);
   --signal-green: var(--alert-success);
   --signal-amber: var(--alert-warning);
   --signal-red: var(--alert-error);
@@ -223,7 +275,7 @@
 :root {
   --deep-space: var(--glass);
   --cosmic-black: rgba(8, 9, 24, 0.55);
-  --orbit-surface: #1a1d3d;
+  --orbit-surface: var(--surface-secondary);
   --nebula-border: var(--glass-edge);
   --map-solid: #171426;
   --dream-cyan: #75dff5;
@@ -334,11 +386,11 @@
   --color-sidebar-ring: var(--sidebar-ring);
 }
 
-/* Composants chatcn (Stat Card de 21st.dev) : leurs jetons suivent la palette de l'application (thème sombre uniquement : html porte toujours la classe dark). */
+/* Composants chatcn (Stat Card de 21st.dev) : leurs jetons suivent la palette de l'application (html porte la classe dark tant que le thème rendu est le sombre). */
 :root {
   --chatcn-card: var(--deep-space);
   --chatcn-border: var(--nebula-border);
-  --chatcn-fill: #1a1d3d;
+  --chatcn-fill: var(--surface-secondary);
   --chatcn-fg: var(--text-primary);
   --chatcn-fg-muted: #d5d8ec;
   --chatcn-fg-subtle: var(--text-secondary);

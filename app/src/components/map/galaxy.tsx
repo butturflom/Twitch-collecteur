@@ -7,6 +7,7 @@
 // Tirages au sort à graine fixe : le ciel est toujours le même. Rien n'intercepte la souris.
 import { useEffect, useRef, type RefObject } from "react"
 import type { MapViewState } from "@/legacy/bridge"
+import { CIEL } from "@/lib/jetons"
 
 /** Nombres pseudo-aléatoires reproductibles (mulberry32). */
 function rng(seed: number) {
@@ -31,15 +32,15 @@ function paintNebula(w: number, h: number) {
   c.width = W; c.height = H
   const g = c.getContext("2d")
   if (!g) return c
-  g.fillStyle = "#080918"; g.fillRect(0, 0, W, H)
+  g.fillStyle = CIEL.fond; g.fillRect(0, 0, W, H)
   const nappe = (x: number, y: number, r: number, rgb: string, a: number) => {
     const gr = g.createRadialGradient(x * W, y * H, 0, x * W, y * H, r * M)
     gr.addColorStop(0, `rgba(${rgb},${a})`); gr.addColorStop(0.5, `rgba(${rgb},${a * 0.45})`); gr.addColorStop(1, `rgba(${rgb},0)`)
     g.fillStyle = gr; g.fillRect(0, 0, W, H)
   }
-  nappe(0.78, 0.22, 0.42, "58,34,168", 0.2)
-  nappe(0.18, 0.82, 0.38, "58,34,168", 0.13)
-  nappe(0.38, 0.32, 0.3, "117,223,245", 0.035)
+  nappe(0.78, 0.22, 0.42, CIEL.nebuleuseIndigoRgb, 0.2)
+  nappe(0.18, 0.82, 0.38, CIEL.nebuleuseIndigoRgb, 0.13)
+  nappe(0.38, 0.32, 0.3, CIEL.nebuleuseCyanRgb, 0.035)
   return c
 }
 
@@ -53,7 +54,7 @@ function paintStars(w: number, h: number, dpr: number) {
   for (let i = 0; i < n; i++) {
     const big = r() < 0.08, s = (big ? 1.6 : 0.9 + r() * 0.5) * dpr, k = r()
     g.globalAlpha = big ? 0.5 + r() * 0.25 : 0.15 + r() * 0.35
-    g.fillStyle = k < 0.7 ? "#e6e8f5" : k < 0.94 ? "#c7d2fe" : "#75dff5"
+    g.fillStyle = k < 0.7 ? CIEL.etoile : k < 0.94 ? CIEL.etoileLavande : CIEL.etoileCyan
     g.beginPath(); g.arc(r() * W, r() * H, s / 2, 0, 2 * Math.PI); g.fill()
   }
   return c
@@ -81,7 +82,7 @@ export function Galaxy({ view }: { view?: RefObject<MapViewState | null> }) {
     const draw = (v: MapViewState) => {
       if (!W || !H || !neb || !stars) return
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-      ctx.fillStyle = "#080918"; ctx.fillRect(0, 0, W, H)
+      ctx.fillStyle = CIEL.fond; ctx.fillRect(0, 0, W, H)
       layer(neb, v, 0.06, 1)
       layer(stars, v, 0.2, 1 / dpr)
     }

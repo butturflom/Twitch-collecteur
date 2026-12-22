@@ -1,12 +1,13 @@
 /* Styles de l'ancienne interface, isolés sous .legacy (générés depuis twitch-overlap.vanilla.html). */
-:root{--bg:#09090c;--bg2:#0c0c10;--side:#0d0d11;--card:#121217;--card2:#16161c;--card3:#1d1d25;
-  --line:rgba(255,255,255,.075);--line2:rgba(255,255,255,.12);--grid:rgba(255,255,255,.05);
+/* Couleurs : alias des jetons de rôle de ../index.css (OPT-T4) ; les valeurs y sont. */
+:root{--bg:var(--surface-legacy-base);--bg2:var(--surface-legacy-input);--side:var(--surface-legacy-sidebar);--card:var(--surface-legacy-card);--card2:var(--surface-legacy-secondary);--card3:var(--surface-legacy-accent);
+  --line:var(--border-legacy-subtle);--line2:var(--border-legacy-strong);--grid:var(--border-legacy-grid);
   
-  --txt:#ececf1;--mut:#9a9aa8;--dim:#868693;
+  --txt:var(--text-legacy-primary);--mut:var(--text-legacy-secondary);--dim:var(--text-legacy-muted);
   
-  --acc:#8b7cff;--acc2:#b3a9ff;--accd:rgba(139,124,255,.13);
-  --ok:#3ccf86;--warn:#e0ad4a;--bad:#f2636f;
-  --seq:#5b93ff;--gap:rgba(154,154,168,.08);
+  --acc:var(--action-legacy-primary);--acc2:var(--action-legacy-soft);--accd:var(--action-legacy-wash);
+  --ok:var(--status-legacy-success);--warn:var(--status-legacy-warning);--bad:var(--status-legacy-error);
+  --seq:var(--data-legacy-sequence);--gap:var(--data-legacy-gap);
   --sans:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
   --mono:'JetBrains Mono',ui-monospace,'Cascadia Mono',Consolas,monospace;
   --r:14px;--r-sm:9px;--sidew:248px;--toph:58px;

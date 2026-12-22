@@ -2,11 +2,21 @@ import { createRoot } from "react-dom/client"
 import "./index.css"
 import App from "./App"
 import { VITRINE } from "./lib/mode-vitrine"
+import { installerTheme, lireTheme, THEME_PAR_DEFAUT } from "./lib/theme"
 
 // Pas de <StrictMode> : il monte les composants deux fois en développement,
 // et l'ancien code (injecté une seule fois) n'aime pas que ses éléments soient recréés.
 const root = createRoot(document.getElementById("root")!)
 const params = new URLSearchParams(location.search)
+
+// INTERRUPTEUR du thème clair (lib/theme.ts). false : rien ne se passe en production (sombre, et la feuille claire reste hors du
+// build). true : la feuille claire est embarquée et le défaut devient celui du système. Décision de l'utilisateur requise (R3).
+// En mode démo (développement), « ?theme= » force un thème, pour les captures et les contrôles.
+const THEME_CLAIR_EN_PRODUCTION: boolean = false
+const demoTheme = import.meta.env.DEV && params.has("demo")
+if (THEME_CLAIR_EN_PRODUCTION || demoTheme) {
+  import("./themes/clair-candidat.css").then(() => installerTheme(demoTheme ? (lireTheme(params.get("theme")) ?? "sombre") : THEME_PAR_DEFAUT))
+}
 
 if (VITRINE) {
   // Vitrine publique (`npm run build:vitrine`) : jeu de données fictif, sans Supabase ni Twitch, sans Réglages.
