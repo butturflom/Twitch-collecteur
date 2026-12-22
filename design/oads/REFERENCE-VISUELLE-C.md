@@ -1,10 +1,10 @@
 # Référence visuelle C — complément de l'OADS v1.0
 
-22/12/2026. Décisions de l'utilisateur : **D22-9** (la version C), **D22-11** (Audiences et trois règles communes) (`SUIVI.md` §4). Ce fichier complète l'OADS sans réécrire les fichiers livrés (il n'est pas dans `MANIFESTE.json`). Il porte les valeurs et les règles visuelles de Playful Intelligence ; les statuts V, O, P, T sont définis dans [`DESIGN.md` §I.2](../../DESIGN.md).
+22/12/2026. Décisions de l'utilisateur : **D22-9** (la version C), **D22-11** (Audiences et trois règles communes), **D22-12** (thème sombre) (`SUIVI.md` §4). Ce fichier complète l'OADS sans réécrire les fichiers livrés (il n'est pas dans `MANIFESTE.json`). Il porte les valeurs et les règles visuelles de Playful Intelligence ; les statuts V, O, P, T sont définis dans [`DESIGN.md` §I.2](../../DESIGN.md).
 
 ## 1. Statut, source et limites
 
-- **V sur le plan artistique** : la version C de la maquette « Vue d'ensemble » est la référence visuelle de **toute l'application**, en thème clair, sur ordinateur.
+- **V sur le plan artistique** : la version C de la maquette « Vue d'ensemble » est la référence visuelle de **toute l'application**, en thème clair, sur ordinateur. Son **thème sombre** est validé depuis D22-12 (§3.14).
 - **Source** : la page C telle qu'elle s'affiche, mesurée dans le navigateur à 1672 × 941. Témoin figé dans le dossier privé du projet, `repartir-de-zero/reference-c/` (page, captures, valeurs mesurées, sources, empreintes). SHA-256 de la page : `cedab61f93c62b41f0e49118a0769397ce680cd87f31742d3ada311ad0b4c180`. Si ce fichier et le témoin se contredisent, **le témoin gagne** et ce fichier est corrigé.
 - **Archives** : les versions A (fond de VR-P117) et B (violet plus soutenu) restent dans le même témoin, pour comparaison seulement.
 - **Rien n'est dans l'application.** D22-9 n'autorise ni code, ni calcul, ni donnée, ni mise en production. Aucun écran de l'application n'est déclaré conforme avant sa validation à l'écran (réserve R3).
@@ -179,6 +179,40 @@ Lettres blanches épaisses et inclinées, socle violet, planète violette derri�
 
 Trait et aplat violets, sans conteneur, 1,85 rem devant un titre et 1,5 rem dans le menu. Les objets 3D sont des illustrations, jamais des boutons.
 
+### 3.14 Thème sombre (D22-12)
+
+**V sur le plan artistique le 22/12**, sur la Vue d'ensemble et Audiences, sur ordinateur. Maquette dans le dossier privé du projet, `repartir-de-zero/maquette-4-sombre/` (page, captures, sources, rendus) ; SHA-256 de la page : `c7bbcbcffcbcb501e7d61063e3fc60931b3d257286e807bad343b7035444e14c`. Son emploi sur les autres pages est une règle (P) jusqu'à la validation de la première.
+
+- **Seules changent les couleurs, les ombres et la lumière** : mêmes formes, tailles, emplacements, textes et fonctions qu'en clair. Les §3.1, 3.3, 3.5 à 3.7 et 3.9 à 3.13 valent tels quels, sauf leurs couleurs.
+- **Violet de nuit**, pas le bleu-noir de Deep Space, qui reste ce qui est en service.
+- **Le relief** ne vient plus de l'ombre, invisible sur du sombre, mais d'un reflet en haut et d'un liseré violet clair. Toujours trois niveaux.
+- **Le violet vif garde les boutons du clair et y gagne une lueur** : seule exception à « pas de lueur » (§3.4), réservée à l'action et à la sélection. Dans les graphiques, il monte d'un ton.
+- **Grille à dégradé** : le sens s'inverse. En clair, la case forte est la plus foncée ; en sombre, la plus vive. La légende suit.
+- **Objets 3D** : rendus à nouveau avec une lumière de nuit (contre-jour violet), jamais éclaircis à la main. **Logo** : celui de C, inchangé.
+
+| Rôle | Valeur en sombre |
+|---|---|
+| Fond des pages | dégradé 168° `#22136A` → `#1A0F52` (45 %) → `#140A40`, fixe, avec deux lueurs violettes très douces (en haut à droite, en bas à gauche) |
+| Menu | dégradé 180° `#321F86` → `#21145F` ; survol violet clair à 20 % |
+| Carte / indicateur | `#33227F` → `#291B69` / `#412A9C` → `#2F1F78` |
+| Bouton secondaire, sélecteur sur le fond, tuile | `#3E2A95` → `#33227F` (tuile `#3F2B97`) ; rail de sélecteur dans une carte `#23165E` |
+| Plateau de regroupement | `rgba(150,110,255,.13)` |
+| Liseré / reflet haut / ombre | `rgba(178,142,255,.26)` / `rgba(214,190,255,.24)` / `rgba(5,0,34,.72)` |
+| Texte principal / secondaire / sur le fond | `#F8F4FF` / `#CBBDF4` / `#DDD2FB` ; grands chiffres `#FFFFFF` |
+| Action principale | dégradé du clair, lueur `rgba(150,70,255,.85)` ; sélection `#9A4BFA` → `#7F2DF0` |
+| Lien, info / focus | `#D2B2FF` / contour blanc de 3 px |
+| Trait / piste vide / valeur absente | `#46359A` / `#4B389F` / `#B9ABE8` |
+| Graphiques | courbe `#A65CFF`, reflet `#E2C6FF`, barres `#CB9CFF` → `#8D3BF6` ; jour en cours hachuré `#B678FF` / `#5A43B6` |
+| Source Twitch / source chat | `#5D8BFF` / `#27C596` |
+| Hausse / baisse | pastille `#125B42`, texte `#9DF5C0` ; soldes `#86EFB0` / `#FF9FC4` |
+| Pastille neutre | fond `#553FB0`, texte `#F3EBFF` |
+| En-tête de tableau | fond `#4A35A4`, texte `#EFE6FF` |
+| Grille à dégradé | `#32227C` → `#8A3CF0` |
+| Étiquette posée sur une scène | fond `#1F1259`, texte blanc |
+| Voile derrière une fenêtre | `rgba(8,2,38,.72)` |
+
+Mesuré sur la maquette : contraste des textes d'au moins 4,5:1, aucun texte sous 12 px, aucune zone cliquable sous 36 px. Le choix du thème (système par défaut, D21-2) et son sélecteur ne sont pas dessinés.
+
 ## 4. Propre à la Vue d'ensemble [VE]
 
 À ne pas recopier d'office sur une autre page :
@@ -203,16 +237,16 @@ Maquette validée sur le plan artistique le 22/12, en clair, sur ordinateur : do
 
 | Sujet | Ce qui manque |
 |---|---|
-| **Thème sombre** | en maquette depuis le 22/12 (D22-11), sur la Vue d'ensemble et Audiences ; rien de validé. À définir : tout, fond, menu, cartes, textes, ombres (elles disparaissent sur du sombre), violet d'action, couleurs des graphiques, rendu des objets et du logo. Acquis : il existe, au choix de l'utilisateur, système par défaut (D20-2, D21-2). En service : Deep Space (`DESIGN.md` Partie II) |
+| **Thème sombre** | valeurs fixées (§3.14, D22-12). Restent : les autres pages, l'emplacement et le dessin du sélecteur de thème, la bascule depuis Deep Space, toujours en service (`DESIGN.md` Partie II) |
 | **Carte** | aucun choix fait à partir de C ; « ciel sombre, panneaux clairs » (D22-1) est à revoir ; OPT-T8 non autorisé |
-| Autres pages | seule Audiences est dessinée d'après C (§4 bis) ; ni les autres pages, ni Trafic, ni Hall of Fame |
+| Autres pages | seule Audiences est validée d'après C (§4 bis) ; Rosters est en maquette dans les deux thèmes, à soumettre à l'utilisateur ; ni les autres pages, ni Trafic, ni Hall of Fame |
 | **Petits textes et petites commandes** | à 1440 × 900, les plus petites légendes de C tombent à 10,1 px (11,5 px à 1672) et les sélecteurs à 28 px de haut (32 px à 1672, 28 px dans une carte), sous la règle historique de 36 à 40 px. **Règle confirmée (V, D22-11)** : aucun texte sous 12 px, et une zone cliquable d'au moins 36 px autour d'un dessin inchangé. Appliquée sur Audiences ; à reporter sur la Vue d'ensemble à la réalisation |
 | Focus dans le menu | sur C, le contour du premier élément d'un groupe touche le titre du groupe ; corrigé sur Audiences par un contour intérieur, à reprendre partout |
 | Tableaux denses | règle posée (§2, D22-11) et dessinée jusqu'à douze lignes sur Audiences ; restent le tri et les longues listes |
 | Séries nombreuses | au-delà de trois couleurs, règle à fixer, daltonisme compris |
 | États | chargement, erreur, collecteur arrêté, connexion refusée ; baisse d'une valeur ; action destructive ; champs de saisie |
 | Mobile | rien sous 700 px ; règle gardée : 320 et 390 px lisibles |
-| Logo | version définitive, monochrome, petit format, icône d'onglet, fond sombre, licence du lettrage |
+| Logo | version définitive, monochrome, petit format, icône d'onglet, licence du lettrage |
 | Matières | attribution par chaîne ou catégorie non décidée ; pierre stylisée (Stylized Stone) non utilisée dans C |
 | Mouvement | C n'a que des transitions courtes ; animations suspendues (OMS, DEC-061 et suivantes) |
 | Technique | poids des images dans la page unique, licences et chargement des polices |
@@ -227,9 +261,9 @@ Maquette validée sur le plan artistique le 22/12, en clair, sur ordinateur : do
 
 | # | Contrôle | Attendu |
 |---|---|---|
-| 1 | Fond et menu | dégradés du §3.2 ; menu plus clair que le fond ; aucune barre sombre |
+| 1 | Fond et menu | dégradés du §3.2 (en sombre, §3.14) ; menu plus clair que le fond ; aucune barre sombre |
 | 2 | Violet vif | actions, sélections, données, « En direct » seulement ; un bouton principal par zone ; environ 3 à 4 % de la vue sur C |
-| 3 | Surfaces | cartes claires et opaques ; rayons du §3.4 |
+| 3 | Surfaces | cartes claires et opaques (en sombre, §3.14) ; rayons du §3.4 |
 | 4 | Relief | trois niveaux ; les cartes ordinaires ne flottent pas |
 | 5 | Texte | deux polices, tailles du §3.3, chiffres tabulaires |
 | 6 | Grille | écarts de .65 à .75 rem ; l'essentiel sans défiler à 1440 × 900 ; aucun défilement horizontal |
