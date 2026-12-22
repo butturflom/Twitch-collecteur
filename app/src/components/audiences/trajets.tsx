@@ -87,7 +87,7 @@ function Migrations({ d, period }: { d: FlowsData; period: string }) {
     >
       {few && (
         <p className="-mt-1 mb-3 flex items-start gap-2 px-0.5 text-xs leading-relaxed text-muted-foreground">
-          <Info aria-hidden className="mt-0.5 size-3.5 shrink-0 text-primary-soft" strokeWidth={1.75} />{few}
+          <Info aria-hidden className="mt-0.5 size-3.5 shrink-0 text-(--repere-fond)" strokeWidth={1.75} />{few}
         </p>
       )}
       {/* plein cadre : la carte prend toute la largeur, la liste des trajets la suit dessous (2.2.1 : avant, à droite) */}
@@ -148,8 +148,8 @@ function Channels({ rows }: { rows: Row[] }) {
       cell: (r) => (
         <span className="inline-flex items-center justify-end gap-2.5">
           {/* barre centrée : à droite si la chaîne gagne des viewers, à gauche si elle en perd */}
-          <span aria-hidden className="relative hidden h-1.5 w-24 overflow-hidden rounded-full bg-white/5 sm:block">
-            <span className="absolute inset-y-0 left-1/2 w-px bg-white/15" />
+          <span aria-hidden className="relative hidden h-1.5 w-24 overflow-hidden rounded-full bg-(--piste-mince) sm:block">
+            <span className="absolute inset-y-0 left-1/2 w-px bg-(--piste-axe)" />
             <span className={cn("absolute inset-y-0 rounded-full", r.net >= 0 ? "left-1/2 bg-signal-green" : "right-1/2 bg-destructive")} style={{ width: `${(Math.abs(r.net) / maxNet) * 50}%` }} />
           </span>
           <span className={cn("min-w-12", r.net > 0 ? "text-signal-green" : r.net < 0 ? "text-destructive" : undefined)}>{(r.net > 0 ? "+" : "") + fmt(r.net)}</span>
@@ -241,7 +241,7 @@ export function Nomads({ rows }: { rows: TopRow[] }) {
             type="button"
             aria-expanded={open}
             onClick={() => setOpen((o) => !o)}
-            className="flex min-h-12 w-full items-center gap-2 px-4 text-left text-[13px] font-medium text-muted-foreground transition-colors hover:bg-white/[.03] hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset sm:min-h-11"
+            className="flex min-h-12 w-full items-center gap-2 px-4 text-left text-[13px] font-medium text-muted-foreground transition-colors hover:bg-(--encart-fond) hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset sm:min-h-11"
           >
             <ChevronDown aria-hidden className={cn("size-4 shrink-0 transition-transform duration-200 motion-reduce:transition-none", open && "rotate-180")} />
             {open ? "Masquer les parcours" : rows.length > 1 ? `Afficher les ${rows.length} parcours les plus nomades` : "Afficher le parcours le plus nomade"}

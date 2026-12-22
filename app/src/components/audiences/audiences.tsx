@@ -71,7 +71,7 @@ function Lead({ s, period }: { s: OverlapData["spread"]; period: string }) {
           <div className="flex min-w-0 flex-wrap items-center gap-x-8 gap-y-3">
             <span data-slot="stat-card-value" className="shrink-0 font-semibold whitespace-nowrap tabular-nums">{pctBig(one)}</span>
             <div className="min-w-[14rem] flex-1 sm:max-w-[30rem]">
-              <div role="img" aria-label="Répartition des viewers actifs selon le nombre de chaînes où ils écrivent (détail à côté)" className="flex h-2 gap-0.5 overflow-hidden rounded-full bg-white/5">
+              <div role="img" aria-label="Répartition des viewers actifs selon le nombre de chaînes où ils écrivent (détail à côté)" className="flex h-2 gap-0.5 overflow-hidden rounded-full bg-(--piste-mince)">
                 {dist.filter((x) => x.v > 0).map((x) => <span key={x.k} className={cn("h-full min-w-[3px]", x.c)} style={{ width: `${((x.v / s.total) * 100).toFixed(2)}%` }} />)}
               </div>
               <ul className="mt-2 grid gap-0.5 text-[12.5px]">

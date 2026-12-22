@@ -160,7 +160,7 @@ export function heat(r: number | null | undefined): React.CSSProperties | undefi
 export function heatFill(r: number | null | undefined): React.CSSProperties | undefined {
   if (r == null || !isFinite(r) || r <= 0) return undefined
   const a = Math.min(0.05 + r * 0.9, 0.5)
-  return { background: `rgba(${ACCENT},${a.toFixed(2)})`, color: a > 0.32 ? "#fff" : undefined }
+  return { background: `rgba(${ACCENT},${a.toFixed(2)})`, color: a > 0.32 ? "var(--chaleur-encre)" : undefined }
 }
 
 /** Nom de chaîne cliquable (ouvre l'onglet Par chaîne), avec sa photo et un badge « chat limité » éventuel. */

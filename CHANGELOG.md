@@ -1086,3 +1086,12 @@ Le thème clair « Vif » passe dans les vrais composants de la page Par chaîne
 - **Mouvement réduit** : les chevrons « Afficher les autres » ne tournent plus en animation quand l'ordinateur demande moins de mouvement. C'est le seul changement visible en production.
 - **Couleurs** : celles qui étaient écrites en dur dans ces composants sont devenues des rôles (`app/src/index.css`, mêmes valeurs qu'avant en sombre) que `app/src/themes/clair-candidat.css` redéfinit en clair. Les couleurs des chaînes sont assombries à l'affichage en clair seulement (`app/src/lib/teinte.ts`).
 - **Clair** (en démo seulement, `?demo=channel&theme=clair`) : repris pour Par chaîne et le cadre. Les autres pages gardent des défauts de lisibilité ; la Carte garde son ciel sombre, mais ses panneaux ne sont pas encore au point en clair.
+
+## Tableau de bord 2.6.4 (22/12/2026)
+
+La page Audiences passe en clair « Vif » (premier lot d'OPT-T7). **En production, rien ne change à l'écran** : le tableau de bord reste sombre, sans sélecteur de thème, et les valeurs claires ne sont pas dans `twitch-overlap.html`. Aucun calcul, aucune requête ni donnée modifiés. **`schema.sql` n'est pas à rejouer** ; collecteur inchangé.
+
+- **Audiences en clair** (en démo seulement, `?demo=audiences&theme=clair`) : les trois onglets, la carte des migrations, la matrice, les listes, le filtre de viewers, les bulles « ⓘ », les états vide, chargement et erreur. Les couleurs des chaînes sont assombries, les arcs de la carte pleins, et la matrice écrit ses chiffres en sombre (la case la plus « foncée » est la plus forte, et les textes d'aide le disent).
+- **Couleurs** : celles qui étaient écrites en dur dans ces composants sont devenues des rôles (`app/src/index.css`, mêmes valeurs qu'avant en sombre), redéfinis par `app/src/themes/clair-candidat.css`.
+- **Aussi en clair, hors Audiences** : sur le fond violet, les « ⓘ » des titres restent lisibles au survol et ouverts, et le texte d'un bloc « vide » ou « chargement » s'affiche en sombre sur sa carte blanche.
+- Les autres pages (Rosters, Par jeu, Chat, Clip, Vue d'ensemble, Réglages, Carte) ne sont pas reprises.

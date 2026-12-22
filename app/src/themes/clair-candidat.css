@@ -1,7 +1,8 @@
 /* Thème clair CANDIDAT, force « Vif » (OPT-T6 ; choix de l'utilisateur, SUIVI.md D22-3 et D22-4). Statut T : rien n'est validé à
    l'écran (réserve R3) ni mis en production. Chargé seulement selon lib/theme.ts : absent du build tant que
    THEME_CLAIR_EN_PRODUCTION vaut false. Base : l'OADS (FND-02 et FND-03 F03) ; « Vif » s'en écarte à la demande de l'utilisateur
-   (fond violet soutenu, au lieu du violet désaturé F03). Seuls « Par chaîne » et le cadre (barre latérale, haut de page) sont repris.
+   (fond violet soutenu, au lieu du violet désaturé F03). Seuls « Par chaîne » (OPT-T6), « Audiences » (OPT-T7) et le cadre
+   (barre latérale, haut de page) sont repris.
 
    Trois surfaces : les cartes (défaut, :root), le fond des pages ([data-surface="fond"], <main>) et le cadre violet profond
    ([data-surface="chrome"] : barre latérale et haut de page). Les composants lisent des rôles (index.css) ; on les redéfinit ici.
@@ -147,6 +148,25 @@
   --piste-repere: var(--clair-champ);
   --piste-cellule: var(--clair-bord);
 
+  /* Audiences : filtre de viewers, matrice, carte des migrations (les cartes sont blanches) */
+  --filtre-gouttiere: var(--clair-carte);
+  --filtre-choix-ombre: none;
+  --filtre-choix-compte: #ffffff;
+  --chaleur-encre: var(--clair-texte); /* les cases restent claires à moyennes : texte sombre partout */
+  --chaleur-encre-2: var(--clair-texte);
+  --hachure-vide: rgba(33, 27, 53, 0.14);
+  --legende-fond: var(--clair-carte); /* la légende est posée sur le fond violet : même dégradé que sur une carte */
+  --ligne-active: var(--clair-second);
+  --piste-mince: var(--clair-second); /* sur la piste des bordures, les teintes claires passaient sous 3:1 */
+  --piste-axe: var(--clair-champ);
+  --carte-halo: var(--clair-carte);
+  --carte-nom: rgba(255, 255, 255, 0.8);
+  --carte-tige: var(--clair-champ);
+  --jour-choisi: var(--clair-second);
+  --jour-choisi-bord: var(--clair-action);
+  --jour-survol: var(--clair-second);
+  --jour-piste: var(--clair-second);
+
   /* ombres douces */
   --ombre-carte: 0 10px 24px -18px rgba(33, 27, 53, 0.45);
   --ombre-bulle: 0 20px 40px -14px rgba(33, 27, 53, 0.4);
@@ -180,13 +200,18 @@
 [data-theme="clair"] [data-surface] { --muted-foreground: var(--clair-hors); --dusk: var(--clair-hors); --state-ink: var(--muted-foreground); }
 [data-theme="clair"] :is(.to2-card, .to2-state, table, [data-radix-popper-content-wrapper]),
 [data-theme="clair"] [data-surface="chrome"] :is(button, [role="group"] > div) { --muted-foreground: var(--clair-texte2); --dusk: var(--clair-texte2); }
+/* un état « vide » ou « chargement » posé directement sur le fond est une carte blanche : son texte aussi */
+[data-theme="clair"] :is(.to2-card, .to2-state) { --state-ink: var(--clair-texte2); }
 
 /* ---------- fond des pages : titres et textes posés directement dessus ---------- */
 [data-theme="clair"] [data-surface="fond"] { --foreground: #ffffff; --ring: #ffffff; color: #ffffff; }
-[data-theme="clair"] [data-surface="fond"] :is(.to2-card, .to2-state, table, button, [role="tablist"], [role="group"], [data-slot="button"], a.border) { --foreground: var(--clair-texte); --ring: var(--clair-fort); }
+[data-theme="clair"] [data-surface="fond"] :is(.to2-card, .to2-state, table, button, [role="tablist"], [role="radiogroup"], [role="group"], [data-slot="button"], a.border) { --foreground: var(--clair-texte); --ring: var(--clair-fort); }
 [data-theme="clair"] [data-surface="fond"] :is(.to2-card, .to2-state, table) { color: var(--clair-texte); }
+/* boutons nus posés sur le fond (« ⓘ » des titres, « Afficher les autres ») : au survol, au focus et ouverts, ils restent clairs */
+[data-theme="clair"] [data-surface="fond"] { --repere-fond: #ffffff; }
+[data-theme="clair"] [data-surface="fond"] :is(button.text-dusk[aria-haspopup="dialog"], button.text-muted-foreground[aria-expanded]:not([aria-haspopup])):not(.to2-card *, .to2-state *) { --foreground: #ffffff; --ring: #ffffff; }
 /* posés sur une surface claire : onglets, bascules, cartes cliquables */
-[data-theme="clair"] [data-surface="fond"] :is([role="tablist"], [data-bascule]) { --muted-foreground: var(--clair-texte2); --dusk: var(--clair-texte2); --state-ink: var(--clair-texte2); }
+[data-theme="clair"] [data-surface="fond"] :is([role="tablist"], [role="radiogroup"], [data-bascule]) { --muted-foreground: var(--clair-texte2); --dusk: var(--clair-texte2); --state-ink: var(--clair-texte2); }
 [data-theme="clair"] [data-surface="fond"] :is(.bg-card, .surface-glass, .to2-off, button[data-chat], button[data-goto]) { color: var(--clair-texte); --foreground: var(--clair-texte); --muted-foreground: var(--clair-texte2); --dusk: var(--clair-texte2); --state-ink: var(--clair-texte2); }
 [data-theme="clair"] [data-surface="fond"] [data-filtres] { --foreground: var(--clair-texte); --muted-foreground: var(--clair-texte2); --dusk: var(--clair-texte2); --state-ink: var(--clair-texte2); }
 [data-theme="clair"] [data-surface="fond"] :is(a[target="_blank"].border, button[aria-haspopup="dialog"]:not(.text-dusk):hover) { border-color: var(--border-field); }
@@ -228,7 +253,19 @@
 /* ---------- sélecteur de chaîne, définitions, focus ---------- */
 [data-theme="clair"] [role="option"] { --muted-foreground: #47405c; --accent-texte: var(--clair-fort); }
 [data-theme="clair"] button[aria-haspopup="dialog"][data-state="open"].text-dusk { color: var(--clair-fort); }
-[data-theme="clair"] [data-surface="fond"] :is([data-slot="button"], [aria-pressed="true"], [role="tab"][data-state="active"]):focus-visible { outline: 2px solid var(--clair-fort); outline-offset: 2px; }
+[data-theme="clair"] [data-surface="fond"] button[aria-haspopup="dialog"][data-state="open"].text-dusk:not(.to2-card *, .to2-state *) { color: #ffffff; }
+[data-theme="clair"] [data-surface="fond"] :is([data-slot="button"], [aria-pressed="true"], [role="radio"], [role="tab"][data-state="active"]):focus-visible { outline: 2px solid var(--clair-fort); outline-offset: 2px; }
+[data-theme="clair"] [data-surface="fond"] [role="slider"]:focus-visible { outline: 2px solid var(--clair-fort); outline-offset: 2px; }
 /* sur le fond vif, hors carte : anneau blanc */
-[data-theme="clair"] [data-surface="fond"] button:not([role="tab"], [aria-pressed]):focus-visible:not(.to2-card *) { outline: 2px solid #ffffff; outline-offset: 2px; }
+[data-theme="clair"] [data-surface="fond"] button:not([role="tab"], [role="radio"], [aria-pressed]):focus-visible:not(.to2-card *) { outline: 2px solid #ffffff; outline-offset: 2px; }
 [data-theme="clair"] body > div > a:focus-visible, [data-theme="clair"] a[href="#contenu"]:focus-visible { outline: 2px solid #ffffff; outline-offset: 2px; }
+
+/* tableaux et matrices qui défilent de côté : le masque du sombre laisserait voir le violet à travers la carte ; en clair, c'est un
+   voile blanc collé au bord droit qui dit qu'il reste des colonnes */
+[data-theme="clair"] .scroll-cue { display: grid; }
+[data-theme="clair"] .scroll-cue > * { grid-area: 1 / 1; }
+[data-theme="clair"] .scroll-cue[data-more-end] { mask-image: none; }
+[data-theme="clair"] .scroll-cue[data-more-end]::after {
+  content: ""; grid-area: 1 / 1; position: sticky; right: 0; z-index: 2; justify-self: end; width: 40px; pointer-events: none;
+  background: linear-gradient(to right, transparent, var(--clair-carte)); box-shadow: 8px 0 0 var(--clair-carte);
+}

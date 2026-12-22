@@ -118,3 +118,13 @@ le groupe « Sur Twitch » à 390 px, ombre de l'infobulle adoucie, ombres de ca
 - Seule « Par chaîne » est préparée : la navigation vers les autres pages est refusée. Carte, exports et rapports non traités.
 - La liste noire de la vitrine contient aussi des mots du code (Réglages, collecteur, supabase, twitch.tv) et des emotes du classement du
   chat : ils restent dans le fichier, comme en production. Seuls les noms de chaînes ont été retirés.
+
+## Lot Audiences (OPT-T7, 2.6.4, 22/12)
+
+Le prototype s'ouvre sur **Audiences** ; la navigation passe à **Par chaîne** et revient. Les autres entrées sont grisées et sans effet.
+`?page=channel` (ou `?profil=…`) ouvre Par chaîne, `?audiences=migrations|commun|raids` choisit l'onglet. Le titre visible est « Prototype
+thème clair » ; le dossier garde son nom. Les paramètres de la démo (`&aud=vide`, `&beaucoup`, `&byday=non`…) marchent aussi.
+
+Mesuré en clair sur Audiences : texte à 4,5:1 au moins, interface à 3:1 au moins, repères de focus à 3:1 au moins, aucun débordement de
+page à 320 et 390 px, aucun mouvement en mouvement réduit, 0 requête, 0 erreur. Exception voulue : au survol d'un trajet, les autres arcs
+s'effacent (leurs nombres restent lisibles).

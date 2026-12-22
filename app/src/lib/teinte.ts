@@ -23,7 +23,12 @@ function suivre(maj: () => void) {
 }
 const telle = (c: string) => c
 
+/** Vrai quand le thème rendu est le clair ; suit les changements de thème. */
+export function useClair(): boolean {
+  return useSyncExternalStore(suivre, clair)
+}
+
 /** La fonction « couleur d'une série » du thème rendu ; suit les changements de thème. */
 export function useTeinte(): (couleur: string) => string {
-  return useSyncExternalStore(suivre, clair) ? teinteClaire : telle
+  return useClair() ? teinteClaire : telle
 }
