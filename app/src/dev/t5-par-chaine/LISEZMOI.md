@@ -144,3 +144,10 @@ aucun mouvement en mouvement réduit, 0 requête, 0 erreur.
 **Clip** rejoint le prototype (`?page=clip`). Mesuré en clair, démo et états fictifs (une chaîne, hors live, sans moment, sans clip, clips non
 couverts, chargement, erreur) : texte à 4,5:1 au moins, interface et repères de focus à 3:1 au moins, aucun débordement de page à 320 et
 390 px, 0 requête, 0 erreur.
+
+## Lot Chat (OPT-T7, 2.6.7, 22/12)
+
+**Chat** rejoint le prototype (`?page=chat`, onglets `?chat=ambiance|comparaison|participation`). Mesuré en clair, démo et états fictifs (une
+chaîne en direct ou hors ligne, vide, sans API, chargement, erreur) : texte à 4,5:1 au moins, interface et repères de focus à 3:1 au moins,
+aucun débordement de page à 320 et 390 px (à 320, les onglets défilent de 45 px dans leur zone ; les tableaux de Participation défilent dans la
+leur), aucun mouvement en mouvement réduit, 0 requête, 0 erreur.

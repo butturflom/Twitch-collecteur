@@ -41,7 +41,8 @@ export function ShareButton({ title, kpis }: { title: string; kpis?: { label: st
       className={cn(
         "ml-auto inline-flex items-center gap-1.5 rounded-md bg-muted/30 px-2.5 py-1.5 text-[12px] font-medium text-muted-foreground transition-colors hover:bg-muted/50 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
       )}
-      title="Partager cette analyse">
+      title="Partager cette analyse"
+      data-partager>
       {copied ? (
         <>
           <Check className="size-3.5 text-green-500" />

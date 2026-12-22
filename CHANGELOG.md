@@ -1111,3 +1111,11 @@ La page Clip passe en clair « Vif » (troisième lot d'OPT-T7). **En production
 - **Clip en clair** (en démo seulement, `?demo=clip&theme=clair`) : indicateurs, moments à clipper, clips et chat, tri, sélecteur de chaîne, bulles « ⓘ », états vide, chargement et erreur.
 - **Corrigé en clair** : le lien « Afficher le moment hors live » (violet sur violet) est blanc et souligné ; le tri Vues / Msg/min / vs normal est lisible, l'option choisie en violet plein ; les pastilles « ×2,9 » ont un chiffre sombre.
 - Les autres pages (Rosters, Chat, Vue d'ensemble, Réglages, Carte) ne sont pas reprises.
+
+## Tableau de bord 2.6.7 (22/12/2026)
+
+La page Chat passe en clair « Vif » (quatrième lot d'OPT-T7). **En production, rien ne change à l'écran** : le tableau de bord reste sombre, sans sélecteur de thème, et les valeurs claires ne sont pas dans `twitch-overlap.html`. Aucun calcul, aucune requête ni donnée modifiés. **`schema.sql` n'est pas à rejouer** ; collecteur inchangé.
+
+- **Chat en clair** (en démo seulement, `?demo=chat&theme=clair`) : les trois onglets (Ambiance, Comparaison, Participation), les courbes, le podium des emotes, les mots, les tableaux et listes, le sélecteur de chaîne, les bulles « ⓘ », les états vide, chargement et erreur.
+- **Corrigé en clair** : le lien vers les clips en bas de page (violet sur violet) est blanc et souligné ; le bouton « Partager » est un bouton blanc au contour net ; les couleurs de la répartition des types de messages sont un peu plus soutenues, comme celles des courbes.
+- Les autres pages (Rosters, Vue d'ensemble, Réglages, Carte) ne sont pas reprises.

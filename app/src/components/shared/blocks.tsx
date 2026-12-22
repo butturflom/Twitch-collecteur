@@ -8,6 +8,7 @@ import { LiveBadge, LivePlanetDot, OfflineBadge } from "@/components/ui/live-bad
 import { ChannelAvatar } from "@/components/channel-avatar"
 import { panel } from "@/components/overview/parts"
 import { fmt, pct } from "@/lib/format"
+import { useTeinte } from "@/lib/teinte"
 import { cn } from "@/lib/utils"
 import { VITRINE } from "@/lib/mode-vitrine"
 import type { ChannelHead, Kpi, Who } from "@/legacy/bridge"
@@ -81,17 +82,18 @@ export function ClipLink({ chan, className }: { chan: string; className?: string
 
 /** Répartition des types de messages : une barre empilée et sa légende (survol : description du type). */
 export function KindBar({ parts }: { parts: { key: string; label: string; desc: string; color: string; share: number }[] }) {
+  const teinte = useTeinte() // couleur d'une série, ajustée en thème clair seulement
   return (
     <div>
       <div className="flex h-3.5 gap-0.5 overflow-hidden rounded-[5px]" role="img" aria-label={parts.map((p) => `${p.label} ${pct(p.share)}`).join(", ")}>
         {parts.filter((p) => p.share > 0).map((p) => (
-          <i key={p.key} title={`${p.label} : ${pct(p.share)}`} className="block h-full first:rounded-l-[5px] last:rounded-r-[5px]" style={{ width: `${(p.share * 100).toFixed(2)}%`, background: p.color }} />
+          <i key={p.key} title={`${p.label} : ${pct(p.share)}`} className="block h-full first:rounded-l-[5px] last:rounded-r-[5px]" style={{ width: `${(p.share * 100).toFixed(2)}%`, background: teinte(p.color) }} />
         ))}
       </div>
       <div className="mt-2.5 flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-muted-foreground">
         {parts.map((p) => (
           <span key={p.key} className="inline-flex items-center gap-1.5">
-            <i className="size-2.5 rounded-full" style={{ background: p.color }} />
+            <i className="size-2.5 rounded-full" style={{ background: teinte(p.color) }} />
             {p.label} <b className="font-mono font-medium text-foreground">{pct(p.share)}</b>
             {p.desc && <Hint label={p.label}>{p.desc}</Hint>}
           </span>
