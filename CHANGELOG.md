@@ -1119,3 +1119,13 @@ La page Chat passe en clair « Vif » (quatrième lot d'OPT-T7). **En production
 - **Chat en clair** (en démo seulement, `?demo=chat&theme=clair`) : les trois onglets (Ambiance, Comparaison, Participation), les courbes, le podium des emotes, les mots, les tableaux et listes, le sélecteur de chaîne, les bulles « ⓘ », les états vide, chargement et erreur.
 - **Corrigé en clair** : le lien vers les clips en bas de page (violet sur violet) est blanc et souligné ; le bouton « Partager » est un bouton blanc au contour net ; les couleurs de la répartition des types de messages sont un peu plus soutenues, comme celles des courbes.
 - Les autres pages (Rosters, Vue d'ensemble, Réglages, Carte) ne sont pas reprises.
+
+## Tableau de bord 2.6.8 (22/12/2026)
+
+La page Rosters passe en clair « Vif » (cinquième lot d'OPT-T7). **En production, rien ne change à l'écran** : le tableau de bord reste sombre, sans sélecteur de thème, et les valeurs claires ne sont pas dans `twitch-overlap.html`. Aucun calcul, aucune requête ni donnée modifiés. **`schema.sql` n'est pas à rejouer** ; collecteur inchangé.
+
+- **Rosters en clair** (en démo seulement, `?demo=rosters&theme=clair`) : Mes rosters et Comparateur, cartes, portée cumulée et son détail, chevauchement sur la durée, fenêtres de création, de modification et de choix des chaînes, suggestions, bulles « ⓘ », états vide, chargement et erreur.
+- **Corrigé en clair** : le bloc de chevauchement du Comparateur (texte blanc sur blanc) ; le bouton « Annuler » et l'anneau de focus dans les fenêtres ; les chaînes choisies, en violet plein ; le champ de recherche et le bouton « Nouveau roster » sur le fond violet ; les boutons violets au survol, qui passaient sous 4,5:1.
+- En clair, le Comparateur dit « en violet et en gras » au lieu de « en cyan et en gras ».
+- **Ne changent pas** : le rapport PDF, le CSV et l'image de partage. La fenêtre « Partager cette vue » reste sombre, autour de son image sombre. La confirmation de suppression est celle du navigateur.
+- Les autres pages (Vue d'ensemble, Réglages, Carte) ne sont pas reprises.

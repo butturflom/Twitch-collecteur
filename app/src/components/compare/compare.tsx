@@ -17,6 +17,7 @@ import { DUP_MARGIN, estimatedDup, fmt } from "@/lib/format"
 import { OVERLAP_MIN_DAYS } from "@/lib/overlap-days"
 import { bestOf, VERSUS_ROWS, type VersusShareIn, type VersusStat } from "@/lib/share-cards"
 import { cn } from "@/lib/utils"
+import { useClair } from "@/lib/teinte"
 import type { ChannelHistory, Kpi, PeriodReach, RosterChannel } from "@/legacy/bridge"
 import { composeVersus } from "./share-versus"
 
@@ -75,7 +76,7 @@ function Table({ r }: { r: Result }) {
         if (v == null) return <span className="text-dusk">—</span>
         const best = row.best[i]
         // valeur gagnante de la ligne : en cyan et en gras (DESIGN.md §5, Versus Grid ; la graisse la distingue sans la couleur)
-        return <span className={best ? "font-semibold text-accent-cyan" : "text-muted-foreground"}>{row.f(v)}</span>
+        return <span className={best ? "font-semibold text-(--accent-texte)" : "text-muted-foreground"}>{row.f(v)}</span>
       },
     })),
   ]
@@ -106,6 +107,7 @@ export function Compare({ chans }: { chans: RosterChannel[] }) {
   // même lecture et même calcul que le « Chevauchement sur la durée » d'un roster, sur la durée choisie ici
   const ov = useOverlap(sel, days)
   const [share, setShare] = useState(false)
+  const clair = useClair() // en clair, l'accent de la meilleure valeur est violet, pas cyan
   // l'image reprend la comparaison affichée ; pendant la lecture des journées en commun, pas d'image (elle n'aurait pas le même bloc)
   const canShare = st.s === "ok" && ov?.s !== "loading"
   const takeShare = (): VersusShareIn | null => {
@@ -145,11 +147,11 @@ export function Compare({ chans }: { chans: RosterChannel[] }) {
       wrapAction
       // ce qui change la lecture des chiffres reste visible ; la méthode passe dans le « ⓘ » (DESIGN.md §5, Notes)
       hint="La fidélité n'est pas donnée pour une chaîne de moins de 200 personnes-jours de viewers actifs (une personne qui écrit 3 jours compte 3 fois). Une même personne n'est comptée qu'une fois par chaîne. Viewers moyens : moyenne des moyennes de chaque jour avec du live ; un jour court pèse autant qu'un long."
-      note={`Journées terminées déjà agrégées, aujourd'hui exclu : ${days} jours = ${days} journées terminées. La meilleure valeur de chaque ligne est en cyan et en gras.`}
+      note={`Journées terminées déjà agrégées, aujourd'hui exclu : ${days} jours = ${days} journées terminées. La meilleure valeur de chaque ligne est en ${clair ? "violet" : "cyan"} et en gras.`}
     >
       <div className="mb-3 flex flex-wrap items-center gap-2">
         {sel.map((c) => (
-          <button key={c} type="button" onClick={() => toggle(c)} aria-label={`Retirer ${c} de la comparaison`} className={cn(pill, "border-primary bg-primary/15 text-foreground shadow-focus-soft")}>
+          <button key={c} type="button" onClick={() => toggle(c)} aria-label={`Retirer ${c} de la comparaison`} data-pastille="choisie" className={cn(pill, "border-primary bg-primary/15 text-foreground shadow-focus-soft")}>
             {by.get(c) ? <ChannelAvatar {...by.get(c)!} className="pointer-events-none" /> : null}
             <span>{c}</span>
             <span aria-hidden className="text-dusk">×</span>

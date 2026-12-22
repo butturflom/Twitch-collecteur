@@ -1,7 +1,7 @@
 /* Thème clair CANDIDAT, force « Vif » (OPT-T6 ; choix de l'utilisateur, SUIVI.md D22-3 et D22-4). Statut T : rien n'est validé à
    l'écran (réserve R3) ni mis en production. Chargé seulement selon lib/theme.ts : absent du build tant que
    THEME_CLAIR_EN_PRODUCTION vaut false. Base : l'OADS (FND-02 et FND-03 F03) ; « Vif » s'en écarte à la demande de l'utilisateur
-   (fond violet soutenu, au lieu du violet désaturé F03). Seuls « Par chaîne » (OPT-T6), « Audiences », « Par jeu », « Clip » et « Chat » (OPT-T7) et le cadre
+   (fond violet soutenu, au lieu du violet désaturé F03). Seuls « Par chaîne » (OPT-T6), « Audiences », « Par jeu », « Clip », « Chat » et « Rosters » (OPT-T7) et le cadre
    (barre latérale, haut de page) sont repris.
 
    Trois surfaces : les cartes (défaut, :root), le fond des pages ([data-surface="fond"], <main>) et le cadre violet profond
@@ -245,6 +245,34 @@
 
 /* champ de recherche posé sur le fond (Par jeu) : blanc, texte et loupe sombres ; l'anneau de focus, autour, reste blanc */
 [data-theme="clair"] [data-surface="fond"] [data-champ] { --foreground: var(--clair-texte); --muted-foreground: var(--clair-texte2); }
+
+/* ---------- Rosters et Comparateur ---------- */
+/* encart posé directement sur le fond (chevauchement du Comparateur) : c'est une carte blanche, son texte aussi */
+[data-theme="clair"] [data-surface="fond"] .to2-inset:not(.to2-card *) { color: var(--clair-texte); --foreground: var(--clair-texte); --ring: var(--clair-fort); --muted-foreground: var(--clair-texte2); --dusk: var(--clair-texte2); --state-ink: var(--clair-texte2); }
+/* chaînes choisies (fenêtre « Chaînes de … », Comparateur) : violet plein, texte blanc, comme toute sélection */
+[data-theme="clair"] button[data-pastille][aria-pressed="true"], [data-theme="clair"] [data-surface="fond"] button[data-pastille="choisie"] {
+  background: var(--clair-action); border-color: #ffffff; color: #ffffff; box-shadow: 0 0 0 1px var(--clair-action); --dusk: #ffffff;
+}
+[data-theme="clair"] [data-surface="fond"] button[data-pastille="choisie"] { box-shadow: 0 0 0 1px #ffffff; } /* sur le fond violet : contour blanc */
+[data-theme="clair"] button[data-pastille][aria-pressed="true"]:focus-visible { outline: 2px solid var(--clair-fort); outline-offset: 2px; }
+/* champ posé sur le fond (recherche du Comparateur) : blanc, texte sombre ; l'anneau de focus, autour, est blanc */
+[data-theme="clair"] [data-surface="fond"] [data-slot="input"]:not(.to2-card *) { background: var(--clair-carte); border-color: #ffffff; color: var(--clair-texte); --muted-foreground: var(--clair-texte2); }
+[data-theme="clair"] [data-surface="fond"] [data-slot="input"]:not(.to2-card *):focus-visible { outline: 2px solid #ffffff; outline-offset: 2px; }
+/* bouton d'action posé sur le fond (« Nouveau roster ») : violet sur violet, un contour blanc le détache */
+[data-theme="clair"] [data-surface="fond"] [data-slot="button"][data-variant="default"]:not(.to2-card *, .to2-state *) { box-shadow: inset 0 0 0 1px #ffffff; }
+/* bouton d'action survolé : sur une carte blanche, sa transparence à 90 % l'éclaircissait sous 4,5:1 ; il fonce */
+[data-theme="clair"] [data-slot="button"][data-variant="default"]:hover { background: color-mix(in oklab, var(--clair-action) 90%, #000000); }
+/* bouton à contour dans une fenêtre (« Annuler ») : hors de <main>, il prenait le violet du fond des pages */
+[data-theme="clair"] [role="dialog"] [data-slot="button"][data-variant="outline"] { background: var(--clair-carte); border-color: var(--border-field); color: #3d3655; }
+[data-theme="clair"] [role="dialog"] [data-slot="button"][data-variant="outline"]:hover { background: var(--clair-second); }
+/* focus dans une fenêtre : l'anneau à demi transparent des champs et boutons y tombait sous 3:1 */
+[data-theme="clair"] [role="dialog"]:not([data-share-dialog]) :is(button, input, textarea):focus-visible { outline: 2px solid var(--clair-fort); outline-offset: 2px; }
+/* « Partager cette vue » : la fenêtre entoure une image sombre qui ne change pas (thème des exports non tranché) ; elle reste sombre,
+   avec ses valeurs d'origine */
+[data-theme="clair"] [data-share-dialog] {
+  color-scheme: dark; --map-ink: #e6e8f5; --map-ink-muted: #aeb4d6; --map-press: #3a22a8; --map-press-edge: #75dff5; --dream-cyan: #75dff5;
+  --glass-edge: rgba(199, 210, 254, 0.12);
+}
 
 /* ---------- cadre : barre latérale et haut de page, violet profond, texte clair ---------- */
 [data-theme="clair"] [data-surface="chrome"] {

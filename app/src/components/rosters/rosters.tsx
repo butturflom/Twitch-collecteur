@@ -283,7 +283,7 @@ export function OverlapCard({ o, max = OVERLAP_SCREEN_PAIRS, title = "Chevauchem
                     </div>
                     {scale !== null && (
                       // la valeur est écrite juste au-dessus : la barre ne fait que la dessiner ; en contour quand le chiffre est fragile
-                      <div aria-hidden="true" className="mt-1 h-1.5 overflow-hidden rounded-full bg-white/[.07]">
+                      <div aria-hidden="true" className="mt-1 h-1.5 overflow-hidden rounded-full bg-(--piste)">
                         {p.median > 0 && <div className={cn("h-full min-w-1 rounded-full", p.fragile ? "border border-(--data-neutral)" : "bg-(--data-neutral)")} style={{ width: `${((p.median / scale) * 100).toFixed(1)}%` }} />}
                       </div>
                     )}
@@ -409,7 +409,7 @@ function NetReachCard({ roster, r, status }: { roster: Roster; r: Reach | null; 
             </div>
             {/* apport net : exclusifs puis partagés, sur la plus grande chaîne du roster ; les chiffres sont écrits juste au-dessus */}
             {x.exclusive !== null && r.rows[0].viewers > 0 && (
-              <div aria-hidden className="mt-1 flex h-1.5 overflow-hidden rounded-full bg-white/[.05]" style={{ width: `${((x.viewers / r.rows[0].viewers) * 100).toFixed(1)}%` }}>
+              <div aria-hidden className="mt-1 flex h-1.5 overflow-hidden rounded-full bg-(--piste-fine)" style={{ width: `${((x.viewers / r.rows[0].viewers) * 100).toFixed(1)}%` }}>
                 <div className="h-full bg-(--data-1)" style={{ width: `${x.viewers ? ((x.exclusive / x.viewers) * 100).toFixed(1) : 0}%` }} />
                 <div className="h-full flex-1 bg-(--data-3)" />
               </div>
@@ -438,6 +438,7 @@ function ChannelPicker({ roster, chans, onToggle }: { roster: Roster; chans: Ros
               key={c.c}
               type="button"
               aria-pressed={on}
+              data-pastille=""
               onClick={() => onToggle(c.c, !on)}
               className={cn(
                 "rounded-md border px-2.5 py-1 font-mono text-xs transition-colors",
@@ -566,7 +567,7 @@ function EmptyRosters({ chans, ready, period, create, onCreate }: {
               <button
                 type="button"
                 onClick={() => onCreate(s)}
-                className="flex h-full w-full min-w-0 flex-col items-start gap-1 rounded-xl border border-glass-edge bg-white/[.03] px-4 py-3 text-left transition-colors hover:border-accent-cyan/50 hover:bg-white/[.06] focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transition-none"
+                className="flex h-full w-full min-w-0 flex-col items-start gap-1 rounded-xl border border-glass-edge bg-(--encart-fond) px-4 py-3 text-left transition-colors hover:border-accent-cyan/50 hover:bg-(--filtre-survol) focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transition-none"
               >
                 <span className="flex w-full items-center gap-2 text-sm font-medium [overflow-wrap:anywhere]"><Plus aria-hidden className="size-3.5 shrink-0 text-accent-cyan" />{s.name}</span>
                 <span className="text-xs text-muted-foreground tabular-nums">{s.why}</span>

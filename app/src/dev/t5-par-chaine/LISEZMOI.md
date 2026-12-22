@@ -151,3 +151,13 @@ couverts, chargement, erreur) : texte à 4,5:1 au moins, interface et repères d
 chaîne en direct ou hors ligne, vide, sans API, chargement, erreur) : texte à 4,5:1 au moins, interface et repères de focus à 3:1 au moins,
 aucun débordement de page à 320 et 390 px (à 320, les onglets défilent de 45 px dans leur zone ; les tableaux de Participation défilent dans la
 leur), aucun mouvement en mouvement réduit, 0 requête, 0 erreur.
+
+## Lot Rosters (OPT-T7, 2.6.8, 22/12)
+
+**Rosters** rejoint le prototype (`?page=rosters`, onglets `?rosters=mes-rosters|comparateur` ; `&exemples=non` : aucun roster). Les rosters
+créés, modifiés ou supprimés ici restent en mémoire : un rechargement les oublie. PDF, CSV et image sortent de données fictives (la règle
+`base-uri` du prototype accepte `file:`, sinon le PDF laissait une erreur dans la console). Mesuré en
+clair, démo et états fictifs (vide, attente, estimation en cours, en erreur ou absente, chevauchement illisible ou trop court, roster coupé à
+30 chaînes, Comparateur, chaque fenêtre) : texte à 4,5:1 au moins, interface à 3:1 au moins, aucun débordement de page à 390 px, 0 requête,
+0 erreur. Restent, identiques en sombre : à 320 px, le bouton « 90 jours » de la fenêtre des chiffres est coupé ; au clavier, la liste des
+onglets peut recevoir un arrêt sans repère visible.
