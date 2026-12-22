@@ -128,3 +128,50 @@ thème clair » ; le dossier garde son nom. Les paramètres de la démo (`&aud=v
 Mesuré en clair sur Audiences : texte à 4,5:1 au moins, interface à 3:1 au moins, repères de focus à 3:1 au moins, aucun débordement de
 page à 320 et 390 px, aucun mouvement en mouvement réduit, 0 requête, 0 erreur. Exception voulue : au survol d'un trajet, les autres arcs
 s'effacent (leurs nombres restent lisibles).
+
+## Lot Par jeu (OPT-T7, 2.6.5, 22/12)
+
+Le prototype s'ouvre sur **Par jeu** ; la navigation passe à **Audiences** et **Par chaîne**, les autres entrées sont grisées.
+`?page=audiences|channel|game` choisit la page, `?jeu=classement|changements|chevauchement` l'onglet de Par jeu.
+
+Mesuré en clair sur Par jeu, démo et états fictifs (30 catégories, matrice 8 × 8, vide, sans API, chargement, erreur) : texte à 4,5:1 au
+moins, interface à 3:1 au moins (les petites barres de repère sous les valeurs et les hachures, décoratives, ne sont pas mesurées), repères
+de focus à 3:1 au moins, aucun débordement de page à 320 et 390 px (les onglets défilent dans leur zone : 84 px à 320, 14 px à 390),
+aucun mouvement en mouvement réduit, 0 requête, 0 erreur.
+
+## Lot Clip (OPT-T7, 2.6.6, 22/12)
+
+**Clip** rejoint le prototype (`?page=clip`). Mesuré en clair, démo et états fictifs (une chaîne, hors live, sans moment, sans clip, clips non
+couverts, chargement, erreur) : texte à 4,5:1 au moins, interface et repères de focus à 3:1 au moins, aucun débordement de page à 320 et
+390 px, 0 requête, 0 erreur.
+
+## Lot Chat (OPT-T7, 2.6.7, 22/12)
+
+**Chat** rejoint le prototype (`?page=chat`, onglets `?chat=ambiance|comparaison|participation`). Mesuré en clair, démo et états fictifs (une
+chaîne en direct ou hors ligne, vide, sans API, chargement, erreur) : texte à 4,5:1 au moins, interface et repères de focus à 3:1 au moins,
+aucun débordement de page à 320 et 390 px (à 320, les onglets défilent de 45 px dans leur zone ; les tableaux de Participation défilent dans la
+leur), aucun mouvement en mouvement réduit, 0 requête, 0 erreur.
+
+## Lot Rosters (OPT-T7, 2.6.8, 22/12)
+
+**Rosters** rejoint le prototype (`?page=rosters`, onglets `?rosters=mes-rosters|comparateur` ; `&exemples=non` : aucun roster). Les rosters
+créés, modifiés ou supprimés ici restent en mémoire : un rechargement les oublie. PDF, CSV et image sortent de données fictives (la règle
+`base-uri` du prototype accepte `file:`, sinon le PDF laissait une erreur dans la console). Mesuré en
+clair, démo et états fictifs (vide, attente, estimation en cours, en erreur ou absente, chevauchement illisible ou trop court, roster coupé à
+30 chaînes, Comparateur, chaque fenêtre) : texte à 4,5:1 au moins, interface à 3:1 au moins, aucun débordement de page à 390 px, 0 requête,
+0 erreur. Restent, identiques en sombre : à 320 px, le bouton « 90 jours » de la fenêtre des chiffres est coupé ; au clavier, la liste des
+onglets peut recevoir un arrêt sans repère visible.
+
+## Lot Vue d'ensemble (OPT-T7, 2.6.9, 22/12)
+
+Le prototype s'ouvre sur la **Vue d'ensemble** (`?page=overview`, onglets `?ensemble=radar|trafic|hall-of-fame` ; `&accueil` : la page d'accueil).
+Mesuré en clair à 1440, 390 et 320 px, démo et états fictifs : texte à 4,5:1 au moins, interface et repères de focus à 3:1 au moins, texte
+sélectionné à 4,5:1 au moins, aucun débordement de page, aucune animation en boucle en mouvement réduit, 0 requête, 0 erreur. Identiques
+en sombre : à 320 px l'infobulle d'une courbe peut dépasser le bord du graphique, et les tableaux du Hall of Fame défilent dans leur zone.
+
+## Lot Réglages (OPT-T7, 2.6.10, 22/12)
+
+**Réglages** rejoint le prototype (`?page=settings`, onglets `?reglages=chaines|connexions|donnees`) : seule la **Carte** reste grisée. La démo
+de l'application montre là de vrais noms de chaînes (anomalie OPT-A1) ; le prototype garde sa liste fictive (orbitale, perseide, cassiope,
+novae). Rien n'est enregistré : stockage en mémoire, réseau coupé ; « Générer un jeton » échoue donc volontairement, sans requête. Ne saisis
+pas de vraie clé. Mêmes mesures et mêmes résultats qu'au lot précédent ; à 320 px les trois onglets défilent de 10 px (identique en sombre).

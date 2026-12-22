@@ -117,7 +117,7 @@ export function Settings() {
   const d = useSettingsData()
   if (!d) return <Pending stuck="Les réglages ne se chargent pas. Recharge la page ; si ça persiste, rouvre le tableau de bord depuis son raccourci." />
   return (
-    <div className={cn("animate-in fade-in-0 slide-in-from-bottom-1 max-w-[1120px] duration-300 motion-reduce:animate-none", phoneTargets)}>
+    <div data-reglages="" className={cn("animate-in fade-in-0 slide-in-from-bottom-1 max-w-[1120px] duration-300 motion-reduce:animate-none", phoneTargets)}>
       <PageTabs vertical param={SETTINGS_TABS} label="Sections de Réglages" tabs={[
         { id: "chaines", label: "Chaînes", content: <Channels d={d} /> },
         {
@@ -326,7 +326,7 @@ function Quota({ n, limit }: { n: number; limit: number | null }) {
       </p>
       {limit != null && left != null && (
         <>
-          <div role="meter" aria-label="Places utilisées" aria-valuemin={0} aria-valuemax={limit} aria-valuenow={n} className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/[.06]">
+          <div role="meter" aria-label="Places utilisées" aria-valuemin={0} aria-valuemax={limit} aria-valuenow={n} className="mt-2 h-1.5 overflow-hidden rounded-full bg-(--piste-jauge)">
             <div className={cn("h-full rounded-full", left === 0 ? "bg-destructive" : "bg-(--data-neutral)")} style={{ width: `${Math.min(100, (n / limit) * 100)}%` }} />
           </div>
           <p className="mt-1.5 text-xs text-muted-foreground">

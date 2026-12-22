@@ -1,7 +1,7 @@
 /* Thème clair CANDIDAT, force « Vif » (OPT-T6 ; choix de l'utilisateur, SUIVI.md D22-3 et D22-4). Statut T : rien n'est validé à
    l'écran (réserve R3) ni mis en production. Chargé seulement selon lib/theme.ts : absent du build tant que
    THEME_CLAIR_EN_PRODUCTION vaut false. Base : l'OADS (FND-02 et FND-03 F03) ; « Vif » s'en écarte à la demande de l'utilisateur
-   (fond violet soutenu, au lieu du violet désaturé F03). Seuls « Par chaîne » (OPT-T6), « Audiences » (OPT-T7) et le cadre
+   (fond violet soutenu, au lieu du violet désaturé F03). « Par chaîne » (OPT-T6), « Audiences », « Par jeu », « Clip », « Chat », « Rosters », « Vue d'ensemble » et « Réglages » (OPT-T7) et le cadre
    (barre latérale, haut de page) sont repris.
 
    Trois surfaces : les cartes (défaut, :root), le fond des pages ([data-surface="fond"], <main>) et le cadre violet profond
@@ -167,6 +167,16 @@
   --jour-survol: var(--clair-second);
   --jour-piste: var(--clair-second);
 
+  /* Par jeu : podium (1re marche en violet d'action, texte blanc), cases de matrice, pile de planètes */
+  --marche-fond: var(--clair-second);
+  --marche-bord: var(--clair-bord);
+  --marche-1-fond: var(--clair-action);
+  --marche-1-bord: var(--clair-action);
+  --marche-1-encre: #ffffff;
+  --case-fond: rgba(var(--data-seq-rgb), 0.04); /* case à 0 % : le bas de la même rampe */
+  --chaleur-opacite: 0.85; /* à 0,7, le nombre passait sous 4,5:1 sur les cases les plus soutenues */
+  --pile-lisere: var(--clair-carte);
+
   /* ombres douces */
   --ombre-carte: 0 10px 24px -18px rgba(33, 27, 53, 0.45);
   --ombre-bulle: 0 20px 40px -14px rgba(33, 27, 53, 0.4);
@@ -216,6 +226,53 @@
 [data-theme="clair"] [data-surface="fond"] [data-filtres] { --foreground: var(--clair-texte); --muted-foreground: var(--clair-texte2); --dusk: var(--clair-texte2); --state-ink: var(--clair-texte2); }
 [data-theme="clair"] [data-surface="fond"] :is(a[target="_blank"].border, button[aria-haspopup="dialog"]:not(.text-dusk):hover) { border-color: var(--border-field); }
 [data-theme="clair"] [data-surface="fond"] [data-slot="button"][data-variant="outline"] { background: var(--clair-carte); border-color: var(--border-field); color: #3d3655; }
+
+/* lien ou bouton-texte nu posé sur le fond (« Afficher le moment hors live », lien vers Clip) : le violet soutenu des liens de cartes
+   y serait illisible ; blanc et souligné */
+[data-theme="clair"] [data-surface="fond"] :is(a, button).text-primary-soft:not(:is(.to2-card, .to2-state, table, .bg-card, .surface-glass) *) {
+  color: #ffffff; text-decoration-line: underline; text-underline-offset: 3px; --ring: #ffffff;
+}
+[data-theme="clair"] [data-surface="fond"] :is(a, button).text-primary-soft:not(:is(.to2-card, .to2-state, table, .bg-card, .surface-glass) *):focus-visible { outline: 2px solid #ffffff; outline-offset: 2px; }
+[data-theme="clair"] [data-surface="fond"] :is(a, button).text-primary-soft:not(:is(.to2-card, .to2-state, table, .bg-card, .surface-glass) *):hover { color: var(--clair-hors); }
+
+/* « Partager » posé sur le fond : bouton blanc au contour net (son voile gris du sombre s'y perdait) ; « Copié ! » en vert d'état */
+[data-theme="clair"] [data-surface="fond"] [data-partager]:not(.to2-card *) { --foreground: #3d3655; background: var(--clair-carte); color: #3d3655; box-shadow: inset 0 0 0 1px var(--border-field); }
+[data-theme="clair"] [data-surface="fond"] [data-partager]:not(.to2-card *):hover { background: var(--clair-second); }
+[data-theme="clair"] [data-partager] :is(svg, span).text-green-500, [data-theme="clair"] [data-partager] span.text-green-600 { color: var(--status-success); }
+
+/* tri des clips : l'option choisie garde son texte blanc au survol */
+[data-theme="clair"] [data-surface="fond"] [data-bascule] button[aria-pressed="true"] { --foreground: var(--choix-encre); }
+
+/* champ de recherche posé sur le fond (Par jeu) : blanc, texte et loupe sombres ; l'anneau de focus, autour, reste blanc */
+[data-theme="clair"] [data-surface="fond"] [data-champ] { --foreground: var(--clair-texte); --muted-foreground: var(--clair-texte2); }
+
+/* ---------- Rosters et Comparateur ---------- */
+/* encart posé directement sur le fond (chevauchement du Comparateur) : c'est une carte blanche, son texte aussi */
+[data-theme="clair"] [data-surface="fond"] .to2-inset:not(.to2-card *) { color: var(--clair-texte); --foreground: var(--clair-texte); --ring: var(--clair-fort); --muted-foreground: var(--clair-texte2); --dusk: var(--clair-texte2); --state-ink: var(--clair-texte2); }
+/* chaînes choisies (fenêtre « Chaînes de … », Comparateur) : violet plein, texte blanc, comme toute sélection */
+[data-theme="clair"] button[data-pastille][aria-pressed="true"], [data-theme="clair"] [data-surface="fond"] button[data-pastille="choisie"] {
+  background: var(--clair-action); border-color: #ffffff; color: #ffffff; box-shadow: 0 0 0 1px var(--clair-action); --dusk: #ffffff;
+}
+[data-theme="clair"] [data-surface="fond"] button[data-pastille="choisie"] { box-shadow: 0 0 0 1px #ffffff; } /* sur le fond violet : contour blanc */
+[data-theme="clair"] button[data-pastille][aria-pressed="true"]:focus-visible { outline: 2px solid var(--clair-fort); outline-offset: 2px; }
+/* champ posé sur le fond (recherche du Comparateur) : blanc, texte sombre ; l'anneau de focus, autour, est blanc */
+[data-theme="clair"] [data-surface="fond"] [data-slot="input"]:not(.to2-card *) { background: var(--clair-carte); border-color: #ffffff; color: var(--clair-texte); --muted-foreground: var(--clair-texte2); }
+[data-theme="clair"] [data-surface="fond"] [data-slot="input"]:not(.to2-card *):focus-visible { outline: 2px solid #ffffff; outline-offset: 2px; }
+/* bouton d'action posé sur le fond (« Nouveau roster ») : violet sur violet, un contour blanc le détache */
+[data-theme="clair"] [data-surface="fond"] [data-slot="button"][data-variant="default"]:not(.to2-card *, .to2-state *) { box-shadow: inset 0 0 0 1px #ffffff; }
+/* bouton d'action survolé : sur une carte blanche, sa transparence à 90 % l'éclaircissait sous 4,5:1 ; il fonce */
+[data-theme="clair"] [data-slot="button"][data-variant="default"]:hover { background: color-mix(in oklab, var(--clair-action) 90%, #000000); }
+/* bouton à contour dans une fenêtre (« Annuler ») : hors de <main>, il prenait le violet du fond des pages */
+[data-theme="clair"] [role="dialog"] [data-slot="button"][data-variant="outline"] { background: var(--clair-carte); border-color: var(--border-field); color: #3d3655; }
+[data-theme="clair"] [role="dialog"] [data-slot="button"][data-variant="outline"]:hover { background: var(--clair-second); }
+/* focus dans une fenêtre : l'anneau à demi transparent des champs et boutons y tombait sous 3:1 */
+[data-theme="clair"] [role="dialog"]:not([data-share-dialog]) :is(button, input, textarea):focus-visible { outline: 2px solid var(--clair-fort); outline-offset: 2px; }
+/* « Partager cette vue » : la fenêtre entoure une image sombre qui ne change pas (thème des exports non tranché) ; elle reste sombre,
+   avec ses valeurs d'origine */
+[data-theme="clair"] [data-share-dialog] {
+  color-scheme: dark; --map-ink: #e6e8f5; --map-ink-muted: #aeb4d6; --map-press: #3a22a8; --map-press-edge: #75dff5; --dream-cyan: #75dff5;
+  --glass-edge: rgba(199, 210, 254, 0.12);
+}
 
 /* ---------- cadre : barre latérale et haut de page, violet profond, texte clair ---------- */
 [data-theme="clair"] [data-surface="chrome"] {
@@ -269,3 +326,31 @@
   content: ""; grid-area: 1 / 1; position: sticky; right: 0; z-index: 2; justify-self: end; width: 40px; pointer-events: none;
   background: linear-gradient(to right, transparent, var(--clair-carte)); box-shadow: 8px 0 0 var(--clair-carte);
 }
+
+/* ---------- Vue d'ensemble ---------- */
+[data-theme="clair"] { --carte-bord-survol: var(--clair-champ); }
+/* Hall of Fame, choix du classement : mêmes couleurs que les onglets (le zinc et les voiles blancs du sombre s'y perdaient) */
+[data-theme="clair"] [data-classement] { background: var(--clair-carte); border-color: var(--border-field); }
+[data-theme="clair"] [data-classement] button { color: var(--clair-texte2); box-shadow: none; }
+[data-theme="clair"] [data-classement] button span { color: inherit; }
+[data-theme="clair"] [data-classement] button[aria-pressed="false"]:hover { background: var(--clair-second); color: var(--clair-texte); }
+[data-theme="clair"] [data-classement] button[aria-pressed="true"] { background: var(--clair-action); color: #ffffff; }
+[data-theme="clair"] [data-surface="fond"] [data-classement] button:focus-visible { outline: 2px solid var(--clair-fort); outline-offset: 2px; }
+
+/* ---------- Réglages ---------- */
+[data-theme="clair"] { --piste-jauge: var(--clair-second); }
+/* champ au clavier : le halo à demi transparent restait sous 3:1 sur la carte */
+[data-theme="clair"] [data-reglages] :is(input, textarea):focus-visible { outline: 2px solid var(--clair-fort); outline-offset: 2px; }
+/* titre de la zone de danger, posé sur le fond : le rouge d'erreur y serait illisible ; rose clair, l'icône et les mots disent le reste */
+[data-theme="clair"] [data-surface="fond"] h2.text-destructive:not(.to2-card *) { color: #ffd9d6; }
+
+/* ---------- texte sélectionné : violet d'action et blanc sur les cartes et dans les champs ; blanc et violet profond sur le fond et
+   dans le cadre ---------- */
+[data-theme="clair"] ::selection { background: var(--clair-action); color: #ffffff; }
+[data-theme="clair"] :is([data-surface="fond"], [data-surface="fond"] *, [data-surface="chrome"], [data-surface="chrome"] *)::selection { background: #ffffff; color: var(--clair-lat); }
+[data-theme="clair"] [data-surface="fond"] :is(.to2-card, .to2-state, table, .bg-card, [role="tablist"], [role="group"], [data-slot="input"], [data-slot="textarea"], input, textarea)::selection,
+[data-theme="clair"] [data-surface="fond"] :is(.to2-card, .to2-state, table, .bg-card, [role="tablist"]) *::selection { background: var(--clair-action); color: #ffffff; }
+
+/* accueil sans données (page posée sur le fond violet) : texte clair par la surface « fond » ; l'illustration, décorative, en blanc et lavande */
+[data-theme="clair"] [data-accueil] { background: var(--clair-fond); }
+[data-theme="clair"] [data-accueil] figure { --map-link: #ffffff; --primary: #e2d3ff; --primary-soft: #ffffff; }

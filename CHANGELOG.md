@@ -1095,3 +1095,54 @@ La page Audiences passe en clair « Vif » (premier lot d'OPT-T7). **En producti
 - **Couleurs** : celles qui étaient écrites en dur dans ces composants sont devenues des rôles (`app/src/index.css`, mêmes valeurs qu'avant en sombre), redéfinis par `app/src/themes/clair-candidat.css`.
 - **Aussi en clair, hors Audiences** : sur le fond violet, les « ⓘ » des titres restent lisibles au survol et ouverts, et le texte d'un bloc « vide » ou « chargement » s'affiche en sombre sur sa carte blanche.
 - Les autres pages (Rosters, Par jeu, Chat, Clip, Vue d'ensemble, Réglages, Carte) ne sont pas reprises.
+
+## Tableau de bord 2.6.5 (22/12/2026)
+
+La page Par jeu passe en clair « Vif » (deuxième lot d'OPT-T7). **En production, rien ne change à l'écran** : le tableau de bord reste sombre, sans sélecteur de thème, et les valeurs claires ne sont pas dans `twitch-overlap.html`. Aucun calcul, aucune requête ni donnée modifiés. **`schema.sql` n'est pas à rejouer** ; collecteur inchangé.
+
+- **Par jeu en clair** (en démo seulement, `?demo=game&theme=clair`) : les trois onglets, le podium (la première marche en violet plein, chiffre blanc), la recherche, les tableaux et listes, la matrice (ordinateur et téléphone), les bulles « ⓘ », les états vide, chargement et erreur.
+- **Couleurs** : celles qui étaient écrites en dur dans ces composants sont devenues des rôles (`app/src/index.css`, mêmes valeurs qu'avant en sombre), redéfinis par `app/src/themes/clair-candidat.css`. La marche de podium est désormais un composant commun à Par jeu et Chat (`components/shared/marche.tsx`) : le podium des emotes en profite, mais la page Chat n'est pas reprise.
+- Les autres pages (Rosters, Chat, Clip, Vue d'ensemble, Réglages, Carte) ne sont pas reprises.
+
+## Tableau de bord 2.6.6 (22/12/2026)
+
+La page Clip passe en clair « Vif » (troisième lot d'OPT-T7). **En production, rien ne change à l'écran** : le tableau de bord reste sombre, sans sélecteur de thème, et les valeurs claires ne sont pas dans `twitch-overlap.html`. Aucun calcul, aucune requête ni donnée modifiés. **`schema.sql` n'est pas à rejouer** ; collecteur inchangé.
+
+- **Clip en clair** (en démo seulement, `?demo=clip&theme=clair`) : indicateurs, moments à clipper, clips et chat, tri, sélecteur de chaîne, bulles « ⓘ », états vide, chargement et erreur.
+- **Corrigé en clair** : le lien « Afficher le moment hors live » (violet sur violet) est blanc et souligné ; le tri Vues / Msg/min / vs normal est lisible, l'option choisie en violet plein ; les pastilles « ×2,9 » ont un chiffre sombre.
+- Les autres pages (Rosters, Chat, Vue d'ensemble, Réglages, Carte) ne sont pas reprises.
+
+## Tableau de bord 2.6.7 (22/12/2026)
+
+La page Chat passe en clair « Vif » (quatrième lot d'OPT-T7). **En production, rien ne change à l'écran** : le tableau de bord reste sombre, sans sélecteur de thème, et les valeurs claires ne sont pas dans `twitch-overlap.html`. Aucun calcul, aucune requête ni donnée modifiés. **`schema.sql` n'est pas à rejouer** ; collecteur inchangé.
+
+- **Chat en clair** (en démo seulement, `?demo=chat&theme=clair`) : les trois onglets (Ambiance, Comparaison, Participation), les courbes, le podium des emotes, les mots, les tableaux et listes, le sélecteur de chaîne, les bulles « ⓘ », les états vide, chargement et erreur.
+- **Corrigé en clair** : le lien vers les clips en bas de page (violet sur violet) est blanc et souligné ; le bouton « Partager » est un bouton blanc au contour net ; les couleurs de la répartition des types de messages sont un peu plus soutenues, comme celles des courbes.
+- Les autres pages (Rosters, Vue d'ensemble, Réglages, Carte) ne sont pas reprises.
+
+## Tableau de bord 2.6.8 (22/12/2026)
+
+La page Rosters passe en clair « Vif » (cinquième lot d'OPT-T7). **En production, rien ne change à l'écran** : le tableau de bord reste sombre, sans sélecteur de thème, et les valeurs claires ne sont pas dans `twitch-overlap.html`. Aucun calcul, aucune requête ni donnée modifiés. **`schema.sql` n'est pas à rejouer** ; collecteur inchangé.
+
+- **Rosters en clair** (en démo seulement, `?demo=rosters&theme=clair`) : Mes rosters et Comparateur, cartes, portée cumulée et son détail, chevauchement sur la durée, fenêtres de création, de modification et de choix des chaînes, suggestions, bulles « ⓘ », états vide, chargement et erreur.
+- **Corrigé en clair** : le bloc de chevauchement du Comparateur (texte blanc sur blanc) ; le bouton « Annuler » et l'anneau de focus dans les fenêtres ; les chaînes choisies, en violet plein ; le champ de recherche et le bouton « Nouveau roster » sur le fond violet ; les boutons violets au survol, qui passaient sous 4,5:1.
+- En clair, le Comparateur dit « en violet et en gras » au lieu de « en cyan et en gras ».
+- **Ne changent pas** : le rapport PDF, le CSV et l'image de partage. La fenêtre « Partager cette vue » reste sombre, autour de son image sombre. La confirmation de suppression est celle du navigateur.
+- Les autres pages (Vue d'ensemble, Réglages, Carte) ne sont pas reprises.
+
+## Tableau de bord 2.6.9 (22/12/2026)
+
+La Vue d'ensemble passe en clair « Vif » (sixième lot d'OPT-T7). **En production, rien ne change à l'écran** : le tableau de bord reste sombre, sans sélecteur de thème, et les valeurs claires ne sont pas dans `twitch-overlap.html`. Aucun calcul, aucune requête ni donnée modifiés. **`schema.sql` n'est pas à rejouer** ; collecteur inchangé.
+
+- **Vue d'ensemble en clair** (en démo seulement, `?demo&theme=clair`) : Radar, Trafic, Hall of Fame, jour par jour (graphique et tableau), direct et chaînes, cartes de chaînes, listes dépliées, infobulles, bulles « ⓘ », états vide, chargement et erreur, et la page d'accueil.
+- **Corrigé en clair** : le choix « Top des chaînes / Communautés investies » (illisible) ; la page d'accueil (texte sombre sur violet) ; les barres « Ont écrit pendant ce live », plus soutenues ; le survol d'une carte de chaîne.
+- **Corrigé en clair, partout** : le texte sélectionné (blanc sur lavande dans la fenêtre « Modifier le roster ») est blanc sur violet dans les cartes et les champs, violet sur blanc sur le fond et dans le cadre.
+- Les Réglages et la Carte ne sont pas repris.
+
+## Tableau de bord 2.6.10 (22/12/2026)
+
+La page Réglages passe en clair « Vif » (septième et dernier lot d'OPT-T7). **En production, rien ne change à l'écran** : le tableau de bord reste sombre, sans sélecteur de thème, et les valeurs claires ne sont pas dans `twitch-overlap.html`. Aucun calcul, aucune requête ni donnée modifiés. **`schema.sql` n'est pas à rejouer** ; collecteur inchangé.
+
+- **Réglages en clair** (en démo seulement, `?demo=settings&theme=clair`) : Chaînes, Source et API, Données, ajout d'un streamer ou de plusieurs, filtre, retrait, suggestions d'après les raids, sauvegardes, confirmations, états vide, chargement et erreur.
+- **Corrigé en clair** : le titre « Zone de danger » (rouge sur violet) est rose clair ; la jauge des places a une piste visible ; les champs ont un anneau de focus net au clavier.
+- Seule la Carte n'est pas reprise. Les rapports PDF, le CSV et les images de partage ne changent pas.

@@ -62,6 +62,8 @@ export function Landing({ onEnter }: { onEnter: (tab?: TabId) => void }) {
       role="dialog"
       aria-modal="true"
       aria-label="Accueil d’Overlap"
+      data-surface="fond"
+      data-accueil=""
       className="fixed inset-0 z-[60] outline-none overflow-y-auto overscroll-contain bg-background text-foreground animate-in fade-in-0 slide-in-from-bottom-1 duration-300"
     >
       <div>

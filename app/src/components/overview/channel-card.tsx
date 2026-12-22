@@ -6,6 +6,7 @@ import { LiveBadge } from "@/components/ui/live-badge"
 import { panel } from "./parts"
 import { fmt, fmt1, pct } from "@/lib/format"
 import { useAvatarColor } from "@/lib/avatar-color"
+import { useTeinte } from "@/lib/teinte"
 import { cn } from "@/lib/utils"
 import type { ChannelInfo } from "@/legacy/bridge"
 
@@ -30,13 +31,14 @@ function Mini({ label, value, title }: { label: string; value: string; title?: s
  */
 export function ChannelMini({ ch, noData }: { ch: ChannelInfo; noData: boolean }) {
   const color = useAvatarColor(ch.img, ch.color)
+  const teinte = useTeinte()
   return (
     <button
       type="button"
       data-open={ch.c}
       aria-label={`${ch.c} : voir le détail dans Par chaîne`}
-      className={cn(panel, "relative flex min-w-0 flex-col gap-2 overflow-hidden p-3 text-left transition-colors hover:border-white/20 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none [&>*]:pointer-events-none")}
-      style={{ "--c": color } as React.CSSProperties}
+      className={cn(panel, "relative flex min-w-0 flex-col gap-2 overflow-hidden p-3 text-left transition-colors hover:border-(--carte-bord-survol) focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none [&>*]:pointer-events-none")}
+      style={{ "--c": teinte(color) } as React.CSSProperties}
     >
       <span aria-hidden className="absolute inset-x-0 top-0 h-0.5 bg-linear-to-r from-(--c) to-transparent to-80%" />
       <div className="flex min-w-0 items-center gap-2.5">
@@ -71,7 +73,7 @@ export function ChannelMini({ ch, noData }: { ch: ChannelInfo; noData: boolean }
             <span>Ont écrit pendant ce live</span>
             <span className="font-mono font-medium text-foreground tabular-nums">{pct(ch.wrote)}</span>
           </div>
-          <div className="h-1 overflow-hidden rounded-full bg-white/5">
+          <div className="h-1 overflow-hidden rounded-full bg-(--piste-mince)">
             <div className="h-full rounded-full bg-(--c)" style={{ width: `${Math.min(100, Math.max(1, ch.wrote * 100))}%` }} />
           </div>
         </div>

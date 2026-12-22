@@ -203,6 +203,18 @@
   --jour-choisi-bord: color-mix(in oklab, var(--primary) 60%, transparent);
   --jour-survol: color-mix(in oklab, #ffffff 3%, transparent);
   --jour-piste: color-mix(in oklab, #ffffff 4%, transparent);
+  /* Par jeu (OPT-T7) : marches du podium (aussi Chat), case de matrice sans teinte, liseré du « +N » d'une pile de planètes */
+  --marche-fond: color-mix(in oklab, #ffffff 4%, transparent);
+  --marche-bord: color-mix(in oklab, #ffffff 10%, transparent);
+  --marche-1-fond: color-mix(in oklab, var(--accent-indigo) 50%, transparent);
+  --marche-1-bord: color-mix(in oklab, var(--accent-cyan) 60%, transparent);
+  --marche-1-encre: #ffffff;
+  --case-fond: color-mix(in oklab, #ffffff 2.5%, transparent);
+  --chaleur-opacite: 0.7; /* le nombre sous le pourcentage, dans la matrice de Par jeu */
+  --pile-lisere: var(--background);
+  /* Vue d'ensemble et Réglages (OPT-T7) : bord d'une mini-carte survolée, piste de la jauge « Places utilisées » */
+  --carte-bord-survol: color-mix(in oklab, #ffffff 20%, transparent);
+  --piste-jauge: color-mix(in oklab, #ffffff 6%, transparent);
   /* message « Commande copiée » */
   --retour-fond: oklch(62.7% 0.194 149.214); /* green-600 */
   /* ombres nommées (@theme ci-dessous) */

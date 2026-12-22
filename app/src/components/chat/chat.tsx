@@ -15,6 +15,7 @@ import { API_NOTE, ClipLink, KindBar, Two } from "@/components/shared/blocks"
 import { Hint } from "@/components/ui/hint"
 import { LiveBadge, OfflineBadge } from "@/components/ui/live-badge"
 import { PageTabs } from "@/components/ui/page-tabs"
+import { Marche } from "@/components/shared/marche"
 import { StatCard } from "@/components/ui/stat-card"
 import { fmt, pct } from "@/lib/format"
 import { cn } from "@/lib/utils"
@@ -67,9 +68,7 @@ function Podium({ rows }: { rows: ChatData["emotes"] }) {
             <span className="max-w-full truncate text-[13.5px] font-semibold" title={e.k}>{e.k}</span>
             <span className="text-xs text-muted-foreground tabular-nums">{fmt(e.v)}</span>
             {e.share != null && <span className="text-[11px] text-dusk tabular-nums">{pct(e.share)} des msg</span>}
-            {/* la 1re marche : remplissage indigo avec liseré cyan (l'indigo ne marque jamais seul) ; les autres neutres */}
-            <span aria-hidden className={cn("mt-2 grid w-full place-items-center rounded-t-lg border border-b-0 text-lg font-semibold tabular-nums", h,
-              i === 0 ? "border-accent-cyan/60 bg-accent-indigo/50 text-white" : "border-white/10 bg-white/[.04] text-muted-foreground")}>{i + 1}</span>
+            <Marche rang={i + 1} h={h} />
           </li>
         )
       })}
