@@ -3,6 +3,7 @@
 import { useState, type KeyboardEvent } from "react"
 import { Empty } from "@/components/overview/parts"
 import { fmt } from "@/lib/format"
+import { useTeinte } from "@/lib/teinte"
 import { ChartFrame, niceMax, tableCls, useWidth } from "./frame"
 import type { BarSpec } from "@/legacy/bridge"
 
@@ -10,6 +11,7 @@ const compact = new Intl.NumberFormat("fr-FR", { notation: "compact", maximumFra
 
 export function BarChart({ spec, label }: { spec: BarSpec; label: string }) {
   const [box, width] = useWidth()
+  const teinte = useTeinte()
   const [hover, setHover] = useState<number | null>(null)
   const [byKey, setByKey] = useState(false) // survol venu du clavier : seul cas où l'infobulle est annoncée
   const { items, color, unit } = spec
@@ -51,8 +53,8 @@ export function BarChart({ spec, label }: { spec: BarSpec; label: string }) {
             const v = (y1 * i) / 4, y = Y(v)
             return (
               <g key={i}>
-                <line x1={L} x2={W - R} y1={y} y2={y} stroke="rgba(255,255,255,.06)" />
-                <text x={L - 6} y={y + 4} textAnchor="end" fill="#868693">{tick(v)}</text>
+                <line x1={L} x2={W - R} y1={y} y2={y} stroke="var(--graphe-grille)" />
+                <text x={L - 6} y={y + 4} textAnchor="end" fill="var(--graphe-axe)">{tick(v)}</text>
               </g>
             )
           })}
@@ -63,12 +65,12 @@ export function BarChart({ spec, label }: { spec: BarSpec; label: string }) {
                 {h > 0 && (
                   <path
                     d={`M${x},${H - B}V${y + r}q0,-${r} ${r},-${r}h${bw - 2 * r}q${r},0 ${r},${r}V${H - B}Z`}
-                    fill={color}
-                    style={{ filter: hover === i ? "brightness(1.25)" : undefined, opacity: hover != null && hover !== i ? 0.7 : 1, transition: "opacity .15s" }}
+                    fill={teinte(color)}
+                    style={{ filter: hover === i ? "var(--graphe-survol)" : undefined, opacity: hover != null && hover !== i ? "var(--graphe-estompe)" : 1, transition: "opacity .15s" }}
                   />
                 )}
                 {(n <= 24 ? i % 3 === 0 : i % Math.ceil(n / 8) === 0) && (
-                  <text x={L + i * slot + slot / 2} y={H - 5} textAnchor="middle" fill="#868693">{it.k}</text>
+                  <text x={L + i * slot + slot / 2} y={H - 5} textAnchor="middle" fill="var(--graphe-axe)">{it.k}</text>
                 )}
                 <rect x={L + i * slot} y={T} width={slot} height={H - T} fill="transparent" onPointerEnter={() => { setByKey(false); setHover(i) }} onPointerLeave={() => setHover(null)} />
               </g>

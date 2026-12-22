@@ -7,7 +7,7 @@
 // rien n'est validé à l'écran (réserve R3, prototype OPT-T5). Ne pas le passer à true sans décision de l'utilisateur.
 // En attendant, le clair ne se force qu'en mode démo (npm run dev) : ?demo=…&theme=clair|sombre|systeme ; sans « theme », sombre.
 //
-// Aucun choix n'est enregistré et aucun sélecteur n'est affiché (lots OPT-T5 ou T6). Les canvas (Carte, images de partage) et les
+// Aucun choix n'est enregistré et aucun sélecteur n'est affiché. Les canvas (Carte, images de partage) et les
 // rapports restent sombres (lib/jetons.ts) : leur comportement en thème clair n'est pas tranché.
 
 export type Theme = "sombre" | "clair" | "systeme"

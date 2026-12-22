@@ -107,7 +107,7 @@ export function MoreKpis({ more }: { more: Kpi[] }) {
         aria-expanded={open}
         aria-controls={id}
         onClick={() => { moreOpen = !open; setOpen(!open) }}
-        className="flex min-h-12 w-full items-center gap-3 px-4 py-2 text-left transition-colors hover:bg-white/[.03] focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset sm:min-h-11 sm:px-[18px]"
+        className="flex min-h-12 w-full items-center gap-3 px-4 py-2 text-left transition-colors hover:bg-(--encart-fond) focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset sm:min-h-11 sm:px-[18px]"
       >
         <span className="min-w-0 flex-1">
           <span className="text-[13.5px] font-semibold">Autres indicateurs</span>

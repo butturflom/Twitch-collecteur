@@ -8,6 +8,7 @@ import { Table, TableLabel, TableBody, TableCell, TableHead, TableHeader, TableR
 import { ChannelAvatar } from "@/components/channel-avatar"
 import { cn } from "@/lib/utils"
 import { pct } from "@/lib/format"
+import { useTeinte } from "@/lib/teinte"
 import { useNarrow, usePhone } from "@/lib/use-phone"
 import type { Who } from "@/legacy/bridge"
 
@@ -76,7 +77,7 @@ function FoldSection({ title, fold, action, children }: { title: string; fold: F
             <span className="block text-[15px] leading-snug font-semibold tracking-[-0.015em] text-balance">{title}</span>
             <span className="mt-0.5 block text-xs leading-snug font-normal text-muted-foreground">{fold.summary}</span>
           </span>
-          <span aria-hidden className="grid size-11 shrink-0 place-items-center rounded-xl border border-border bg-white/[.03]">
+          <span aria-hidden className="grid size-11 shrink-0 place-items-center rounded-xl border border-border bg-(--encart-fond)">
             <ChevronDown className={cn("size-4 transition-transform duration-200 motion-reduce:transition-none", open && "rotate-180")} />
           </span>
         </button>
@@ -147,7 +148,7 @@ export function heat(r: number | null | undefined): React.CSSProperties | undefi
   if (r == null || !isFinite(r) || r <= 0) return undefined
   const w = Math.max(Math.min(r / 0.4, 1) * 100, 3)
   return {
-    backgroundImage: `linear-gradient(90deg,rgba(${ACCENT},.35),rgb(${ACCENT})),linear-gradient(rgba(255,255,255,.06),rgba(255,255,255,.06))`,
+    backgroundImage: `linear-gradient(90deg,rgba(${ACCENT},.35),rgb(${ACCENT})),linear-gradient(var(--piste-cellule),var(--piste-cellule))`,
     backgroundSize: `${w.toFixed(1)}% 2px, 100% 2px`,
     backgroundPosition: "right bottom -5px, right bottom -5px",
     backgroundRepeat: "no-repeat",
@@ -224,7 +225,7 @@ export function ShowMore({ hidden, open, onToggle, noun, className }: { hidden: 
       onClick={onToggle}
       className={cn("inline-flex items-center gap-1.5 rounded-md text-[12.5px] font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none", className)}
     >
-      <ChevronDown aria-hidden className={cn("size-3.5 transition-transform duration-200", open && "rotate-180")} />
+      <ChevronDown aria-hidden className={cn("size-3.5 transition-transform duration-200 motion-reduce:transition-none", open && "rotate-180")} />
       {open ? "Afficher moins" : `Afficher ${hidden > 1 ? `les ${fmtInt(hidden)} autres ${noun[1]}` : `l'autre ${noun[0]}`}`}
     </button>
   )
@@ -333,6 +334,7 @@ export function Delta({ after, before }: { after: number | null; before: number 
  *  et non de la fenêtre, pour une liste posée dans une colonne étroite. */
 export function MeterList({ rows, wide, max, thick, ranked, start = 1, byWidth }: { rows: { key: string; label: ReactNode; v: number; right: ReactNode; color?: string; sub?: ReactNode }[]; wide?: boolean; max?: number; thick?: boolean; ranked?: boolean; start?: number; byWidth?: boolean }) {
   // max : valeur de la barre pleine (échelle fixe, avec un repère au bout) ; sans elle, la plus grande valeur remplit la barre
+  const teinte = useTeinte()
   const mx = max ?? (Math.max(0, ...rows.map((r) => r.v)) || 1)
   // thick : barres progressivement plus épaisses selon la valeur (comme les traits de la carte)
   // 4 paliers : ≤10% = 1.5px (traits fins), ≤30% = 2.5px, ≤50% = 3.5px, >50% = 4.5px
@@ -345,8 +347,8 @@ export function MeterList({ rows, wide, max, thick, ranked, start = 1, byWidth }
         return 4.5
       })
     : rows.map(() => 1.5)
-  const fill = (r: (typeof rows)[number]) => ({ width: `${Math.min(Math.max((r.v / mx) * 100, 1), 100).toFixed(1)}%`, background: r.color ?? `linear-gradient(90deg,rgba(${ACCENT},.45),rgb(${ACCENT}))` })
-  const end = max != null && "after:absolute after:inset-y-0 after:right-0 after:w-px after:bg-white/30"
+  const fill = (r: (typeof rows)[number]) => ({ width: `${Math.min(Math.max((r.v / mx) * 100, 1), 100).toFixed(1)}%`, background: r.color ? teinte(r.color) : `linear-gradient(90deg,rgba(${ACCENT},.45),rgb(${ACCENT}))` })
+  const end = max != null && "after:absolute after:inset-y-0 after:right-0 after:w-px after:bg-(--piste-repere)"
   if (ranked) {
     // classes écrites en entier : Tailwind ne les devine pas à partir d'un préfixe
     const cls = byWidth
@@ -359,7 +361,7 @@ export function MeterList({ rows, wide, max, thick, ranked, start = 1, byWidth }
             {/* la liste ordonnée donne déjà le rang aux lecteurs d'écran */}
             <span aria-hidden className="text-right font-mono text-xs text-dusk tabular-nums">{start + i}</span>
             <div className="min-w-0 truncate">{r.label}</div>
-            <div className={cn("relative h-1.5 overflow-hidden rounded-full bg-white/[.07]", cls.bar, end)}>
+            <div className={cn("relative h-1.5 overflow-hidden rounded-full bg-(--piste)", cls.bar, end)}>
               <div className="h-full min-w-1 rounded-full" style={fill(r)} />
             </div>
             <div className={cn("font-mono text-xs text-muted-foreground tabular-nums", cls.val)}>{r.right}</div>
@@ -378,7 +380,7 @@ export function MeterList({ rows, wide, max, thick, ranked, start = 1, byWidth }
       {rows.map((r, i) => (
         <div key={r.key} className={cn("col-span-full grid grid-cols-subgrid items-center py-2 max-sm:gap-y-1.5", i > 0 && "border-t border-nebula-border")}>
           <div className="min-w-0 truncate max-sm:col-span-2">{r.label}</div>
-          <div className={cn("relative h-[1.5px] overflow-hidden rounded-full bg-white/5", end, thick && "h-auto")}>
+          <div className={cn("relative h-[1.5px] overflow-hidden rounded-full bg-(--piste-fine)", end, thick && "h-auto")}>
             <div
               className="rounded-full"
               style={{ height: thick ? `${barHeight[i]}px` : "100%", ...fill(r) }}

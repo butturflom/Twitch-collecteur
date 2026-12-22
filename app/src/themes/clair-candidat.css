@@ -1,70 +1,234 @@
-/* Thème clair CANDIDAT (OPT-T4). Statut T : valeurs de l'OADS (design/oads/foundations/FOUNDATIONS.md, FND-03 F03 et FND-02),
-   ni validées à l'écran (réserve R3, OPT-T5) ni comme contrastes. Chargé seulement selon lib/theme.ts : absent de la production tant
-   que THEME_CLAIR_EN_PRODUCTION vaut false.
+/* Thème clair CANDIDAT, force « Vif » (OPT-T6 ; choix de l'utilisateur, SUIVI.md D22-3 et D22-4). Statut T : rien n'est validé à
+   l'écran (réserve R3) ni mis en production. Chargé seulement selon lib/theme.ts : absent du build tant que
+   THEME_CLAIR_EN_PRODUCTION vaut false. Base : l'OADS (FND-02 et FND-03 F03) ; « Vif » s'en écarte à la demande de l'utilisateur
+   (fond violet soutenu, au lieu du violet désaturé F03). Seuls « Par chaîne » et le cadre (barre latérale, haut de page) sont repris.
 
-   F03 : fond #AAA0C5, sidebar #C2B9D7, cartes #F5F2FA, secondaire #E8E2F0, bordure #D3C9E2, texte #211B35, secondaire #625B75.
-   FND-02 : violet #9254E8 (action et focus : correspondance choisie ici, l'OADS laisse ce rôle à null), blanc #FFFFFF.
-   Rôles sans valeur F03, repris d'une candidate voisine plutôt qu'inventés : texte discret = texte secondaire.
-   Sans candidate, donc inchangés : états (erreur, alerte, succès), palette des données, couleurs des chaînes, canvas (Carte,
-   images de partage), rapports, et les classes écrites en dur dans les composants (text-white, bg-white/…, bg-[#…]). */
+   Trois surfaces : les cartes (défaut, :root), le fond des pages ([data-surface="fond"], <main>) et le cadre violet profond
+   ([data-surface="chrome"] : barre latérale et haut de page). Les composants lisent des rôles (index.css) ; on les redéfinit ici.
+   Sans candidate, donc inchangés : canvas (Carte, images de partage) et rapports. */
+
+/* ---------- palette ---------- */
 :root[data-theme="clair"] {
   color-scheme: light;
 
-  --surface-base: #aaa0c5;
-  --surface-raised: #f5f2fa;
-  --surface-overlay: #f5f2fa;
-  --surface-sunken: #e8e2f0;
-  --surface-secondary: #e8e2f0;
-  --surface-accent: #d3c9e2;
-  --surface-sidebar: #c2b9d7;
-  --surface-hover: #e8e2f0;
-  --text-primary: #211b35;
-  --text-secondary: #625b75;
-  --text-muted: #625b75;
-  --text-on-action: #211b35;
-  --border-subtle: #d3c9e2;
-  --border-input: #d3c9e2;
-  --border-raised: #d3c9e2;
-  --border-field: #625b75;
-  --action-primary: #9254e8;
+  --clair-fond: #7440d8; /* fond des pages */
+  --clair-hors: #f3ecff; /* texte secondaire posé sur le fond */
+  --clair-carte: #ffffff;
+  --clair-second: #efe8fd;
+  --clair-bord: #d5c6f7;
+  --clair-choisi: #e2d3ff;
+  --clair-texte: #1a1233;
+  --clair-texte2: #514670;
+  --clair-champ: #6a5a94;
+  --clair-action: #9254e8; /* boutons d'action et sélection (D22-1) : texte blanc 4,51:1, ne pas l'éclaircir */
+  --clair-fort: #5b21b6; /* liens et anneaux de focus sur les cartes */
+  --clair-lat: #32167a; /* barre latérale et haut de page */
+  --clair-lat-survol: #472596;
+  --clair-lat-texte: #e6dcff;
+  --clair-lat-trait: rgba(255, 255, 255, 0.28);
+  --clair-lat-bord: #a78be8;
+}
 
-  --surface-legacy-base: #aaa0c5;
-  --surface-legacy-input: #f5f2fa;
-  --surface-legacy-sidebar: #c2b9d7;
-  --surface-legacy-card: #f5f2fa;
-  --surface-legacy-secondary: #e8e2f0;
-  --surface-legacy-accent: #d3c9e2;
-  --border-legacy-subtle: #d3c9e2;
-  --border-legacy-strong: #d3c9e2;
-  --border-legacy-grid: #d3c9e2;
-  --text-legacy-primary: #211b35;
-  --text-legacy-secondary: #625b75;
-  --text-legacy-muted: #625b75;
-  --action-legacy-primary: #9254e8;
-  --action-legacy-soft: #9254e8;
+/* ---------- rôles, sur les cartes ---------- */
+:root[data-theme="clair"] {
+  --surface-base: var(--clair-fond);
+  --surface-raised: var(--clair-carte);
+  --surface-overlay: var(--clair-carte);
+  --surface-sunken: var(--clair-second);
+  --surface-secondary: var(--clair-second);
+  --surface-accent: var(--clair-bord);
+  --surface-sidebar: var(--clair-lat);
+  --surface-hover: var(--clair-second);
+  --text-primary: var(--clair-texte);
+  --text-secondary: var(--clair-texte2);
+  --text-muted: var(--clair-texte2);
+  --text-on-action: var(--clair-texte);
+  --border-subtle: var(--clair-bord);
+  --border-input: var(--clair-bord);
+  --border-raised: var(--clair-bord);
+  --border-field: var(--clair-champ);
+  --action-primary: var(--clair-action);
+  --action-focus: var(--clair-fort);
+
+  --surface-legacy-base: var(--clair-fond);
+  --surface-legacy-input: var(--clair-carte);
+  --surface-legacy-sidebar: var(--clair-lat);
+  --surface-legacy-card: var(--clair-carte);
+  --surface-legacy-secondary: var(--clair-second);
+  --surface-legacy-accent: var(--clair-bord);
+  --border-legacy-subtle: var(--clair-bord);
+  --border-legacy-strong: var(--clair-bord);
+  --border-legacy-grid: var(--clair-bord);
+  --text-legacy-primary: var(--clair-texte);
+  --text-legacy-secondary: var(--clair-texte2);
+  --text-legacy-muted: var(--clair-texte2);
+  --action-legacy-primary: var(--clair-action);
+  --action-legacy-soft: var(--clair-action);
 
   /* surfaces : opaques, sans verre derrière les données (FND-03, P) */
-  --glass: #f5f2fa;
-  --glass-dense: #f5f2fa;
-  --cosmic-black: #e8e2f0;
+  --glass: var(--clair-carte);
+  --glass-dense: var(--clair-carte);
+  --cosmic-black: var(--clair-second);
+
+  /* actions et repères */
+  --primary: var(--clair-fort);        /* liens, repères actifs et anneaux de focus, lisibles jusque sur le fond */
   --primary-foreground: #ffffff;
-  --violet-ink: #211b35;
-  --violet-hover: #211b35;
-  --live-ink: #211b35;
+  --primary-strong: var(--clair-action); /* boutons d'action, texte blanc (ne pas laisser l'indigo du sombre) */
+  --primary-soft: var(--clair-fort);
+  --accent-cyan: var(--clair-action);  /* contour de sélection (D22-1) */
+  --accent-indigo: var(--clair-choisi);
+  --accent-texte: #6d28d9;
+  --violet-ink: #3b1682;
+  --violet-hover: #3b1682;
+  --dream-cyan: var(--clair-fort);
   --chatcn-fg-muted: #211b35;
 
-  /* gris teintés des composants (@theme de index.css) : encres et surfaces F03 */
+  /* états et direct */
+  --status-error: #a81b12;
+  --status-warning: #7c4300;
+  --status-success: #11603a;
+  --live-red: #c4162c;
+  --live-ink: #8f0f20;
+  --live-wash: #fde3e6;
+  --live-edge: #c4162c;
+  --idle: var(--clair-champ);
+  --state-ink-icon: var(--clair-fort);
+  --state-skeleton: var(--clair-second);
+  --state-skeleton-lit: var(--clair-carte);
+  --state-error-bg: #fde8e8;
+  --state-error-edge: #a81b12;
+  --state-error-wash: rgba(168, 27, 18, 0.1);
+  --state-error-title: #7f1210;
+  --retour-fond: #11603a;
+
+  /* données (les couleurs des chaînes : lib/teinte.ts) */
+  --data-twitch: #2f55c4;
+  --data-chat: #0d6b55;
+  --data-msg: #565b85;
+  --data-1: #2d3566;
+  --data-2: #4d5a94;
+  --data-3: #6c79b0;
+  --data-seq-rgb: 77, 90, 148;
+  --map-link: #4d5a94;
+
+  /* graphiques */
+  --graphe-axe: var(--clair-texte2);
+  --graphe-texte: var(--clair-texte2);
+  --graphe-grille: var(--clair-bord);
+  --graphe-trou: rgba(33, 27, 53, 0.1);
+  --graphe-surface: var(--clair-carte);
+  --graphe-reticule: var(--clair-champ);
+  --graphe-survol: brightness(0.64); /* la barre survolée fonce au lieu de s'éclaircir */
+  --graphe-estompe: 0.8; /* plus estompées, les barres passeraient sous 3:1 */
+  --serie-moyenne: #777786;
+
+  /* sélection : violet plein, texte blanc */
+  --choix-fond: var(--clair-action);
+  --choix-encre: #ffffff;
+  --choix-compte: #ffffff;
+  --choix-ombre: none;
+  --bascule-fond: var(--clair-carte); /* posées sur le fond : le violet reste lisible */
+  --bascule-choix-fond: var(--clair-action);
+  --bascule-choix-encre: #ffffff;
+  --bascule-choix-ombre: none;
+  --option-fond: var(--clair-choisi);
+  --option-encre: var(--clair-texte);
+  --option-ombre: inset 0 0 0 2px var(--clair-action);
+
+  /* commandes, voiles et pistes */
+  --commande-fond: var(--clair-carte);
+  --commande-bord: var(--clair-champ);
+  --commande-survol: var(--clair-carte);
+  --commande-survol-fort: var(--clair-second);
+  --encart-fond: var(--clair-second);
+  --filtres-fond: var(--clair-carte);
+  --piste: var(--clair-bord);
+  --piste-fine: var(--clair-bord);
+  --piste-repere: var(--clair-champ);
+  --piste-cellule: var(--clair-bord);
+
+  /* ombres douces */
+  --ombre-carte: 0 10px 24px -18px rgba(33, 27, 53, 0.45);
+  --ombre-bulle: 0 20px 40px -14px rgba(33, 27, 53, 0.4);
+  --ombre-infobulle: 0 20px 40px -14px rgba(33, 27, 53, 0.4);
+  --ombre-action: 0 6px 14px -8px rgba(91, 33, 182, 0.6);
+  --ombre-nav: 0 0 #0000;
+  --chatcn-shadow-sm: 0 10px 24px -18px rgba(33, 27, 53, 0.45);
+
+  /* gris teintés des composants (@theme de index.css) */
   --color-zinc-50: #211b35;
   --color-zinc-100: #211b35;
   --color-zinc-200: #211b35;
   --color-zinc-300: #211b35;
-  --color-zinc-400: #625b75;
-  --color-zinc-500: #625b75;
-  --color-zinc-600: #625b75;
-  --color-zinc-700: #d3c9e2;
-  --color-zinc-800: #d3c9e2;
-  --color-zinc-900: #e8e2f0;
-  --color-zinc-950: #f5f2fa;
+  --color-zinc-400: var(--clair-texte2);
+  --color-zinc-500: var(--clair-texte2);
+  --color-zinc-600: var(--clair-texte2);
+  --color-zinc-700: var(--clair-bord);
+  --color-zinc-800: var(--clair-bord);
+  --color-zinc-900: var(--clair-second);
+  --color-zinc-950: var(--clair-carte);
 }
 /* le ciel étoilé des pages est un décor du thème sombre */
 :root[data-theme="clair"] .to2-sky { display: none; }
+/* dessin des voisines : liens pleins, orbites un peu plus marquées */
+:root[data-theme="clair"] [data-surface="fond"] { --lien-opacite: 1; --orbite-opacite: 0.35; }
+:root[data-theme="clair"] .planet { box-shadow: 0 0 0 1.5px var(--clair-carte); }
+:root[data-theme="clair"] .dot.on { background: var(--status-success); }
+:root[data-theme="clair"] .dot.err { background: var(--status-error); }
+
+/* ---------- texte secondaire : hors carte et dans le cadre, plus soutenu ou plus clair ; dans les cartes, encre des cartes ---------- */
+[data-theme="clair"] [data-surface] { --muted-foreground: var(--clair-hors); --dusk: var(--clair-hors); --state-ink: var(--muted-foreground); }
+[data-theme="clair"] :is(.to2-card, .to2-state, table, [data-radix-popper-content-wrapper]),
+[data-theme="clair"] [data-surface="chrome"] :is(button, [role="group"] > div) { --muted-foreground: var(--clair-texte2); --dusk: var(--clair-texte2); }
+
+/* ---------- fond des pages : titres et textes posés directement dessus ---------- */
+[data-theme="clair"] [data-surface="fond"] { --foreground: #ffffff; --ring: #ffffff; color: #ffffff; }
+[data-theme="clair"] [data-surface="fond"] :is(.to2-card, .to2-state, table, button, [role="tablist"], [role="group"], [data-slot="button"], a.border) { --foreground: var(--clair-texte); --ring: var(--clair-fort); }
+[data-theme="clair"] [data-surface="fond"] :is(.to2-card, .to2-state, table) { color: var(--clair-texte); }
+/* posés sur une surface claire : onglets, bascules, cartes cliquables */
+[data-theme="clair"] [data-surface="fond"] :is([role="tablist"], [data-bascule]) { --muted-foreground: var(--clair-texte2); --dusk: var(--clair-texte2); --state-ink: var(--clair-texte2); }
+[data-theme="clair"] [data-surface="fond"] :is(.bg-card, .surface-glass, .to2-off, button[data-chat], button[data-goto]) { color: var(--clair-texte); --foreground: var(--clair-texte); --muted-foreground: var(--clair-texte2); --dusk: var(--clair-texte2); --state-ink: var(--clair-texte2); }
+[data-theme="clair"] [data-surface="fond"] [data-filtres] { --foreground: var(--clair-texte); --muted-foreground: var(--clair-texte2); --dusk: var(--clair-texte2); --state-ink: var(--clair-texte2); }
+[data-theme="clair"] [data-surface="fond"] :is(a[target="_blank"].border, button[aria-haspopup="dialog"]:not(.text-dusk):hover) { border-color: var(--border-field); }
+[data-theme="clair"] [data-surface="fond"] [data-slot="button"][data-variant="outline"] { background: var(--clair-carte); border-color: var(--border-field); color: #3d3655; }
+
+/* ---------- cadre : barre latérale et haut de page, violet profond, texte clair ---------- */
+[data-theme="clair"] [data-surface="chrome"] {
+  background: var(--clair-lat); border-color: var(--clair-lat-trait); color: #ffffff; box-shadow: none;
+  --foreground: #ffffff; --text-primary: #ffffff; --text-secondary: var(--clair-lat-texte); --muted-foreground: var(--clair-lat-texte); --dusk: var(--clair-lat-texte); --state-ink: var(--clair-lat-texte);
+  --border: var(--clair-lat-trait); --ring: #ffffff; --primary: #ffffff; --signal-green: #86efc0; --ok: #86efc0; --bad: #ffa8a0;
+  --color-zinc-50: #ffffff; --color-zinc-100: #ffffff; --color-zinc-200: #ffffff; --color-zinc-300: #ffffff; --color-zinc-400: var(--clair-lat-texte); --color-zinc-500: var(--clair-lat-texte);
+}
+[data-theme="clair"] [data-surface="chrome"] button { --muted-foreground: var(--clair-lat-texte); --dusk: var(--clair-lat-texte); }
+[data-theme="clair"] [data-surface="chrome"] .dot.on { background: var(--ok); }
+[data-theme="clair"] [data-surface="chrome"] .dot.err { background: var(--bad); }
+[data-theme="clair"] [data-surface="chrome"] .dot:not(.on, .err) { background: var(--clair-lat-texte); }
+[data-theme="clair"] [data-surface="chrome"] :is(button, input):focus-visible { outline: 2px solid #ffffff; outline-offset: 2px; }
+
+/* barre latérale : élément actif en blanc */
+[data-theme="clair"] aside[data-surface="chrome"] {
+  border-color: transparent;
+  --nav-actif-fond: #ffffff; --nav-actif-encre: var(--clair-fort); --nav-actif-icone: var(--clair-action); --nav-survol: var(--clair-lat-survol);
+  --encart-fond: color-mix(in oklab, #ffffff 3%, transparent); --commande-lat-fond: color-mix(in oklab, #ffffff 5%, transparent); --commande-lat-survol: var(--clair-lat-survol); --commande-bord-survol: var(--clair-lat-bord);
+}
+[data-theme="clair"] aside[data-surface="chrome"] :is(button, div) { border-color: var(--clair-lat-trait); }
+[data-theme="clair"] aside[data-surface="chrome"] button[aria-current="page"] { font-weight: 700; }
+
+/* haut de page : champs sur violet moyen, période choisie en violet plein à contour blanc */
+[data-theme="clair"] header[data-surface="chrome"] {
+  --commande-fond: var(--clair-lat-survol); --commande-bord: var(--clair-lat-bord); --commande-bord-survol: #ffffff;
+  --commande-survol-fort: var(--clair-lat-survol); --filtres-fond: var(--clair-lat-survol); --filtre-survol: var(--clair-lat);
+  --secondary: var(--clair-lat-survol); --input: var(--clair-lat-bord); --choix-ombre: inset 0 0 0 2px #ffffff;
+}
+[data-theme="clair"] header[data-surface="chrome"] button { color: #ffffff; }
+[data-theme="clair"] header[data-surface="chrome"] button svg { color: inherit; }
+[data-theme="clair"] header[data-surface="chrome"] [role="group"] > div button[aria-pressed="false"] { color: var(--clair-lat-texte); }
+[data-theme="clair"] header[data-surface="chrome"] [role="group"] > div button[aria-pressed]:focus-visible { outline: 2px solid #ffffff; outline-offset: 2px; }
+
+/* ---------- sélecteur de chaîne, définitions, focus ---------- */
+[data-theme="clair"] [role="option"] { --muted-foreground: #47405c; --accent-texte: var(--clair-fort); }
+[data-theme="clair"] button[aria-haspopup="dialog"][data-state="open"].text-dusk { color: var(--clair-fort); }
+[data-theme="clair"] [data-surface="fond"] :is([data-slot="button"], [aria-pressed="true"], [role="tab"][data-state="active"]):focus-visible { outline: 2px solid var(--clair-fort); outline-offset: 2px; }
+/* sur le fond vif, hors carte : anneau blanc */
+[data-theme="clair"] [data-surface="fond"] button:not([role="tab"], [aria-pressed]):focus-visible:not(.to2-card *) { outline: 2px solid #ffffff; outline-offset: 2px; }
+[data-theme="clair"] body > div > a:focus-visible, [data-theme="clair"] a[href="#contenu"]:focus-visible { outline: 2px solid #ffffff; outline-offset: 2px; }

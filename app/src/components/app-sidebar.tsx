@@ -48,11 +48,11 @@ function NavItem({ id, label, icon: Icon, active, onNavigate }: { id: TabId; lab
         "group relative flex h-12 w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-[15px] font-medium transition-colors duration-200 motion-reduce:transition-none lg:h-9 lg:text-[13.5px]",
         "outline-none focus-visible:ring-2 focus-visible:ring-ring",
         // actif : fond indigo, barre et icône cyan, texte clair (l'indigo ne marque jamais seul, DESIGN.md §3)
-        on ? "bg-accent-indigo/45 text-white shadow-nav-active" : "text-zinc-400 hover:bg-white/[.05] hover:text-zinc-100",
+        on ? "bg-(--nav-actif-fond) text-(--nav-actif-encre) shadow-nav-active" : "text-zinc-400 hover:bg-(--nav-survol) hover:text-zinc-100",
       )}
     >
       {on && <span aria-hidden className="absolute top-2 -left-3 h-5 w-[3px] rounded-r-full bg-primary shadow-rail" />}
-      <Icon className={cn("size-[17px] shrink-0 transition-colors duration-200", on ? "text-primary-soft" : "text-zinc-500 group-hover:text-zinc-300")} strokeWidth={1.75} />
+      <Icon className={cn("size-[17px] shrink-0 transition-colors duration-200", on ? "text-(--nav-actif-icone)" : "text-zinc-500 group-hover:text-zinc-300")} strokeWidth={1.75} />
       <span className="truncate">{label}</span>
     </button>
   )
@@ -65,6 +65,7 @@ export function AppSidebar({ active, open, onNavigate, onClose, onAdd }: {
     <>
       <aside
         aria-label="Navigation"
+        data-surface="chrome"
         className={cn(
           "surface-glass fixed inset-y-0 left-0 z-40 flex w-[84%] max-w-[360px] flex-col border-r shadow-2xl shadow-black/50 [color-scheme:dark] lg:w-[248px] lg:max-w-none",
           // fermé sous lg : hors écran ET invisible (la visibilité change à la fin du glissement), pour que Tab n'entre pas dans un menu qu'on ne voit pas
@@ -98,7 +99,7 @@ export function AppSidebar({ active, open, onNavigate, onClose, onAdd }: {
           {!VITRINE && <div className="mb-2.5"><NavItem {...SETTINGS} active={active} onNavigate={onNavigate} /></div>}
           {/* vitrine : il n'y a pas de vraies données à pseudonymiser, l'encart serait faux */}
           {!VITRINE && (
-            <div className="mb-2.5 rounded-xl border border-glass-edge bg-white/[.03] p-3">
+            <div className="mb-2.5 rounded-xl border border-glass-edge bg-(--encart-fond) p-3">
               <div className="mb-1 flex items-center gap-1.5 text-[12.5px] font-semibold text-zinc-100">
                 <ShieldCheck className="size-3.5 text-signal-green" /> Données pseudonymisées
               </div>
@@ -108,7 +109,7 @@ export function AppSidebar({ active, open, onNavigate, onClose, onAdd }: {
             </div>
           )}
           {!VITRINE && (
-            <Button variant="secondary" className="h-12 w-full border border-glass-edge bg-white/[.05] text-zinc-100 transition-colors duration-200 hover:border-white/20 hover:bg-white/[.09] lg:h-9" onClick={onAdd}>
+            <Button variant="secondary" className="h-12 w-full border border-glass-edge bg-(--commande-lat-fond) text-zinc-100 transition-colors duration-200 hover:border-(--commande-bord-survol) hover:bg-(--commande-lat-survol) lg:h-9" onClick={onAdd}>
               <Plus /> Ajouter un streamer
             </Button>
           )}

@@ -5,6 +5,7 @@ import { useMemo, useState, type KeyboardEvent, type PointerEvent } from "react"
 import { ChannelAvatar } from "@/components/channel-avatar"
 import { Empty } from "@/components/overview/parts"
 import { fmt, fmt1 } from "@/lib/format"
+import { useTeinte } from "@/lib/teinte"
 import { dayKey, dayLbl, dayNum, hhmm, when } from "@/lib/time"
 import { ChartFrame, niceMax, tableCls, useWidth } from "./frame"
 import type { LineSpec } from "@/legacy/bridge"
@@ -12,10 +13,12 @@ import type { LineSpec } from "@/legacy/bridge"
 const DAY = 86400000
 const MIN_TICK_GAP = 64 // écart minimal, en pixels, entre deux étiquettes de l'axe horizontal
 const compact = new Intl.NumberFormat("fr-FR", { notation: "compact", maximumFractionDigits: 1 })
-const ink = { dim: "#868693", mut: "#9a9aa8", grid: "rgba(255,255,255,.06)", gap: "rgba(154,154,168,.08)", surface: "#121217" }
+// encres : rôles du thème (index.css), posés en attributs SVG
+const ink = { dim: "var(--graphe-axe)", mut: "var(--graphe-texte)", grid: "var(--graphe-grille)", gap: "var(--graphe-trou)", surface: "var(--graphe-surface)", cross: "var(--graphe-reticule)" }
 
 export function LineChart({ spec, bare, label }: { spec: LineSpec; bare?: boolean; label: string }) {
   const [box, width] = useWidth()
+  const teinte = useTeinte() // couleur d'une série, ajustée en thème clair seulement
   const W = Math.max(width, 300)
   const [hover, setHover] = useState<number | null>(null) // index dans xs
   const [byKey, setByKey] = useState(false) // survol venu du clavier : seul cas où l'infobulle est annoncée
@@ -118,7 +121,7 @@ export function LineChart({ spec, bare, label }: { spec: LineSpec; bare?: boolea
     <div className="flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-muted-foreground">
       {series.length >= 2 && series.map((s) => (
         <span key={s.name} className="inline-flex items-center gap-1.5">
-          {s.c ? <ChannelAvatar c={s.c} color={s.color} size={16} /> : <i className="h-0.5 w-3.5 rounded-full" style={{ background: s.color }} />}
+          {s.c ? <ChannelAvatar c={s.c} color={s.color} size={16} /> : <i className="h-0.5 w-3.5 rounded-full" style={{ background: teinte(s.color) }} />}
           {s.name}
         </span>
       ))}
@@ -163,15 +166,15 @@ export function LineChart({ spec, bare, label }: { spec: LineSpec; bare?: boolea
           ))}
           {paths.map(({ s, d, dots }) => (
             <g key={s.name}>
-              <path d={d} fill="none" stroke={s.color} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
-              {dots.map(([x, y], i) => <circle key={i} cx={x} cy={y} r={4} fill={s.color} stroke={ink.surface} strokeWidth={2} />)}
+              <path d={d} fill="none" stroke={teinte(s.color)} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
+              {dots.map(([x, y], i) => <circle key={i} cx={x} cy={y} r={4} fill={teinte(s.color)} stroke={ink.surface} strokeWidth={2} />)}
             </g>
           ))}
           {ends.map((e, i) => {
             const nm = e.s.name.length > 14 ? e.s.name.slice(0, 13) + "…" : e.s.name
             if (!chanS) return (
               <g key={i}>
-                {Math.abs(e.y - e.yv) > 2 && <line x1={e.x} y1={e.yv} x2={W - R + 3} y2={e.y} stroke={e.s.color} strokeOpacity={0.45} />}
+                {Math.abs(e.y - e.yv) > 2 && <line x1={e.x} y1={e.yv} x2={W - R + 3} y2={e.y} stroke={teinte(e.s.color)} strokeOpacity={0.45} />}
                 <text x={W - R + 6} y={e.y + 4} fill={ink.mut}>{nm}</text>
               </g>
             )
@@ -179,7 +182,7 @@ export function LineChart({ spec, bare, label }: { spec: LineSpec; bare?: boolea
             const cx = W - R + 15, cy = e.y
             return (
               <g key={i}>
-                <line x1={e.x} y1={e.yv} x2={cx - 10} y2={cy} stroke={e.s.color} strokeOpacity={0.35} />
+                <line x1={e.x} y1={e.yv} x2={cx - 10} y2={cy} stroke={teinte(e.s.color)} strokeOpacity={0.35} />
                 <foreignObject x={cx - 8} y={cy - 8} width={16} height={16} className="overflow-visible">
                   <ChannelAvatar c={e.s.c} color={e.s.color} size={16} />
                 </foreignObject>
@@ -189,8 +192,8 @@ export function LineChart({ spec, bare, label }: { spec: LineSpec; bare?: boolea
           })}
           {ht != null && (
             <g>
-              <line x1={hx} x2={hx} y1={T} y2={H - B} stroke="rgba(255,255,255,.35)" />
-              {rows.map((r) => <circle key={r.s.name} cx={hx} cy={Y(r.v)} r={4} fill={r.s.color} stroke={ink.surface} strokeWidth={2} />)}
+              <line x1={hx} x2={hx} y1={T} y2={H - B} stroke={ink.cross} />
+              {rows.map((r) => <circle key={r.s.name} cx={hx} cy={Y(r.v)} r={4} fill={teinte(r.s.color)} stroke={ink.surface} strokeWidth={2} />)}
             </g>
           )}
           <rect x={L} y={0} width={W - L - R} height={H} fill="transparent" onPointerMove={(e) => { setByKey(false); onMove(e) }} onPointerLeave={() => setHover(null)} style={{ cursor: "crosshair" }} />
@@ -206,7 +209,7 @@ export function LineChart({ spec, bare, label }: { spec: LineSpec; bare?: boolea
             {gapAt && <div className="mb-1 text-muted-foreground">Pas d'écoute · {hhmm(gapAt[0])} → {hhmm(gapAt[1])}</div>}
             {rows.map((r) => (
               <div key={r.s.name} className="flex items-center gap-2 py-px">
-                <i className="h-0.5 w-3 shrink-0 rounded-full" style={{ background: r.s.color }} />
+                <i className="h-0.5 w-3 shrink-0 rounded-full" style={{ background: teinte(r.s.color) }} />
                 <b className="font-mono font-semibold text-foreground tabular-nums">{val(r.v)}</b>
                 <span className="truncate text-muted-foreground">{r.s.name}</span>
               </div>

@@ -70,9 +70,9 @@ export function PageTabs({ param, label, tabs, aliases = {}, className, vertical
             className={cn(
               "inline-flex min-h-12 flex-1 shrink-0 items-center justify-center rounded-lg px-3.5 text-[13.5px] font-medium whitespace-nowrap text-muted-foreground transition-colors duration-200 sm:min-h-9 sm:flex-none",
               side && "justify-start text-left",
-              "hover:bg-white/[.05] hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transition-none",
+              "hover:bg-(--onglet-survol) hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transition-none",
               // actif : remplissage indigo, liseré cyan et texte clair (l'indigo ne marque jamais seul)
-              "data-[state=active]:bg-accent-indigo data-[state=active]:text-white data-[state=active]:shadow-[inset_0_0_0_1px_var(--accent-cyan)]",
+              "data-[state=active]:bg-(--choix-fond) data-[state=active]:text-(--choix-encre) data-[state=active]:shadow-(--choix-ombre)",
             )}
           >
             {t.label}

@@ -12,6 +12,7 @@ import { Segmented } from "@/components/shared/segmented"
 import { ErrorState, LoadingState } from "@/components/ui/state"
 import { Sticky } from "./sticky"
 import { fmt } from "@/lib/format"
+import { useTeinte } from "@/lib/teinte"
 import { cn } from "@/lib/utils"
 import type { ChannelHistory, HistoryDay, HistoryRoute, LineSpec, PeriodReach } from "@/legacy/bridge"
 
@@ -28,6 +29,7 @@ function spec(h: ChannelHistory, series: { name: string; color: string; key: "pe
 
 /** Une seule journée complète : une droite entre deux points du même jour ressemblerait à une tendance. On montre un repère par série. */
 function OneDay({ day, series }: { day: HistoryDay; series: { name: string; color: string; key: "peak" | "avg" | "chatters" }[] }) {
+  const teinte = useTeinte()
   const date = new Date(at(day.d)).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" })
   return (
     <div className={cn(panel, "px-4 py-3")}>
@@ -35,7 +37,7 @@ function OneDay({ day, series }: { day: HistoryDay; series: { name: string; colo
       <ul className="divide-y divide-nebula-border">
         {series.map((s) => (
           <li key={s.key} className="flex items-center justify-between gap-4 py-2.5 text-[13.5px]">
-            <span className="inline-flex items-center gap-2.5"><i className="size-2.5 rounded-full" style={{ background: s.color }} />{s.name}</span>
+            <span className="inline-flex items-center gap-2.5"><i className="size-2.5 rounded-full" style={{ background: teinte(s.color) }} />{s.name}</span>
             <span className="font-semibold tabular-nums">{fmt(day[s.key])}</span>
           </li>
         ))}
@@ -123,8 +125,8 @@ export function History({ ch, color, chans, days, setDays, st, uniq }: { ch: str
           <Sticky ch={ch} days={days} chans={chans} />
           <Two>
             <Section title="Viewers (pic et moyenne par jour)" hint="Relevés de l'API Twitch pendant les lives.">
-              {single ? <OneDay day={st.h.days[0]} series={[{ name: "Pic", color, key: "peak" }, { name: "Moyenne", color: "#9a9aa8", key: "avg" }]} />
-                : <LineChart spec={spec(st.h, [{ name: "Pic", color, key: "peak" }, { name: "Moyenne", color: "#9a9aa8", key: "avg" }], "")} label="Viewers par jour" />}
+              {single ? <OneDay day={st.h.days[0]} series={[{ name: "Pic", color, key: "peak" }, { name: "Moyenne", color: "var(--serie-moyenne)", key: "avg" }]} />
+                : <LineChart spec={spec(st.h, [{ name: "Pic", color, key: "peak" }, { name: "Moyenne", color: "var(--serie-moyenne)", key: "avg" }], "")} label="Viewers par jour" />}
             </Section>
             <Section title="Viewers actifs par jour" hint="Personnes différentes qui ont écrit au moins un message ce jour-là.">
               {single ? <OneDay day={st.h.days[0]} series={[{ name: "Viewers actifs", color, key: "chatters" }]} />

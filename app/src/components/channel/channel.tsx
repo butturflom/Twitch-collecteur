@@ -26,7 +26,7 @@ import { useChannelData, type ChannelData } from "@/legacy/bridge"
 
 const ALSO_TITLE = "Ses viewers actifs écrivent aussi chez"
 
-const goLink = "group flex min-h-16 min-w-0 items-center gap-3 rounded-2xl border border-nebula-border bg-deep-space px-4 py-3 text-left transition-colors hover:border-input hover:bg-white/[.03] focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none [&>*]:pointer-events-none"
+const goLink = "group flex min-h-16 min-w-0 items-center gap-3 rounded-2xl border border-nebula-border bg-deep-space px-4 py-3 text-left transition-colors hover:border-input hover:bg-(--encart-fond) focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none [&>*]:pointer-events-none"
 
 /** data : l'attribut lu par l'ancien code pour le clic (data-chat, data-goto…). */
 function GoCard({ title, text, data }: { title: string; text: string; data: Record<string, string> }) {

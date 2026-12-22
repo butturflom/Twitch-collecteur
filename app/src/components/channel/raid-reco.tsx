@@ -34,7 +34,7 @@ export function RaidCopiedToast() {
   }, [])
   if (!channel) return null
   return (
-    <div className="fixed bottom-24 left-1/2 -translate-x-1/2 rounded-full bg-green-600 px-4 py-2 text-sm font-medium text-white shadow-lg animate-in fade-in-0" role="status" aria-live="polite">
+    <div className="fixed bottom-24 left-1/2 -translate-x-1/2 rounded-full bg-(--retour-fond) px-4 py-2 text-sm font-medium text-white shadow-lg animate-in fade-in-0" role="status" aria-live="polite">
       Commande copiée : <code className="rounded bg-white/20 px-1 font-mono">/raid {channel}</code>
     </div>
   )

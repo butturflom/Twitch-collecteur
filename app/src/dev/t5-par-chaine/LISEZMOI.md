@@ -88,20 +88,26 @@ Contraste donné face au fond le plus défavorable où la couleur sert. « — �
 | Rampe de données 1, 2, 3 | — | #2D3566, #4D5A94, #6C79B0 | ordres de grandeur plus soutenus | 1,4 à 4,6 → 3,8 et plus |
 | Couleurs des chaînes (données) | — | affichées à 68 % de luminosité, teinte gardée | marge sur carte et sur les pistes des barres | 2,8 à 3,6 → 5,4 et plus |
 
-## À reprendre dans le code en OPT-T6
+## Repris dans le code (OPT-T6, 2.6.3)
 
-Ces couleurs sont écrites en dur : le prototype les surcharge par CSS (`t5.css`), aucun composant n'a été modifié.
+Le prototype affiche maintenant les vrais composants avec la feuille `themes/clair-candidat.css` ; `t5.css` ne porte plus que la barre du prototype.
 
-- `charts/line-chart.tsx` (objet `ink`, réticule) et `charts/bar-chart.tsx` : encres, grille, fond des infobulles.
-- `channel/history.tsx` : série « Moyenne » en #9a9aa8.
-- `channel/channel-switcher.tsx`, `channel/channel.tsx`, `channel/more.tsx`, `ui/page-tabs.tsx`, `global-filters.tsx`,
-  `app-header.tsx`, `app-sidebar.tsx`, `overview/parts.tsx` : `text-white`, `bg-white/…`, `border-white/…`, ombres noires.
-- `shared/segmented.tsx` : pas de fond propre, à poser sur une surface.
-- `channel/raid-reco.tsx` (message « Commande copiée ») : `bg-green-600`, `text-white`.
-- `ui/button.tsx` : `text-white` et anneau de focus à 50 % d'opacité, trop pâle en clair.
-- `index.css` : `--primary-strong` hérite de l'indigo (le bouton « Démarrer l'écoute » du candidat restait indigo) ; ombres nommées et
-  `--state-error-*`, `--live-*`, `--idle` sans valeur claire.
-- Couleurs des chaînes : prévoir une variante claire à la source plutôt qu'un filtre.
+- [x] `charts/line-chart.tsx` et `charts/bar-chart.tsx` : encres, grille, réticule, barre survolée (rôles `--graphe-*`).
+- [x] `channel/history.tsx` : série « Moyenne » (`--serie-moyenne`).
+- [x] `channel/channel-switcher.tsx`, `channel/channel.tsx`, `channel/more.tsx`, `channel/raid-bilan.tsx`, `ui/page-tabs.tsx`,
+  `global-filters.tsx`, `app-header.tsx`, `app-sidebar.tsx`, `overview/parts.tsx` : rôles à la place des blancs translucides.
+- [x] `shared/segmented.tsx` et `charts/frame.tsx` : fond propre en clair (`--bascule-fond`).
+- [x] `channel/raid-reco.tsx` : message « Commande copiée » (`--retour-fond`).
+- [x] `index.css` : ombres nommées en rôles ; `--primary-strong`, `--state-error-*`, `--live-*`, `--idle` ont leur valeur claire.
+- [x] Couleurs des chaînes : variante claire à la source (`lib/teinte.ts`), plus de filtre CSS. Planètes (images) inchangées.
+- [x] Chevrons « Afficher les autres » : immobiles en mouvement réduit (C4 réussi).
+- [ ] `ui/button.tsx` : non modifié ; l'anneau de focus du clair vient de la feuille (`data-slot="button"`).
+- [ ] Autres pages (Audiences, Rosters, Par jeu, Chat, Clip, Vue d'ensemble, Réglages, panneaux de la Carte), matrices, exports et rapports : non repris.
+
+Mesures refaites en clair après la reprise : texte et interface, 0 raté sur 19 états (minimum 4,51 et 3,58) ; 0 repère de focus sous 3:1
+(54, 65 et 65 arrêts) ; aucun débordement de page à 320 et 390 px ; aucune boucle ni transition de déplacement en mouvement réduit.
+Écarts de rendu avec le prototype d'avant : barres non survolées un peu moins estompées (0,8 au lieu de 0,7), ombre parasite disparue sous
+le groupe « Sur Twitch » à 390 px, ombre de l'infobulle adoucie, ombres de cartes à peine différentes.
 
 ## Réserves
 

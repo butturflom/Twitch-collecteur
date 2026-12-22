@@ -10,7 +10,7 @@ export function Segmented<T extends string | number>({ value, onChange, options,
   label: string
 }) {
   return (
-    <div role="group" aria-label={label} className="flex shrink-0 gap-0.5 rounded-lg border border-border p-0.5">
+    <div role="group" aria-label={label} data-bascule="" className="flex shrink-0 gap-0.5 rounded-lg border border-border bg-(--bascule-fond) p-0.5">
       {options.map(([v, text]) => (
         <button
           key={String(v)}
@@ -19,7 +19,7 @@ export function Segmented<T extends string | number>({ value, onChange, options,
           onClick={() => onChange(v)}
           className={cn(
             "inline-flex h-6 items-center rounded-md px-2.5 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
-            value === v ? "bg-accent text-foreground shadow-[0_0_0_1px_var(--input)]" : "text-muted-foreground hover:text-foreground"
+            value === v ? "bg-(--bascule-choix-fond) text-(--bascule-choix-encre) shadow-(--bascule-choix-ombre)" : "text-muted-foreground hover:text-foreground"
           )}
         >
           {text}

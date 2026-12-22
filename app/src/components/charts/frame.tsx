@@ -15,7 +15,7 @@ export function ChartFrame({ legend, table, children, bare, label }: { legend?: 
       onClick={() => setView(v)}
       className={cn(
         "inline-flex h-6 items-center gap-1 rounded-md px-2 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none [&>svg]:size-3.5",
-        view === v ? "bg-accent text-foreground shadow-[0_0_0_1px_var(--input)]" : "text-muted-foreground hover:text-foreground",
+        view === v ? "bg-(--bascule-choix-fond) text-(--bascule-choix-encre) shadow-(--bascule-choix-ombre)" : "text-muted-foreground hover:text-foreground",
       )}
     >
       {icon}<span className="hidden sm:inline">{text}</span>
@@ -25,7 +25,7 @@ export function ChartFrame({ legend, table, children, bare, label }: { legend?: 
     <div className={cn("flex flex-col", !bare && cn(panel, "p-4"))}>
       <div className="mb-2 flex items-start justify-between gap-3">
         <div className="min-w-0 flex-1">{legend}</div>
-        <div role="group" aria-label={`Affichage : ${label}`} className="flex shrink-0 gap-0.5 rounded-lg border border-border p-0.5">
+        <div role="group" aria-label={`Affichage : ${label}`} data-bascule="" className="flex shrink-0 gap-0.5 rounded-lg border border-border bg-(--bascule-fond) p-0.5">
           {btn("chart", <ChartLine />, "Graphique")}
           {btn("table", <Table2 />, "Tableau")}
         </div>
