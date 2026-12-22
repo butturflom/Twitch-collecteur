@@ -1,7 +1,7 @@
 /* Thème clair CANDIDAT, force « Vif » (OPT-T6 ; choix de l'utilisateur, SUIVI.md D22-3 et D22-4). Statut T : rien n'est validé à
    l'écran (réserve R3) ni mis en production. Chargé seulement selon lib/theme.ts : absent du build tant que
    THEME_CLAIR_EN_PRODUCTION vaut false. Base : l'OADS (FND-02 et FND-03 F03) ; « Vif » s'en écarte à la demande de l'utilisateur
-   (fond violet soutenu, au lieu du violet désaturé F03). « Par chaîne » (OPT-T6), « Audiences », « Par jeu », « Clip », « Chat », « Rosters », « Vue d'ensemble » (OPT-T7) et le cadre
+   (fond violet soutenu, au lieu du violet désaturé F03). « Par chaîne » (OPT-T6), « Audiences », « Par jeu », « Clip », « Chat », « Rosters », « Vue d'ensemble » et « Réglages » (OPT-T7) et le cadre
    (barre latérale, haut de page) sont repris.
 
    Trois surfaces : les cartes (défaut, :root), le fond des pages ([data-surface="fond"], <main>) et le cadre violet profond
@@ -336,6 +336,13 @@
 [data-theme="clair"] [data-classement] button[aria-pressed="false"]:hover { background: var(--clair-second); color: var(--clair-texte); }
 [data-theme="clair"] [data-classement] button[aria-pressed="true"] { background: var(--clair-action); color: #ffffff; }
 [data-theme="clair"] [data-surface="fond"] [data-classement] button:focus-visible { outline: 2px solid var(--clair-fort); outline-offset: 2px; }
+
+/* ---------- Réglages ---------- */
+[data-theme="clair"] { --piste-jauge: var(--clair-second); }
+/* champ au clavier : le halo à demi transparent restait sous 3:1 sur la carte */
+[data-theme="clair"] [data-reglages] :is(input, textarea):focus-visible { outline: 2px solid var(--clair-fort); outline-offset: 2px; }
+/* titre de la zone de danger, posé sur le fond : le rouge d'erreur y serait illisible ; rose clair, l'icône et les mots disent le reste */
+[data-theme="clair"] [data-surface="fond"] h2.text-destructive:not(.to2-card *) { color: #ffd9d6; }
 
 /* ---------- texte sélectionné : violet d'action et blanc sur les cartes et dans les champs ; blanc et violet profond sur le fond et
    dans le cadre ---------- */

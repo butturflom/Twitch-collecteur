@@ -1138,3 +1138,11 @@ La Vue d'ensemble passe en clair « Vif » (sixième lot d'OPT-T7). **En product
 - **Corrigé en clair** : le choix « Top des chaînes / Communautés investies » (illisible) ; la page d'accueil (texte sombre sur violet) ; les barres « Ont écrit pendant ce live », plus soutenues ; le survol d'une carte de chaîne.
 - **Corrigé en clair, partout** : le texte sélectionné (blanc sur lavande dans la fenêtre « Modifier le roster ») est blanc sur violet dans les cartes et les champs, violet sur blanc sur le fond et dans le cadre.
 - Les Réglages et la Carte ne sont pas repris.
+
+## Tableau de bord 2.6.10 (22/12/2026)
+
+La page Réglages passe en clair « Vif » (septième et dernier lot d'OPT-T7). **En production, rien ne change à l'écran** : le tableau de bord reste sombre, sans sélecteur de thème, et les valeurs claires ne sont pas dans `twitch-overlap.html`. Aucun calcul, aucune requête ni donnée modifiés. **`schema.sql` n'est pas à rejouer** ; collecteur inchangé.
+
+- **Réglages en clair** (en démo seulement, `?demo=settings&theme=clair`) : Chaînes, Source et API, Données, ajout d'un streamer ou de plusieurs, filtre, retrait, suggestions d'après les raids, sauvegardes, confirmations, états vide, chargement et erreur.
+- **Corrigé en clair** : le titre « Zone de danger » (rouge sur violet) est rose clair ; la jauge des places a une piste visible ; les champs ont un anneau de focus net au clavier.
+- Seule la Carte n'est pas reprise. Les rapports PDF, le CSV et les images de partage ne changent pas.

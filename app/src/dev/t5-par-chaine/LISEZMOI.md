@@ -168,3 +168,10 @@ Le prototype s'ouvre sur la **Vue d'ensemble** (`?page=overview`, onglets `?ense
 Mesuré en clair à 1440, 390 et 320 px, démo et états fictifs : texte à 4,5:1 au moins, interface et repères de focus à 3:1 au moins, texte
 sélectionné à 4,5:1 au moins, aucun débordement de page, aucune animation en boucle en mouvement réduit, 0 requête, 0 erreur. Identiques
 en sombre : à 320 px l'infobulle d'une courbe peut dépasser le bord du graphique, et les tableaux du Hall of Fame défilent dans leur zone.
+
+## Lot Réglages (OPT-T7, 2.6.10, 22/12)
+
+**Réglages** rejoint le prototype (`?page=settings`, onglets `?reglages=chaines|connexions|donnees`) : seule la **Carte** reste grisée. La démo
+de l'application montre là de vrais noms de chaînes (anomalie OPT-A1) ; le prototype garde sa liste fictive (orbitale, perseide, cassiope,
+novae). Rien n'est enregistré : stockage en mémoire, réseau coupé ; « Générer un jeton » échoue donc volontairement, sans requête. Ne saisis
+pas de vraie clé. Mêmes mesures et mêmes résultats qu'au lot précédent ; à 320 px les trois onglets défilent de 10 px (identique en sombre).
