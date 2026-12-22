@@ -8,6 +8,7 @@ import { ChannelAvatar } from "@/components/channel-avatar"
 import { Section, panel } from "@/components/overview/parts"
 import { fmt, pct } from "@/lib/format"
 import { chanSizes, type ChanSizes } from "@/lib/reach"
+import { useTeinte } from "@/lib/teinte"
 import { bySize, rankOf } from "@/lib/universe"
 import { cn } from "@/lib/utils"
 import { usePhone } from "@/lib/use-phone"
@@ -20,6 +21,7 @@ const C0 = 180
 export const ALSO_BASE_MIN = 30
 
 function System({ ch, near, sizes, showShare }: { ch: ChannelData["ch"]; near: ChannelData["also"]; sizes: Map<string, number> | null; showShare: boolean }) {
+  const teinte = useTeinte()
   const phone = usePhone() // sur téléphone le dessin est réduit : noms plus gros, sans les pourcentages (ils sont dans « Écrivent aussi chez »)
   const maxShare = Math.max(...near.map((a) => a.share), 0.0001)
   const mine = sizes?.get(ch.c) ?? null
@@ -32,17 +34,17 @@ function System({ ch, near, sizes, showShare }: { ch: ChannelData["ch"]; near: C
   })
   return (
     <svg viewBox="-40 -10 440 390" role="img" aria-label={`${ch.c} au centre, entourée de ${near.map((a) => a.c).join(", ")} : plus une chaîne est proche, plus elles ont de viewers actifs en commun.`} className="mx-auto w-full max-w-[440px]">
-      {[64, 104, 134].map((d) => <circle key={d} cx={C0} cy={C0} r={d} fill="none" strokeWidth={1} style={{ stroke: "var(--map-link)", strokeOpacity: 0.1 }} />)}
+      {[64, 104, 134].map((d) => <circle key={d} cx={C0} cy={C0} r={d} fill="none" strokeWidth={1} style={{ stroke: "var(--map-link)", strokeOpacity: "var(--orbite-opacite, 0.1)" }} />)}
       {nodes.map(({ a, x, y }) => (
-        <line key={a.c} x1={C0} y1={C0} x2={x} y2={y} strokeLinecap="round" strokeWidth={1 + 2.5 * (a.share / maxShare)} style={{ stroke: "var(--map-link)", strokeOpacity: 0.18 + 0.3 * (a.share / maxShare) }} />
+        <line key={a.c} x1={C0} y1={C0} x2={x} y2={y} strokeLinecap="round" strokeWidth={1 + 2.5 * (a.share / maxShare)} style={{ stroke: "var(--map-link)", strokeOpacity: `var(--lien-opacite, ${0.18 + 0.3 * (a.share / maxShare)})` }} />
       ))}
       <circle cx={C0} cy={C0} r={r(mine) + 6} style={{ fill: ch.color, opacity: 0.14 }} />
-      <circle cx={C0} cy={C0} r={r(mine)} style={{ fill: ch.color }} />
+      <circle cx={C0} cy={C0} r={r(mine)} style={{ fill: teinte(ch.color) }} />
       <text x={C0} y={C0 + r(mine) + 20} textAnchor="middle" className="fill-foreground text-[15px] font-semibold max-sm:text-[21px]">{ch.c}</text>
       {nodes.map(({ a, x, y, ang, rad }) => (
         <g key={a.c}>
           <circle cx={x} cy={y} r={rad + 4} style={{ fill: a.color, opacity: 0.12 }} />
-          <circle cx={x} cy={y} r={rad} style={{ fill: a.color }} />
+          <circle cx={x} cy={y} r={rad} style={{ fill: teinte(a.color) }} />
           <text x={x + (rad + 7) * Math.cos(ang)} y={y + (rad + 7) * Math.sin(ang) + 4} textAnchor={Math.cos(ang) > 0.3 ? "start" : Math.cos(ang) < -0.3 ? "end" : "middle"} className="fill-foreground text-[13px] font-medium max-sm:text-[19px]">
             {a.c.length > 13 ? a.c.slice(0, 12) + "…" : a.c}
             {showShare && !phone && <tspan className="fill-muted-foreground font-normal" dx="5">{pct(a.share)}</tspan>}

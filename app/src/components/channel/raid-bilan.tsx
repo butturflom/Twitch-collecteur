@@ -76,7 +76,7 @@ function Row({ r }: { r: RaidBilanRow }) {
       </dl>
       <div className="min-w-0 text-xs leading-relaxed">
         {/* le verdict en badge court, toujours en toutes lettres (la couleur ne porte rien seule) : cyan pour la seule hausse lisible */}
-        <Badge variant="outline" className={cn("h-auto min-h-6 max-w-full px-2 py-0.5 text-left text-[12px] whitespace-normal", r.readable ? "border-accent-cyan/60 font-semibold text-accent-cyan" : "border-input font-medium text-muted-foreground")}>{verdict(r)}</Badge>
+        <Badge variant="outline" className={cn("h-auto min-h-6 max-w-full px-2 py-0.5 text-left text-[12px] whitespace-normal", r.readable ? "border-accent-cyan/60 font-semibold text-(--accent-texte)" : "border-input font-medium text-muted-foreground")}>{verdict(r)}</Badge>
         {r.msgBefore != null && r.msgAfter != null && (
           <p className="mt-1 text-dusk">Messages par minute : {fmt1(r.msgBefore)} avant, {fmt1(r.msgAfter)} après</p>
         )}

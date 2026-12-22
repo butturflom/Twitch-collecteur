@@ -1078,3 +1078,11 @@ Couche de jetons et mécanisme de thème (lot OPT-T4). **Aucun changement visibl
 - **Jetons de rôle** (`app/src/index.css` : surfaces, texte, bordures, actions, états) ; les anciens noms restent, en alias, et `legacy.css` pointe vers ces rôles. Canvas (planètes, ciel de la Carte, images de partage) et rapport PDF lisent `app/src/lib/jetons.ts` ; `scripts/rapport-mensuel.mjs` garde ses valeurs, dont la parité est testée.
 - **Thème** (`app/src/lib/theme.ts`) : sombre, clair ou système, défaut voulu : celui du système (D21-2). Interrupteur coupé dans `app/src/main.tsx` : la production rend toujours le sombre et les valeurs claires, candidates et non validées à l'écran, ne sont pas dans `twitch-overlap.html`.
 - **Démo** (`npm run dev`) : `?demo=…&theme=clair|sombre|systeme` pour les captures et les contrôles. Le clair est partiel : Carte (ciel), images de partage, rapports, couleurs de données et d'état, et classes écrites en dur dans les composants restent sombres.
+
+## Tableau de bord 2.6.3 (22/12/2026)
+
+Le thème clair « Vif » passe dans les vrais composants de la page Par chaîne, de la barre latérale et du haut de page (lot OPT-T6). **En production, rien ne change de couleur** : le tableau de bord reste sombre, sans sélecteur de thème, et les valeurs claires ne sont pas dans `twitch-overlap.html`. Aucun calcul, aucune requête ni donnée modifiés. **`schema.sql` n'est pas à rejouer** ; collecteur inchangé.
+
+- **Mouvement réduit** : les chevrons « Afficher les autres » ne tournent plus en animation quand l'ordinateur demande moins de mouvement. C'est le seul changement visible en production.
+- **Couleurs** : celles qui étaient écrites en dur dans ces composants sont devenues des rôles (`app/src/index.css`, mêmes valeurs qu'avant en sombre) que `app/src/themes/clair-candidat.css` redéfinit en clair. Les couleurs des chaînes sont assombries à l'affichage en clair seulement (`app/src/lib/teinte.ts`).
+- **Clair** (en démo seulement, `?demo=channel&theme=clair`) : repris pour Par chaîne et le cadre. Les autres pages gardent des défauts de lisibilité ; la Carte garde son ciel sombre, mais ses panneaux ne sont pas encore au point en clair.

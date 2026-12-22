@@ -69,8 +69,8 @@ export function ChannelSwitcher({ list, current, className, attr = "data-open", 
         type="button"
         aria-label={`Changer de chaîne (${current === ALL ? "toutes les chaînes affichées" : `chaîne affichée : ${current}`})`}
         className={cn(
-          "inline-flex min-h-12 items-center gap-2 rounded-xl border border-glass-edge bg-white/[.04] px-3.5 text-[13.5px] font-medium text-foreground transition-colors sm:min-h-10",
-          "hover:border-input hover:bg-white/[.07] focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none data-[state=open]:border-accent-cyan",
+          "inline-flex min-h-12 items-center gap-2 rounded-xl border border-(--commande-bord) bg-(--commande-fond) px-3.5 text-[13.5px] font-medium text-foreground transition-colors sm:min-h-10",
+          "hover:border-input hover:bg-(--commande-survol) focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none data-[state=open]:border-accent-cyan",
           className,
         )}
       >
@@ -121,7 +121,7 @@ export function ChannelSwitcher({ list, current, className, attr = "data-open", 
                   onClick={() => setOpen(false)}
                   className={cn(
                     "flex min-h-11 cursor-pointer items-center gap-2.5 rounded-lg px-2.5 text-[13.5px] [&>*]:pointer-events-none",
-                    i === active ? "bg-accent-indigo/60 text-white shadow-[inset_0_0_0_1px_var(--accent-cyan)]" : "text-foreground",
+                    i === active ? "bg-(--option-fond) text-(--option-encre) shadow-(--option-ombre)" : "text-foreground",
                   )}
                 >
                   {x.c === ALL ? (
@@ -134,7 +134,7 @@ export function ChannelSwitcher({ list, current, className, attr = "data-open", 
                   )}
                   <span className="min-w-0 flex-1 truncate">{x.c === ALL ? "Toutes les chaînes" : x.c}</span>
                   {x.live && <span className="text-xs text-muted-foreground">en direct</span>}
-                  {x.c === current && <Check aria-label="chaîne affichée" className="size-4 shrink-0 text-accent-cyan" />}
+                  {x.c === current && <Check aria-label="chaîne affichée" className="size-4 shrink-0 text-(--accent-texte)" />}
                 </li>
               ))}
             </ul>

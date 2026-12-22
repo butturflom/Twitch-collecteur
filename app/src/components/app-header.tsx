@@ -41,7 +41,7 @@ function StatusPill() {
         <Popover.Trigger
           type="button"
           aria-label={spoken ? `État : ${spoken}. Afficher le détail` : "État du relevé"}
-          className="group flex min-w-0 cursor-pointer items-center rounded-full border border-glass-edge bg-white/[.04] px-3 text-xs font-medium text-zinc-400 tabular-nums shadow-inset-top transition-colors hover:border-white/20 hover:text-zinc-200 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none data-[state=open]:border-white/20 data-[state=open]:text-zinc-200 max-[599px]:col-span-full max-[599px]:row-start-2 max-[599px]:h-12 max-[599px]:w-full max-[599px]:gap-2 max-[599px]:text-[13px] min-[600px]:h-9 min-[600px]:max-w-[min(520px,45vw)] min-[600px]:flex-none lg:flex-initial"
+          className="group flex min-w-0 cursor-pointer items-center rounded-full border border-(--commande-bord) bg-(--commande-fond) px-3 text-xs font-medium text-zinc-400 tabular-nums shadow-inset-top transition-colors hover:border-(--commande-bord-survol) hover:text-zinc-200 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none data-[state=open]:border-(--commande-bord-survol) data-[state=open]:text-zinc-200 max-[599px]:col-span-full max-[599px]:row-start-2 max-[599px]:h-12 max-[599px]:w-full max-[599px]:gap-2 max-[599px]:text-[13px] min-[600px]:h-9 min-[600px]:max-w-[min(520px,45vw)] min-[600px]:flex-none lg:flex-initial"
         >
           <span id="dot" className="dot" />
           {/* barre d'état : problème · état en toutes lettres (jamais réduit au point), et sur mobile l'heure du dernier relevé */}
@@ -132,7 +132,7 @@ export function AppHeader({ title, onMenu }: { title: string; onMenu: () => void
   // (App.tsx) : la barre reste sur une ligne (deux sous 600 px : la barre d'état prend la seconde, pleine largeur).
   // Si la ligne manque entre 1024 et 1440 px, l'état et les commandes passent à la ligne ; le titre et les filtres restent en haut.
   return (
-    <header className="surface-glass sticky top-0 z-20 grid grid-cols-[auto_minmax(0,1fr)_auto_auto] items-center gap-x-2 gap-y-2 border-b px-4 py-2 min-[600px]:flex min-[600px]:min-h-[58px] min-[600px]:flex-wrap min-[600px]:gap-x-3 min-[600px]:px-7 lg:gap-x-5">
+    <header data-surface="chrome" className="surface-glass sticky top-0 z-20 grid grid-cols-[auto_minmax(0,1fr)_auto_auto] items-center gap-x-2 gap-y-2 border-b px-4 py-2 min-[600px]:flex min-[600px]:min-h-[58px] min-[600px]:flex-wrap min-[600px]:gap-x-3 min-[600px]:px-7 lg:gap-x-5">
       {VITRINE && <VitrineBandeau />}
       <Button variant="secondary" size="icon" className="size-12 border border-input min-[600px]:size-10 lg:hidden" aria-label="Ouvrir la navigation" onClick={onMenu}>
         <Menu />
@@ -143,7 +143,7 @@ export function AppHeader({ title, onMenu }: { title: string; onMenu: () => void
       <Button id="btnStart" hidden={VITRINE} title="Démarrer l'écoute" aria-label="Démarrer l'écoute" className="size-12 px-0 shadow-action min-[600px]:h-12 min-[600px]:w-auto min-[600px]:px-4">
         <Play className="fill-current" /><span className="hidden min-[600px]:inline">Démarrer l'écoute</span>
       </Button>
-      <Button id="btnStop" hidden={VITRINE} variant="secondary" title="Arrêter" aria-label="Arrêter" className="size-12 border border-glass-edge bg-white/[.04] px-0 transition-colors duration-200 hover:bg-white/[.08] min-[600px]:h-10 min-[600px]:w-auto min-[600px]:px-4" disabled>
+      <Button id="btnStop" hidden={VITRINE} variant="secondary" title="Arrêter" aria-label="Arrêter" className="size-12 border border-(--commande-bord) bg-(--commande-fond) px-0 transition-colors duration-200 hover:bg-(--commande-survol-fort) min-[600px]:h-10 min-[600px]:w-auto min-[600px]:px-4" disabled>
         <Square className="fill-current" /><span className="hidden min-[600px]:inline">Arrêter</span>
       </Button>
     </header>

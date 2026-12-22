@@ -132,6 +132,68 @@
   --sidebar-ring: var(--accent-cyan);
 }
 
+/* Rôles lus par les composants (OPT-T6), là où une couleur était écrite en dur. Les valeurs sont celles du thème sombre,
+   inchangées ; le thème clair candidat les redéfinit (themes/clair-candidat.css). « color-mix … » reproduit les classes
+   Tailwind d'avant (bg-white/[.04] et semblables). */
+:root {
+  /* graphiques (attributs SVG) */
+  --graphe-axe: #868693;
+  --graphe-texte: #9a9aa8;
+  --graphe-grille: rgba(255, 255, 255, .06);
+  --graphe-trou: rgba(154, 154, 168, .08);
+  --graphe-surface: #121217;
+  --graphe-reticule: rgba(255, 255, 255, .35);
+  --graphe-survol: brightness(1.25);
+  --graphe-estompe: 0.7; /* les autres barres pendant un survol */
+  --serie-moyenne: #9a9aa8; /* « Moyenne » de l'historique */
+  /* élément choisi : filtres du haut de page et onglets */
+  --choix-fond: var(--accent-indigo);
+  --choix-encre: #ffffff;
+  --choix-compte: color-mix(in oklab, #ffffff 80%, transparent);
+  --choix-ombre: inset 0 0 0 1px var(--accent-cyan);
+  /* bascules 30 / 90 jours et Graphique / Tableau */
+  --bascule-fond: transparent;
+  --bascule-choix-fond: var(--accent);
+  --bascule-choix-encre: var(--text-primary);
+  --bascule-choix-ombre: 0 0 0 1px var(--input);
+  /* sélecteur de chaîne : option active de la liste */
+  --option-fond: color-mix(in oklab, var(--accent-indigo) 60%, transparent);
+  --option-encre: #ffffff;
+  --option-ombre: inset 0 0 0 1px var(--accent-cyan);
+  --accent-texte: var(--accent-cyan); /* cyan porté par un texte ou une icône */
+  /* barre latérale */
+  --nav-actif-fond: color-mix(in oklab, var(--accent-indigo) 45%, transparent);
+  --nav-actif-encre: #ffffff;
+  --nav-actif-icone: var(--primary-soft);
+  --nav-survol: color-mix(in oklab, #ffffff 5%, transparent);
+  /* commandes posées en voile : sélecteur de chaîne, état, Arrêter */
+  --commande-fond: color-mix(in oklab, #ffffff 4%, transparent);
+  --commande-bord: var(--glass-edge);
+  --commande-survol: color-mix(in oklab, #ffffff 7%, transparent);
+  --commande-survol-fort: color-mix(in oklab, #ffffff 8%, transparent);
+  --commande-bord-survol: color-mix(in oklab, #ffffff 20%, transparent);
+  --commande-lat-fond: color-mix(in oklab, #ffffff 5%, transparent);
+  --commande-lat-survol: color-mix(in oklab, #ffffff 9%, transparent);
+  /* voiles : gouttières et encarts, survols de ligne, onglet survolé, filtre survolé */
+  --encart-fond: color-mix(in oklab, #ffffff 3%, transparent);
+  --filtres-fond: color-mix(in oklab, #ffffff 3%, transparent);
+  --onglet-survol: color-mix(in oklab, #ffffff 5%, transparent);
+  --filtre-survol: color-mix(in oklab, #ffffff 6%, transparent);
+  /* barres de part : piste, repère de la barre pleine, filet sous une valeur de tableau */
+  --piste: color-mix(in oklab, #ffffff 7%, transparent);
+  --piste-fine: color-mix(in oklab, #ffffff 5%, transparent);
+  --piste-repere: color-mix(in oklab, #ffffff 30%, transparent);
+  --piste-cellule: rgba(255, 255, 255, .06);
+  /* message « Commande copiée » */
+  --retour-fond: oklch(62.7% 0.194 149.214); /* green-600 */
+  /* ombres nommées (@theme ci-dessous) */
+  --ombre-action: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 6px 16px -8px rgba(58, 34, 168, 0.8);
+  --ombre-bulle: 0 25px 50px -12px rgba(0, 0, 0, 0.6);
+  --ombre-infobulle: 0 18px 40px -12px rgba(0, 0, 0, 0.9);
+  --ombre-nav: 0 0 0 1px rgba(255, 255, 255, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 8px 20px -12px rgba(0, 0, 0, 0.9);
+  --ombre-carte: 0 12px 32px -20px rgba(0, 0, 0, 0.9);
+}
+
 /* Palette des données (DESIGN.md §8, choix de l'utilisateur du 09/12 : « nouvelle palette pour toutes les données »). Elle remplace
    les violets et roses de l'ancienne charte partout où ils portent une donnée ; les couleurs propres des chaînes (PAL, planètes) n'en
    font pas partie. Le cyan reste réservé à l'actif, au pic et à la valeur gagnante ; l'indigo ne marque jamais seul.
@@ -327,22 +389,22 @@
   --color-star-gold: var(--star-gold);
   --color-star-core: var(--star-core);
   /* ombres nommées (DESIGN.md, Shadow Vocabulary) : jamais de couleur écrite dans une classe */
-  --shadow-action: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 6px 16px -8px rgba(58, 34, 168, 0.8);
+  --shadow-action: var(--ombre-action);
   --shadow-well: inset 0 1px 2px rgba(0, 0, 0, 0.6);
   --shadow-select: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 0 0 1px rgba(117, 223, 245, 0.35);
   --shadow-glint: 0 0 6px 2px rgba(255, 255, 255, 0.6);
   --shadow-inset-top: inset 0 1px 0 rgba(255, 255, 255, 0.04);
-  --shadow-popover: 0 25px 50px -12px rgba(0, 0, 0, 0.6);
-  --shadow-tooltip: 0 18px 40px -12px rgba(0, 0, 0, 0.9);
+  --shadow-popover: var(--ombre-bulle);
+  --shadow-tooltip: var(--ombre-infobulle);
   --shadow-drawer: 0 24px 80px -10px rgba(0, 0, 0, 0.95);
-  --shadow-nav-active: 0 0 0 1px rgba(255, 255, 255, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 8px 20px -12px rgba(0, 0, 0, 0.9);
+  --shadow-nav-active: var(--ombre-nav);
   --shadow-rail: 0 0 8px rgba(117, 223, 245, 0.45);
   --shadow-pip: 0 0 8px rgba(117, 223, 245, 0.5);
   --shadow-field-well: inset 0 1px 2px rgba(0, 0, 0, 0.35);
   --shadow-thumb: 0 0 0 1px var(--input), 0 1px 2px rgba(0, 0, 0, 0.4);
   --shadow-panel: inset 0 1px 0 rgba(255, 255, 255, 0.035), 0 12px 32px -20px rgba(0, 0, 0, 0.9);
   /* cartes (lot D2) : une ombre portée seule, aucun reflet ni halo */
-  --shadow-flat: 0 12px 32px -20px rgba(0, 0, 0, 0.9);
+  --shadow-flat: var(--ombre-carte);
   --shadow-focus-soft: 0 0 0 3px rgba(117, 223, 245, 0.1);
   --color-cosmic-black: var(--cosmic-black);
   --color-surface-solid: var(--surface-solid);

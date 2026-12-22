@@ -25,6 +25,9 @@ export const CIEL = {
   nebuleuseCyanRgb: "117,223,245",
 } as const
 
+/** Couleurs des chaînes (données) en thème clair : mêmes teintes, assombries et un peu plus saturées (lib/teinte.ts). */
+export const CHAINE_CLAIR = { luminosite: 0.78, saturation: 1.35 } as const
+
 /** Rendu des planètes (lib/planet.ts) : lumière et ombre d'un volume, indépendantes du thème ; la couleur est celle de la chaîne. */
 export const PLANETE = {
   sonde: "#808080", // repli si la couleur d'une chaîne est illisible par le canvas

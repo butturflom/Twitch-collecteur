@@ -120,7 +120,7 @@ export default function App() {
       <a
         href="#contenu"
         onClick={(e) => { e.preventDefault(); const m = document.getElementById("contenu"); m?.focus({ preventScroll: true }); m?.scrollIntoView({ block: "start" }) }}
-        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] focus:inline-flex focus:min-h-11 focus:items-center focus:rounded-lg focus:border focus:border-white/25 focus:bg-zinc-950 focus:px-4 focus:text-sm focus:font-semibold focus:text-white focus:shadow-popover focus:outline-2 focus:outline-offset-2 focus:outline-primary-soft"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] focus:inline-flex focus:min-h-11 focus:items-center focus:rounded-lg focus:border focus:border-white/25 focus:bg-zinc-950 focus:px-4 focus:text-sm focus:font-semibold focus:text-(--text-on-action) focus:shadow-popover focus:outline-2 focus:outline-offset-2 focus:outline-primary-soft"
       >
         Aller au contenu
       </a>
@@ -134,7 +134,7 @@ export default function App() {
       />
       <div className="min-w-0 lg:pl-[248px]">
         <AppHeader title={title} onMenu={() => setNavOpen(true)} />
-        <main id="contenu" tabIndex={-1} className={cn("mx-auto px-4 pb-16 outline-none sm:px-7", tab === "map" ? "max-w-none pt-3.5 pb-0" : "max-w-[1320px]")}>
+        <main id="contenu" data-surface="fond" tabIndex={-1} className={cn("mx-auto px-4 pb-16 outline-none sm:px-7", tab === "map" ? "max-w-none pt-3.5 pb-0" : "max-w-[1320px]")}>
           {/* tête de page : le titre est dans la barre supérieure ; ici, ce que montre la page et la plage de la période. Sous 1024 px,
               les filtres globaux viennent ici (la barre supérieure n'a plus la place). Rien sur la Carte, qui a ses filtres dans son menu. */}
           {tab !== "map" && (

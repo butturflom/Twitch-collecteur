@@ -53,7 +53,7 @@ function Segmented({ label, seg, id, k }: { label: string; seg: Seg; id: string;
   return (
     <div role="group" aria-label={label} className="flex min-w-0 items-center gap-2">
       <span aria-hidden className="shrink-0 text-xs font-medium text-dusk">{label}</span>
-      <div className="flex min-w-0 flex-wrap gap-0.5 rounded-xl border border-glass-edge bg-white/[.03] p-0.5">
+      <div data-filtres="" className="flex min-w-0 flex-wrap gap-0.5 rounded-xl border border-(--commande-bord) bg-(--filtres-fond) p-0.5">
         {seg.items.map((it) => (
           <button
             key={it.k}
@@ -65,12 +65,12 @@ function Segmented({ label, seg, id, k }: { label: string; seg: Seg; id: string;
               "focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
               // choisi : remplissage indigo, liseré cyan, texte clair ; l'indigo ne marque jamais seul (DESIGN.md §3)
               it.on
-                ? "bg-accent-indigo text-white shadow-[inset_0_0_0_1px_var(--accent-cyan)]"
-                : "text-muted-foreground hover:bg-white/[.06] hover:text-foreground",
+                ? "bg-(--choix-fond) text-(--choix-encre) shadow-(--choix-ombre)"
+                : "text-muted-foreground hover:bg-(--filtre-survol) hover:text-foreground",
             )}
           >
             {it.label}
-            {it.count && <span className={cn("text-[11.5px] tabular-nums", it.on ? "text-white/80" : "text-dusk")}>{it.count}</span>}
+            {it.count && <span className={cn("text-[11.5px] tabular-nums", it.on ? "text-(--choix-compte)" : "text-dusk")}>{it.count}</span>}
           </button>
         ))}
       </div>

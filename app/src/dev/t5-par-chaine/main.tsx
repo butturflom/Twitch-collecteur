@@ -76,7 +76,7 @@ function Selecteur() {
   }, [])
 
   return (
-    <div className="t5-barre">
+    <div className="t5-barre" data-surface="chrome">
       <p className="t5-titre">Prototype OPT-T5 · données fictives</p>
       <fieldset className="t5-choix">
         <legend className="t5-cache">Thème</legend>

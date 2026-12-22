@@ -37,9 +37,9 @@ describe("jetons", () => {
   it("chaque alias se résout, sans cycle, dans les deux thèmes", () => {
     for (const v of [sombre, clair]) for (const nom of v.keys()) resoudre(v, nom)
   })
-  it("le thème clair ne redéfinit que des noms qui existent (les gris zinc viennent du @theme de Tailwind)", () => {
+  it("le thème clair ne redéfinit que des noms qui existent (sauf sa palette --clair-* et les gris zinc du @theme de Tailwind)", () => {
     for (const nom of variables(lire("app/src/themes/clair-candidat.css")).keys())
-      if (!nom.startsWith("--color-zinc-")) assert.ok(sombre.has(nom), nom)
+      if (!/^--(color-zinc-|clair-|lien-opacite|orbite-opacite|ok$|bad$)/.test(nom)) assert.ok(sombre.has(nom), nom)
   })
   it("le rapport mensuel garde les couleurs des rapports de l'application", () => {
     const style = lire("scripts/rapport-mensuel.mjs").match(/<style>([\s\S]*?)<\/style>/)![1]
