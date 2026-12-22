@@ -46,6 +46,26 @@ dégradés, photos et planètes ne sont pas mesurés, et la saturation d'un filt
 | C8 états | trois onglets, infobulles (courbe, barres, définition), vue tableau, menu d'état, sélecteur ouvert et filtré, indicateurs dépliés, lives précédents, navigation mobile, chaîne en direct et hors ligne | |
 | C9 isolement | **réussi** : `twitch-overlap.html` identique octet pour octet ; 0 requête, 0 erreur ; 51 noms réels cherchés, 0 trouvé | |
 
+## Deuxième version du clair (22/12)
+
+Retour de l'utilisateur sur la première version : « On le garde pour la suite mais je le trouve bien trop pâle » (D22-3). Le prototype
+propose deux forces, à choisir en bas de page (`?force=soutenu|vif`). Le sombre n'a pas changé.
+
+| Rôle | Première version | Soutenu (par défaut) | Vif |
+|---|---|---|---|
+| Fond des pages | #AAA0C5 | #AB94EE | #7440D8 |
+| Barre latérale | #C2B9D7, texte sombre | #4B2CA3, texte clair | #32167A, texte clair |
+| Cartes et en-tête | #F5F2FA | #FFFFFF | #FFFFFF |
+| Texte posé sur le fond | #211B35, #2F2845 | #1A1233, #241748 | #FFFFFF, #F3ECFF |
+| Onglet ou bascule choisi | lavande, contour violet | violet plein #9254E8, texte blanc | idem |
+| Couleurs des chaînes | 68 % de luminosité | 78 %, plus saturées | idem |
+
+Mesures refaites en clair, pour chaque force : texte, 19 états, 0 raté, minimum 4,51 ; interface, 19 états, 0 raté, minimum 3,06 ; clavier, 0
+repère de focus sous 3:1 ; aucun débordement de page à 320 et 390 px ; mêmes chiffres que le sombre ; 0 requête, 0 erreur. Poids :
+1 423 400 octets (+59 Kio sur la production). Ces deux palettes s'écartent du « violet désaturé » F03 de l'OADS, à la demande de l'utilisateur.
+
+Les tableaux au-dessus et au-dessous décrivent la première version.
+
 ## Ajustements de couleurs (thème clair)
 
 Contraste donné face au fond le plus défavorable où la couleur sert. « — » : l'OADS ne donne pas de valeur pour ce rôle.

@@ -25,6 +25,30 @@ body { padding-bottom: 72px; }
 .t5-note { margin: 0; width: 100%; text-align: center; font-size: 12px; color: var(--text-secondary); }
 .t5-note:empty { display: none; }
 
+/* ---------- thème clair renforcé (retour de l'utilisateur, 22/12 : « bien trop pâle ») : deux forces, à choisir à l'écran ---------- */
+:root[data-theme="clair"] {
+  --c-carte: #ffffff; --c-second: #efe8fd; --c-bord: #d5c6f7; --c-texte: #1a1233; --c-texte2: #514670; --c-champ: #6a5a94;
+  --c-action: #9254e8; --c-choisi: #e2d3ff; --c-chaine: 0.78;
+  --c-lat-texte: #e6dcff; --c-lat-trait: rgba(255, 255, 255, 0.28);
+}
+:root[data-theme="clair"]:not([data-force="vif"]) { /* soutenu */
+  --c-fond: #ab94ee; --c-hors: #241748; --c-titre: #1a1233; --c-fort: #4c1d95; --c-lateral: #4b2ca3; --c-lat-survol: #5f3fbd; --c-anneau: #4c1d95;
+}
+:root[data-theme="clair"][data-force="vif"] {
+  --c-fond: #7440d8; --c-hors: #f3ecff; --c-titre: #ffffff; --c-fort: #5b21b6; --c-lateral: #32167a; --c-lat-survol: #472596; --c-anneau: #ffffff;
+}
+/* mêmes rôles, noms du thème candidat (clair-candidat.css) */
+:root[data-theme="clair"] {
+  --surface-base: var(--c-fond); --surface-legacy-base: var(--c-fond);
+  --surface-raised: var(--c-carte); --surface-overlay: var(--c-carte); --glass: var(--c-carte); --glass-dense: var(--c-carte); --surface-legacy-card: var(--c-carte); --surface-legacy-input: var(--c-carte); --color-zinc-950: var(--c-carte);
+  --surface-sunken: var(--c-second); --surface-secondary: var(--c-second); --surface-hover: var(--c-second); --surface-legacy-secondary: var(--c-second); --cosmic-black: var(--c-second); --color-zinc-900: var(--c-second);
+  --surface-accent: var(--c-bord); --border-subtle: var(--c-bord); --border-input: var(--c-bord); --border-raised: var(--c-bord); --surface-legacy-accent: var(--c-bord); --border-legacy-subtle: var(--c-bord); --border-legacy-strong: var(--c-bord); --border-legacy-grid: var(--c-bord); --color-zinc-700: var(--c-bord); --color-zinc-800: var(--c-bord);
+  --surface-sidebar: var(--c-lateral); --surface-legacy-sidebar: var(--c-lateral);
+  --text-primary: var(--c-texte); --text-on-action: var(--c-texte); --text-legacy-primary: var(--c-texte);
+  --text-secondary: var(--c-texte2); --text-muted: var(--c-texte2); --text-legacy-secondary: var(--c-texte2); --text-legacy-muted: var(--c-texte2);
+  --color-zinc-400: var(--c-texte2); --color-zinc-500: var(--c-texte2); --color-zinc-600: var(--c-texte2);
+}
+
 /* ---------- thème clair : retouches ---------- */
 /* 1. états, données, rôles sans candidate dans l'OADS */
 :root[data-theme="clair"] {
@@ -38,30 +62,30 @@ body { padding-bottom: 72px; }
   --data-2: #4d5a94;
   --data-3: #6c79b0;
   --data-seq-rgb: 77, 90, 148;
-  --border-field: #625b75;
-  --action-focus: #5b21b6;
-  --primary: #5b21b6;          /* liens, repères actifs et anneaux de focus, lisibles jusque sur le fond */
-  --accent-cyan: #9254e8;      /* contour de sélection (D22-1) */
-  --primary-strong: #9254e8;   /* boutons d'action, texte blanc : violet validé par l'utilisateur (D22-1), 4,51:1 */
-  --accent-indigo: #e4d7fb;    /* remplissage de l'élément choisi : lavande, avec contour violet */
-  --primary-soft: #5b21b6;
+  --border-field: var(--c-champ);
+  --action-focus: var(--c-fort);
+  --primary: var(--c-fort);          /* liens, repères actifs et anneaux de focus, lisibles jusque sur le fond */
+  --accent-cyan: var(--c-action);      /* contour de sélection (D22-1) */
+  --primary-strong: var(--c-action);   /* boutons d'action, texte blanc : violet validé par l'utilisateur (D22-1), 4,51:1 */
+  --accent-indigo: var(--c-choisi);    /* remplissage de l'élément choisi : lavande, avec contour violet */
+  --primary-soft: var(--c-fort);
   --violet-ink: #3b1682;
   --violet-hover: #3b1682;
-  --dream-cyan: #5b21b6;
+  --dream-cyan: var(--c-fort);
   --live-red: #c4162c;
   --live-ink: #8f0f20;
   --live-wash: #fde3e6;
   --live-edge: #c4162c;
-  --idle: #625b75;
-  --state-ink-icon: #5b21b6;
-  --state-skeleton: #e8e2f0;
-  --state-skeleton-lit: #f5f2fa;
+  --idle: var(--c-champ);
+  --state-ink-icon: var(--c-fort);
+  --state-skeleton: var(--c-second);
+  --state-skeleton-lit: var(--c-carte);
   --state-error-bg: #fde8e8;
   --state-error-edge: #a81b12;
   --state-error-wash: rgba(168, 27, 18, 0.1);
   --state-error-title: #7f1210;
   --map-link: #4d5a94;
-  --chatcn-shadow-sm: 0 0 0 1px #d3c9e2, 0 10px 24px -18px rgba(33, 27, 53, 0.45);
+  --chatcn-shadow-sm: 0 0 0 1px var(--c-bord), 0 10px 24px -18px rgba(33, 27, 53, 0.45);
   --shadow-flat: 0 10px 24px -18px rgba(33, 27, 53, 0.45);
   --shadow-popover: 0 20px 40px -16px rgba(33, 27, 53, 0.45);
 }
@@ -70,51 +94,57 @@ body { padding-bottom: 72px; }
 [data-theme="clair"] .shadow-popover { box-shadow: 0 20px 40px -14px rgba(33, 27, 53, 0.4); }
 [data-theme="clair"] .shadow-action:not(:focus-visible) { box-shadow: 0 6px 14px -8px rgba(91, 33, 182, 0.6); }
 
-/* 2. texte secondaire et discret : la valeur F03 reste dans les cartes ; hors carte (fond #AAA0C5) et dans la barre latérale, plus soutenue */
+/* 2. texte secondaire et discret : la valeur F03 reste dans les cartes ; hors carte (sur le fond) et dans la barre latérale, plus soutenue */
 [data-theme="clair"] main,
 [data-theme="clair"] aside,
-[data-theme="clair"] header { --muted-foreground: #2f2845; --dusk: #2f2845; }
+[data-theme="clair"] header { --muted-foreground: var(--c-hors); --dusk: var(--c-hors); }
 [data-theme="clair"] :is(.to2-card, .to2-state, table, [data-radix-popper-content-wrapper]),
-[data-theme="clair"] :is(header, aside) :is(button, [role="group"] > div) { --muted-foreground: #575069; --dusk: #575069; }
+[data-theme="clair"] :is(header, aside) :is(button, [role="group"] > div) { --muted-foreground: var(--c-texte2); --dusk: var(--c-texte2); }
 [data-theme="clair"] :is(main, aside, header) { --state-ink: var(--muted-foreground); }
 
-/* 3. barre latérale (fond F03 #C2B9D7) : gris des composants, élément actif */
-[data-theme="clair"] aside { background: #c2b9d7; --color-zinc-400: #2f2845; --color-zinc-500: #3d3655; box-shadow: none; }
-[data-theme="clair"] aside button:hover { background: #d3c9e2; }
-[data-theme="clair"] aside button[aria-current="page"] { background: #e4d7fb; color: #211b35; box-shadow: inset 0 0 0 2px #7c3aed; }
-[data-theme="clair"] aside button[aria-current="page"] svg { color: #5b21b6; }
-[data-theme="clair"] aside .text-signal-green { color: #0c4a2c; }
+/* 3. barre latérale : violet profond, texte clair ; élément actif en blanc */
+[data-theme="clair"] aside {
+  background: var(--c-lateral); border-color: transparent; box-shadow: none; color: #fff;
+  --foreground: #fff; --muted-foreground: var(--c-lat-texte); --dusk: var(--c-lat-texte); --state-ink: var(--c-lat-texte); --border: var(--c-lat-trait); --ring: #fff; --primary: #fff;
+  --color-zinc-50: #fff; --color-zinc-100: #fff; --color-zinc-200: #fff; --color-zinc-300: #fff; --color-zinc-400: var(--c-lat-texte); --color-zinc-500: var(--c-lat-texte);
+}
+[data-theme="clair"] aside :is(button, div) { border-color: var(--c-lat-trait); }
+[data-theme="clair"] aside button { --muted-foreground: var(--c-lat-texte); --dusk: var(--c-lat-texte); }
+[data-theme="clair"] aside button:hover { background: var(--c-lat-survol); }
+[data-theme="clair"] aside button[aria-current="page"] { background: #fff; color: var(--c-fort); box-shadow: none; font-weight: 700; }
+[data-theme="clair"] aside button[aria-current="page"] svg { color: var(--c-action); }
+[data-theme="clair"] aside .text-signal-green { color: #86efc0; }
 
-/* 4. sélection : contour violet, texte sombre (les composants écrivent « text-white » sur l'indigo) */
-[data-theme="clair"] :is([role="tab"][data-state="active"], button[aria-pressed="true"]) { color: #211b35; box-shadow: inset 0 0 0 2px #9254e8; }
-[data-theme="clair"] button[aria-pressed="true"] span { color: #211b35; }
-[data-theme="clair"] [role="option"][aria-selected="true"] { background: #e4d7fb; color: #211b35; box-shadow: inset 0 0 0 2px #7c3aed; }
+/* 4. sélection : violet plein, texte blanc */
+[data-theme="clair"] :is([role="tab"][data-state="active"], button[aria-pressed="true"]) { background: var(--c-action); color: #fff; box-shadow: none; }
+[data-theme="clair"] button[aria-pressed="true"] :is(span, svg) { color: #fff; }
+[data-theme="clair"] [role="option"][aria-selected="true"] { background: var(--c-choisi); color: var(--c-texte); box-shadow: inset 0 0 0 2px var(--c-action); }
 [data-theme="clair"] [role="option"] { --muted-foreground: #47405c; }
-[data-theme="clair"] [role="option"] .text-accent-cyan { color: #5b21b6; }
-[data-theme="clair"] button[aria-haspopup="dialog"][data-state="open"].text-dusk { color: #5b21b6; }
+[data-theme="clair"] [role="option"] .text-accent-cyan { color: var(--c-fort); }
+[data-theme="clair"] button[aria-haspopup="dialog"][data-state="open"].text-dusk { color: var(--c-fort); }
 
 /* 5. champs, boutons et séparateurs écrits en blanc translucide */
 [data-theme="clair"] :is(main, header) :is(button[aria-haspopup="dialog"], a[target="_blank"].border) { border-color: var(--border-field); }
 [data-theme="clair"] :is(main, header) button.text-dusk[aria-haspopup="dialog"] { border-color: transparent; }
-[data-theme="clair"] :is(main, header) [role="group"] > div.rounded-xl { border-color: var(--border-field); background: #f5f2fa; }
-[data-theme="clair"] #btnStop { border-color: var(--border-field); background: #f5f2fa; }
+[data-theme="clair"] :is(main, header) [role="group"] > div.rounded-xl { border-color: var(--border-field); background: var(--c-carte); }
+[data-theme="clair"] #btnStop { border-color: var(--border-field); background: var(--c-carte); }
 [data-theme="clair"] .bg-white\/\[\.07\],
-[data-theme="clair"] .bg-white\/5 { background-color: #d3c9e2; }
-[data-theme="clair"] .after\:bg-white\/30::after { background-color: #625b75; }
+[data-theme="clair"] .bg-white\/5 { background-color: var(--c-bord); }
+[data-theme="clair"] .after\:bg-white\/30::after { background-color: var(--c-champ); }
 
 /* 6. états et pastilles */
-[data-theme="clair"] .to2-live-planet { box-shadow: 0 0 0 2px #f5f2fa; }
+[data-theme="clair"] .to2-live-planet { box-shadow: 0 0 0 2px var(--c-carte); }
 [data-theme="clair"] .dot.on { background: #11603a; }
 [data-theme="clair"] .dot.err { background: #a81b12; }
-[data-theme="clair"] .planet { box-shadow: 0 0 0 1.5px #f5f2fa; }
+[data-theme="clair"] .planet { box-shadow: 0 0 0 1.5px var(--c-carte); }
 [data-theme="clair"] [role="status"].bg-green-600 { background: #11603a; }
 
 /* 7. graphiques : les encres sont écrites en dur dans les composants (attributs SVG) */
 [data-theme="clair"] svg text[fill="#868693"],
-[data-theme="clair"] svg text[fill="#9a9aa8"] { fill: #575069; }
-[data-theme="clair"] svg line[stroke^="rgba(255"] { stroke: #d3c9e2; }
-[data-theme="clair"] svg line[stroke="rgba(255,255,255,.35)"] { stroke: #625b75; }
-[data-theme="clair"] svg circle[stroke="#121217"] { stroke: #f5f2fa; }
+[data-theme="clair"] svg text[fill="#9a9aa8"] { fill: var(--c-texte2); }
+[data-theme="clair"] svg line[stroke^="rgba(255"] { stroke: var(--c-bord); }
+[data-theme="clair"] svg line[stroke="rgba(255,255,255,.35)"] { stroke: var(--c-champ); }
+[data-theme="clair"] svg circle[stroke="#121217"] { stroke: var(--c-carte); }
 [data-theme="clair"] svg rect[fill^="rgba(154"] { fill: rgba(33, 27, 53, 0.1); }
 /* couleurs des chaînes (données) : assombries à l'affichage, sans changer la teinte */
 [data-theme="clair"] [role="group"] > svg path,
@@ -122,13 +152,27 @@ body { padding-bottom: 72px; }
 [data-theme="clair"] .rounded-full > .h-full.rounded-full,
 [data-theme="clair"] div.rounded-full[style*="height"],
 [data-theme="clair"] i[style*="background"],
-[data-theme="clair"] svg[role="img"] circle[style*="fill"]:not([style*="opacity"]) { filter: brightness(0.68) saturate(1.15); }
+[data-theme="clair"] svg[role="img"] circle[style*="fill"]:not([style*="opacity"]) { filter: brightness(var(--c-chaine)) saturate(1.35); }
 [data-theme="clair"] svg[role="img"] line { stroke-opacity: 1 !important; }
 [data-theme="clair"] svg[role="img"] circle[fill="none"] { stroke-opacity: 0.35 !important; }
 
 /* 8. écarts trouvés à la mesure et à l'œil */
-[data-theme="clair"] main [data-variant="outline"][data-slot="button"] { background: #f5f2fa; border-color: var(--border-field); color: #3d3655; }
+[data-theme="clair"] main [data-variant="outline"][data-slot="button"] { background: var(--c-carte); border-color: var(--border-field); color: #3d3655; }
 [data-theme="clair"] .text-accent-cyan { color: #6d28d9; }
-[data-theme="clair"] :is([data-slot="button"], [aria-pressed="true"], [role="tab"][data-state="active"]):focus-visible { outline: 2px solid #5b21b6; outline-offset: 2px; }
+[data-theme="clair"] :is([data-slot="button"], [aria-pressed="true"], [role="tab"][data-state="active"]):focus-visible { outline: 2px solid var(--c-fort); outline-offset: 2px; }
 [data-theme="clair"] [role="group"] > svg path[style*="brightness"] { filter: brightness(0.5) !important; } /* barre survolée : plus foncée, pas plus claire */
-[data-theme="clair"] main [role="group"].rounded-lg { background: #f5f2fa; --muted-foreground: #575069; } /* bascules posées sur le fond : le contour violet reste lisible */
+[data-theme="clair"] main [role="group"].rounded-lg { background: var(--c-carte); --muted-foreground: var(--c-texte2); } /* bascules posées sur le fond : le contour violet reste lisible */
+
+/* 9. titres et textes posés directement sur le fond */
+[data-theme="clair"] main { --foreground: var(--c-titre); --ring: var(--c-anneau); color: var(--c-titre); }
+[data-theme="clair"] main :is(.to2-card, .to2-state, table, button, [role="tablist"], [role="group"], [data-slot="button"], a.border) { --foreground: var(--c-texte); --ring: var(--c-fort); }
+[data-theme="clair"] main :is(.to2-card, .to2-state, table) { color: var(--c-texte); }
+/* en-tête et onglets : posés sur une carte, donc encre des cartes même quand le fond est vif */
+[data-theme="clair"] :is(header, main [role="tablist"]) { --muted-foreground: var(--c-texte2); --dusk: var(--c-texte2); --state-ink: var(--c-texte2); }
+[data-theme="clair"] main [role="group"] > div.rounded-xl { --muted-foreground: var(--c-texte2); --dusk: var(--c-texte2); --foreground: var(--c-texte); }
+@media (max-width: 1023px) { body:has(.t5-choix + .t5-choix) { padding-bottom: 124px; } }
+/* cartes cliquables et badges blancs posés sur le fond : encre des cartes ; repères de focus sur les fonds soutenus */
+[data-theme="clair"] main :is(.bg-card, .surface-glass, .to2-off, button[data-chat], button[data-goto]) { color: var(--c-texte); --foreground: var(--c-texte); --muted-foreground: var(--c-texte2); --dusk: var(--c-texte2); --state-ink: var(--c-texte2); }
+[data-theme="clair"] aside button[aria-current="page"]:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+[data-theme="clair"][data-force="vif"] main button:not([role="tab"], [aria-pressed]):focus-visible:not(.to2-card *) { outline: 2px solid var(--c-anneau); outline-offset: 2px; }
+[data-theme="clair"][data-force="vif"] a[href="#contenu"]:focus-visible, [data-theme="clair"][data-force="vif"] body > div > a:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
