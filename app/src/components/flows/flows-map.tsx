@@ -16,6 +16,7 @@ import { ChevronLeft, ChevronRight, Pause, Play } from "lucide-react"
 import { ChannelAvatar } from "@/components/channel-avatar"
 import { useWidth } from "@/components/charts/frame"
 import { fmt } from "@/lib/format"
+import { useClair, useTeinte } from "@/lib/teinte"
 import { cn } from "@/lib/utils"
 import type { FlowsData, Who } from "@/legacy/bridge"
 
@@ -240,6 +241,10 @@ export function FlowsMap({ days, order, idx, onMove, maxArcs = 12, hot = null, o
   const [box, w] = useWidth()
   const [svg, setSvg] = useState<SVGSVGElement | null>(null)
   const reduced = useReducedMotion()
+  // en clair, les couleurs des chaînes sont assombries et les arcs pleins (sur blanc, translucides, ils passent sous 3:1) ; au
+  // survol d’un trajet, seuls les autres traits s’effacent : leurs nombres resteraient illisibles
+  const clair = useClair()
+  const teinte = useTeinte()
   const paths = useRef(new Map<string, SVGPathElement>())
   const labels = useRef(new Map<string, SVGGElement>())
 
@@ -357,15 +362,16 @@ export function FlowsMap({ days, order, idx, onMove, maxArcs = 12, hot = null, o
                 const { r, key, sw } = a
                 const on = hot === key
                 const off = hot != null && !on
+                const color = teinte(r.a.color)
                 return (
-                  <g key={key} style={{ opacity: off ? 0.22 : 1 }} className="transition-opacity duration-150 motion-reduce:transition-none">
+                  <g key={key} style={{ opacity: off && !clair ? 0.22 : 1 }} className="transition-opacity duration-150 motion-reduce:transition-none">
                     <path
                       ref={(el) => { if (el) paths.current.set(key, el); else paths.current.delete(key) }}
                       d={a.d}
                       pathLength={1}
                       fill="none"
-                      stroke={r.a.color}
-                      strokeOpacity={on ? 0.9 : 0.62}
+                      stroke={color}
+                      strokeOpacity={clair ? (off ? 0.22 : 1) : on ? 0.9 : 0.62}
                       strokeWidth={sw}
                       strokeLinecap="round"
                     />
@@ -374,19 +380,19 @@ export function FlowsMap({ days, order, idx, onMove, maxArcs = 12, hot = null, o
                       <path d={a.d} fill="none" stroke="transparent" strokeWidth={sw + 12} pointerEvents="stroke"
                         onPointerEnter={() => onHot(key)} onPointerLeave={(e) => { if (e.pointerType === "mouse") onHot(null) }} />
                     )}
-                    <polygon points={a.head} fill={r.a.color} fillOpacity={0.9} />
+                    <polygon points={a.head} fill={color} fillOpacity={clair ? (off ? 0.22 : 1) : 0.9} />
                     <g ref={(el) => { if (el) labels.current.set(key, el); else labels.current.delete(key) }}>
                       {!reduced && Array.from({ length: a.dots }, (_, j) => (
-                        <circle key={`${a.dots}-${j}`} className="flow-dot" r={2 + sw * 0.12} style={{ fill: `color-mix(in srgb, ${r.a.color} 70%, var(--foreground))` }}>
+                        <circle key={`${a.dots}-${j}`} className="flow-dot" r={2 + sw * 0.12} style={{ fill: `color-mix(in srgb, ${color} 70%, var(--foreground))` }}>
                           {/* départ négatif : les points sont déjà répartis le long de l'arc quand ils apparaissent */}
                           <animateMotion path={a.d} dur={`${DOT_S}s`} begin={`${(-(j * DOT_S) / a.dots).toFixed(2)}s`} repeatCount="indefinite" />
                         </circle>
                       ))}
                       {/* étiquette écartée de son arc (elle en gênait une autre) : un trait fin l'y rattache */}
-                      {a.lead && <line x1={a.lead[0]} y1={a.lead[1]} x2={a.lead[2]} y2={a.lead[3]} stroke={r.a.color} strokeOpacity={0.7} strokeWidth={1} />}
-                      <g textAnchor={a.lab.anchor} stroke="var(--background)" strokeWidth={3} strokeLinejoin="round" style={{ paintOrder: "stroke" }}>
+                      {a.lead && <line x1={a.lead[0]} y1={a.lead[1]} x2={a.lead[2]} y2={a.lead[3]} stroke={color} strokeOpacity={clair ? 1 : 0.7} strokeWidth={1} />}
+                      <g textAnchor={a.lab.anchor} stroke="var(--carte-halo)" strokeWidth={3} strokeLinejoin="round" style={{ paintOrder: "stroke" }}>
                         {/* point au sommet de l'arc : rattache l'étiquette à son arc quand des arcs s'emboîtent */}
-                        <circle cx={a.dot[0]} cy={a.dot[1]} r={3.5} fill={r.a.color} strokeWidth={2} />
+                        <circle cx={a.dot[0]} cy={a.dot[1]} r={3.5} fill={color} strokeWidth={2} />
                         {a.lab.inline ? (
                           <text x={a.lab.x} y={a.lab.y} fontFamily="var(--font-mono)" fontSize={12} fontWeight={600} fill="var(--foreground)" style={{ fontVariantNumeric: "tabular-nums" }}>
                             {fmt(r.n)}
@@ -408,9 +414,9 @@ export function FlowsMap({ days, order, idx, onMove, maxArcs = 12, hot = null, o
               <div key={n.o.c} className="absolute flex flex-col items-center" style={{ left: n.x, top: n.y - PLANET / 2, transform: "translateX(-50%)" }}>
                 <ChannelAvatar {...n.o} size={PLANET} />
                 {/* second rang de noms : un trait les rattache à leur planète */}
-                {n.low && <span aria-hidden className="mt-[3px] h-[20px] w-px bg-white/25" />}
+                {n.low && <span aria-hidden className="mt-[3px] h-[20px] w-px bg-(--carte-tige)" />}
                 <span
-                  className={cn("rounded-full bg-background/70 px-1.5 text-[11.5px] leading-4 whitespace-nowrap text-muted-foreground", n.low ? "mt-[3px]" : "mt-1.5", n.maxW && "truncate")}
+                  className={cn("rounded-full bg-(--carte-nom) px-1.5 text-[11.5px] leading-4 whitespace-nowrap text-muted-foreground", n.low ? "mt-[3px]" : "mt-1.5", n.maxW && "truncate")}
                   style={n.maxW ? { maxWidth: n.maxW } : undefined}
                   title={n.maxW ? n.o.c : undefined}
                 >
@@ -441,9 +447,9 @@ export function FlowsMap({ days, order, idx, onMove, maxArcs = 12, hot = null, o
         {days.map((dd, i) => {
           const tt = dayTotals[i]
           return (
-            <div key={dd.d} className={cn("flex min-w-0 flex-col items-center gap-1 rounded-[8px] border pt-1.5 pb-1 transition-colors", dense ? "px-0" : "px-0.5", i === idx ? "border-primary/60 bg-white/[0.06]" : "border-transparent hover:bg-white/[0.03]")}>
+            <div key={dd.d} className={cn("flex min-w-0 flex-col items-center gap-1 rounded-[8px] border pt-1.5 pb-1 transition-colors", dense ? "px-0" : "px-0.5", i === idx ? "border-(--jour-choisi-bord) bg-(--jour-choisi)" : "border-transparent hover:bg-(--jour-survol)")}>
               {!dense && <span className="font-mono text-[10.5px] text-foreground tabular-nums">{fmt(tt)}</span>}
-              <span className="flex h-11 w-full max-w-5 flex-col-reverse overflow-hidden rounded-[3px] bg-white/[0.04]">
+              <span className="flex h-11 w-full max-w-5 flex-col-reverse overflow-hidden rounded-[3px] bg-(--jour-piste)">
                 <span
                   className={dd.today ? "bg-[repeating-linear-gradient(135deg,var(--data-neutral)_0_3px,color-mix(in_srgb,var(--data-neutral)_35%,transparent)_3px_6px)]" : "bg-(--data-neutral)"}
                   style={{ height: `${(tt / maxT) * 100}%` }}

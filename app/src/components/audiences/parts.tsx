@@ -4,6 +4,7 @@
 import type { ComponentProps, ReactNode } from "react"
 import { ChannelAvatar } from "@/components/channel-avatar"
 import { panel } from "@/components/overview/parts"
+import { useTeinte } from "@/lib/teinte"
 import { cn } from "@/lib/utils"
 
 /** Note qui change la lecture d'un chiffre : reste visible (DESIGN.md §5). Le reste va dans le « ⓘ » du titre. */
@@ -38,6 +39,7 @@ export function RankList({ rows, hot, onHot, label, columns = 1, stacked = false
   columns?: number
   stacked?: boolean
 }) {
+  const teinte = useTeinte()
   const mx = Math.max(0, ...rows.map((r) => r.v)) || 1
   // lignes par colonne, puis colonnes réellement remplies (5 lignes sur 3 colonnes : 2, 2, 1)
   const per = Math.ceil(rows.length / Math.max(1, Math.min(columns, rows.length)))
@@ -66,12 +68,12 @@ export function RankList({ rows, hot, onHot, label, columns = 1, stacked = false
               multi && stacked && "gap-y-1.5",
               onHot && "focus-visible:ring-2 focus-visible:ring-ring",
               // ligne active : fond et liseré cyan (l'élément actif), sans lueur
-              hot === r.key && "bg-white/[.05] shadow-[inset_2px_0_0_var(--accent-cyan)]",
+              hot === r.key && "bg-(--ligne-active) shadow-[inset_2px_0_0_var(--accent-cyan)]",
             )}
           >
             <div className={cn("min-w-0 @max-[440px]:col-span-2", multi && stacked && "col-span-2")}>{r.label}</div>
-            <div aria-hidden className="h-0.5 overflow-hidden rounded-full bg-white/5">
-              <div className="h-full rounded-full bg-(--data-neutral)" style={{ width: `${Math.max((r.v / mx) * 100, 3).toFixed(1)}%`, background: r.color }} />
+            <div aria-hidden className="h-0.5 overflow-hidden rounded-full bg-(--piste-mince)">
+              <div className="h-full rounded-full bg-(--data-neutral)" style={{ width: `${Math.max((r.v / mx) * 100, 3).toFixed(1)}%`, background: r.color && teinte(r.color) }} />
             </div>
             <div className="text-right font-mono text-xs whitespace-nowrap text-muted-foreground tabular-nums">{r.right}</div>
           </li>

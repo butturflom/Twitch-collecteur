@@ -1,4 +1,5 @@
-// Prototype OPT-T5 (SUIVI.md D22-2) : la page « Par chaîne » réelle, données de la démo, en clair et en sombre. Jamais dans la production.
+// Prototype du thème clair (SUIVI.md D22-2) : les pages reprises (« Audiences » et « Par chaîne ») réelles, données de la démo, en clair
+// et en sombre. Jamais dans la production.
 import "./isolement"
 import { useEffect, useState } from "react"
 import { createRoot } from "react-dom/client"
@@ -9,19 +10,27 @@ import { demarrerDemo, installVitrine } from "../../vitrine"
 
 const demande = new URLSearchParams(location.search)
 
-// même préparation que la vitrine : aucun réglage lu par l'ancien code, réseau externe coupé ; puis adresse sur « Par chaîne »
+/** Les pages déjà reprises en clair, avec le paramètre d'adresse de leurs onglets. Les autres restent grisées dans la navigation. */
+const PAGES = { audiences: ["audiences", "Audiences"], channel: ["profil", "Par chaîne"] } as const
+const page = demande.get("page") === "channel" || demande.has("profil") ? "channel" : "audiences"
+
+// même préparation que la vitrine : aucun réglage lu par l'ancien code, réseau externe coupé ; puis adresse sur la page d'ouverture
 installVitrine()
 const q = new URLSearchParams(demande)
-q.set("demo", "channel")
+q.set("demo", page)
 q.delete("profil") // sinon l'ancien code dessine « Par chaîne » avant que la démo soit en place (historique vide)
+q.delete("audiences")
 history.replaceState(null, "", `${location.pathname}?${q}`)
 
 /** L'onglet demandé n'est remis dans l'adresse qu'une fois l'ancien code chargé, juste avant que la démo ouvre la page. */
 function remettreLOnglet() {
+  const [param] = PAGES[page]
+  const onglet = demande.get(param)
+  if (!onglet) return
   const id = setInterval(() => {
     if (!window.renderOverview) return
     clearInterval(id)
-    q.set("profil", demande.get("profil") ?? "voisinage")
+    q.set(param, onglet)
     history.replaceState(null, "", `${location.pathname}?${q}`)
   }, 50) // même cadence que la démo, et inscrit avant elle : il passe le premier
 }
@@ -58,16 +67,18 @@ function Selecteur() {
     return () => { systeme.removeEventListener("change", appliquer); garde.disconnect() }
   }, [choix])
 
-  // seule la page « Par chaîne » est préparée : la navigation vers une autre page est refusée, avec un message
+  // seules les pages reprises s'ouvrent : les autres entrées de la navigation sont grisées, et tout autre chemin est refusé
   useEffect(() => {
     let timer = 0
+    const ouvertes: string[] = Object.values(PAGES).map(([, nom]) => nom)
     const id = setInterval(() => {
-      const vrai = window.showTab
-      if (!vrai) return
+      const vrai = window.showTab, entrees = document.querySelectorAll("aside nav button")
+      if (!vrai || !entrees.length) return
       clearInterval(id)
+      for (const b of entrees) if (!ouvertes.includes(b.textContent!.trim())) b.setAttribute("aria-disabled", "true")
       window.showTab = (t) => {
-        if (t === "channel") return vrai(t)
-        setNote("Prototype : seule la page « Par chaîne » est disponible.")
+        if (t in PAGES) return vrai(t)
+        setNote("Prototype : seules les pages « Audiences » et « Par chaîne » sont disponibles.")
         clearTimeout(timer)
         timer = window.setTimeout(() => setNote(""), 3000)
       }
@@ -77,7 +88,7 @@ function Selecteur() {
 
   return (
     <div className="t5-barre" data-surface="chrome">
-      <p className="t5-titre">Prototype OPT-T5 · données fictives</p>
+      <p className="t5-titre">Prototype thème clair · données fictives</p>
       <fieldset className="t5-choix">
         <legend className="t5-cache">Thème</legend>
         <span aria-hidden className="t5-legende">Thème</span>

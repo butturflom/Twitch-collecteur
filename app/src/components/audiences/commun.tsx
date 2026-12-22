@@ -10,6 +10,7 @@ import { fmt, pct } from "@/lib/format"
 import { pairKey, SHARED_CHAT_FIXED_FROM, sharedChatText } from "@/lib/overlap-days"
 import { useSharedChatPairs } from "@/lib/use-shared-chat"
 import { useScrollCue } from "@/lib/scroll-cue"
+import { useClair } from "@/lib/teinte"
 import { cn } from "@/lib/utils"
 import type { RollPairs } from "@/lib/rollup-pairs"
 import type { MatrixData, OverlapData } from "@/legacy/bridge"
@@ -23,7 +24,7 @@ function FilterBar({ d }: { d: OverlapData }) {
     <div className="@container mb-5">
       <div className="flex flex-wrap items-center gap-3 @max-[700px]:gap-y-2">
         <span className="text-xs font-medium text-dusk @max-[700px]:w-full">Viewers</span>
-        <div role="radiogroup" aria-label="Viewers pris en compte" className="inline-flex flex-wrap gap-0.5 rounded-[11px] border border-border bg-well p-[3px] shadow-field-well @max-[700px]:grid @max-[700px]:w-full @max-[700px]:auto-rows-fr @max-[700px]:grid-cols-2">
+        <div role="radiogroup" aria-label="Viewers pris en compte" className="inline-flex flex-wrap gap-0.5 rounded-[11px] border border-border bg-(--filtre-gouttiere) p-[3px] shadow-field-well @max-[700px]:grid @max-[700px]:w-full @max-[700px]:auto-rows-fr @max-[700px]:grid-cols-2">
           {d.filters.map((f) => {
             const on = f.key === d.filter
             return (
@@ -38,11 +39,11 @@ function FilterBar({ d }: { d: OverlapData }) {
                   "inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[12.5px] font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
                   "@max-[700px]:min-w-0 @max-[700px]:flex-wrap @max-[700px]:justify-center @max-[700px]:gap-y-0 @max-[700px]:px-1 @max-[700px]:text-center",
                   "@max-[352px]:flex-col @max-[352px]:flex-nowrap @max-[352px]:text-[11.5px]",
-                  on ? "bg-accent text-foreground shadow-thumb" : "text-muted-foreground hover:text-foreground",
+                  on ? "bg-(--bascule-choix-fond) text-(--bascule-choix-encre) shadow-(--filtre-choix-ombre)" : "text-muted-foreground hover:text-foreground",
                 )}
               >
                 {f.label}
-                <span className={cn("font-mono text-[11px]", on ? "text-primary-soft" : "text-dusk")}>{fmt(f.count)}</span>
+                <span className={cn("font-mono text-[11px]", on ? "text-(--filtre-choix-compte)" : "text-dusk")}>{fmt(f.count)}</span>
               </button>
             )
           })}
@@ -61,6 +62,7 @@ function FilterBar({ d }: { d: OverlapData }) {
 /** Matrice resserrée : les colonnes ne portent que la planète de la chaîne, dans l'ordre des lignes (nom au survol et pour les lecteurs d'écran). */
 function Matrix({ data, flagged }: { data: MatrixData; flagged: Map<string, number> }) {
   const cue = useScrollCue<HTMLDivElement>("Matrice des viewers actifs en commun entre chaînes")
+  const nuance = useClair() ? "foncée" : "claire"
   // teinte relative à la plus forte case : les parts entre chaînes sont souvent de quelques pour cent
   const max = Math.max(0, ...data.rows.flatMap((r) => r.cells.map((c) => c?.r ?? 0))) || 1
   return (
@@ -89,7 +91,7 @@ function Matrix({ data, flagged }: { data: MatrixData; flagged: Map<string, numb
                 </span>
               </th>
               {row.cells.map((cell, i) => {
-                if (!cell) return <td key={i} aria-label="même chaîne" className="rounded-md bg-[repeating-linear-gradient(135deg,var(--white-5)_0_2px,transparent_2px_6px)]" />
+                if (!cell) return <td key={i} aria-label="même chaîne" className="rounded-md bg-[repeating-linear-gradient(135deg,var(--hachure-vide)_0_2px,transparent_2px_6px)]" />
                 const t = (cell.r ?? 0) / max
                 const style = cell.n ? heatFill(t * 0.5) : undefined
                 // sur un fond soutenu, la brume passe sous 4,5:1 : le nombre du dessous devient clair
@@ -100,7 +102,7 @@ function Matrix({ data, flagged }: { data: MatrixData; flagged: Map<string, numb
                   <td key={i} title={`${row.k} vers la colonne ${data.rows[i].k} : ${fmt(cell.n)} en commun${sc ? ` · ${sharedChatText.pair}` : ""}`} style={style} className="min-w-12 rounded-md bg-white/[.025] px-1 py-1.5 text-center leading-tight whitespace-nowrap">
                     {cell.n ? pct(cell.r) : <span className="text-dusk">—</span>}
                     {sc && <><span aria-hidden>*</span><span className="sr-only"> ({sharedChatText.pair})</span></>}
-                    {cell.n > 0 && <span className={cn("block text-[10.5px]", strong ? "text-white/90" : "text-muted-foreground")}>{fmt(cell.n)}</span>}
+                    {cell.n > 0 && <span className={cn("block text-[10.5px]", strong ? "text-(--chaleur-encre-2)" : "text-muted-foreground")}>{fmt(cell.n)}</span>}
                   </td>
                 )
               })}
@@ -112,9 +114,9 @@ function Matrix({ data, flagged }: { data: MatrixData; flagged: Map<string, numb
     {/* légende de l'intensité : de la plus faible à la plus forte case affichée */}
     <p className="mt-2 flex items-center gap-2 px-0.5 text-[11.5px] text-dusk tabular-nums">
       <span>0 %</span>
-      <span aria-hidden className="h-2 w-28 rounded-full" style={{ background: "linear-gradient(90deg, rgba(var(--data-seq-rgb),.05), rgba(var(--data-seq-rgb),.5))" }} />
+      <span aria-hidden className="h-2 w-28 rounded-full" style={{ backgroundImage: "linear-gradient(90deg, rgba(var(--data-seq-rgb),.05), rgba(var(--data-seq-rgb),.5))", backgroundColor: "var(--legende-fond)" }} />
       <span>{pct(max)}</span>
-      <span className="sr-only">: plus la case est claire, plus la part en commun est forte</span>
+      <span className="sr-only">: plus la case est {nuance}, plus la part en commun est forte</span>
     </p>
     </>
   )
@@ -196,6 +198,7 @@ function RolledPairs({ info }: { info: RollPairsInfo }) {
 
 /** Onglet « En commun » : filtre de viewers, paires en personnes-jours (7 jours, 30 jours, Tout), puis paires et matrice côte à côte. */
 export function Commun({ d, rp }: { d: OverlapData; rp: RollPairsInfo }) {
+  const nuance = useClair() ? "foncée" : "claire"
   // 2.5.1 : paires au chat partagé probable sur les journées du détail brut (rien à partir du 12/12/2026)
   const flagged = useSharedChatPairs(d.ctx.since || undefined)
   const marked = (a: string, b: string) => flagged.has(pairKey(a, b))
@@ -239,7 +242,7 @@ export function Commun({ d, rp }: { d: OverlapData; rp: RollPairsInfo }) {
         <Section
           className="mt-0 min-w-0"
           title="Entre chaînes"
-          hint={<>Chaque case = % des viewers actifs de la <b>ligne</b> qu’on a aussi vus écrire dans la <b>colonne</b>. Le chiffre en dessous est le nombre de personnes. Les colonnes suivent l’ordre des lignes. Plus la case est claire, plus la part est forte (relative à la plus forte case affichée).</>}
+          hint={<>Chaque case = % des viewers actifs de la <b>ligne</b> qu’on a aussi vus écrire dans la <b>colonne</b>. Le chiffre en dessous est le nombre de personnes. Les colonnes suivent l’ordre des lignes. Plus la case est {nuance}, plus la part est forte (relative à la plus forte case affichée).</>}
         >
           {d.matrix.rows.length >= 2 ? (
             <>
