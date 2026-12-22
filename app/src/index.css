@@ -212,6 +212,8 @@
   --case-fond: color-mix(in oklab, #ffffff 2.5%, transparent);
   --chaleur-opacite: 0.7; /* le nombre sous le pourcentage, dans la matrice de Par jeu */
   --pile-lisere: var(--background);
+  /* Vue d'ensemble (OPT-T7) : bord d'une mini-carte survolée */
+  --carte-bord-survol: color-mix(in oklab, #ffffff 20%, transparent);
   /* message « Commande copiée » */
   --retour-fond: oklch(62.7% 0.194 149.214); /* green-600 */
   /* ombres nommées (@theme ci-dessous) */

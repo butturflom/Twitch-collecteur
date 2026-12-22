@@ -161,3 +161,10 @@ clair, démo et états fictifs (vide, attente, estimation en cours, en erreur ou
 30 chaînes, Comparateur, chaque fenêtre) : texte à 4,5:1 au moins, interface à 3:1 au moins, aucun débordement de page à 390 px, 0 requête,
 0 erreur. Restent, identiques en sombre : à 320 px, le bouton « 90 jours » de la fenêtre des chiffres est coupé ; au clavier, la liste des
 onglets peut recevoir un arrêt sans repère visible.
+
+## Lot Vue d'ensemble (OPT-T7, 2.6.9, 22/12)
+
+Le prototype s'ouvre sur la **Vue d'ensemble** (`?page=overview`, onglets `?ensemble=radar|trafic|hall-of-fame` ; `&accueil` : la page d'accueil).
+Mesuré en clair à 1440, 390 et 320 px, démo et états fictifs : texte à 4,5:1 au moins, interface et repères de focus à 3:1 au moins, texte
+sélectionné à 4,5:1 au moins, aucun débordement de page, aucune animation en boucle en mouvement réduit, 0 requête, 0 erreur. Identiques
+en sombre : à 320 px l'infobulle d'une courbe peut dépasser le bord du graphique, et les tableaux du Hall of Fame défilent dans leur zone.

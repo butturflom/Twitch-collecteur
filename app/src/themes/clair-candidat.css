@@ -1,7 +1,7 @@
 /* Thème clair CANDIDAT, force « Vif » (OPT-T6 ; choix de l'utilisateur, SUIVI.md D22-3 et D22-4). Statut T : rien n'est validé à
    l'écran (réserve R3) ni mis en production. Chargé seulement selon lib/theme.ts : absent du build tant que
    THEME_CLAIR_EN_PRODUCTION vaut false. Base : l'OADS (FND-02 et FND-03 F03) ; « Vif » s'en écarte à la demande de l'utilisateur
-   (fond violet soutenu, au lieu du violet désaturé F03). Seuls « Par chaîne » (OPT-T6), « Audiences », « Par jeu », « Clip », « Chat » et « Rosters » (OPT-T7) et le cadre
+   (fond violet soutenu, au lieu du violet désaturé F03). « Par chaîne » (OPT-T6), « Audiences », « Par jeu », « Clip », « Chat », « Rosters », « Vue d'ensemble » (OPT-T7) et le cadre
    (barre latérale, haut de page) sont repris.
 
    Trois surfaces : les cartes (défaut, :root), le fond des pages ([data-surface="fond"], <main>) et le cadre violet profond
@@ -326,3 +326,24 @@
   content: ""; grid-area: 1 / 1; position: sticky; right: 0; z-index: 2; justify-self: end; width: 40px; pointer-events: none;
   background: linear-gradient(to right, transparent, var(--clair-carte)); box-shadow: 8px 0 0 var(--clair-carte);
 }
+
+/* ---------- Vue d'ensemble ---------- */
+[data-theme="clair"] { --carte-bord-survol: var(--clair-champ); }
+/* Hall of Fame, choix du classement : mêmes couleurs que les onglets (le zinc et les voiles blancs du sombre s'y perdaient) */
+[data-theme="clair"] [data-classement] { background: var(--clair-carte); border-color: var(--border-field); }
+[data-theme="clair"] [data-classement] button { color: var(--clair-texte2); box-shadow: none; }
+[data-theme="clair"] [data-classement] button span { color: inherit; }
+[data-theme="clair"] [data-classement] button[aria-pressed="false"]:hover { background: var(--clair-second); color: var(--clair-texte); }
+[data-theme="clair"] [data-classement] button[aria-pressed="true"] { background: var(--clair-action); color: #ffffff; }
+[data-theme="clair"] [data-surface="fond"] [data-classement] button:focus-visible { outline: 2px solid var(--clair-fort); outline-offset: 2px; }
+
+/* ---------- texte sélectionné : violet d'action et blanc sur les cartes et dans les champs ; blanc et violet profond sur le fond et
+   dans le cadre ---------- */
+[data-theme="clair"] ::selection { background: var(--clair-action); color: #ffffff; }
+[data-theme="clair"] :is([data-surface="fond"], [data-surface="fond"] *, [data-surface="chrome"], [data-surface="chrome"] *)::selection { background: #ffffff; color: var(--clair-lat); }
+[data-theme="clair"] [data-surface="fond"] :is(.to2-card, .to2-state, table, .bg-card, [role="tablist"], [role="group"], [data-slot="input"], [data-slot="textarea"], input, textarea)::selection,
+[data-theme="clair"] [data-surface="fond"] :is(.to2-card, .to2-state, table, .bg-card, [role="tablist"]) *::selection { background: var(--clair-action); color: #ffffff; }
+
+/* accueil sans données (page posée sur le fond violet) : texte clair par la surface « fond » ; l'illustration, décorative, en blanc et lavande */
+[data-theme="clair"] [data-accueil] { background: var(--clair-fond); }
+[data-theme="clair"] [data-accueil] figure { --map-link: #ffffff; --primary: #e2d3ff; --primary-soft: #ffffff; }

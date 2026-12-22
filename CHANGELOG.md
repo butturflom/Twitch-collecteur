@@ -1129,3 +1129,12 @@ La page Rosters passe en clair « Vif » (cinquième lot d'OPT-T7). **En product
 - En clair, le Comparateur dit « en violet et en gras » au lieu de « en cyan et en gras ».
 - **Ne changent pas** : le rapport PDF, le CSV et l'image de partage. La fenêtre « Partager cette vue » reste sombre, autour de son image sombre. La confirmation de suppression est celle du navigateur.
 - Les autres pages (Vue d'ensemble, Réglages, Carte) ne sont pas reprises.
+
+## Tableau de bord 2.6.9 (22/12/2026)
+
+La Vue d'ensemble passe en clair « Vif » (sixième lot d'OPT-T7). **En production, rien ne change à l'écran** : le tableau de bord reste sombre, sans sélecteur de thème, et les valeurs claires ne sont pas dans `twitch-overlap.html`. Aucun calcul, aucune requête ni donnée modifiés. **`schema.sql` n'est pas à rejouer** ; collecteur inchangé.
+
+- **Vue d'ensemble en clair** (en démo seulement, `?demo&theme=clair`) : Radar, Trafic, Hall of Fame, jour par jour (graphique et tableau), direct et chaînes, cartes de chaînes, listes dépliées, infobulles, bulles « ⓘ », états vide, chargement et erreur, et la page d'accueil.
+- **Corrigé en clair** : le choix « Top des chaînes / Communautés investies » (illisible) ; la page d'accueil (texte sombre sur violet) ; les barres « Ont écrit pendant ce live », plus soutenues ; le survol d'une carte de chaîne.
+- **Corrigé en clair, partout** : le texte sélectionné (blanc sur lavande dans la fenêtre « Modifier le roster ») est blanc sur violet dans les cartes et les champs, violet sur blanc sur le fond et dans le cadre.
+- Les Réglages et la Carte ne sont pas repris.
