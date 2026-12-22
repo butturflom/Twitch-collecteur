@@ -4,6 +4,8 @@
 @source not "./dev/art-lab";
 /* Maquettes D2 : un fichier HTML autonome, dont les mots ne doivent ajouter aucune classe au tableau de bord. */
 @source not "./dev/d2-composants";
+/* Prototype OPT-T5 (build à part, src/dev/t5-par-chaine/vite.config.ts) : ses mots n'ajoutent rien au tableau de bord. */
+@source not "./dev/t5-par-chaine";
 @import "tw-animate-css";
 /* Styles de l'ancienne interface : non « layered », mais tous préfixés par .legacy (sauf jetons et base). */
 @import "./legacy/legacy.css";
