@@ -25,16 +25,13 @@ body { padding-bottom: 72px; }
 .t5-note { margin: 0; width: 100%; text-align: center; font-size: 12px; color: var(--text-secondary); }
 .t5-note:empty { display: none; }
 
-/* ---------- thème clair renforcé (retour de l'utilisateur, 22/12 : « bien trop pâle ») : deux forces, à choisir à l'écran ---------- */
+/* ---------- thème clair renforcé (retour de l'utilisateur, 22/12 : « bien trop pâle », puis choix de « Vif ») ---------- */
 :root[data-theme="clair"] {
   --c-carte: #ffffff; --c-second: #efe8fd; --c-bord: #d5c6f7; --c-texte: #1a1233; --c-texte2: #514670; --c-champ: #6a5a94;
   --c-action: #9254e8; --c-choisi: #e2d3ff; --c-chaine: 0.78;
-  --c-lat-texte: #e6dcff; --c-lat-trait: rgba(255, 255, 255, 0.28);
+  --c-lat-texte: #e6dcff; --c-lat-trait: rgba(255, 255, 255, 0.28); --c-lat-bord: #a78be8;
 }
-:root[data-theme="clair"]:not([data-force="vif"]) { /* soutenu */
-  --c-fond: #ab94ee; --c-hors: #241748; --c-titre: #1a1233; --c-fort: #4c1d95; --c-lateral: #4b2ca3; --c-lat-survol: #5f3fbd; --c-anneau: #4c1d95;
-}
-:root[data-theme="clair"][data-force="vif"] {
+:root[data-theme="clair"] {
   --c-fond: #7440d8; --c-hors: #f3ecff; --c-titre: #ffffff; --c-fort: #5b21b6; --c-lateral: #32167a; --c-lat-survol: #472596; --c-anneau: #ffffff;
 }
 /* mêmes rôles, noms du thème candidat (clair-candidat.css) */
@@ -167,12 +164,29 @@ body { padding-bottom: 72px; }
 [data-theme="clair"] main { --foreground: var(--c-titre); --ring: var(--c-anneau); color: var(--c-titre); }
 [data-theme="clair"] main :is(.to2-card, .to2-state, table, button, [role="tablist"], [role="group"], [data-slot="button"], a.border) { --foreground: var(--c-texte); --ring: var(--c-fort); }
 [data-theme="clair"] main :is(.to2-card, .to2-state, table) { color: var(--c-texte); }
-/* en-tête et onglets : posés sur une carte, donc encre des cartes même quand le fond est vif */
-[data-theme="clair"] :is(header, main [role="tablist"]) { --muted-foreground: var(--c-texte2); --dusk: var(--c-texte2); --state-ink: var(--c-texte2); }
+/* onglets : posés sur une carte, donc encre des cartes */
+[data-theme="clair"] main [role="tablist"] { --muted-foreground: var(--c-texte2); --dusk: var(--c-texte2); --state-ink: var(--c-texte2); }
 [data-theme="clair"] main [role="group"] > div.rounded-xl { --muted-foreground: var(--c-texte2); --dusk: var(--c-texte2); --foreground: var(--c-texte); }
-@media (max-width: 1023px) { body:has(.t5-choix + .t5-choix) { padding-bottom: 124px; } }
 /* cartes cliquables et badges blancs posés sur le fond : encre des cartes ; repères de focus sur les fonds soutenus */
 [data-theme="clair"] main :is(.bg-card, .surface-glass, .to2-off, button[data-chat], button[data-goto]) { color: var(--c-texte); --foreground: var(--c-texte); --muted-foreground: var(--c-texte2); --dusk: var(--c-texte2); --state-ink: var(--c-texte2); }
 [data-theme="clair"] aside button[aria-current="page"]:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
-[data-theme="clair"][data-force="vif"] main button:not([role="tab"], [aria-pressed]):focus-visible:not(.to2-card *) { outline: 2px solid var(--c-anneau); outline-offset: 2px; }
-[data-theme="clair"][data-force="vif"] a[href="#contenu"]:focus-visible, [data-theme="clair"][data-force="vif"] body > div > a:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+[data-theme="clair"] main button:not([role="tab"], [aria-pressed]):focus-visible:not(.to2-card *) { outline: 2px solid var(--c-anneau); outline-offset: 2px; }
+[data-theme="clair"] a[href="#contenu"]:focus-visible, [data-theme="clair"] body > div > a:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+
+/* 10. haut et bas de page : même violet profond que la barre latérale, qui encadre le fond vif (demande de l'utilisateur, 22/12) */
+[data-theme="clair"] :is(header, .t5-barre) {
+  background: var(--c-lateral); border-color: var(--c-lat-trait); color: #fff; box-shadow: none;
+  --foreground: #fff; --text-primary: #fff; --text-secondary: var(--c-lat-texte); --muted-foreground: var(--c-lat-texte); --dusk: var(--c-lat-texte); --state-ink: var(--c-lat-texte);
+  --border: var(--c-lat-trait); --border-field: var(--c-lat-bord); --ring: #fff; --primary: #fff;
+  --color-zinc-100: #fff; --color-zinc-200: #fff; --color-zinc-300: #fff; --color-zinc-400: var(--c-lat-texte); --color-zinc-500: var(--c-lat-texte);
+}
+[data-theme="clair"] header :is([role="group"] > div.rounded-xl, #btnStop, button[aria-haspopup], button[aria-label="Ouvrir la navigation"]) { background: var(--c-lat-survol); border-color: var(--c-lat-bord); }
+[data-theme="clair"] header [role="group"] > div button:not([aria-pressed="true"]) { --muted-foreground: var(--c-lat-texte); color: var(--c-lat-texte); }
+[data-theme="clair"] header button { color: #fff; --muted-foreground: var(--c-lat-texte); --dusk: var(--c-lat-texte); }
+[data-theme="clair"] :is(header, .t5-barre) :is(button, input):focus-visible, [data-theme="clair"] .t5-choix input:focus-visible + span { outline: 2px solid #fff; outline-offset: 2px; }
+[data-theme="clair"] header .dot:not(.on, .err) { background: var(--c-lat-texte); }
+[data-theme="clair"] .t5-choix input:checked + span { background: var(--c-action); border-color: #fff; }
+[data-theme="clair"] header button svg { color: inherit; }
+/* période choisie : même dessin que le thème choisi en bas de page, violet plein et contour blanc */
+[data-theme="clair"] header [role="group"] > div button[aria-pressed="true"] { background: var(--c-action); color: #fff; box-shadow: inset 0 0 0 2px #fff; }
+[data-theme="clair"] header [role="group"] > div button[aria-pressed]:focus-visible { outline: 2px solid #fff !important; outline-offset: 2px; }

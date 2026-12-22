@@ -171,3 +171,4 @@ date,type,ligne_registre,resume,preuve,auteur
 2026-12-22,attente utilisateur,ATT-17,Page pilote choisie par l'utilisateur : Par chaîne (D22-2) (« à faire » → « terminé techniquement » ; validation « non demandée » → « validée »),Recoupé : décision de l'utilisateur du 22/12 (SUIVI.md D22-2) : Par chaîne,Claude (fil OPT)
 2026-12-22,lot,OPT-T5,"Prototype de Par chaîne livré ; clair gardé comme base mais « bien trop pâle », version renforcée en deux forces (D22-3) (« bloqué » → « en revue » ; validation « non demandée » → « en attente »)",Recoupé : PR #269 ; critères et mesures dans app/src/dev/t5-par-chaine/LISEZMOI.md (22/12),Claude (fil OPT)
 2026-12-22,lot,OPT-T6,"OPT-T6 lancé sur Par chaîne, accord de l'utilisateur du 22/12 (D22-3) (« bloqué » → « en cours »)",,Claude (fil OPT)
+2026-12-22,lot,OPT-T5,Force « Vif » choisie par l'utilisateur ; haut et bas de page passés du blanc au violet (D22-4) (statut « en revue »),,Claude (fil OPT)

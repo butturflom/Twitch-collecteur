@@ -34,19 +34,12 @@ document.addEventListener("click", (e) => {
   e.stopImmediatePropagation()
 }, true)
 
-// deux forces du thème clair, à comparer à l'écran (retour de l'utilisateur du 22/12 : « bien trop pâle »)
-type Force = "soutenu" | "vif"
-const FORCES: [Force, string][] = [["soutenu", "Soutenu"], ["vif", "Vif"]]
-
 const CHOIX: [Theme, string][] = [["clair", "Clair"], ["sombre", "Sombre"], ["systeme", "Système"]]
 
 function Selecteur() {
   const [choix, setChoix] = useState<Theme>(lireTheme(demande.get("theme")) ?? THEME_PAR_DEFAUT)
-  const [force, setForce] = useState<Force>(demande.get("force") === "vif" ? "vif" : "soutenu")
-  const [clair, setClair] = useState(false)
   const [note, setNote] = useState("")
 
-  useEffect(() => { document.documentElement.dataset.force = force }, [force])
 
   useEffect(() => {
     const systeme = window.matchMedia("(prefers-color-scheme: light)")
@@ -54,7 +47,6 @@ function Selecteur() {
       const rendu = resoudreTheme(choix, systeme.matches, true)
       document.documentElement.dataset.theme = rendu
       document.documentElement.classList.toggle("dark", rendu === "sombre")
-      setClair(rendu === "clair")
     }
     appliquer()
     systeme.addEventListener("change", appliquer)
@@ -86,18 +78,6 @@ function Selecteur() {
   return (
     <div className="t5-barre">
       <p className="t5-titre">Prototype OPT-T5 · données fictives</p>
-      {clair && (
-        <fieldset className="t5-choix">
-          <legend className="t5-cache">Force du thème clair</legend>
-          <span aria-hidden className="t5-legende">Clair</span>
-          {FORCES.map(([v, nom]) => (
-            <label key={v}>
-              <input type="radio" name="t5-force" value={v} checked={force === v} onChange={() => setForce(v)} />
-              <span>{nom}</span>
-            </label>
-          ))}
-        </fieldset>
-      )}
       <fieldset className="t5-choix">
         <legend className="t5-cache">Thème</legend>
         <span aria-hidden className="t5-legende">Thème</span>
