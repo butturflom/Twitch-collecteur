@@ -36,7 +36,7 @@ dégradés, photos et planètes ne sont pas mesurés, et la saturation d'un filt
 
 | Réf. | Clair | Sombre |
 |---|---|---|
-| C1 texte | **réussi** : 0 raté sur 19 états, minimum 5,07 | **réussi** : 0 raté sur 19 états, minimum 4,58 |
+| C1 texte | **réussi** : 0 raté sur 19 états, minimum 4,51 (bouton « Démarrer l'écoute ») | **réussi** : 0 raté sur 19 états, minimum 4,58 |
 | C2 interface | **réussi** : 0 raté, minimum relevé 3,26 | **raté** (valeurs de production, inchangées) : contour des bascules 30 jours, Graphique, Tableau 1,32 à 1,37 ; bord du sélecteur de chaîne 1,30 ; points d'état gris 1,95 à 2,08 |
 | C3 320 et 390 px | **réussi** : aucun débordement de page ; à 320 px les onglets défilent de 16 px dans leur zone | idem |
 | C4 mouvement réduit | **raté, mineur** : aucune boucle, mais 2 chevrons « Afficher les autres » gardent une rotation de 200 ms (`overview/parts.tsx`) | idem |
@@ -54,7 +54,7 @@ Contraste donné face au fond le plus défavorable où la couleur sert. « — �
 |---|---|---|---|---|
 | Texte secondaire hors carte (fond #AAA0C5) | #625B75 | #2F2845 (#625B75 gardé dans les cartes) | illisible sur le fond | 2,6 → 5,7 |
 | Texte de la barre latérale (#C2B9D7) | #625B75 | #2F2845 | illisible | 3,4 → 7,4 |
-| Bouton d'action (texte blanc) | #9254E8 | #8B47E6 | marge au-dessus de 4,5 | 4,5 → 5,1 |
+| Bouton d'action (texte blanc) | #9254E8 | #9254E8, inchangé (D22-1) | passe de justesse : ne pas l'éclaircir | 4,51 |
 | Contour de sélection | #9254E8 | #9254E8 gardé, posé sur carte ou lavande (bascules posées sur le fond : fond de carte ajouté) ; #7C3AED dans la barre latérale et le menu | 1,8 sur le fond | 1,8 → 4,1 |
 | Anneau de focus, liens | — (#9254E8 dans le candidat) | #5B21B6 | violet trop clair sur le fond | 1,8 → 3,7 |
 | Élément choisi (remplissage) | — (indigo sombre) | #E4D7FB, texte #211B35 | texte sombre lisible | — |

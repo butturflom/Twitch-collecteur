@@ -42,7 +42,7 @@ body { padding-bottom: 72px; }
   --action-focus: #5b21b6;
   --primary: #5b21b6;          /* liens, repères actifs et anneaux de focus, lisibles jusque sur le fond */
   --accent-cyan: #9254e8;      /* contour de sélection (D22-1) */
-  --primary-strong: #8b47e6;   /* boutons d'action, texte blanc (violet de D22-1, un cran plus soutenu) */
+  --primary-strong: #9254e8;   /* boutons d'action, texte blanc : violet validé par l'utilisateur (D22-1), 4,51:1 */
   --accent-indigo: #e4d7fb;    /* remplissage de l'élément choisi : lavande, avec contour violet */
   --primary-soft: #5b21b6;
   --violet-ink: #3b1682;
