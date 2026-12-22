@@ -9,6 +9,7 @@ import { Search } from "lucide-react"
 import { ChannelAvatar } from "@/components/channel-avatar"
 import { Cluster, SUB } from "@/components/overview/activity"
 import { DataTable, Delta, Empty, Pending, Section, heat, muted, panel, type Col } from "@/components/overview/parts"
+import { Marche } from "@/components/shared/marche"
 import { Matrix } from "@/components/shared/matrix"
 import { regionOf, scrollUnderHeader } from "@/components/shared/jump-nav"
 import { Hint } from "@/components/ui/hint"
@@ -39,7 +40,7 @@ function AvatarStack({ list, max = 5 }: { list: GameRow["chans"]; max?: number }
     <span className="inline-flex items-center gap-2.5">
       <span className="flex -space-x-1.5">
         {list.slice(0, max).map((c) => <span key={c.c} title={c.c}><ChannelAvatar {...c} /></span>)}
-        {list.length > max && <span className="z-10 grid size-5 place-items-center rounded-full bg-accent font-sans text-[9px] font-semibold text-muted-foreground ring-[1.5px] ring-background">+{list.length - max}</span>}
+        {list.length > max && <span className="z-10 grid size-5 place-items-center rounded-full bg-accent font-sans text-[9px] font-semibold text-muted-foreground ring-[1.5px] ring-(--pile-lisere)">+{list.length - max}</span>}
       </span>
       <span className="min-w-5 text-right">{list.length}</span>
     </span>
@@ -96,9 +97,7 @@ function Podium({ rows }: { rows: GameRow[] }) {
             <span className="line-clamp-2 max-w-full text-[13px] leading-snug font-semibold [overflow-wrap:anywhere] sm:text-[14px]" title={g.g}>{g.g}</span>
             <span className="mt-0.5 text-xs text-muted-foreground tabular-nums">{fmt(g.users)} viewers actifs</span>
             <span aria-hidden className="mt-1.5 flex -space-x-1.5">{g.chans.slice(0, 4).map((c) => <ChannelAvatar key={c.c} {...c} />)}</span>
-            {/* la 1re marche : remplissage indigo avec liseré cyan (l'indigo ne marque jamais seul) ; les autres neutres */}
-            <span aria-hidden className={cn("mt-2 grid w-full place-items-center rounded-t-lg border border-b-0 text-lg font-semibold tabular-nums", h,
-              i === 0 ? "border-accent-cyan/60 bg-accent-indigo/50 text-white" : "border-white/10 bg-white/[.04] text-muted-foreground")}>{i + 1}</span>
+            <Marche rang={i + 1} h={h} />
           </li>
         )
       })}
@@ -127,7 +126,7 @@ function Ranking({ d }: { d: GameData }) {
   const f = fold(q.trim())
   const rows = f ? d.games.filter((g) => fold(g.g).includes(f)) : d.games
   const search = d.games.length > TOP + 1 && (
-    <label className="relative block w-full sm:w-64">
+    <label data-champ className="relative block w-full sm:w-64">
       <span className="sr-only">Chercher un jeu</span>
       <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-muted-foreground" />
       <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Chercher un jeu"

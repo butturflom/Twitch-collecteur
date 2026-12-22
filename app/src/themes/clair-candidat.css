@@ -1,7 +1,7 @@
 /* Thème clair CANDIDAT, force « Vif » (OPT-T6 ; choix de l'utilisateur, SUIVI.md D22-3 et D22-4). Statut T : rien n'est validé à
    l'écran (réserve R3) ni mis en production. Chargé seulement selon lib/theme.ts : absent du build tant que
    THEME_CLAIR_EN_PRODUCTION vaut false. Base : l'OADS (FND-02 et FND-03 F03) ; « Vif » s'en écarte à la demande de l'utilisateur
-   (fond violet soutenu, au lieu du violet désaturé F03). Seuls « Par chaîne » (OPT-T6), « Audiences » (OPT-T7) et le cadre
+   (fond violet soutenu, au lieu du violet désaturé F03). Seuls « Par chaîne » (OPT-T6), « Audiences » et « Par jeu » (OPT-T7) et le cadre
    (barre latérale, haut de page) sont repris.
 
    Trois surfaces : les cartes (défaut, :root), le fond des pages ([data-surface="fond"], <main>) et le cadre violet profond
@@ -167,6 +167,16 @@
   --jour-survol: var(--clair-second);
   --jour-piste: var(--clair-second);
 
+  /* Par jeu : podium (1re marche en violet d'action, texte blanc), cases de matrice, pile de planètes */
+  --marche-fond: var(--clair-second);
+  --marche-bord: var(--clair-bord);
+  --marche-1-fond: var(--clair-action);
+  --marche-1-bord: var(--clair-action);
+  --marche-1-encre: #ffffff;
+  --case-fond: rgba(var(--data-seq-rgb), 0.04); /* case à 0 % : le bas de la même rampe */
+  --chaleur-opacite: 0.85; /* à 0,7, le nombre passait sous 4,5:1 sur les cases les plus soutenues */
+  --pile-lisere: var(--clair-carte);
+
   /* ombres douces */
   --ombre-carte: 0 10px 24px -18px rgba(33, 27, 53, 0.45);
   --ombre-bulle: 0 20px 40px -14px rgba(33, 27, 53, 0.4);
@@ -216,6 +226,9 @@
 [data-theme="clair"] [data-surface="fond"] [data-filtres] { --foreground: var(--clair-texte); --muted-foreground: var(--clair-texte2); --dusk: var(--clair-texte2); --state-ink: var(--clair-texte2); }
 [data-theme="clair"] [data-surface="fond"] :is(a[target="_blank"].border, button[aria-haspopup="dialog"]:not(.text-dusk):hover) { border-color: var(--border-field); }
 [data-theme="clair"] [data-surface="fond"] [data-slot="button"][data-variant="outline"] { background: var(--clair-carte); border-color: var(--border-field); color: #3d3655; }
+
+/* champ de recherche posé sur le fond (Par jeu) : blanc, texte et loupe sombres ; l'anneau de focus, autour, reste blanc */
+[data-theme="clair"] [data-surface="fond"] [data-champ] { --foreground: var(--clair-texte); --muted-foreground: var(--clair-texte2); }
 
 /* ---------- cadre : barre latérale et haut de page, violet profond, texte clair ---------- */
 [data-theme="clair"] [data-surface="chrome"] {

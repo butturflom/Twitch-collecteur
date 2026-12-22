@@ -128,3 +128,13 @@ thème clair » ; le dossier garde son nom. Les paramètres de la démo (`&aud=v
 Mesuré en clair sur Audiences : texte à 4,5:1 au moins, interface à 3:1 au moins, repères de focus à 3:1 au moins, aucun débordement de
 page à 320 et 390 px, aucun mouvement en mouvement réduit, 0 requête, 0 erreur. Exception voulue : au survol d'un trajet, les autres arcs
 s'effacent (leurs nombres restent lisibles).
+
+## Lot Par jeu (OPT-T7, 2.6.5, 22/12)
+
+Le prototype s'ouvre sur **Par jeu** ; la navigation passe à **Audiences** et **Par chaîne**, les autres entrées sont grisées.
+`?page=audiences|channel|game` choisit la page, `?jeu=classement|changements|chevauchement` l'onglet de Par jeu.
+
+Mesuré en clair sur Par jeu, démo et états fictifs (30 catégories, matrice 8 × 8, vide, sans API, chargement, erreur) : texte à 4,5:1 au
+moins, interface à 3:1 au moins (les petites barres de repère sous les valeurs et les hachures, décoratives, ne sont pas mesurées), repères
+de focus à 3:1 au moins, aucun débordement de page à 320 et 390 px (les onglets défilent dans leur zone : 84 px à 320, 14 px à 390),
+aucun mouvement en mouvement réduit, 0 requête, 0 erreur.

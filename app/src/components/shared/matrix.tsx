@@ -34,9 +34,9 @@ function MatrixList({ label, keys }: { label: string; keys: MatrixData["rows"] }
               <ul className="mt-2 grid gap-[3px]">
                 {row.cells.map((cell, i) =>
                   cell ? (
-                    <li key={keys[i].k} title={`${cell.n} viewers actifs en commun`} style={heatFill(cell.r)} className="flex items-center justify-between gap-3 rounded-[7px] bg-white/[.025] px-2.5 py-1.5">
+                    <li key={keys[i].k} title={`${cell.n} viewers actifs en commun`} style={heatFill(cell.r)} className="flex items-center justify-between gap-3 rounded-[7px] bg-(--case-fond) px-2.5 py-1.5">
                       <span className="min-w-0 text-[12.5px] [overflow-wrap:anywhere]">{keys[i].k}</span>
-                      <span className="shrink-0 font-mono text-[12.5px] tabular-nums">{pct(cell.r)} <span className="text-[11px] opacity-70">· {fmt(cell.n)}</span></span>
+                      <span className="shrink-0 font-mono text-[12.5px] tabular-nums">{pct(cell.r)} <span className="text-[11px] opacity-(--chaleur-opacite)">· {fmt(cell.n)}</span></span>
                     </li>
                   ) : null,
                 )}
@@ -80,12 +80,12 @@ function MatrixTable({ data, label, keys }: { data: MatrixData; label: string; k
               </th>
               {row.cells.map((cell, i) =>
                 cell ? (
-                  <td key={i} title={`${cell.n} viewers actifs en commun`} style={heatFill(cell.r)} className="rounded-[7px] bg-white/[.025] px-3 py-2 text-center whitespace-nowrap transition-[filter] group-hover:brightness-110">
+                  <td key={i} title={`${cell.n} viewers actifs en commun`} style={heatFill(cell.r)} className="rounded-[7px] bg-(--case-fond) px-3 py-2 text-center whitespace-nowrap transition-[filter] group-hover:brightness-110">
                     {pct(cell.r)}
-                    <span className="block text-[11px] opacity-70">{fmt(cell.n)}</span>
+                    <span className="block text-[11px] opacity-(--chaleur-opacite)">{fmt(cell.n)}</span>
                   </td>
                 ) : (
-                  <td key={i} aria-label="même élément" className="rounded-[7px] bg-[repeating-linear-gradient(135deg,var(--white-5)_0_2px,transparent_2px_6px)] px-3 py-2 text-center text-dusk"></td>
+                  <td key={i} aria-label="même élément" className="rounded-[7px] bg-[repeating-linear-gradient(135deg,var(--hachure-vide)_0_2px,transparent_2px_6px)] px-3 py-2 text-center text-dusk"></td>
                 ),
               )}
             </tr>
