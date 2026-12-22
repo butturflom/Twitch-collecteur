@@ -49,7 +49,12 @@ function Selecteur() {
     }
     appliquer()
     systeme.addEventListener("change", appliquer)
-    return () => systeme.removeEventListener("change", appliquer)
+    // une page hôte (aperçu en ligne) peut poser son propre data-theme sur <html> : le choix fait ici l'emporte
+    const garde = new MutationObserver(() => {
+      if (document.documentElement.dataset.theme !== resoudreTheme(choix, systeme.matches, true)) appliquer()
+    })
+    garde.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] })
+    return () => { systeme.removeEventListener("change", appliquer); garde.disconnect() }
   }, [choix])
 
   // seule la page « Par chaîne » est préparée : la navigation vers une autre page est refusée, avec un message
