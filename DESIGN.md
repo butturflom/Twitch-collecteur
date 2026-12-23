@@ -4,7 +4,7 @@ description: Point d'entrée artistique d'Overlap — direction Playful Intellig
 ---
 
 # OVERLAP — DESIGN : POINT D'ENTRÉE ARTISTIQUE
-Version 3.1 — 22/12/2026 (référence visuelle C, D22-9, §I.6). Version 3.0 — 18/12/2026 (OPT-T3, bascule documentaire ; décisions D17-1 à D17-14 de `SUIVI.md`).
+Version 3.1 — 22/12/2026 (référence visuelle C, D22-9 ; son thème sombre, D22-12 ; §I.6). Version 3.0 — 18/12/2026 (OPT-T3, bascule documentaire ; décisions D17-1 à D17-14 de `SUIVI.md`).
 
 Ce fichier est la **porte d'entrée** pour toute question d'apparence. Il dit où se trouve chaque règle ; il ne recopie pas l'OADS.
 
@@ -71,8 +71,9 @@ L'utilisateur a validé la **version C** de la maquette « Vue d'ensemble » sur
 - **En bref** : fond et menu violets mais doux, cartes claires et opaques, violet vif gardé pour l'action, la sélection et les données, trois niveaux de relief, grands chiffres en Bricolage Grotesque, objets 3D aux matières distinctes, au plus un moment illustré par page ou par onglet, aucun texte sous 12 px, zones cliquables d'au moins 36 px, tableaux sans décor à en-tête toujours visible (D22-11).
 - **Remplace** : le violet `#9254E8` (D22-1, point 2), le thème « Vif » (D22-3, D22-4) et la portée artistique des validations de pages (D22-5 à D22-7) ; détail et historique dans `SUIVI.md` §4 et §5.
 - **Déclinée** : Audiences, en maquette, validée sur le plan artistique le 22/12 (D22-11 ; §4 bis du même fichier).
-- **À définir** : le thème sombre (en maquette), la Carte, les autres pages, le logo final (§5 du même fichier).
-- **N'autorise rien dans l'application** : le code du thème clair « Vif » reste en place, désactivé en production, et la Partie II décrit toujours ce qui est en service.
+- **Thème sombre** : validé sur le plan artistique le 22/12, en maquette, sur la Vue d'ensemble et Audiences (D22-12 ; §3.14 du même fichier). Violet de nuit, mêmes formes que le clair.
+- **À définir** : la Carte, les autres pages, le logo final (§5 du même fichier).
+- **N'autorise rien dans l'application** : le code du thème clair « Vif » reste en place, désactivé en production, et la Partie II (thème sombre Deep Space) décrit toujours ce qui est en service.
 
 ---
 
