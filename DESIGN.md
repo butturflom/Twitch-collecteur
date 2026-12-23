@@ -70,8 +70,8 @@ L'utilisateur a validé la **version C** de la maquette « Vue d'ensemble » sur
 - **Témoin** : la page, ses captures, ses mesures et les archives A et B, dans le dossier privé du projet (`repartir-de-zero/reference-c/`). Ni la maquette ni les planches n'entrent dans le dépôt.
 - **En bref** : fond et menu violets mais doux, cartes claires et opaques, violet vif gardé pour l'action, la sélection et les données, trois niveaux de relief, grands chiffres en Bricolage Grotesque, objets 3D aux matières distinctes, au plus un moment illustré par page ou par onglet, aucun texte sous 12 px, zones cliquables d'au moins 36 px, tableaux sans décor à en-tête toujours visible (D22-11).
 - **Remplace** : le violet `#9254E8` (D22-1, point 2), le thème « Vif » (D22-3, D22-4) et la portée artistique des validations de pages (D22-5 à D22-7) ; détail et historique dans `SUIVI.md` §4 et §5.
-- **Déclinée** : Audiences, en maquette, validée sur le plan artistique le 22/12 (D22-11 ; §4 bis du même fichier).
-- **Thème sombre** : validé sur le plan artistique le 22/12, en maquette, sur la Vue d'ensemble et Audiences (D22-12 ; §3.14 du même fichier). Violet de nuit, mêmes formes que le clair.
+- **Déclinée**, en maquette, validée sur le plan artistique : Audiences le 22/12 (D22-11 ; §4 bis du même fichier), Rosters le 23/12 dans les deux thèmes (D23-1 ; §4 ter).
+- **Thème sombre** : validé sur le plan artistique le 22/12, en maquette, sur la Vue d'ensemble et Audiences (D22-12 ; §3.14 du même fichier), puis sur Rosters (D23-1). Violet de nuit, mêmes formes que le clair.
 - **À définir** : la Carte, les autres pages, le logo final (§5 du même fichier).
 - **N'autorise rien dans l'application** : le code du thème clair « Vif » reste en place, désactivé en production, et la Partie II (thème sombre Deep Space) décrit toujours ce qui est en service.
 
