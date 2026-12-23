@@ -1,6 +1,6 @@
 # Référence visuelle C — complément de l'OADS v1.0
 
-22/12/2026. Décisions de l'utilisateur : **D22-9** (la version C), **D22-11** (Audiences et trois règles communes), **D22-12** (thème sombre) (`SUIVI.md` §4). Ce fichier complète l'OADS sans réécrire les fichiers livrés (il n'est pas dans `MANIFESTE.json`). Il porte les valeurs et les règles visuelles de Playful Intelligence ; les statuts V, O, P, T sont définis dans [`DESIGN.md` §I.2](../../DESIGN.md).
+22/12/2026. Décisions de l'utilisateur : **D22-9** (la version C), **D22-11** (Audiences et trois règles communes), **D22-12** (thème sombre), **D23-1** (Rosters) (`SUIVI.md` §4). Ce fichier complète l'OADS sans réécrire les fichiers livrés (il n'est pas dans `MANIFESTE.json`). Il porte les valeurs et les règles visuelles de Playful Intelligence ; les statuts V, O, P, T sont définis dans [`DESIGN.md` §I.2](../../DESIGN.md).
 
 ## 1. Statut, source et limites
 
@@ -9,7 +9,7 @@
 - **Archives** : les versions A (fond de VR-P117) et B (violet plus soutenu) restent dans le même témoin, pour comparaison seulement.
 - **Rien n'est dans l'application.** D22-9 n'autorise ni code, ni calcul, ni donnée, ni mise en production. Aucun écran de l'application n'est déclaré conforme avant sa validation à l'écran (réserve R3).
 - Portée : **[T]** vaut pour toute l'application, **[VE]** pour la Vue d'ensemble seulement (§4).
-- Les valeurs sont relevées sur C. Une règle marquée **(P)** est déduite de C pour les autres pages : C ne la prouve pas à elle seule, l'utilisateur la confirme ou la corrige sur la première page déclinée. Trois l'ont été le 22/12 sur Audiences (D22-11) et ne portent plus le (P).
+- Les valeurs sont relevées sur C. Une règle marquée **(P)** est déduite de C pour les autres pages : C ne la prouve pas à elle seule, l'utilisateur la confirme ou la corrige sur la première page déclinée. Trois l'ont été le 22/12 sur Audiences (D22-11), une le 23/12 sur Rosters (D23-1, thème sombre) ; elles ne portent plus le (P).
 
 ## 2. L'esprit, en six règles [T]
 
@@ -179,9 +179,9 @@ Lettres blanches épaisses et inclinées, socle violet, planète violette derri�
 
 Trait et aplat violets, sans conteneur, 1,85 rem devant un titre et 1,5 rem dans le menu. Les objets 3D sont des illustrations, jamais des boutons.
 
-### 3.14 Thème sombre (D22-12)
+### 3.14 Thème sombre (D22-12, D23-1)
 
-**V sur le plan artistique le 22/12**, sur la Vue d'ensemble et Audiences, sur ordinateur. Maquette dans le dossier privé du projet, `repartir-de-zero/maquette-4-sombre/` (page, captures, sources, rendus) ; SHA-256 de la page : `c7bbcbcffcbcb501e7d61063e3fc60931b3d257286e807bad343b7035444e14c`. Son emploi sur les autres pages est une règle (P) jusqu'à la validation de la première.
+**V sur le plan artistique le 22/12**, sur la Vue d'ensemble et Audiences, sur ordinateur. Maquette dans le dossier privé du projet, `repartir-de-zero/maquette-4-sombre/` (page, captures, sources, rendus) ; SHA-256 de la page : `c7bbcbcffcbcb501e7d61063e3fc60931b3d257286e807bad343b7035444e14c`. Son emploi sur les autres pages, d'abord une règle (P), est confirmé depuis la validation de Rosters dans les deux thèmes (D23-1).
 
 - **Seules changent les couleurs, les ombres et la lumière** : mêmes formes, tailles, emplacements, textes et fonctions qu'en clair. Les §3.1, 3.3, 3.5 à 3.7 et 3.9 à 3.13 valent tels quels, sauf leurs couleurs.
 - **Violet de nuit**, pas le bleu-noir de Deep Space, qui reste ce qui est en service.
@@ -233,18 +233,27 @@ Maquette validée sur le plan artistique le 22/12, en clair, sur ordinateur : do
 - **En commun** : aucun moment illustré ; grille en dégradé violet, texte foncé dans toutes les cases.
 - **Raids et parcours** : scène du dernier raid, les quatre précédents à côté ; quatre raids et quatre parcours visibles, le reste à déplier.
 
+### 4 ter. Propre à Rosters (D23-1)
+
+Maquette validée sur le plan artistique le 23/12, en clair et en sombre, sur ordinateur : dossier privé du projet, `repartir-de-zero/maquette-5-rosters/` (page, captures, sources, écarts avec la page en service). SHA-256 de la page : `c417bd9f470186e488da676655e6db427670615e3022bf82d483a6b8772991f1`.
+- **Mes rosters** : la liste des rosters à gauche, le roster choisi à droite avec son Net Reach en grand, au lieu de cartes côte à côte. Cette scène est le moment illustré de l'onglet.
+- « Chaîne par chaîne » et « Chevauchement sur la durée » restent ouverts sous le roster choisi.
+- **Comparateur** : de deux à quatre chaînes en grandes planètes au-dessus d'un tableau sobre ; les planètes sont le moment illustré de cet onglet.
+- Les textes de méthode passent dans les fenêtres d'information ; ce qui change la lecture d'un chiffre reste visible (estimation, chiffre fragile, chat partagé, chaîne plus suivie, paires écartées).
+- Dessinés ici pour la première fois d'après C : les champs de saisie, l'action destructive avec confirmation et l'état sans aucun roster.
+
 ## 5. Encore à définir
 
 | Sujet | Ce qui manque |
 |---|---|
 | **Thème sombre** | valeurs fixées (§3.14, D22-12). Restent : les autres pages, l'emplacement et le dessin du sélecteur de thème, la bascule depuis Deep Space, toujours en service (`DESIGN.md` Partie II) |
 | **Carte** | aucun choix fait à partir de C ; « ciel sombre, panneaux clairs » (D22-1) est à revoir ; OPT-T8 non autorisé |
-| Autres pages | seule Audiences est validée d'après C (§4 bis) ; Rosters est en maquette dans les deux thèmes, à soumettre à l'utilisateur ; ni les autres pages, ni Trafic, ni Hall of Fame |
+| Autres pages | Audiences (§4 bis) et Rosters (§4 ter) sont validées d'après C ; Par chaîne est en maquette dans les deux thèmes, à soumettre à l'utilisateur ; ni Par jeu, Chat, Clip et Réglages, ni Trafic, ni Hall of Fame |
 | **Petits textes et petites commandes** | à 1440 × 900, les plus petites légendes de C tombent à 10,1 px (11,5 px à 1672) et les sélecteurs à 28 px de haut (32 px à 1672, 28 px dans une carte), sous la règle historique de 36 à 40 px. **Règle confirmée (V, D22-11)** : aucun texte sous 12 px, et une zone cliquable d'au moins 36 px autour d'un dessin inchangé. Appliquée sur Audiences ; à reporter sur la Vue d'ensemble à la réalisation |
 | Focus dans le menu | sur C, le contour du premier élément d'un groupe touche le titre du groupe ; corrigé sur Audiences par un contour intérieur, à reprendre partout |
 | Tableaux denses | règle posée (§2, D22-11) et dessinée jusqu'à douze lignes sur Audiences ; restent le tri et les longues listes |
 | Séries nombreuses | au-delà de trois couleurs, règle à fixer, daltonisme compris |
-| États | chargement, erreur, collecteur arrêté, connexion refusée ; baisse d'une valeur ; action destructive ; champs de saisie |
+| États | chargement, erreur, collecteur arrêté, connexion refusée ; baisse d'une valeur. Action destructive et champs de saisie : dessinés sur Rosters (§4 ter), règle commune à écrire |
 | Mobile | rien sous 700 px ; règle gardée : 320 et 390 px lisibles |
 | Logo | version définitive, monochrome, petit format, icône d'onglet, licence du lettrage |
 | Matières | attribution par chaîne ou catégorie non décidée ; pierre stylisée (Stylized Stone) non utilisée dans C |
