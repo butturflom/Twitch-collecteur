@@ -1,6 +1,6 @@
 # Référence visuelle C — complément de l'OADS v1.0
 
-22/12/2026. Décisions de l'utilisateur : **D22-9** (la version C), **D22-11** (Audiences et trois règles communes), **D22-12** (thème sombre), **D23-1** (Rosters) (`SUIVI.md` §4). Ce fichier complète l'OADS sans réécrire les fichiers livrés (il n'est pas dans `MANIFESTE.json`). Il porte les valeurs et les règles visuelles de Playful Intelligence ; les statuts V, O, P, T sont définis dans [`DESIGN.md` §I.2](../../DESIGN.md).
+22/12/2026. Décisions de l'utilisateur : **D22-9** (la version C), **D22-11** (Audiences et trois règles communes), **D22-12** (thème sombre), **D23-1** (Rosters), **D23-2** (Par chaîne) (`SUIVI.md` §4). Ce fichier complète l'OADS sans réécrire les fichiers livrés (il n'est pas dans `MANIFESTE.json`). Il porte les valeurs et les règles visuelles de Playful Intelligence ; les statuts V, O, P, T sont définis dans [`DESIGN.md` §I.2](../../DESIGN.md).
 
 ## 1. Statut, source et limites
 
@@ -242,13 +242,21 @@ Maquette validée sur le plan artistique le 23/12, en clair et en sombre, sur or
 - Les textes de méthode passent dans les fenêtres d'information ; ce qui change la lecture d'un chiffre reste visible (estimation, chiffre fragile, chat partagé, chaîne plus suivie, paires écartées).
 - Dessinés ici pour la première fois d'après C : les champs de saisie, l'action destructive avec confirmation et l'état sans aucun roster.
 
+### 4 quater. Propre à Par chaîne (D23-2)
+
+Maquette validée sur le plan artistique le 23/12, en clair et en sombre, sur ordinateur : dossier privé du projet, `repartir-de-zero/maquette-6-par-chaine/` (page, captures, sources, écarts avec la page en service). SHA-256 de la page : `ffbb3806cd96ea61116b0eceaff60704ebf926355837f884725b8294ec681042`.
+- **Un seul moment illustré pour toute la page**, au-dessus des onglets : la planète de la chaîne choisie et une antenne (en direct), ou l'antenne au repos sous la lune (hors ligne). Les trois onglets restent sobres.
+- Les indicateurs secondaires, repliés dans la page en service, sont toujours visibles à côté de la chaîne.
+- **Lives et raids** : les lives précédents sont un tableau ouvert, cinq lignes puis le reste à déplier.
+- Les textes de méthode passent dans les fenêtres d'information ; ce qui change la lecture d'un chiffre reste visible (journées agrégées, estimation, raids non relevés, pic qui comprend les viewers du raid).
+
 ## 5. Encore à définir
 
 | Sujet | Ce qui manque |
 |---|---|
 | **Thème sombre** | valeurs fixées (§3.14, D22-12). Restent : les autres pages, l'emplacement et le dessin du sélecteur de thème, la bascule depuis Deep Space, toujours en service (`DESIGN.md` Partie II) |
 | **Carte** | aucun choix fait à partir de C ; « ciel sombre, panneaux clairs » (D22-1) est à revoir ; OPT-T8 non autorisé |
-| Autres pages | Audiences (§4 bis) et Rosters (§4 ter) sont validées d'après C ; Par chaîne est en maquette dans les deux thèmes, à soumettre à l'utilisateur ; ni Par jeu, Chat, Clip et Réglages, ni Trafic, ni Hall of Fame |
+| Autres pages | Audiences (§4 bis), Rosters (§4 ter) et Par chaîne (§4 quater) sont validées d'après C ; Par jeu est en maquette dans les deux thèmes, à soumettre à l'utilisateur ; ni Chat, Clip et Réglages, ni Trafic, ni Hall of Fame |
 | **Petits textes et petites commandes** | à 1440 × 900, les plus petites légendes de C tombent à 10,1 px (11,5 px à 1672) et les sélecteurs à 28 px de haut (32 px à 1672, 28 px dans une carte), sous la règle historique de 36 à 40 px. **Règle confirmée (V, D22-11)** : aucun texte sous 12 px, et une zone cliquable d'au moins 36 px autour d'un dessin inchangé. Appliquée sur Audiences ; à reporter sur la Vue d'ensemble à la réalisation |
 | Focus dans le menu | sur C, le contour du premier élément d'un groupe touche le titre du groupe ; corrigé sur Audiences par un contour intérieur, à reprendre partout |
 | Tableaux denses | règle posée (§2, D22-11) et dessinée jusqu'à douze lignes sur Audiences ; restent le tri et les longues listes |
