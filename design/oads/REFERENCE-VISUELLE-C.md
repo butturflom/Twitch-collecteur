@@ -1,6 +1,6 @@
 # Référence visuelle C — complément de l'OADS v1.0
 
-22/12/2026. Décisions de l'utilisateur : **D22-9** (la version C), **D22-11** (Audiences et trois règles communes), **D22-12** (thème sombre), **D23-1** (Rosters), **D23-2** (Par chaîne) (`SUIVI.md` §4). Ce fichier complète l'OADS sans réécrire les fichiers livrés (il n'est pas dans `MANIFESTE.json`). Il porte les valeurs et les règles visuelles de Playful Intelligence ; les statuts V, O, P, T sont définis dans [`DESIGN.md` §I.2](../../DESIGN.md).
+22/12/2026. Décisions de l'utilisateur : **D22-9** (la version C), **D22-11** (Audiences et trois règles communes), **D22-12** (thème sombre), **D23-1** (Rosters), **D23-2** (Par chaîne), **D23-3** (Par jeu) (`SUIVI.md` §4). Ce fichier complète l'OADS sans réécrire les fichiers livrés (il n'est pas dans `MANIFESTE.json`). Il porte les valeurs et les règles visuelles de Playful Intelligence ; les statuts V, O, P, T sont définis dans [`DESIGN.md` §I.2](../../DESIGN.md).
 
 ## 1. Statut, source et limites
 
@@ -250,18 +250,26 @@ Maquette validée sur le plan artistique le 23/12, en clair et en sombre, sur or
 - **Lives et raids** : les lives précédents sont un tableau ouvert, cinq lignes puis le reste à déplier.
 - Les textes de méthode passent dans les fenêtres d'information ; ce qui change la lecture d'un chiffre reste visible (journées agrégées, estimation, raids non relevés, pic qui comprend les viewers du raid).
 
+### 4 quinquies. Propre à Par jeu (D23-3)
+
+Maquette validée sur le plan artistique le 23/12, en clair et en sombre, sur ordinateur : dossier privé du projet, `repartir-de-zero/maquette-7-par-jeu/` (page, captures, sources, écarts avec la page en service). SHA-256 de la page : `b0433aa69f46cabec982cc1f0d51d7081396b1c07e8baae10acdb013a795fd42`.
+- **Un seul moment illustré pour toute la page**, au-dessus des onglets : le podium des trois premiers jeux, qui contient l'indicateur « N° 1 en audience ». Les trois onglets restent sobres.
+- **Hausse et baisse** (onglet Changements) : barres de part et d'autre d'un axe, hausse en vert à droite, baisse en rose à gauche, même échelle dans les deux colonnes, chiffre toujours écrit.
+- **Chevauchement** : la case survolée, ou atteinte avec les flèches, est lue en toutes lettres sous le tableau.
+- Les textes de méthode passent dans les fenêtres d'information ; la note de fiabilité des effets médians reste visible.
+
 ## 5. Encore à définir
 
 | Sujet | Ce qui manque |
 |---|---|
 | **Thème sombre** | valeurs fixées (§3.14, D22-12). Restent : les autres pages, l'emplacement et le dessin du sélecteur de thème, la bascule depuis Deep Space, toujours en service (`DESIGN.md` Partie II) |
 | **Carte** | aucun choix fait à partir de C ; « ciel sombre, panneaux clairs » (D22-1) est à revoir ; OPT-T8 non autorisé |
-| Autres pages | Audiences (§4 bis), Rosters (§4 ter) et Par chaîne (§4 quater) sont validées d'après C ; Par jeu est en maquette dans les deux thèmes, à soumettre à l'utilisateur ; ni Chat, Clip et Réglages, ni Trafic, ni Hall of Fame |
+| Autres pages | Audiences (§4 bis), Rosters (§4 ter), Par chaîne (§4 quater) et Par jeu (§4 quinquies) sont validées d'après C ; Chat est en maquette dans les deux thèmes, à soumettre à l'utilisateur ; ni Clip et Réglages, ni Trafic, ni Hall of Fame |
 | **Petits textes et petites commandes** | à 1440 × 900, les plus petites légendes de C tombent à 10,1 px (11,5 px à 1672) et les sélecteurs à 28 px de haut (32 px à 1672, 28 px dans une carte), sous la règle historique de 36 à 40 px. **Règle confirmée (V, D22-11)** : aucun texte sous 12 px, et une zone cliquable d'au moins 36 px autour d'un dessin inchangé. Appliquée sur Audiences ; à reporter sur la Vue d'ensemble à la réalisation |
 | Focus dans le menu | sur C, le contour du premier élément d'un groupe touche le titre du groupe ; corrigé sur Audiences par un contour intérieur, à reprendre partout |
 | Tableaux denses | règle posée (§2, D22-11) et dessinée jusqu'à douze lignes sur Audiences ; restent le tri et les longues listes |
-| Séries nombreuses | au-delà de trois couleurs, règle à fixer, daltonisme compris |
-| États | chargement, erreur, collecteur arrêté, connexion refusée ; baisse d'une valeur. Action destructive et champs de saisie : dessinés sur Rosters (§4 ter), règle commune à écrire |
+| Séries nombreuses | au-delà de trois couleurs, règle à fixer, daltonisme compris ; une proposition à quatre couleurs est dessinée sur Chat, à soumettre à l'utilisateur |
+| États | chargement, erreur, collecteur arrêté, connexion refusée. Baisse d'une valeur : dessinée sur Par jeu (§4 quinquies). Action destructive et champs de saisie : dessinés sur Rosters (§4 ter), règle commune à écrire |
 | Mobile | rien sous 700 px ; règle gardée : 320 et 390 px lisibles |
 | Logo | version définitive, monochrome, petit format, icône d'onglet, licence du lettrage |
 | Matières | attribution par chaîne ou catégorie non décidée ; pierre stylisée (Stylized Stone) non utilisée dans C |
