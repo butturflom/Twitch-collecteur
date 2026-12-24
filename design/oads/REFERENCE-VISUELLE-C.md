@@ -1,6 +1,6 @@
 # Référence visuelle C — complément de l'OADS v1.0
 
-22/12/2026. Décisions de l'utilisateur : **D22-9** (la version C), **D22-11** (Audiences et trois règles communes), **D22-12** (thème sombre), **D23-1** (Rosters), **D23-2** (Par chaîne), **D23-3** (Par jeu), **D24-1** (Chat) (`SUIVI.md` §4). Ce fichier complète l'OADS sans réécrire les fichiers livrés (il n'est pas dans `MANIFESTE.json`). Il porte les valeurs et les règles visuelles de Playful Intelligence ; les statuts V, O, P, T sont définis dans [`DESIGN.md` §I.2](../../DESIGN.md).
+22/12/2026. Décisions de l'utilisateur : **D22-9** (la version C), **D22-11** (Audiences et trois règles communes), **D22-12** (thème sombre), **D23-1** (Rosters), **D23-2** (Par chaîne), **D23-3** (Par jeu), **D24-1** (Chat), **D24-2** (Clip, Réglages, Trafic, Hall of Fame) (`SUIVI.md` §4). Ce fichier complète l'OADS sans réécrire les fichiers livrés (il n'est pas dans `MANIFESTE.json`). Il porte les valeurs et les règles visuelles de Playful Intelligence ; les statuts V, O, P, T sont définis dans [`DESIGN.md` §I.2](../../DESIGN.md).
 
 ## 1. Statut, source et limites
 
@@ -266,17 +266,26 @@ Maquette validée sur le plan artistique le 24/12, en clair et en sombre, sur or
 - **Cases teintées** des tableaux : plus la case est soutenue, plus le chiffre pèse dans sa colonne ; le chiffre reste écrit.
 - La description des sept types de messages passe dans la fenêtre d'information.
 
+### 4 septies. Propre à Clip, Réglages, Trafic et Hall of Fame (D24-2)
+
+Maquette validée sur le plan artistique le 24/12, en clair et en sombre, sur ordinateur : dossier privé du projet, `repartir-de-zero/maquette-9-dernieres-pages/` (page, captures, sources, écarts avec les pages en service). SHA-256 de la page : `3244c0402353e43178c9c4c60f67be29685fff4c53e23898507a7924b38c7143`. Trafic et Hall of Fame sont des onglets de la Vue d'ensemble.
+- **Clip** : une scène de tournage en tête, avec la planète de la chaîne quand une seule est choisie. Les trois plus forts moments sont des cartes sur une bande de pellicule, avec le moment et l'habitude en deux barres ; à partir du rang 4, un tableau.
+- **Réglages** : une scène par section (pupitre, prises, coffre). La liste des chaînes prend toute la largeur, en colonnes. Les prises montrent l'état réel de la liaison, toujours écrit aussi en mots.
+- **Trafic** : les huit chaînes restent dans les graphiques, quatre au plus en couleur par défaut et les autres en gris violet ; un clic sur un nom change ce choix. Nom et planète au bout du trait, lecture en tableau.
+- **Hall of Fame** : la première du classement est mise en scène avec sa planète et un trophée ; le classement complet reste un tableau sans décor.
+- **Bloc « En direct »** : un bandeau dans Trafic et Hall of Fame ; le Radar de la Vue d'ensemble ne change pas.
+
 ## 5. Encore à définir
 
 | Sujet | Ce qui manque |
 |---|---|
-| **Thème sombre** | valeurs fixées (§3.14, D22-12). Restent : les autres pages, l'emplacement et le dessin du sélecteur de thème, la bascule depuis Deep Space, toujours en service (`DESIGN.md` Partie II) |
+| **Thème sombre** | valeurs fixées (§3.14, D22-12). Restent : la Carte, l'emplacement et le dessin du sélecteur de thème, la bascule depuis Deep Space, toujours en service (`DESIGN.md` Partie II) |
 | **Carte** | aucun choix fait à partir de C ; « ciel sombre, panneaux clairs » (D22-1) est à revoir ; OPT-T8 non autorisé |
-| Autres pages | Audiences (§4 bis), Rosters (§4 ter), Par chaîne (§4 quater), Par jeu (§4 quinquies) et Chat (§4 sexies) sont validées d'après C ; Clip, Réglages, Trafic et Hall of Fame sont en maquette dans les deux thèmes, à soumettre à l'utilisateur |
+| Autres pages | Audiences (§4 bis), Rosters (§4 ter), Par chaîne (§4 quater), Par jeu (§4 quinquies), Chat (§4 sexies), Clip, Réglages, Trafic et Hall of Fame (§4 septies) sont validées d'après C, en maquette : il ne reste que la Carte |
 | **Petits textes et petites commandes** | à 1440 × 900, les plus petites légendes de C tombent à 10,1 px (11,5 px à 1672) et les sélecteurs à 28 px de haut (32 px à 1672, 28 px dans une carte), sous la règle historique de 36 à 40 px. **Règle confirmée (V, D22-11)** : aucun texte sous 12 px, et une zone cliquable d'au moins 36 px autour d'un dessin inchangé. Appliquée sur Audiences ; à reporter sur la Vue d'ensemble à la réalisation |
 | Focus dans le menu | sur C, le contour du premier élément d'un groupe touche le titre du groupe ; corrigé sur Audiences par un contour intérieur, à reprendre partout |
 | Tableaux denses | règle posée (§2, D22-11) et dessinée jusqu'à douze lignes sur Audiences ; restent le tri et les longues listes |
-| Séries nombreuses | quatre couleurs au plus, nom au bout du trait : validé sur Chat (§4 sexies). Au-delà (huit chaînes de Trafic), quatre en couleur au choix et les autres en gris violet : dessiné, à soumettre à l'utilisateur |
+| Séries nombreuses | quatre couleurs au plus, nom au bout du trait : validé sur Chat (§4 sexies). Au-delà (huit chaînes de Trafic), quatre en couleur au choix et les autres en gris violet : validé sur Trafic (§4 septies) |
 | États | chargement, erreur, collecteur arrêté, connexion refusée. Baisse d'une valeur : dessinée sur Par jeu (§4 quinquies). Action destructive et champs de saisie : dessinés sur Rosters (§4 ter), règle commune à écrire |
 | Mobile | rien sous 700 px ; règle gardée : 320 et 390 px lisibles |
 | Logo | version définitive, monochrome, petit format, icône d'onglet, licence du lettrage |
