@@ -1,6 +1,6 @@
 # Référence visuelle C — complément de l'OADS v1.0
 
-22/12/2026. Décisions de l'utilisateur : **D22-9** (la version C), **D22-11** (Audiences et trois règles communes), **D22-12** (thème sombre), **D23-1** (Rosters), **D23-2** (Par chaîne), **D23-3** (Par jeu) (`SUIVI.md` §4). Ce fichier complète l'OADS sans réécrire les fichiers livrés (il n'est pas dans `MANIFESTE.json`). Il porte les valeurs et les règles visuelles de Playful Intelligence ; les statuts V, O, P, T sont définis dans [`DESIGN.md` §I.2](../../DESIGN.md).
+22/12/2026. Décisions de l'utilisateur : **D22-9** (la version C), **D22-11** (Audiences et trois règles communes), **D22-12** (thème sombre), **D23-1** (Rosters), **D23-2** (Par chaîne), **D23-3** (Par jeu), **D24-1** (Chat) (`SUIVI.md` §4). Ce fichier complète l'OADS sans réécrire les fichiers livrés (il n'est pas dans `MANIFESTE.json`). Il porte les valeurs et les règles visuelles de Playful Intelligence ; les statuts V, O, P, T sont définis dans [`DESIGN.md` §I.2](../../DESIGN.md).
 
 ## 1. Statut, source et limites
 
@@ -258,17 +258,25 @@ Maquette validée sur le plan artistique le 23/12, en clair et en sombre, sur or
 - **Chevauchement** : la case survolée, ou atteinte avec les flèches, est lue en toutes lettres sous le tableau.
 - Les textes de méthode passent dans les fenêtres d'information ; la note de fiabilité des effets médians reste visible.
 
+### 4 sexies. Propre à Chat (D24-1)
+
+Maquette validée sur le plan artistique le 24/12, en clair et en sombre, sur ordinateur : dossier privé du projet, `repartir-de-zero/maquette-8-chat/` (page, captures, sources, écarts avec la page en service). SHA-256 de la page : `dc79150664aac0d431b71da157aa97515d58f720fb8665f37c280dfc066b0502`.
+- **Un seul moment illustré pour toute la page**, partagé par les trois onglets : trois personnages qui discutent, avec la planète de la chaîne derrière eux quand une seule chaîne est choisie. « Messages analysés » est dans ce bloc.
+- **Une couleur par famille, la même partout** : réactions et rire en ambre, hype en rose, commentaires et négatif en bleu canard, interactions et questions en violet. La couleur n'est jamais seule : nom au bout du trait, chiffre en légende, lecture en tableau.
+- **Cases teintées** des tableaux : plus la case est soutenue, plus le chiffre pèse dans sa colonne ; le chiffre reste écrit.
+- La description des sept types de messages passe dans la fenêtre d'information.
+
 ## 5. Encore à définir
 
 | Sujet | Ce qui manque |
 |---|---|
 | **Thème sombre** | valeurs fixées (§3.14, D22-12). Restent : les autres pages, l'emplacement et le dessin du sélecteur de thème, la bascule depuis Deep Space, toujours en service (`DESIGN.md` Partie II) |
 | **Carte** | aucun choix fait à partir de C ; « ciel sombre, panneaux clairs » (D22-1) est à revoir ; OPT-T8 non autorisé |
-| Autres pages | Audiences (§4 bis), Rosters (§4 ter), Par chaîne (§4 quater) et Par jeu (§4 quinquies) sont validées d'après C ; Chat est en maquette dans les deux thèmes, à soumettre à l'utilisateur ; ni Clip et Réglages, ni Trafic, ni Hall of Fame |
+| Autres pages | Audiences (§4 bis), Rosters (§4 ter), Par chaîne (§4 quater), Par jeu (§4 quinquies) et Chat (§4 sexies) sont validées d'après C ; Clip, Réglages, Trafic et Hall of Fame sont en maquette dans les deux thèmes, à soumettre à l'utilisateur |
 | **Petits textes et petites commandes** | à 1440 × 900, les plus petites légendes de C tombent à 10,1 px (11,5 px à 1672) et les sélecteurs à 28 px de haut (32 px à 1672, 28 px dans une carte), sous la règle historique de 36 à 40 px. **Règle confirmée (V, D22-11)** : aucun texte sous 12 px, et une zone cliquable d'au moins 36 px autour d'un dessin inchangé. Appliquée sur Audiences ; à reporter sur la Vue d'ensemble à la réalisation |
 | Focus dans le menu | sur C, le contour du premier élément d'un groupe touche le titre du groupe ; corrigé sur Audiences par un contour intérieur, à reprendre partout |
 | Tableaux denses | règle posée (§2, D22-11) et dessinée jusqu'à douze lignes sur Audiences ; restent le tri et les longues listes |
-| Séries nombreuses | au-delà de trois couleurs, règle à fixer, daltonisme compris ; une proposition à quatre couleurs est dessinée sur Chat, à soumettre à l'utilisateur |
+| Séries nombreuses | quatre couleurs au plus, nom au bout du trait : validé sur Chat (§4 sexies). Au-delà (huit chaînes de Trafic), quatre en couleur au choix et les autres en gris violet : dessiné, à soumettre à l'utilisateur |
 | États | chargement, erreur, collecteur arrêté, connexion refusée. Baisse d'une valeur : dessinée sur Par jeu (§4 quinquies). Action destructive et champs de saisie : dessinés sur Rosters (§4 ter), règle commune à écrire |
 | Mobile | rien sous 700 px ; règle gardée : 320 et 390 px lisibles |
 | Logo | version définitive, monochrome, petit format, icône d'onglet, licence du lettrage |
