@@ -465,42 +465,11 @@ async function raidFactRowsDemo(): Promise<RaidFactRows> {
   return { state: "ok", lo, hi, rows: m === "ecartes" ? rows.filter((x) => !x.readable || x.from === "ganymede") : rows, truncated: false }
 }
 
-function MOMENTS(c: string): ClipTabData["moments"] {
-  const color = catOf(c).color, now = Date.now()
-  const who = (x: string, col: string) => ({ c: x, color: col, img: "" })
-  return [
-      { ...who(c, color), t: now - 3 * 3600e3, when: demoStamp(now - 3 * 3600e3), game: "Astro Tactique", m: 1820, score: 6.4, wave: 0.42, mood: "Hype", emote: "HypeNova", vod: "" },
-      { ...who(c, color), t: now - 2 * 3600e3, when: demoStamp(now - 2 * 3600e3), game: "Astro Tactique", m: 1204, score: 4.1, wave: 0.18, mood: "Rire", emote: "RigoloLune", vod: "" },
-      { ...who(c, color), t: now - 3600e3, when: demoStamp(now - 3600e3), game: "Discussion", m: 960, score: 2.9, wave: 0.07, mood: "", emote: "", vod: "" },
-      // un pic hors live (chat sans direct, peu de messages) : le filtre anti-bruit de Clip le masque par défaut
-      { ...who(c, color), t: now - 9 * 3600e3, when: demoStamp(now - 9 * 3600e3), game: "Hors ligne", m: 24, score: 12, wave: null, mood: "", emote: "", vod: "" },
-    ]
-}
-function CLIPS(c: string): ClipTabData["clips"] {
-  const color = catOf(c).color, now = Date.now()
-  const who = (x: string, col: string) => ({ c: x, color: col, img: "" })
-  return {
-      total: 41, exact: 33, comparable: 28, hitRate: 0.46, medianScore: 2.3,
-      rows: [
-        { ...who(c, color), id: "demo1", when: demoStamp(now - 3 * 3600e3), exact: true, title: "LE TOP 1 LE PLUS IMPROBABLE DE L'HISTOIRE", views: 48210, m: 1820, score: 6.4, wave: 0.42 },
-        { ...who(c, color), id: "demo2", when: demoStamp(now - 20 * 3600e3), exact: false, title: "Il rage quit en direct", views: 21044, m: 640, score: 2.1, wave: 0.12 },
-        { ...who(c, color), id: "demo3", when: demoStamp(now - 46 * 3600e3), exact: true, title: "Le chat a deviné avant lui", views: 9812, m: 410, score: 1.2, wave: null },
-      ],
-    }
-}
 const talkDemo: ChannelData["talk"] = {
   sorted: 58710, analysed: 61204,
   parts: ([["re", "Réactions", "emote seule, « mdr », « GG »…", "#d95926", 0.38], ["va", "Vagues", "même message repris en chœur", "#e66767", 0.11], ["ad", "Vers le streamer", "questions, tutoiement, @", "#3987e5", 0.12], ["co", "Entre viewers", "réponses entre viewers", "#9085e9", 0.06], ["cm", "Commentaires", "4 mots ou plus", "#199e70", 0.17], ["ct", "Courts", "sans signal clair", "#6b6b75", 0.16]] as [string, string, string, string, number][])
     .map(([key, label, desc, color, share]) => ({ key, label, desc, color, share })),
   moods: [{ key: "rire", label: "Rire", share: 0.142 }, { key: "hype", label: "Hype", share: 0.087 }, { key: "negatif", label: "Négatif", share: 0.031 }, { key: "question", label: "Questions", share: 0.064 }],
-}
-
-// moments et clips d'une chaîne, ou de toutes (&demo=clip)
-function clipDemo(sel: string): ClipTabData {
-  const all = sel === "*"
-  const d = channelDemo(all ? CH[0][0] : sel)
-  const who = (x: string, col: string) => ({ c: x, color: col, img: "" })
-  return { all, ch: all ? null : d.ch, list: CAT.map((x) => ({ ...who(x.c, x.color), live: x.v != null })), moments: MOMENTS(all ? CH[1][0] : sel), clips: CLIPS(all ? CH[1][0] : sel) }
 }
 
 // Onglet Chat (?demo=chat, &chaine=<login> pour l'ouvrir sur une chaîne) : douze chats fictifs, et « Toutes les chaînes » qui en est la somme.
@@ -580,6 +549,66 @@ function chatDemo(sel: string): ChatData {
       const M = CHATS[x.c][0], ban = Math.round((M / 14000) * (0.4 + tirage(x.c, "ban"))), to = Math.round((M / 950) * (0.4 + tirage(x.c, "to"))), del = Math.round((M / 420) * (0.4 + tirage(x.c, "del")))
       return { ...who(x), limited: limite(x.c), ban, to, clr: tirage(x.c, "clr") > 0.7 ? 1 : 0, del, rate: ((ban + to) / M) * 1000, drate: (del / M) * 1000 }
     }).sort((a, b) => b.rate - a.rate) },
+  }
+}
+
+// Onglet Clip (?demo=clip, &chaine=<login> pour l'ouvrir sur une chaîne) : des pics de chat fictifs et des clips dont une partie tombe dessus ;
+// les totaux sont comptés sur les clips, pas inventés à part.
+// &moments=vide : ni pic ni clip ; sanschat : clips relevés, chat pas couvert ; horslive : seulement des pics hors live ; deux : deux pics
+// seulement ; aucune : aucune chaîne suivie ; longs : noms, jeux et titres à rallonge.
+/** Nombre fixe entre 0 et 1, d'après un texte : deux textes voisins donnent deux nombres éloignés, contrairement à tirage(). */
+function melange(cle: string) {
+  let h = 2166136261
+  for (let i = 0; i < cle.length; i++) h = Math.imul(h ^ cle.charCodeAt(i), 16777619)
+  h = Math.imul(h ^ (h >>> 15), 2246822507)
+  h = Math.imul(h ^ (h >>> 13), 3266489909)
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296
+}
+/** Clips relevés par chaîne. */
+const NB_CLIPS: Record<string, number> = { orbitale: 9, ganymede: 6, cassiope: 6, perseide: 5, quasar: 4, novae: 3, lyrae: 3, aldebar: 2, pulsar_fm: 1, borealis: 1, zenith: 1 }
+const TITRES = ["Le boss tombe au dernier souffle", "Il rate le même saut trois fois", "Le chat devine avant tout le monde", "La manche parfaite", "Ce tir était impossible", "La question piège du dimanche", "Le café, le clavier, le drame", "Il gagne sans regarder l’écran",
+  "Le fou rire de la soirée", "On n’avait pas prévu ça", "Le silence… puis le cri", "Record battu en direct", "Le plan qui tombe à l’eau", "Tout le chat a dit non", "La remontée de l’espace", "Une énigme, douze réponses", "Le bug le plus drôle du mois", "Victoire à une seconde près",
+  "Il lit le message à voix haute", "Le pari perdu", "La chute la plus lente du monde", "Personne n’a compris la règle", "L’arrivée surprise", "Le dernier essai était le bon"]
+const JEUX_CLIP = ["Astro Tactique", "Discussion", "Arène Stellaire"]
+function clipDemo(sel: string): ClipTabData {
+  const m = new URLSearchParams(location.search).get("moments"), long = m === "longs"
+  const suivies = m === "aucune" ? [] : CAT
+  const all = sel === "*" || !suivies.some((x) => x.c === sel), vus = all ? suivies : [catOf(sel)]
+  // depuis minuit, sans dépasser l'instant présent
+  const now = Date.now(), minuit = new Date(now).setHours(0, 0, 0, 0), jour = Math.max(1, (now - minuit) / 60000 - 4)
+  const instant = (part: number) => minuit + Math.round(part * jour) * 60000
+  const who = (x: Chaine) => ({ c: x.c, color: x.color, img: "" })
+  const normale = (x: Chaine) => Math.max(8, Math.round((participe(x).msgK * x.avg) / 1000))
+  const jeu = (g: string) => (long ? `${g} : l’extension de la comète perdue, édition intégrale` : g)
+  const pics = (x: Chaine): ClipTabData["moments"] => Array.from({ length: 2 + Math.floor(6 * melange(x.c + "nb")) }, (_, i) => {
+    const L = 2 + Math.floor(6 * melange(x.c + "nb")), r = (q: string) => melange(x.c + q + i), t = instant(0.45 + (0.52 * (i + 0.2 + 0.6 * r("t"))) / L), n = normale(x), msg = Math.round((2.5 + 4.9 * r("s") ** 2.6) * n)
+    return {
+      ...who(x), t, when: demoStamp(t), game: jeu(x.game || JEUX_CLIP[Math.floor(3 * r("j"))]), m: msg, score: msg / n, wave: 0.14 + 0.52 * r("w"), mood: r("a") > 0.3 ? ["Hype", "Rire", "Négatif", "Questions"][Math.floor(4 * r("b"))] : "",
+      emote: EMOTES[Math.floor(EMOTES.length * r("e"))][0] + (long ? "VraimentTresTresLong" : ""), vod: r("v") > 0.1 ? "https://www.twitch.tv/videos/demo" : "",
+    }
+  })
+  // chat sans direct, peu de messages : masqués par défaut
+  const horsLive = (x: Chaine): ClipTabData["moments"] => (x.v != null ? [] : [0, 1].slice(0, x.c === "cassiope" || m === "horslive" ? 2 : 1).map((i) => {
+    const t = instant(0.2 + 0.12 * i + 0.05 * melange(x.c + "h")), msg = 11 + 4 * i
+    return { ...who(x), t, when: demoStamp(t), game: "Hors ligne", m: msg, score: msg / (1.9 + 0.5 * i), wave: i ? 0.12 : null, mood: "", emote: "", vod: "" }
+  }))
+  const tous = vus.map((x) => ({ x, pics: m === "vide" || m === "horslive" || m === "sanschat" ? [] : pics(x) }))
+  const moments = m === "vide" || m === "sanschat" ? [] : [...tous.flatMap((q) => q.pics), ...vus.flatMap(horsLive)].sort((a, b) => b.score - a.score).slice(0, all ? 12 : 10)
+  const clips = m === "vide" || m === "horslive" ? [] : tous.flatMap(({ x, pics: P }) => Array.from({ length: NB_CLIPS[x.c] ?? 0 }, (_, i) => {
+    const r = (q: string) => melange(x.c + "clip" + q + i), pic = i < P.length * 0.6 ? P[i] : null, n = normale(x), msg = pic ? pic.m : Math.round((0.7 + 1.7 * r("s")) * n), t = pic ? pic.t : instant(0.4 + 0.55 * r("t"))
+    return {
+      ...who(x), id: `demo-${x.c}-${i}`, when: demoStamp(t), exact: r("x") > 0.2, title: TITRES[Math.floor(TITRES.length * r("ti"))] + (long ? ", et personne dans le chat ne s’y attendait vraiment ce soir-là" : ""),
+      views: Math.round((pic ? 2.1 : 1) * x.avg * (0.05 + 0.5 * r("vu") ** 2)), m: msg, score: msg / n, wave: pic ? pic.wave : r("w") > 0.9 ? null : 0.06 + 0.2 * r("w"), couvert: m !== "sanschat" && (!!pic || r("c") > 0.3),
+    }
+  }))
+  const vusParLeChat = clips.filter((k) => k.couvert), S = vusParLeChat.map((k) => k.score).sort((a, b) => a - b), milieu = S.length >> 1
+  return {
+    all, ch: all ? null : { ...channelDemo(sel).ch }, list: suivies.map((x) => ({ ...who(x), live: x.v != null })),
+    moments: m === "deux" ? moments.filter((r) => r.game !== "Hors ligne").slice(0, 2) : moments,
+    clips: !clips.length ? null : {
+      total: clips.length, exact: clips.filter((k) => k.exact).length, comparable: S.length, hitRate: S.length ? S.filter((x) => x >= 2.5).length / S.length : null,
+      medianScore: S.length ? (S.length % 2 ? S[milieu] : (S[milieu - 1] + S[milieu]) / 2) : null, rows: vusParLeChat.sort((a, b) => b.views - a.views).slice(0, 12),
+    },
   }
 }
 
@@ -934,14 +963,13 @@ export function installDemo() {
       const sel = document.getElementById("chanSel") as HTMLSelectElement | null
       window.dispatchEvent(new CustomEvent("legacy:channel", { detail: channelDemo(ouverte || sel?.value || CAT[0].c) }))
     }
-    // la chaîne choisie dans Chat (data-chat) : l'ancien code redessine la page après le clic
+    // la chaîne choisie dans Chat (data-chat), puis dans Clip (data-clip) : l'ancien code redessine la page après le clic
     let chat = new URLSearchParams(location.search).get("chaine") ?? "*"
     document.addEventListener("click", (e) => { chat = (e.target as Element).closest?.<HTMLElement>("[data-chat]")?.dataset.chat ?? chat }, true)
     window.renderChat = () => window.dispatchEvent(new CustomEvent("legacy:chat", { detail: chatDemo(chat) }))
-    window.renderClip = () => {
-      const sel = new URLSearchParams(location.search).get("chaine") ?? "*"
-      window.dispatchEvent(new CustomEvent("legacy:clip", { detail: clipDemo(sel) }))
-    }
+    let clip = new URLSearchParams(location.search).get("chaine") ?? "*"
+    document.addEventListener("click", (e) => { clip = (e.target as Element).closest?.<HTMLElement>("[data-clip]")?.dataset.clip ?? clip }, true)
+    window.renderClip = () => window.dispatchEvent(new CustomEvent("legacy:clip", { detail: clipDemo(clip) }))
     window.renderGame = () => window.dispatchEvent(new CustomEvent("legacy:game", { detail: gameDemo() }))
     window.renderOverlap = () => window.dispatchEvent(new CustomEvent("legacy:overlap", { detail: overlapDemo() }))
     window.setOverlapFilter = (f: string) => { overlapFilter = f; window.renderOverlap?.(null) }

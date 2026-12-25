@@ -204,5 +204,10 @@ ce lot, faites en démo dans les deux thèmes : `CHANGELOG.md`, « Tableau de bo
 
 ## Chat d'après la version C (2.12.0, D25-5, 25/12)
 
-Le prototype s'ouvre sur **Chat** (`?page=chat`, onglets `?chat=ambiance|comparaison|participation`), en clair et en sombre. Mesures de
+Le prototype montre **Chat** (`?page=chat`, onglets `?chat=ambiance|comparaison|participation`), en clair et en sombre. Mesures de
 ce lot, faites en démo dans les deux thèmes : `CHANGELOG.md`, « Tableau de bord 2.12.0 ».
+
+## Clip d'après la version C (2.13.0, D25-6, 25/12)
+
+Le prototype s'ouvre sur **Clip** (`?page=clip`), en clair et en sombre. Mesures de ce lot, faites en démo dans les deux thèmes :
+`CHANGELOG.md`, « Tableau de bord 2.13.0 ».

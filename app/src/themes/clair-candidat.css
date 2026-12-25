@@ -82,7 +82,6 @@
   --violet-ink: #3b1682;
   --violet-hover: #3b1682;
   --dream-cyan: var(--clair-fort);
-  --chatcn-fg-muted: #211b35;
 
   /* états et direct */
   --status-error: #a81b12;
@@ -177,7 +176,6 @@
   --ombre-infobulle: 0 20px 40px -14px rgba(33, 27, 53, 0.4);
   --ombre-action: 0 6px 14px -8px rgba(91, 33, 182, 0.6);
   --ombre-nav: 0 0 #0000;
-  --chatcn-shadow-sm: 0 10px 24px -18px rgba(33, 27, 53, 0.45);
 
   /* gris teintés des composants (@theme de index.css) */
   --color-zinc-50: #211b35;
@@ -216,7 +214,7 @@
 [data-theme="clair"] [data-surface="fond"] :is(button.text-dusk[aria-haspopup="dialog"], button.text-muted-foreground[aria-expanded]:not([aria-haspopup])):not(.to2-card *, .to2-state *) { --foreground: #ffffff; --ring: #ffffff; }
 /* posés sur une surface claire : onglets, bascules, cartes cliquables */
 [data-theme="clair"] [data-surface="fond"] :is([role="tablist"], [role="radiogroup"], [data-bascule]) { --muted-foreground: var(--clair-texte2); --dusk: var(--clair-texte2); --state-ink: var(--clair-texte2); }
-[data-theme="clair"] [data-surface="fond"] :is(.bg-card, .surface-glass, .to2-off, button[data-chat], button[data-goto]) { color: var(--clair-texte); --foreground: var(--clair-texte); --muted-foreground: var(--clair-texte2); --dusk: var(--clair-texte2); --state-ink: var(--clair-texte2); }
+[data-theme="clair"] [data-surface="fond"] :is(.bg-card, .surface-glass, button[data-chat], button[data-goto]) { color: var(--clair-texte); --foreground: var(--clair-texte); --muted-foreground: var(--clair-texte2); --dusk: var(--clair-texte2); --state-ink: var(--clair-texte2); }
 [data-theme="clair"] [data-surface="fond"] [data-filtres] { --foreground: var(--clair-texte); --muted-foreground: var(--clair-texte2); --dusk: var(--clair-texte2); --state-ink: var(--clair-texte2); }
 [data-theme="clair"] [data-surface="fond"] :is(a[target="_blank"].border, button[aria-haspopup="dialog"]:not(.text-dusk):hover) { border-color: var(--border-field); }
 [data-theme="clair"] [data-surface="fond"] [data-slot="button"][data-variant="outline"] { background: var(--clair-carte); border-color: var(--border-field); color: #3d3655; }
@@ -310,16 +308,6 @@
 /* sur le fond vif, hors carte : anneau blanc */
 [data-theme="clair"] [data-surface="fond"] button:not([role="tab"], [role="radio"], [aria-pressed]):focus-visible:not(.to2-card *) { outline: 2px solid #ffffff; outline-offset: 2px; }
 [data-theme="clair"] body > div > a:focus-visible, [data-theme="clair"] a[href="#contenu"]:focus-visible { outline: 2px solid #ffffff; outline-offset: 2px; }
-
-/* tableaux et matrices qui défilent de côté : le masque du sombre laisserait voir le violet à travers la carte ; en clair, c'est un
-   voile blanc collé au bord droit qui dit qu'il reste des colonnes */
-[data-theme="clair"] .scroll-cue { display: grid; }
-[data-theme="clair"] .scroll-cue > * { grid-area: 1 / 1; }
-[data-theme="clair"] .scroll-cue[data-more-end] { mask-image: none; }
-[data-theme="clair"] .scroll-cue[data-more-end]::after {
-  content: ""; grid-area: 1 / 1; position: sticky; right: 0; z-index: 2; justify-self: end; width: 40px; pointer-events: none;
-  background: linear-gradient(to right, transparent, var(--clair-carte)); box-shadow: 8px 0 0 var(--clair-carte);
-}
 
 /* ---------- Vue d'ensemble ---------- */
 [data-theme="clair"] { --carte-bord-survol: var(--clair-champ); }

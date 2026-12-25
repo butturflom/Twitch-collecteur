@@ -1230,3 +1230,15 @@ La page Chat prend le nouvel habillage « Playful Intelligence », d'après sa m
 - **Ménage** : l'ancien graphique en courbes, l'ancien podium et quelques blocs que Chat était la dernière à utiliser sont retirés du code.
 - **Thème clair** : repris d'après C, toujours désactivé en production. En démo : `?demo=chat&theme=clair`.
 - **Poids** : `twitch-overlap.html` passe de 2,61 à 2,78 Mo (six images de plus).
+
+## Tableau de bord 2.13.0 (25/12/2026)
+
+La page Clip prend le nouvel habillage « Playful Intelligence », d'après sa maquette validée (`design/oads/REFERENCE-VISUELLE-C.md`, §4 septies). Mêmes moments, mêmes clips, mêmes chiffres : aucune requête ni donnée modifiée, aucun calcul changé. **`schema.sql` n'est pas à rejouer** ; collecteur inchangé.
+
+- **En tête** : une scène de tournage, avec la planète de la chaîne quand une seule est choisie, le nombre de clips relevés et le choix de la chaîne. À côté, la part des clips qui tombent sur un pic de chat (avec sa jauge) et le chat pendant le clip par rapport à la normale.
+- **Moments à clipper** : les trois plus forts sont sur une bande de pellicule, avec le moment et l'habitude en deux barres ; à partir du quatrième, un tableau. L'habitude est celle qui servait déjà au multiplicateur (la médiane des 20 minutes d'avant). Les moments hors live restent masqués, avec un bouton pour les afficher.
+- **Clips et chat** : même tri (vues, messages par minute, vs normal) ; plus le chat s'est emballé, plus la case est soutenue, et la plus forte de la liste ressort.
+- **Lisibilité** : aucun texte sous 12 px, zones cliquables d'au moins 36 px, contrastes d'au moins 4,5:1 (3:1 pour les grands textes), de 320 à 1672 px de large. Sur téléphone, les tableaux défilent avec le nom de la chaîne fixe, à la place des anciennes listes.
+- **Ménage** : les anciens tableaux, cartes de chiffres et badges que Clip était la dernière à utiliser sont retirés du code. Seuls Réglages et la Carte gardent l'ancien habillage.
+- **Thème clair** : repris d'après C, toujours désactivé en production. En démo : `?demo=clip&theme=clair`.
+- **Poids** : `twitch-overlap.html` passe de 2,78 à 2,93 Mo (quatre images de plus).

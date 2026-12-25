@@ -119,4 +119,9 @@
   --pi-recul-encre: #8e0f42;
   --pi-marche: linear-gradient(#e9dcff, #d5c0fb);
   --pi-case-encre: #1d0f55;
+  --pi-film: linear-gradient(180deg, #7a45dc, #6531c8);
+  --pi-film-relief: inset 0 calc(0.1 * var(--u)) 0 rgba(255, 255, 255, .3), inset 0 calc(-0.12 * var(--u)) 0 rgba(50, 8, 140, .45);
+  --pi-film-trou: #cdb2ff;
+  --pi-film-image: linear-gradient(176deg, #fff 30%, #f6efff);
+  --pi-film-image-relief: inset 0 calc(0.1 * var(--u)) 0 #fff, 0 calc(0.1 * var(--u)) calc(0.25 * var(--u)) rgba(40, 4, 120, .35);
 }

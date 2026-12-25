@@ -1,48 +1,25 @@
 // En tête de « Chat », partagé par les trois onglets : la discussion (le moment illustré de la page) avec la chaîne choisie et les
 // messages analysés, la répartition des types de messages, puis les quatre tonalités. Aucun calcul ici : renderChat dans legacy.js.
-import { sentence, show } from "@/components/lang-badge"
-import { ChannelSwitcher } from "@/components/channel/channel-switcher"
+import { SceneChaine } from "@/components/shared/scene-chaine"
 import { fmt, pct } from "@/lib/format"
 import { Info, nb, pluriel, Titre } from "@/playful/briques"
-import { Ic } from "@/playful/icones"
 import { useImages, type NomObjet } from "@/playful/images"
-import { Planete } from "@/playful/planete"
 import type { ChatData } from "@/legacy/bridge"
 
 export const f = (n: number) => nb(fmt(n))
 export const p = (x: number | null) => nb(pct(x))
 
-/** Le chat affiché : une chaîne avec sa planète, ou toutes. Le choix passe par data-chat, lu par l'ancien code. */
+/** Le chat affiché : une chaîne ou toutes, et les messages analysés. */
 export function Scene({ d }: { d: ChatData }) {
-  const { ch, n } = d, images = useImages(), aucune = !d.list.length
+  const { ch, n, list } = d, images = useImages()
   return (
-    <div role="region" aria-label={ch ? `Chat de ${ch.c}` : "Chat de toutes les chaînes"} className="pi-carte pi-scene pi-premier pi-cha pi-dis">
-      <div className="pi-podium" aria-hidden>{ch && n > 0 && <Planete {...ch} grande />}<img src={n ? images.discussion : images.silence} alt="" /></div>
-      <div className="pi-scene-t">
-        <div className="pi-cha-l">
-          {ch ? (
-            <>
-              {ch.live != null && <span className="pi-live" data-off={ch.live ? undefined : ""}>{ch.live ? <><i className="pi-pt" />En direct</> : "Hors ligne"}</span>}
-              {ch.langs?.length > 0 && <span className="pi-langue" title={sentence(ch.langs)} aria-label={sentence(ch.langs)}>{ch.langs.map(show).join(" · ")}</span>}
-            </>
-          ) : <span className="pi-langue">{aucune ? "Aucune chaîne suivie" : `${f(d.list.length)} ${pluriel(d.list.length, "chaîne affichée", "chaînes affichées")}, chats réunis`}</span>}
-        </div>
-        <h2 data-long={!ch || ch.c.length > 14 ? "" : undefined}>{ch ? ch.c : "Toutes les chaînes"}</h2>
-        <div className="pi-net"><b>{f(n)}</b><span><strong>{pluriel(n, "message analysé", "messages analysés")}</strong><br />{ch ? "sur la période" : "toutes les chaînes affichées"}</span></div>
-        <p>
-          {aucune ? "Ajoute un streamer pour suivre son chat ici."
-            : !n ? "Pas encore de messages analysés sur cette période : l’analyse du texte démarre avec le collecteur 1.1."
-            : ch ? (ch.live === true && ch.game ? ch.game : "Chat de la chaîne sur la période")
-            : nb("Le texte est lu, compté, puis jeté : il n’est jamais gardé.")}
-        </p>
-        <div className="pi-actions">
-          {aucune ? <button type="button" className="pi-btn pi-vif" onClick={() => window.openAddStreamer?.()}><Ic n="plus" />Ajouter un streamer</button>
-            : <ChannelSwitcher pi withAll list={d.list} current={ch ? ch.c : "*"} attr="data-chat" />}
-          {/* ce bouton disparaît une fois utilisé : le focus passe au choix de la chaîne, à côté */}
-          {ch && <button type="button" data-chat="*" className="pi-btn pi-clair" onClick={(e) => e.currentTarget.parentElement?.querySelector("button")?.focus()}>Toutes les chaînes</button>}
-        </div>
-      </div>
-    </div>
+    <SceneChaine quoi="Chat" attr="data-chat" ch={ch} list={list} image={n ? images.discussion : images.silence} planete={n ? "fond" : undefined} suite=", chats réunis"
+      n={n} titre={pluriel(n, "message analysé", "messages analysés")} note={ch ? "sur la période" : "toutes les chaînes affichées"}>
+      {!list.length ? "Ajoute un streamer pour suivre son chat ici."
+        : !n ? "Pas encore de messages analysés sur cette période : l’analyse du texte démarre avec le collecteur 1.1."
+        : ch ? (ch.live === true && ch.game ? ch.game : "Chat de la chaîne sur la période")
+        : nb("Le texte est lu, compté, puis jeté : il n’est jamais gardé.")}
+    </SceneChaine>
   )
 }
 
