@@ -7,7 +7,8 @@ import { ROLLUP_SPAN, addDays, once } from "@/lib/rollup-memo"
 import { useOverviewData, usePeriodInfo, type FollowerRow, type Kpi, type OverviewData, type TodayData } from "@/legacy/bridge"
 import { PageTabs } from "@/components/ui/page-tabs"
 import { ShareButton } from "@/components/share"
-import { Info, LienReglages, nb, Part, Qui, Tableau, Titre, useApres, type Colonne } from "@/playful/briques"
+import { Attente, Forme } from "@/playful/attente"
+import { Info, LienReglages, nb, Part, Qui, Tableau, Titre, type Colonne } from "@/playful/briques"
 import { Ic } from "@/playful/icones"
 import { Chaines } from "./channel-card"
 import { Chiffres, Plage } from "./chiffres"
@@ -59,29 +60,6 @@ function Extra({ children, count }: { children: ReactNode; count: number }) {
       </button>
       <div id="ov-extra" hidden={!open} style={{ marginTop: "calc(.75 * var(--u))" }}>{children}</div>
     </>
-  )
-}
-
-/** En attendant les données : rien pendant 400 ms (un chargement rapide ne clignote pas), puis la forme de la page ; au-delà de 10 s, ce
- *  qu'il faut vérifier, au lieu de laisser croire que ça charge. */
-function Attente() {
-  const visible = useApres(400), long = useApres(10000)
-  if (long) return (
-    <div className="pi-carte pi-souci" role="alert">
-      <h2>Les données n’arrivent pas</h2>
-      <p>Vérifie la source des données et la connexion dans les <LienReglages />.</p>
-      <p>Pour revoir l’explication, <button type="button" className="pi-lien-txt" onClick={() => window.dispatchEvent(new Event("to2:landing"))}>reviens à la page d’accueil</button>.</p>
-    </div>
-  )
-  if (!visible) return null
-  const h = (n: number) => ({ height: `calc(${n} * var(--u))` })
-  return (
-    <div role="status" aria-label="Chargement des données">
-      <span className="pi-lu">Chargement des données…</span>
-      <div className="pi-kpis" style={{ marginTop: "calc(2.9 * var(--u))" }}><div className="pi-attente" style={h(14.6)} /><div className="pi-attente" style={h(14.6)} /></div>
-      <div className="pi-r2"><div className="pi-attente" style={h(15.9)} /><div className="pi-attente" style={h(15.9)} /></div>
-      <div className="pi-r3"><div className="pi-attente" style={h(14.3)} /><div className="pi-attente" style={h(14.3)} /><div className="pi-attente" style={h(14.3)} /></div>
-    </div>
   )
 }
 
@@ -156,7 +134,13 @@ export function Overview() {
   const rollKey = period?.key && ROLLUP_SPAN[period.key] ? period.key : undefined
   const roll = useRollupTotals(rollKey, d?.today.d)
   const jours = useJours(d?.today, period?.key)
-  if (!d || !jours) return <Attente />
+  if (!d || !jours) return (
+    <Attente>
+      <div className="pi-kpis"><Forme h={14.6} /><Forme h={14.6} /></div>
+      <div className="pi-r2"><Forme h={15.9} /><Forme h={15.9} /></div>
+      <div className="pi-r3"><Forme h={14.3} /><Forme h={14.3} /><Forme h={14.3} /></div>
+    </Attente>
+  )
   const rolled = !!rollKey && roll !== null
   // aucun relevé détaillé sur la période (ni message ni viewers : le même test que « pas encore de relevé » à côté des onglets)
   const noData = d.activity.to == null

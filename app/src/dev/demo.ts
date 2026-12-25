@@ -49,13 +49,13 @@ function series(seed: number, base: number, now: number): [number, number | null
 function tickerDemo(): OverviewData["raids"] {
   const m = new URLSearchParams(location.search).get("raidsbande")
   const who = (c: string, color: string) => ({ c, color, img: "" })
-  const from = (name: string) => ({ ...who(name.toLowerCase(), "#d55181"), name })
+  const from = (name: string, color: string) => ({ ...who(name.toLowerCase(), color), name })
   const rows = [
-    { t: 1, from: from("Ganymede"), to: who("orbitale", "#3987e5"), n: 4120, ago: "12 min" },
-    { t: 2, from: from("Aldebar"), to: who("perseide", "#d95926"), n: 980, ago: "48 min" },
-    { t: 3, from: from("Pulsar_FM"), to: who("cassiope", "#199e70"), n: 312, ago: "2 h 05" },
+    { t: 1, from: from("Ganymede", "#d55181"), to: who("orbitale", "#3987e5"), n: 4120, ago: "12 min" },
+    { t: 2, from: from("Aldebar", "#0ca30c"), to: who("perseide", "#d95926"), n: 980, ago: "48 min" },
+    { t: 3, from: from("Pulsar_FM", "#9085e9"), to: who("cassiope", "#199e70"), n: 312, ago: "2 h 05" },
     { t: 4, from: null, to: who("novae", "#c98500"), n: 87, ago: "3 h 40" },
-    { t: 5, from: from("Magellan"), to: who("orbitale", "#3987e5"), n: 640, ago: "5 h 12" },
+    { t: 5, from: from("Magellan", "#8a8a93"), to: who("orbitale", "#3987e5"), n: 640, ago: "5 h 12" },
   ]
   return { older: m === "anciens", rows: m === "anciens" ? rows : rows.slice(0, m == null ? 5 : Number(m)) }
 }
@@ -597,19 +597,22 @@ function flowsDemo(): FlowsData {
       rows.push({ c: `chaine${String(i).padStart(2, "0")}`, color: `hsl(${(i * 47) % 360} 60% 58%)`, img: "", n, m: n < 20 ? null : 0.01 + (i % 5) / 100, in: inn, out, net: inn - out })
     }
   rows.sort((a, b) => b.net - a.net || b.n - a.n)
-  const raid = (when: string, from: number, to: number, n: number) => ({ when, from: { ...audWho(from), name: AUD[from][0] }, to: audWho(to), n })
   const hier = new Date().setHours(0, 0, 0, 0) - 86400000 // les trajets d'une même soirée, la veille
   const jMA = (t: Date) => `${String(t.getDate()).padStart(2, "0")}/${String(t.getMonth() + 1).padStart(2, "0")}/${t.getFullYear()}`
   const path = (ids: number[]) => ids.map((i, j) => ({ ...audWho(i), when: demoStamp(hier + ((18 + (j % 6)) * 60 + ((j * 7) % 60)) * MIN) }))
   const d: FlowsData = {
     total: 197, routes: 5, medianGap: "11 min",
     actives: 12480, move: 412, often: 88, oftenAt: 3, swStart: jMA(new Date(Date.now() - 6 * 86400000)),
-    raidCount: 6, raidViewers: 2310,
+    raidCount: 6, raidViewers: 7259,
     flows: ROUTES.map(route),
     rows,
     top: Array.from({ length: 10 }, (_, i) => ({ id: ((0xa3f91c + i * 48271) % 0xffffff).toString(16).padStart(6, "0"), moves: 9 - Math.floor(i / 2), chans: 3 + (i % 2), path: path(i % 2 ? [0, 4, 0, 3, 5] : [5, 3, 5, 7]), more: i ? 0 : 6, span: `${demoStamp(hier + 18 * 60 * MIN)} → ${demoHm(hier + (21 * 60 + 12) * MIN)}` })),
     today: { d: dayStr(0), routes: audParam() === "calme" ? [] : ROUTES.map(route) },
-    raids: ([[21, 22, 2, 0, 1120], [20, 5, 6, 4, 540], [18, 47, 7, 1, 210], [16, 30, 5, 6, 260], [14, 12, 3, 7, 120], [11, 58, 1, 9, 60]] as const).map(([h, mi, a, b, n]) => raid(demoStamp(hier + (h * 60 + mi) * MIN), a, b, n)),
+    // les cinq raids du bandeau (tickerDemo : mêmes chaînes, mêmes nombres, il y a N minutes), puis un sixième plus ancien
+    raids: ([[12, "Ganymede", 0, 4120], [48, "Aldebar", 1, 980], [125, "Pulsar_FM", 2, 312], [220, null, 3, 87], [312, "Magellan", 0, 640], [395, "quasar", 4, 1120]] as const).map(([min, de, a, n]) => {
+      const i = AUD.findIndex(([c]) => c === de?.toLowerCase())
+      return { when: demoStamp(Date.now() - min * MIN), from: de ? { ...(i < 0 ? { c: de.toLowerCase(), color: "#8a8a93", img: "" } : audWho(i)), name: de } : null, to: audWho(a), n }
+    }),
   }
   if (audParam() !== "vide") return d
   return { ...d, total: 0, routes: 0, medianGap: "", actives: 0, move: 0, often: 0, swStart: "", raidCount: 0, raidViewers: 0, flows: [], rows: [], top: [], today: { d: dayStr(0), routes: [] }, raids: [] }

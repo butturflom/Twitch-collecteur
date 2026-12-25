@@ -181,3 +181,8 @@ pas de vraie clé. Mêmes mesures et mêmes résultats qu'au lot précédent ; �
 Le prototype montre le menu, l'en-tête et la **Vue d'ensemble** Playful Intelligence, en clair et en sombre ; les autres pages gardent leur
 contenu actuel dans ce cadre, et la **Carte** reste grisée. L'ancienne barre du bas est retirée : le choix du thème est celui du menu.
 Mesures de ce lot, faites en démo dans les deux thèmes : `CHANGELOG.md`, « Tableau de bord 2.7.0 ».
+
+## Audiences d'après la version C (2.8.0, D25-1, 25/12)
+
+Le prototype s'ouvre sur **Audiences** (`?page=audiences`, onglets `?audiences=migrations|commun|raids`), en clair et en sombre. Mesures de ce
+lot, faites en démo dans les deux thèmes : `CHANGELOG.md`, « Tableau de bord 2.8.0 ».
