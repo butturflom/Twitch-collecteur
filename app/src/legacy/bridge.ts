@@ -425,7 +425,7 @@ export interface MapNotice {
   /** links : voisines reliées par un trait ; share : part des viewers actifs de la chaîne vue chez la voisine ; out / inn : passages mesurés vers elle / depuis elle.
    *  Fiche à trois informations (2.1.2) : v, viewers en direct (0 hors ligne) ; near, la chaîne la plus proche (lien le plus épais ;
    *  share = communs ÷ viewers actifs de la chaîne choisie, le chiffre de l’étiquette du lien) ; spark, relevés de viewers du jour [heure, viewers ou null]. */
-  info?: (Who & { sub: string; v: number; live: boolean; near: (Who & { share: number; n: number }) | null; spark: [number, number | null][]; links: (Who & { share: number; n: number; out: number; inn: number })[] }) | null
+  info?: (Who & { sub: string; /** place dans son système (« étoile · 2 planètes »), et son groupe dans la vue Groupes */ role: string; v: number; live: boolean; near: (Who & { share: number; n: number }) | null; spark: [number, number | null][]; links: (Who & { share: number; n: number; out: number; inn: number })[] }) | null
   pins?: number; grp?: number | null
   /** mouvement des orbites mis en pause par l'utilisateur */
   paused?: boolean
@@ -452,6 +452,8 @@ export interface MapData {
   pins: number
   empty: string // message quand il n'y a pas assez de chaînes pour une carte
   find: string[]
+  /** les mêmes, de la plus regardée à la moins regardée : v, viewers en direct ; et, étoile de son système ; n, viewers actifs */
+  places: (Who & { v: number; live: boolean; et: boolean; n: number })[]
   groups: { i: number; color: string; members: Who[]; viewers: number }[] | null
   solo: Who[]
   /** Ma Constellation (2.2.0) : chaînes choisies (1 à 3, encore suivies), chaînes suivies pour la recherche, et jour (« AAAA-MM-JJ »)

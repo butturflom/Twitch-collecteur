@@ -11,7 +11,7 @@ const sansVraisNoms = (): Plugin => ({
   name: "t5-sans-vrais-noms",
   enforce: "pre",
   transform(code, id) {
-    if (!/legacy[\\/](legacy\.js|legacy-markup\.html)|components[\\/]map[\\/]sheet\.tsx/.test(id)) return null
+    if (!/legacy[\\/](legacy\.js|legacy-markup\.html)/.test(id)) return null
     return code.replace(/const LANG_FIX=\{[\s\S]*?\};/, "const LANG_FIX={};").replace(/\b(etoiles|xari|gotaga|kamet0)\b/gi, "orbitale")
   },
 })

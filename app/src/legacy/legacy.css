@@ -158,9 +158,6 @@ body.mapmode .legacy .wrap{padding-top:16px}
 .legacy .flow{display:inline-flex;align-items:center;gap:4px;min-width:0;line-height:1}
 .legacy .barrow{min-height:40px}
 .legacy .flow i{font-style:normal;color:var(--dim);margin:0 8px}
-.legacy .tiph{display:flex;align-items:center;gap:12px;margin-bottom:8px}
-.legacy #tip .tiph .lbl{font-family:var(--sans);margin:0}
-.legacy #tip .row span{display:inline-flex;align-items:center}
 .legacy .ovf{margin:0 0 8px}
 .legacy .ovf .seg{flex-wrap:wrap}
 .legacy .ovf .seg .lbl{font-family:var(--mono);font-size:11px;margin-left:4px}
@@ -170,104 +167,8 @@ body.mapmode .legacy .wrap{padding-top:16px}
 .legacy .ovpath i{font-style:normal;color:var(--dim);margin:0 1px;font-size:11px}
 .legacy .ovpath .av{margin:0}
 body.mapmode .legacy .wrap{max-width:none;padding-bottom:0}
-.legacy #t-map{min-height:420px}
-.legacy .mapshell{display:flex;gap:12px;height:100%;position:relative}
-.legacy .mapside{width:290px;flex:none;display:none;flex-direction:column;gap:16px;overflow-y:auto;overscroll-behavior:contain;padding:12px 16px 16px;
-  background:linear-gradient(180deg,var(--card2),var(--card) 120px);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow)}
-.legacy .mapshell.open .mapside{display:flex}
-.legacy .mapside-h{display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:600;font-size:14px}
-.legacy .mapside-h button{width:30px;height:28px;padding:0;font-size:15px}
-.legacy .maprail{flex:none;width:42px;display:flex;flex-direction:column;align-items:center;gap:12px;padding:12px 0;border-radius:var(--r);
-  background:var(--card);border:1px solid var(--line);color:var(--mut);box-shadow:none;font-size:16px;font-weight:500}
-.legacy .maprail:hover{color:var(--txt);border-color:var(--line2);background:var(--card2);filter:none}
-.legacy .maprail span{writing-mode:vertical-rl;transform:rotate(180deg);font-size:12px;font-weight:500}
-.legacy .mapshell.open .maprail{display:none}
-.legacy .mapsec{display:flex;flex-direction:column;gap:8px;min-width:0}
-.legacy .mapsec-t{font-size:12px;font-weight:500;color:var(--dim)}
-.legacy .mapside .seg{display:flex;flex-wrap:wrap}
-.legacy .mapside .seg button{flex:1 1 auto;padding:4px 8px;font-size:12px}
-.legacy .mapside .seg .lbl{font-size:10.5px}
-.legacy .mapside select{width:100%;padding-top:8px;padding-bottom:8px;font-size:12.5px}
-.legacy .mapviews{display:flex;flex-direction:column;gap:4px}
-.legacy .mapviews button{display:flex;align-items:center;gap:8px;text-align:left;width:100%;background:var(--card);border:1px solid var(--line);box-shadow:none;color:var(--mut);font-weight:500;padding:8px 12px}
-.legacy .mapviews button:hover{color:var(--txt);border-color:var(--line2);filter:none}
-.legacy .mapviews button.on{color:var(--txt);background:var(--accd);border-color:var(--acc)}
-.legacy .mapviews button .lbl{margin-left:auto;font-size:11px}
-.legacy .mapgrps{display:flex;flex-direction:column;gap:8px}
-.legacy .mapgrp{border:1px solid var(--line);border-radius:var(--r-sm);padding:8px 8px 8px;background:var(--card)}
-.legacy .mapgrp>button{width:100%;justify-content:flex-start}
-.legacy .mapgrp .avlist{gap:4px 12px;margin-top:8px;font-size:12px}
-.legacy .mapside details summary{margin:0}
-.legacy .mapside details .note{margin:8px 0 0}
-.legacy .mapmain{flex:1;min-width:0;height:100%}
-.legacy .mapmain>.empty{height:100%;display:grid;place-items:center;padding:24px}
-.legacy .mappick-h{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.legacy .mappick-h input{flex:1 1 100%;min-width:0}
-.legacy .mappick-l{display:flex;flex-direction:column;gap:1px;max-height:42vh;overflow:auto;margin:0 -8px}
-.legacy .mappick-i{display:flex;align-items:center;gap:8px;padding:4px 8px;border-radius:7px;cursor:pointer;min-width:0;font-size:13px}
-.legacy .mappick-i:hover{background:var(--card2)}
-.legacy .mappick-i .lbl{margin-left:auto;font-size:11px}
-.legacy .mappick-i input{margin:0;accent-color:var(--acc)}
-.legacy .mapg{display:inline-flex;align-items:center;gap:8px}
-.legacy .mapg .lbl{font-size:11px}
-.legacy button.mapg.on{border-color:var(--acc);background:var(--accd);color:var(--txt)}
+.legacy .mapstage{position:relative;flex:1;min-height:0;overflow:hidden}
 .legacy .panel.mappanel{padding:0;overflow:hidden;height:100%;display:flex;flex-direction:column}
-.legacy .mapstage{position:relative;flex:1;min-height:0;overflow:hidden;background:radial-gradient(ellipse 72% 85% at 50% 50%,var(--c-251c56) 0%,var(--c-17133a) 38%,var(--c-0f0e22) 72%,var(--c-0a0a14) 100%)}
-.legacy .mapbox{position:relative}
-.legacy .radar{position:absolute;left:0;right:0;top:0;bottom:0;overflow:hidden;pointer-events:none;z-index:2} /* au-dessus du dessin de la carte, pour que le bandeau ne passe pas sous lui */
-.legacy .radar svg{position:absolute;inset:0;width:100%;height:100%}
-.legacy .radar::after{content:'';position:absolute;inset:0;pointer-events:none; 
-  background:repeating-linear-gradient(0deg,var(--rgb-179-169-255-3_5) 0 1px,transparent 1px 3px),radial-gradient(ellipse at center,transparent 62%,var(--rgb-4-4-8-35) 100%)}
-.legacy .mapn .sun,.legacy .mapn .shade,.legacy .mapn .limb,.legacy .mapn .rim{pointer-events:none}
-/* planètes sans contour : ni anneau coloré ni liseré sombre façon badge (la chaîne choisie garde son anneau blanc) */
-.legacy .mapn .o{display:none}
-.legacy .tw{filter:drop-shadow(0 0 8px var(--rgb-145-70-255-55));pointer-events:none}
-.legacy .tw-out{fill:var(--c-7434e0)}
-.legacy .tw-ring{fill:none;stroke:var(--c-cdb8ff);stroke-opacity:.75;stroke-width:.11}
-.legacy .tw-in{fill:var(--c-ffffff)}
-.legacy .radar-hud{position:absolute;left:12px;top:10px;max-width:calc(100% - 70px);flex-wrap:wrap;row-gap:2px;font:500 12px var(--sans);letter-spacing:0;color:var(--c-c9c2ff);display:flex;align-items:center;gap:8px;text-shadow:0 0 8px var(--rgb-139-124-255-60)}
-.legacy .radar-hud i{width:6px;height:6px;border-radius:50%;background:var(--c-d4ceff);box-shadow:0 0 8px var(--acc),0 0 2px var(--c-ffffff)}
-.legacy .mapn .ping{fill:none;stroke-width:2.5;stroke-opacity:0;pointer-events:none;filter:drop-shadow(0 0 4px currentColor)}
-.legacy .chart.mapbox svg{cursor:grab;touch-action:pan-y;user-select:none;-webkit-user-select:none;overflow:hidden}
-.legacy .me path,.legacy .meg path{fill:none;stroke-linecap:round}
-/* 2.5.1 : lien au chat partagé probable (avant le 12/12/2026), en pointillé : un motif, pas une couleur seule */
-.legacy .me path.scp{stroke-dasharray:5 6;stroke-linecap:butt}
-.legacy .mfx,.legacy .mtop{pointer-events:none}
-.legacy .mfx .mdot{filter:drop-shadow(0 0 3px var(--c-ffffff)) drop-shadow(0 0 6px var(--rgb-212-206-255-80))}
-.legacy .mtop text{font:600 12px var(--sans);paint-order:stroke;stroke:var(--c-130f2c);stroke-width:3px;stroke-linejoin:round}
-.legacy .mtop text.big{font-size:15px}
-.legacy .mapbox svg.grab{cursor:grabbing}
-.legacy .mapbox svg.moving{cursor:move}
-.legacy .mapbox svg:focus{outline:none}
-.legacy .mapbox svg:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
-.legacy .mapn{cursor:pointer;transition:opacity .15s}
-.legacy .mapn .h{fill:transparent}
-.legacy .mapn.sel .h{fill:var(--txt)}
-/* planète de la chaîne (planetSvg) : une image, sans clic (le rond .h les prend), éclaircie au survol ; anneau fin des plus fortes */
-.legacy .mapn .pn-img{pointer-events:none}
-.legacy .mapn:hover .pn-img{filter:brightness(1.12)}
-.legacy .mapn .pn-orb{fill:none;stroke:color-mix(in srgb,currentColor 45%,var(--c-ffffff));stroke-width:1.3px;stroke-linecap:round;stroke-opacity:.9;vector-effect:non-scaling-stroke;pointer-events:none}
-.legacy .mapn .pn-orb.pn-back{stroke-opacity:.5}
-.legacy .chart .mapl{fill:var(--txt);font:500 12px var(--sans);paint-order:stroke;stroke:var(--card);stroke-width:4px;stroke-linejoin:round;pointer-events:none;transition:opacity .15s}
-.legacy .chart .mapl.strong{font-weight:600;fill:var(--c-ffffff)}
-.legacy .chart .mapel{fill:var(--txt);font:600 11px var(--mono);paint-order:stroke;stroke:var(--card);stroke-width:4px;stroke-linejoin:round;pointer-events:none}
-.legacy .mapctl{position:absolute;top:10px;right:10px;display:flex;flex-direction:column;gap:4px}
-.legacy .mapctl button{width:32px;height:32px;padding:0;font-size:16px;line-height:1}
-.legacy .maphidden{position:absolute;right:12px;bottom:10px;max-width:50%;text-align:right;font-size:11.5px;color:var(--mut);pointer-events:none;
-  background:var(--rgb-10-10-20-72);border-radius:7px;padding:4px 8px}
-.legacy .maphidden:empty{display:none}
-.legacy .mapinfo{position:absolute;left:12px;bottom:12px;width:min(380px,calc(100% - 24px));max-height:calc(100% - 70px);overflow:auto;padding:12px 16px 12px;
-  background:var(--rgb-13-15-21-90);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid var(--line2);border-radius:var(--r);
-  box-shadow:0 18px 40px -12px var(--black-90)}
-.mapmode .legacy .chart.mapbox svg{touch-action:none}
-@media (max-width:760px){.legacy .mapshell{gap:8px}
-.legacy .mapshell.open .mapside{position:absolute;left:0;top:0;bottom:0;z-index:4;width:min(320px,calc(100% - 16px));box-shadow:0 20px 60px -10px var(--black-95)}
-.legacy .mapshell.open .maprail{display:flex}
-.legacy .maprail{width:36px}
-
-}
-.legacy .mapinfo-h{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
-.legacy .mapinfo-h .av.md{margin:0}
 .legacy button.linkbtn{background:none;border:0;box-shadow:none;padding:0;color:var(--txt);font:inherit;display:inline-flex;align-items:center;gap:4px;cursor:pointer;letter-spacing:0}
 .legacy button.linkbtn:hover{color:var(--acc2);filter:none}
 .legacy h2.chhead{text-transform:none;letter-spacing:-.02em;font-size:22px;font-weight:600;color:var(--txt);gap:16px;flex-wrap:wrap;margin:4px 0 20px}
@@ -319,11 +220,6 @@ body.mapmode .legacy .wrap{max-width:none;padding-bottom:0}
 .legacy .chart svg{display:block;width:100%;overflow:visible}
 .legacy .chart text{fill:var(--dim);font-size:10.5px;font-family:var(--mono)}
 .legacy .chart line[stroke="var(--grid)"]{stroke-dasharray:2 4}
-.legacy #tip{position:fixed;pointer-events:none;background:var(--rgb-13-15-21-92);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
-  border:1px solid var(--line2);border-radius:10px;padding:8px 12px;font-size:12px;z-index:9;display:none;max-width:300px;font-variant-numeric:tabular-nums;
-  box-shadow:0 18px 40px -12px var(--black-90),0 0 0 1px var(--white-2) inset}
-.legacy #tip .lbl:first-child{font-family:var(--mono);font-size:11px;color:var(--dim);margin-bottom:4px}
-.legacy #tip b{color:var(--c-ffffff);font-family:var(--mono);font-weight:500}
 .legacy .pill{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;background:var(--card3);border:1px solid var(--line2);
   font:500 11px/1.5 var(--sans);color:var(--mut)}
 .legacy .pill.live{color:var(--c-ffd9dc);background:var(--rgb-240-64-80-14);border-color:var(--rgb-240-64-80-45)}
@@ -370,7 +266,3 @@ body.navopen .scrim{opacity:1;pointer-events:auto}
 .legacy .tiles>.card{flex-basis:9rem;padding:16px}
 
 }
-/* Carte : chaîne hors ligne, planète endormie (grise, éteinte et sans halo) */
-.legacy .mapsvg g.mapn.asleep .pl{filter:grayscale(1) brightness(.55)}
-.legacy .mapsvg g.mapn.asleep .glow{visibility:hidden}
-.legacy .mapsvg g.mapn.asleep .sun{opacity:.35!important}

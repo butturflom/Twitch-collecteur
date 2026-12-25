@@ -92,7 +92,7 @@ function Actions({ v, ov, win, period, onChoisir }: { v: Vue; ov: Overlap | null
       <button type="button" className="pi-btn pi-clair" disabled={!canExport} onClick={() => r && rosterCsv(roster, r, when, ov)} title="Tableur (séparateur ;)"><Ic n="telecharger" />CSV</button>
       <button type="button" className="pi-btn pi-clair" disabled={!canExport} onClick={() => setShare(true)} aria-haspopup="dialog" aria-label={partager} title={partager}><Ic n="partage" />Partager</button>
       {/* la clé remet la fenêtre à zéro quand on change de roster ou de fenêtre */}
-      <ShareDialog key={`${roster.id}|${win}`} pi open={share} onOpenChange={setShare} take={takeShare} compose={composeRoster} takeError="Le roster n’a pas pu être lu. Réessaie quand son Net Reach est affiché." />
+      <ShareDialog key={`${roster.id}|${win}`} open={share} onOpenChange={setShare} take={takeShare} compose={composeRoster} takeError="Le roster n’a pas pu être lu. Réessaie quand son Net Reach est affiché." />
     </>
   )
 }

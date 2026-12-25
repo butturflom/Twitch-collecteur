@@ -66,6 +66,15 @@ const TRACES = {
   pellicule: <><rect fill="var(--pi-ic)" x="3" y="4.5" width="18" height="15" rx="2.8"/><path d="M7.5 4.5v15M16.5 4.5v15M3 9.5h4.5M3 14.5h4.5M16.5 9.5H21M16.5 14.5H21"/></>,
   bouclier: <><path fill="var(--pi-ic)" d="M12 3 19.5 5.8v5.7c0 4.7-3 7.9-7.5 9.7-4.5-1.8-7.5-5-7.5-9.7V5.8L12 3Z"/><path d="m8.7 12 2.4 2.4 4.3-4.6"/></>,
   copier: <><rect x="8.5" y="8.5" width="12" height="12" rx="3"/><path d="M15.5 5.5v-.2a2 2 0 0 0-2-2h-8a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h.2"/></>,
+  /* commandes de la Carte */
+  globe: <><circle cx="12" cy="12" r="8.8"/><path d="M3.2 12h17.6M12 3.2c5 5 5 12.6 0 17.6M12 3.2c-5 5-5 12.6 0 17.6"/></>,
+  moins: <><path d="M5 12h14" strokeWidth="2.8"/></>,
+  cadrer: <><path d="M4 9V5.5C4 4.7 4.7 4 5.5 4H9M15 4h3.5c.8 0 1.5.7 1.5 1.5V9M20 15v3.5c0 .8-.7 1.5-1.5 1.5H15M9 20H5.5C4.7 20 4 19.3 4 18.5V15"/><circle cx="12" cy="12" r="2.2" fill="currentColor"/></>,
+  viser: <><circle cx="12" cy="12" r="6"/><path d="M12 2.5V7M12 17v4.5M2.5 12H7M17 12h4.5"/></>,
+  aide: <><path d="M8.3 9a3.8 3.8 0 1 1 5.6 3.4c-1.3.7-1.9 1.5-1.9 2.9M12 19.2h.01" strokeWidth="2.7"/></>,
+  constellation: <><path d="M5 17.5 10 8l5.5 6L20 5.5"/><circle fill="var(--pi-ic)" cx="5" cy="17.5" r="2.5"/><circle fill="var(--pi-ic)" cx="10" cy="8" r="2.3"/><circle fill="var(--pi-ic)" cx="15.5" cy="14" r="2.3"/><circle fill="var(--pi-ic)" cx="20" cy="5.5" r="2"/></>,
+  retour: <><path d="M8.5 4.5 4 9l4.5 4.5"/><path d="M4.5 9H14a5.5 5.5 0 0 1 0 11H8"/></>,
+  replier: <><path d="m5.5 14.5 6.5-6 6.5 6" strokeWidth="2.6"/></>,
 } satisfies Record<string, ReactNode>
 
 export type NomIcone = keyof typeof TRACES

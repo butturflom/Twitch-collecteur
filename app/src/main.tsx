@@ -1,6 +1,7 @@
 import { createRoot } from "react-dom/client"
 import "./index.css"
 import "./playful/playful.css"
+import "./playful/carte.css"
 import App from "./App"
 import { VITRINE } from "./lib/mode-vitrine"
 import { installerTheme, lireTheme, THEME_PAR_DEFAUT } from "./lib/theme"

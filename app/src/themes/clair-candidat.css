@@ -4,8 +4,9 @@
    (fond violet soutenu, au lieu du violet désaturé F03). « Par chaîne » (OPT-T6), « Audiences », « Par jeu », « Clip », « Chat », « Rosters », « Vue d'ensemble » et « Réglages » (OPT-T7) et le cadre
    (barre latérale, haut de page) sont repris.
 
-   Trois surfaces : les cartes (défaut, :root), le fond des pages ([data-surface="fond"], <main>) et le cadre violet profond
-   ([data-surface="chrome"] : barre latérale et haut de page). Les composants lisent des rôles (index.css) ; on les redéfinit ici.
+   Deux surfaces : les cartes (défaut, :root) et le fond de l'accueil sans données ([data-surface="fond"], landing.tsx), seul écran qui
+   lise encore cette feuille : depuis la 2.15.0, toutes les pages et le cadre suivent playful-clair.css. Les composants lisent des
+   rôles (index.css) ; on les redéfinit ici.
    Sans candidate, donc inchangés : canvas (Carte, images de partage) et rapports. */
 
 /* ---------- palette ---------- */
@@ -198,8 +199,7 @@
 
 /* ---------- texte secondaire : hors carte et dans le cadre, plus soutenu ou plus clair ; dans les cartes, encre des cartes ---------- */
 [data-theme="clair"] [data-surface] { --muted-foreground: var(--clair-hors); --dusk: var(--clair-hors); --state-ink: var(--muted-foreground); }
-[data-theme="clair"] :is(.to2-card, .to2-state, table, [data-radix-popper-content-wrapper]),
-[data-theme="clair"] [data-surface="chrome"] :is(button, [role="group"] > div) { --muted-foreground: var(--clair-texte2); --dusk: var(--clair-texte2); }
+[data-theme="clair"] :is(.to2-card, .to2-state, table, [data-radix-popper-content-wrapper]) { --muted-foreground: var(--clair-texte2); --dusk: var(--clair-texte2); }
 /* un état « vide » ou « chargement » posé directement sur le fond est une carte blanche : son texte aussi */
 [data-theme="clair"] :is(.to2-card, .to2-state) { --state-ink: var(--clair-texte2); }
 
@@ -257,45 +257,6 @@
 [data-theme="clair"] [role="dialog"] [data-slot="button"][data-variant="outline"]:hover { background: var(--clair-second); }
 /* focus dans une fenêtre : l'anneau à demi transparent des champs et boutons y tombait sous 3:1 */
 [data-theme="clair"] [role="dialog"]:not([data-share-dialog]) :is(button, input, textarea):focus-visible { outline: 2px solid var(--clair-fort); outline-offset: 2px; }
-/* « Partager cette vue » : la fenêtre entoure une image sombre qui ne change pas (thème des exports non tranché) ; elle reste sombre,
-   avec ses valeurs d'origine */
-[data-theme="clair"] [data-share-dialog] {
-  color-scheme: dark; --map-ink: #e6e8f5; --map-ink-muted: #aeb4d6; --map-press: #3a22a8; --map-press-edge: #75dff5; --dream-cyan: #75dff5;
-  --glass-edge: rgba(199, 210, 254, 0.12);
-}
-
-/* ---------- cadre : barre latérale et haut de page, violet profond, texte clair ---------- */
-[data-theme="clair"] [data-surface="chrome"] {
-  background: var(--clair-lat); border-color: var(--clair-lat-trait); color: #ffffff; box-shadow: none;
-  --foreground: #ffffff; --text-primary: #ffffff; --text-secondary: var(--clair-lat-texte); --muted-foreground: var(--clair-lat-texte); --dusk: var(--clair-lat-texte); --state-ink: var(--clair-lat-texte);
-  --border: var(--clair-lat-trait); --ring: #ffffff; --primary: #ffffff; --signal-green: #86efc0; --ok: #86efc0; --bad: #ffa8a0;
-  --color-zinc-50: #ffffff; --color-zinc-100: #ffffff; --color-zinc-200: #ffffff; --color-zinc-300: #ffffff; --color-zinc-400: var(--clair-lat-texte); --color-zinc-500: var(--clair-lat-texte);
-}
-[data-theme="clair"] [data-surface="chrome"] button { --muted-foreground: var(--clair-lat-texte); --dusk: var(--clair-lat-texte); }
-[data-theme="clair"] [data-surface="chrome"] .dot.on { background: var(--ok); }
-[data-theme="clair"] [data-surface="chrome"] .dot.err { background: var(--bad); }
-[data-theme="clair"] [data-surface="chrome"] .dot:not(.on, .err) { background: var(--clair-lat-texte); }
-[data-theme="clair"] [data-surface="chrome"] :is(button, input):focus-visible { outline: 2px solid #ffffff; outline-offset: 2px; }
-
-/* barre latérale : élément actif en blanc */
-[data-theme="clair"] aside[data-surface="chrome"] {
-  border-color: transparent;
-  --nav-actif-fond: #ffffff; --nav-actif-encre: var(--clair-fort); --nav-actif-icone: var(--clair-action); --nav-survol: var(--clair-lat-survol);
-  --encart-fond: color-mix(in oklab, #ffffff 3%, transparent); --commande-lat-fond: color-mix(in oklab, #ffffff 5%, transparent); --commande-lat-survol: var(--clair-lat-survol); --commande-bord-survol: var(--clair-lat-bord);
-}
-[data-theme="clair"] aside[data-surface="chrome"] :is(button, div) { border-color: var(--clair-lat-trait); }
-[data-theme="clair"] aside[data-surface="chrome"] button[aria-current="page"] { font-weight: 700; }
-
-/* haut de page : champs sur violet moyen, période choisie en violet plein à contour blanc */
-[data-theme="clair"] header[data-surface="chrome"] {
-  --commande-fond: var(--clair-lat-survol); --commande-bord: var(--clair-lat-bord); --commande-bord-survol: #ffffff;
-  --commande-survol-fort: var(--clair-lat-survol); --filtres-fond: var(--clair-lat-survol); --filtre-survol: var(--clair-lat);
-  --secondary: var(--clair-lat-survol); --input: var(--clair-lat-bord); --choix-ombre: inset 0 0 0 2px #ffffff;
-}
-[data-theme="clair"] header[data-surface="chrome"] button { color: #ffffff; }
-[data-theme="clair"] header[data-surface="chrome"] button svg { color: inherit; }
-[data-theme="clair"] header[data-surface="chrome"] [role="group"] > div button[aria-pressed="false"] { color: var(--clair-lat-texte); }
-[data-theme="clair"] header[data-surface="chrome"] [role="group"] > div button[aria-pressed]:focus-visible { outline: 2px solid #ffffff; outline-offset: 2px; }
 
 /* ---------- sélecteur de chaîne, définitions, focus ---------- */
 [data-theme="clair"] [role="option"] { --muted-foreground: #47405c; --accent-texte: var(--clair-fort); }

@@ -230,7 +230,7 @@ export function Compare({ chans, ready }: { chans: RosterChannel[]; /** la liste
           </div>
         </>
       )}
-      <ShareDialog pi open={share} onOpenChange={setShare} take={takeShare} compose={composeVersus} takeError="La comparaison n’a pas pu être lue. Réessaie quand elle est affichée." />
+      <ShareDialog open={share} onOpenChange={setShare} take={takeShare} compose={composeVersus} takeError="La comparaison n’a pas pu être lue. Réessaie quand elle est affichée." />
     </>
   )
 }

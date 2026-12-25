@@ -1,7 +1,7 @@
-// Prototype des thèmes (SUIVI.md D22-2, puis D24-4) : les pages réelles (toutes sauf la Carte), données de la démo, en clair et en
-// sombre, avec le choix du thème du menu. Jamais dans la production.
+// Prototype des thèmes (SUIVI.md D22-2, puis D24-4) : les pages réelles, données de la démo, en clair et en sombre, avec le choix du
+// thème du menu. Jamais dans la production.
 import "./isolement"
-import { useEffect, useState } from "react"
+import { useEffect } from "react"
 import { createRoot } from "react-dom/client"
 import "./t5.css"
 import App from "../../App"
@@ -11,17 +11,18 @@ import { demarrerDemo, installVitrine } from "../../vitrine"
 
 const demande = new URLSearchParams(location.search)
 
-/** Les pages déjà reprises en clair, avec le paramètre d'adresse de leurs onglets. Les autres restent grisées dans la navigation. */
-const PAGES = { overview: ["ensemble", "Vue d'ensemble"], game: ["jeu", "Par jeu"], clip: ["clip", "Clip"], chat: ["chat", "Chat"], audiences: ["audiences", "Audiences"], rosters: ["rosters", "Rosters"], channel: ["profil", "Par chaîne"], settings: ["reglages", "Réglages"] } as const
+/** Les pages, avec le paramètre d'adresse de leurs onglets (la Carte n'en a pas). */
+const PAGES = { map: "carte", overview: "ensemble", game: "jeu", clip: "clip", chat: "chat", audiences: "audiences", rosters: "rosters", channel: "profil", settings: "reglages" } as const
 type Page = keyof typeof PAGES
-// ?page=… ou le paramètre d'un onglet choisit la page ; sans rien, Réglages
+// ?page=… ou le paramètre d'un onglet choisit la page ; sans rien, la Carte
 const page: Page = (Object.keys(PAGES) as Page[]).find((p) => demande.get("page") === p)
-  ?? (Object.keys(PAGES) as Page[]).find((p) => demande.has(PAGES[p][0])) ?? "settings"
+  ?? (Object.keys(PAGES) as Page[]).find((p) => demande.has(PAGES[p])) ?? "map"
 
 // même préparation que la vitrine : aucun réglage lu par l'ancien code, réseau externe coupé ; puis adresse sur la page d'ouverture
 installVitrine()
 const q = new URLSearchParams(demande)
 q.set("demo", page)
+q.set("carte", "") // la Carte est remplie quelle que soit la page d'ouverture (dev/demo.ts)
 q.delete("profil") // sinon l'ancien code dessine « Par chaîne » avant que la démo soit en place (historique vide)
 q.delete("audiences")
 q.delete("jeu")
@@ -33,7 +34,7 @@ history.replaceState(null, "", `${location.pathname}?${q}`)
 
 /** L'onglet demandé n'est remis dans l'adresse qu'une fois l'ancien code chargé, juste avant que la démo ouvre la page. */
 function remettreLOnglet() {
-  const [param] = PAGES[page]
+  const param = PAGES[page]
   const onglet = demande.get(param)
   const id = setInterval(() => {
     if (!window.renderOverview) return
@@ -58,7 +59,6 @@ document.addEventListener("click", (e) => {
 /** Une page hôte (aperçu en ligne) peut poser son propre data-theme sur <html> : le choix fait dans le menu l'emporte. */
 function Garde() {
   const { choix } = useTheme()
-  const [note, setNote] = useState("")
 
   useEffect(() => {
     const garde = new MutationObserver(() => {
@@ -68,26 +68,7 @@ function Garde() {
     return () => garde.disconnect()
   }, [choix])
 
-  // seules les pages reprises s'ouvrent : les autres entrées de la navigation sont grisées, et tout autre chemin est refusé
-  useEffect(() => {
-    let timer = 0
-    const ouvertes: string[] = Object.values(PAGES).map(([, nom]) => nom)
-    const id = setInterval(() => {
-      const vrai = window.showTab, entrees = document.querySelectorAll("aside nav button")
-      if (!vrai || !entrees.length) return
-      clearInterval(id)
-      for (const b of entrees) if (!ouvertes.includes(b.textContent!.trim())) b.setAttribute("aria-disabled", "true")
-      window.showTab = (t) => {
-        if (t in PAGES) return vrai(t)
-        setNote("Prototype : la Carte n'est pas disponible.")
-        clearTimeout(timer)
-        timer = window.setTimeout(() => setNote(""), 3000)
-      }
-    }, 100) // après demarrerDemo, qui attend l'ancien code (50 ms) et ouvre l'onglet
-    return () => { clearInterval(id); clearTimeout(timer) }
-  }, [])
-
-  return <p role="status" className="t5-note">{note}</p>
+  return null
 }
 
 installerTheme(THEME_PAR_DEFAUT, lireTheme(demande.get("theme")))

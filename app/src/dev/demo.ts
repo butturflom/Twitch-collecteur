@@ -1167,7 +1167,7 @@ export function installDemo() {
       const ring = new Set(["orbitale", "perseide", "cassiope"])
       Object.defineProperty(window, "planetRing", { get: () => ring, set: () => {}, configurable: true })
     }
-    if (t === "map") seedMap()
+    if (t === "map" || new URLSearchParams(location.search).has("carte")) seedMap()
     if (t === "rosters" || VITRINE) seedRosters() // vitrine : la page Rosters est remplie dès l'arrivée
     installReglages()
     // les anciennes adresses des onglets Chevauchement et Flux mènent à Audiences

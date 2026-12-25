@@ -2,7 +2,6 @@
 // arrêter. Il défile avec la page (la maquette ne le fige pas).
 // #dot, #btnStart et #btnStop sont pilotés par l'ancien code (legacy.js) : React les rend une fois et ne change
 // jamais leurs attributs ensuite. Le texte de l'état vient de l'événement « legacy:status » (statusOf dans legacy.js).
-import { useEffect, useRef } from "react"
 import { Popover } from "radix-ui"
 import { GlobalFilters } from "@/components/global-filters"
 import { VITRINE } from "@/lib/mode-vitrine"
@@ -84,26 +83,10 @@ function StatusPill() {
   )
 }
 
-/** Hauteur d'en-tête que la Carte retire déjà de la sienne (map.tsx : 84 px, 143 sous 600 px, marges comprises). Ce qui dépasse (bandeau
- *  de la vitrine, commandes passées à la ligne) est publié dans --bandeau-h pour que la Carte garde sa place dans la fenêtre. */
-const HAUTEUR_CARTE = (): number => (window.innerWidth <= 600 ? 121 : 58)
-
-export function AppHeader({ title, carte, onMenu }: { title: string; /** la Carte : hauteur fixe, titre à la couleur de son fond */ carte?: boolean; onMenu: () => void }) {
-  const ref = useRef<HTMLElement>(null)
-  useEffect(() => {
-    const barre = ref.current
-    if (!barre) return
-    const racine = document.documentElement
-    const mesurer = () => racine.style.setProperty("--bandeau-h", `${Math.max(0, barre.offsetHeight - HAUTEUR_CARTE())}px`)
-    mesurer()
-    const o = new ResizeObserver(mesurer)
-    o.observe(barre)
-    window.addEventListener("resize", mesurer)
-    return () => { o.disconnect(); window.removeEventListener("resize", mesurer); racine.style.removeProperty("--bandeau-h") }
-  }, [])
+export function AppHeader({ title, onMenu }: { title: string; onMenu: () => void }) {
   // Sous 1024 px, les filtres passent en tête du contenu (App.tsx) ; sous 640 px, l'état du collecteur prend sa propre ligne.
   return (
-    <header ref={ref} className="pi pi-tete" data-page={carte ? "carte" : undefined} data-vitrine={VITRINE ? "" : undefined}>
+    <header className="pi pi-tete" data-vitrine={VITRINE ? "" : undefined}>
       {VITRINE && <VitrineBandeau />}
       <button type="button" className="pi-btn pi-clair pi-rond pi-menu-btn" aria-label="Ouvrir la navigation" onClick={onMenu}><Ic n="menu" /></button>
       <h1>{title}</h1>

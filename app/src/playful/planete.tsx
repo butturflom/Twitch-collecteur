@@ -29,7 +29,8 @@ function image(src: string) {
 /** Rayon de la planète et de sa photo dans le cadre des rendus (l'anneau occupe le reste). */
 const RAYON = 1 / 3.1, RAYON_PHOTO = RAYON * 0.84
 
-async function composer(corps: string, anneau: string | null, couleur: string, url: string | undefined): Promise<string> {
+/** La figurine peinte sur une toile (sert aussi à la Carte : planete-carte.ts). */
+export async function peindre(corps: string, anneau: string | null, couleur: string, url: string | undefined): Promise<HTMLCanvasElement> {
   const [forme, or, ph] = await Promise.all([image(corps), anneau ? image(anneau) : null, url ? photo(url) : null])
   const n = forme.naturalWidth, m = n / 2
   const c = document.createElement("canvas")
@@ -60,7 +61,11 @@ async function composer(corps: string, anneau: string | null, couleur: string, u
   x.drawImage(forme, 0, 0)
   x.globalCompositeOperation = "source-over"
   if (or) x.drawImage(or, 0, 0, n, n)
-  try { return c.toDataURL("image/webp", 0.92) } catch { return composer(corps, anneau, couleur, undefined) } // photo qui interdit la lecture
+  return c
+}
+
+async function composer(corps: string, anneau: string | null, couleur: string, url: string | undefined): Promise<string> {
+  try { return (await peindre(corps, anneau, couleur, url)).toDataURL("image/webp", 0.92) } catch { return composer(corps, anneau, couleur, undefined) } // photo qui interdit la lecture
 }
 
 /** L'image de la planète, ou undefined le temps de la composer (quelques millisecondes). */

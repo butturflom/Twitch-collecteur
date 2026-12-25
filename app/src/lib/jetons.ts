@@ -25,6 +25,9 @@ export const CIEL = {
   nebuleuseCyanRgb: "117,223,245",
 } as const
 
+/** Ciel de la Carte (components/map/galaxy.tsx) : de nuit dans les deux thèmes (SUIVI.md D24-3) ; ses nappes sont dans playful.css. */
+export const CIEL_CARTE = { etoile: "#ffffff", orbite: "rgba(190,160,255,.26)" } as const
+
 /** Couleurs des chaînes (données) en thème clair : mêmes teintes, assombries et un peu plus saturées (lib/teinte.ts). */
 export const CHAINE_CLAIR = { luminosite: 0.78, saturation: 1.35 } as const
 

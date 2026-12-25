@@ -5,8 +5,6 @@
 // pure (garde-fous, textes) est dans lib/share-image.ts et lib/share-cards.ts.
 import { useEffect, useRef, useState } from "react"
 import { Dialog } from "radix-ui"
-import { Check, Copy, Download, X } from "lucide-react"
-import { cn } from "@/lib/utils"
 import { Ic } from "@/playful/icones"
 import { CIEL, ROLES } from "@/lib/jetons"
 import { cleanPng, SHARE_SCALE, SHARE_SIZES, type ShareFormat } from "@/lib/share-image"
@@ -159,9 +157,7 @@ const canCopy = () => typeof ClipboardItem !== "undefined" && !!navigator.clipbo
  * Fenêtre « Partager cette vue » : take() prend la vue au moment de l'ouverture (la page peut changer derrière), compose() fabrique
  * l'image, montrée avant tout téléchargement ; format paysage (1600 × 900) ou carré (1080 × 1080), dessinés en 2×.
  */
-export function ShareDialog<T>({ open, onOpenChange, take, compose, takeError, pi }: {
-  /** Habillage de la direction Playful Intelligence (playful/playful.css) ; la Carte garde le sien. */
-  pi?: boolean
+export function ShareDialog<T>({ open, onOpenChange, take, compose, takeError }: {
   open: boolean
   onOpenChange: (v: boolean) => void
   take: () => T | null
@@ -214,7 +210,7 @@ export function ShareDialog<T>({ open, onOpenChange, take, compose, takeError, p
   const apercu = !made ? <p role="status">Fabrication de l’image…</p>
     : "error" in made ? <p role="alert">{made.error}</p>
     : <img src={made.url} alt={`Aperçu de l’image : ${made.title}`} />
-  if (pi) return (
+  return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
         <Dialog.Overlay className="pi-voile" />
@@ -234,64 +230,6 @@ export function ShareDialog<T>({ open, onOpenChange, take, compose, takeError, p
             <button type="button" className="pi-btn pi-vif" disabled={!ok} onClick={download}><Ic n="telecharger" />Télécharger l’image</button>
           </div>
           <Dialog.Close className="pi-btn pi-clair pi-rond pi-x" aria-label="Fermer"><Ic n="croix" /></Dialog.Close>
-        </Dialog.Content>
-      </Dialog.Portal>
-    </Dialog.Root>
-  )
-  const seg = "flex h-9 items-center rounded-lg px-3 text-[13px] font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-(--dream-cyan) focus-visible:outline-none max-[600px]:h-11 max-[600px]:flex-1 max-[600px]:justify-center"
-  const btn = "inline-flex h-10 items-center justify-center gap-2 rounded-xl px-4 text-[13px] font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-(--dream-cyan) focus-visible:outline-none disabled:opacity-50 max-[600px]:h-12 max-[600px]:w-full"
-  return (
-    <Dialog.Root open={open} onOpenChange={onOpenChange}>
-      <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-50 bg-black/70 animate-in fade-in-0 duration-150 motion-reduce:animate-none" />
-        <Dialog.Content
-          data-share-dialog
-          onEscapeKeyDown={(e) => { e.preventDefault(); onOpenChange(false) }}
-          onCloseAutoFocus={(e) => { if (back.current?.isConnected) { e.preventDefault(); back.current.focus() } }}
-          className="map-glass fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100dvh-24px)] w-[min(820px,calc(100vw-24px))] -translate-x-1/2 -translate-y-1/2 flex-col gap-3 overflow-y-auto rounded-2xl bg-(--map-glass-solid) p-4 font-sans text-[13px] text-(--map-ink) outline-none max-[600px]:p-3"
-        >
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              <Dialog.Title className="text-[15px] font-semibold text-white">Partager cette vue</Dialog.Title>
-              <Dialog.Description className="mt-0.5 leading-relaxed text-(--map-ink-muted)">
-                Une image fabriquée dans cette page, sans lien vers la base ni photo de profil. Relis-la avant de la publier.
-              </Dialog.Description>
-            </div>
-            <Dialog.Close aria-label="Fermer (Échap)" className="-mt-1 -me-1 grid size-9 shrink-0 place-items-center rounded-lg text-(--map-ink-muted) transition-colors hover:text-white focus-visible:ring-2 focus-visible:ring-(--dream-cyan) focus-visible:outline-none max-[600px]:size-12">
-              <X aria-hidden className="size-4" />
-            </Dialog.Close>
-          </div>
-          <div role="radiogroup" aria-label="Format de l’image" className="flex gap-1 self-start rounded-xl bg-white/[.05] p-1 max-[600px]:self-stretch">
-            {(["paysage", "carre"] as const).map((k) => (
-              <button key={k} type="button" role="radio" aria-checked={format === k} onClick={() => setFormat(k)}
-                className={cn(seg, format === k ? "bg-(--map-press) text-white ring-1 ring-(--map-press-edge)" : "text-(--map-ink-muted) hover:text-white")}>
-                {k === "paysage" ? "Paysage 1600 × 900" : "Carré 1080 × 1080"}
-              </button>
-            ))}
-          </div>
-          <div className="grid place-items-center overflow-hidden rounded-xl border border-white/10 bg-[#080918]" style={{ aspectRatio: `${w} / ${h}`, maxHeight: "min(60dvh, 560px)" }}>
-            {!made ? (
-              <p role="status" className="text-(--map-ink-muted)">Fabrication de l’image…</p>
-            ) : "error" in made ? (
-              <p role="alert" className="max-w-md p-4 text-center leading-relaxed">{made.error}</p>
-            ) : (
-              <img src={made.url} alt={`Aperçu de l’image : ${made.title}`} className="h-full w-full object-contain" />
-            )}
-          </div>
-          {ok && <ul className="list-disc space-y-0.5 ps-4 text-[12.5px] leading-relaxed text-(--map-ink-muted)">{ok.notes.map((n) => <li key={n}>{n}</li>)}</ul>}
-          <div className="flex flex-wrap items-center gap-2 max-[600px]:flex-col">
-            <button type="button" disabled={!ok} onClick={download} className={cn(btn, "bg-(--dream-cyan) text-[#080918] hover:bg-white")}>
-              <Download aria-hidden className="size-4" />Télécharger l’image
-            </button>
-            {canCopy() && (
-              <button type="button" disabled={!ok} onClick={copy} className={cn(btn, "bg-white/[.08] text-white hover:bg-white/[.14]")}>
-                <Copy aria-hidden className="size-4" />Copier l’image
-              </button>
-            )}
-            <p role="status" aria-live="polite" className="flex min-h-5 items-center gap-1.5 text-[12.5px] text-(--map-ink-muted)">
-              {said && <><Check aria-hidden className="size-3.5 text-(--dream-cyan)" />{said}</>}
-            </p>
-          </div>
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>
