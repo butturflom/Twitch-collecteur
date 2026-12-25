@@ -1,6 +1,6 @@
-// Illustrations de la direction Playful Intelligence (rendus 3D faits pour le projet). Le jeu de nuit est celui de la production ; le jeu
-// clair est chargé avec le thème clair seulement (images-claires.ts, main.tsx), donc absent du fichier publié tant que l'interrupteur
-// THEME_CLAIR_EN_PRODUCTION est coupé.
+// Illustrations de la direction Playful Intelligence (rendus 3D faits pour le projet). Le jeu de nuit est celui du thème sombre ; le
+// jeu clair vient avec la feuille du thème clair (images-claires.ts, main.tsx) : il sort du fichier publié si THEME_CLAIR_EN_PRODUCTION
+// est coupé.
 import { useClair } from "@/lib/teinte"
 import logo from "@/assets/playful/logo.webp"
 import aimant from "@/assets/playful/nuit/aimant.webp"

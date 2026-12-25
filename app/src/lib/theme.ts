@@ -1,25 +1,23 @@
-// Mécanisme de thème (OPT-T4 ; SUIVI.md D20-2 et D21-2) : sombre, clair ou système (prefers-color-scheme). Le choix par défaut
-// voulu par l'utilisateur est celui du système.
+// Mécanisme de thème (OPT-T4 ; SUIVI.md D20-2 et D25-10) : sombre, clair ou système (prefers-color-scheme). Sans choix, le thème est
+// le sombre : l'utilisateur l'a demandé en ouvrant le clair (D25-10, qui remplace « celui du système », D21-2). Un ordinateur réglé en
+// clair ne change donc rien tant qu'on n'a pas choisi « Clair » ou « Système ».
 //
 // INTERRUPTEUR : THEME_CLAIR_EN_PRODUCTION, dans main.tsx (il doit y rester : importé d'un autre module, le build ne l'évaluerait
-// pas et embarquerait la feuille claire). Tant qu'il vaut false, la production rend toujours le sombre et la feuille du thème clair
-// n'est pas dans twitch-overlap.html : ses valeurs sont des candidates de l'OADS (statut T), exclues de la production (RG03), et
-// rien n'est validé à l'écran (réserve R3, prototype OPT-T5). Ne pas le passer à true sans décision de l'utilisateur.
-// En attendant, le clair ne se force qu'en mode démo (npm run dev) : ?demo=…&theme=clair|sombre|systeme ; sans « theme », sombre.
+// pas et embarquerait la feuille claire même coupé). En démo (npm run dev), ?demo=…&theme=clair|sombre|systeme force un thème.
 //
 // Le choix fait dans le menu (playful/choix-theme.tsx) est gardé dans ce navigateur ; le sélecteur n'apparaît que si le thème clair est
-// chargé. Les canvas (Carte, images de partage) et les rapports restent sombres (lib/jetons.ts) : leur comportement en thème clair
-// n'est pas tranché.
+// chargé. Le ciel de la Carte, les images de partage et les rapports restent sombres (lib/jetons.ts) : le thème des exports n'est pas
+// tranché.
 import { useSyncExternalStore } from "react"
 
 export type Theme = "sombre" | "clair" | "systeme"
 
-export const THEME_PAR_DEFAUT: Theme = "systeme"
+export const THEME_PAR_DEFAUT: Theme = "sombre"
 
 /** La valeur de « ?theme= », ou null si elle n'est pas reconnue. */
 export const lireTheme = (v: string | null): Theme | null => (v === "sombre" || v === "clair" || v === "systeme" ? v : null)
 
-/** Le thème à rendre. « clairDisponible » : faux en production tant que l'interrupteur est coupé, donc toujours sombre. */
+/** Le thème à rendre. « clairDisponible » : faux quand l'interrupteur est coupé, donc toujours sombre. */
 export function resoudreTheme(choix: Theme, systemeClair: boolean, clairDisponible: boolean): "sombre" | "clair" {
   if (!clairDisponible) return "sombre"
   if (choix === "systeme") return systemeClair ? "clair" : "sombre"

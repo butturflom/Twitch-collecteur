@@ -1,5 +1,5 @@
-// Couche de jetons (OPT-T4) : parité entre index.css et jetons.ts (RG04), alias résolus et sans cycle (RG02), thème clair candidat
-// hors production tant que l'interrupteur est coupé (RG03, partie logique ; l'absence dans le HTML publié se vérifie au build).
+// Couche de jetons (OPT-T4) : parité entre index.css et jetons.ts (RG04), alias résolus et sans cycle (RG02), thème clair
+// au choix de l'utilisateur, sombre au départ (D25-10).
 import { describe, it } from "node:test"
 import assert from "node:assert/strict"
 import { readdirSync, readFileSync } from "node:fs"
@@ -71,9 +71,10 @@ describe("jetons", () => {
 })
 
 describe("thème", () => {
-  it("interrupteur coupé, défaut voulu : le système", () => {
-    assert.match(lire("app/src/main.tsx"), /^const THEME_CLAIR_EN_PRODUCTION: boolean = false$/m)
-    assert.equal(THEME_PAR_DEFAUT, "systeme")
+  it("clair disponible en production, sombre tant qu'on n'a rien choisi (D25-10)", () => {
+    assert.match(lire("app/src/main.tsx"), /^const THEME_CLAIR_EN_PRODUCTION: boolean = true$/m)
+    assert.equal(THEME_PAR_DEFAUT, "sombre")
+    for (const s of [true, false]) assert.equal(resoudreTheme(THEME_PAR_DEFAUT, s, true), "sombre") // un système en clair ne change rien
   })
   it("sans thème clair disponible, toujours sombre", () => {
     for (const c of ["sombre", "clair", "systeme"] as const) for (const s of [true, false]) assert.equal(resoudreTheme(c, s, false), "sombre")

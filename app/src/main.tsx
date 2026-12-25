@@ -11,14 +11,14 @@ import { installerTheme, lireTheme, THEME_PAR_DEFAUT } from "./lib/theme"
 const root = createRoot(document.getElementById("root")!)
 const params = new URLSearchParams(location.search)
 
-// INTERRUPTEUR du thème clair (lib/theme.ts). false : rien ne se passe en production (sombre, et les feuilles et images claires restent
-// hors du build). true : elles sont embarquées, le sélecteur du menu apparaît et le défaut devient celui du système. Décision de
-// l'utilisateur requise (R3). En mode démo (développement), « ?theme= » force un thème, pour les captures et les contrôles.
-const THEME_CLAIR_EN_PRODUCTION: boolean = false
+// INTERRUPTEUR du thème clair (lib/theme.ts), ouvert le 25/12 sur décision de l'utilisateur (SUIVI.md D25-10). true : les feuilles et
+// images claires sont embarquées et le choix du thème apparaît en bas du menu ; le tableau de bord s'ouvre en sombre tant qu'on n'a rien
+// choisi. false : toujours sombre, et le clair reste hors du build. En démo (développement), « ?theme= » force un thème, pour les captures.
+const THEME_CLAIR_EN_PRODUCTION: boolean = true
 const demoTheme = import.meta.env.DEV && params.has("demo")
 if (THEME_CLAIR_EN_PRODUCTION || demoTheme) {
   Promise.all([import("./themes/clair-candidat.css"), import("./themes/playful-clair.css"), import("./playful/images-claires")])
-    .then(() => installerTheme(demoTheme ? "sombre" : THEME_PAR_DEFAUT, demoTheme ? lireTheme(params.get("theme")) : null))
+    .then(() => installerTheme(THEME_PAR_DEFAUT, demoTheme ? lireTheme(params.get("theme")) : null))
 }
 
 if (VITRINE) {

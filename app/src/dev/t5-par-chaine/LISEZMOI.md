@@ -11,7 +11,7 @@ npx vite build --config src/dev/t5-par-chaine/vite.config.ts
 ```
 
 Sortie : `src/dev/t5-par-chaine/dist/index.html` (non versionnée), à ouvrir en double-clic. Sélecteur de thème en bas du menu
-depuis la 2.7.0, celui de l'application (Clair, Sombre, Système ; système par défaut, rien n'est enregistré). `?theme=clair|sombre|systeme` force le choix au chargement.
+depuis la 2.7.0, celui de l'application (Clair, Sombre, Système ; sombre par défaut depuis la 2.16.0, rien n'est enregistré). `?theme=clair|sombre|systeme` force le choix au chargement.
 
 ## Critères go / no-go (écrits avant la construction, le 22/12)
 

@@ -211,7 +211,7 @@ Trait et aplat violets, sans conteneur, 1,85 rem devant un titre et 1,5 rem dans
 | Étiquette posée sur une scène | fond `#1F1259`, texte blanc |
 | Voile derrière une fenêtre | `rgba(8,2,38,.72)` |
 
-Mesuré sur la maquette : contraste des textes d'au moins 4,5:1, aucun texte sous 12 px, aucune zone cliquable sous 36 px. Le choix du thème (système par défaut, D21-2) et son sélecteur ne sont pas dessinés.
+Mesuré sur la maquette : contraste des textes d'au moins 4,5:1, aucun texte sous 12 px, aucune zone cliquable sous 36 px. Le choix du thème (sombre au départ, D25-10) et son sélecteur ne sont pas dessinés.
 
 ## 4. Propre à la Vue d'ensemble [VE]
 
@@ -289,7 +289,7 @@ Maquette validée sur le plan artistique le 24/12, en clair et en sombre, sur or
 
 | Sujet | Ce qui manque |
 |---|---|
-| **Thème sombre** | valeurs fixées (§3.14, D22-12). Sélecteur Clair, Sombre, Système en bas du menu, validé à l'écran avec la 2.7.0 (D25-1) ; absent en production tant que le clair y est coupé. Reste : la bascule des autres pages depuis Deep Space (`DESIGN.md` Partie II) |
+| **Thème sombre** | valeurs fixées (§3.14, D22-12). Sélecteur Clair, Sombre, Système en bas du menu, validé à l'écran avec la 2.7.0 (D25-1) ; en production depuis la 2.16.0, sombre au départ (D25-10). Reste en Deep Space : l'accueil sans données (`DESIGN.md` Partie II) |
 | **Carte** | dessinée et validée en maquette (§4 octies), codée dans l'application (2.15.0) et validée à l'écran (D25-9), centrée en largeur. Restent : la rotation permanente ou non ; la fluidité à 100 chaînes sur un vrai PC (43 images par seconde sans carte graphique) |
 | Autres pages | Audiences (§4 bis), Rosters (§4 ter), Par chaîne (§4 quater), Par jeu (§4 quinquies), Chat (§4 sexies), Clip, Réglages, Trafic et Hall of Fame (§4 septies) et la Carte (§4 octies) sont validées d'après C, en maquette : aucune page ne reste à dessiner |
 | **Petits textes et petites commandes** | à 1440 × 900, les plus petites légendes de C tombent à 10,1 px (11,5 px à 1672) et les sélecteurs à 28 px de haut (32 px à 1672, 28 px dans une carte), sous la règle historique de 36 à 40 px. **Règle confirmée (V, D22-11)** : aucun texte sous 12 px, et une zone cliquable d'au moins 36 px autour d'un dessin inchangé. Appliquée dans l'application sur la Vue d'ensemble (2.7.0), Audiences (2.8.0), Rosters (2.9.0), Par chaîne (2.10.0), Par jeu (2.11.0), Chat (2.12.0), Clip (2.13.0), Réglages (2.14.0) et la Carte (2.15.0) |

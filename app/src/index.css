@@ -23,8 +23,8 @@
    pic, valeur gagnante), indigo #3A22A8 (fonds et remplissages actifs ; jamais de texte dessus, jamais seul comme indicateur).
 
    Couche de jetons (OPT-T4, OADS : OUI-01 et OTR) : les valeurs sont portées par des noms de rôle (surface, texte, bordure, action,
-   état) ; les anciens noms sont gardés en alias et aucun n'est supprimé. Les valeurs ci-dessous sont le thème sombre, le seul rendu
-   en production ; le thème clair candidat est dans themes/clair-candidat.css (voir lib/theme.ts). Les canvas et les rapports lisent
+   état) ; les anciens noms sont gardés en alias et aucun n'est supprimé. Les valeurs ci-dessous sont le thème sombre, celui
+   de départ ; le thème clair est dans themes/clair-candidat.css (voir lib/theme.ts). Les canvas et les rapports lisent
    lib/jetons.ts, tenu à parité avec ce bloc par lib/jetons.test.ts. */
 :root {
   --radius: 0.75rem;
@@ -130,7 +130,7 @@
 }
 
 /* Rôles lus par les composants (OPT-T6), là où une couleur était écrite en dur. Les valeurs sont celles du thème sombre,
-   inchangées ; le thème clair candidat les redéfinit (themes/clair-candidat.css). « color-mix … » reproduit les classes
+   inchangées ; le thème clair les redéfinit (themes/clair-candidat.css). « color-mix … » reproduit les classes
    Tailwind d'avant (bg-white/[.04] et semblables). */
 :root {
   /* graphiques (attributs SVG) */
@@ -536,7 +536,7 @@ body { background: var(--space); }
 
 /* ---------- Composants communs (lot D2 ; surfaces passées au verre sombre en 2.1.0, DESIGN.md v2.0) ----------
    Cartes : surface deep-space (= verre), bord nebula-border, rayon 16, aucun reflet (ui/card.tsx).
-   Les états vide, erreur et chargement des pages sont dans playful/ (Avis, Attente) ; il reste ici leurs couleurs, reprises par le thème clair candidat. */
+   Les états vide, erreur et chargement des pages sont dans playful/ (Avis, Attente) ; il reste ici leurs couleurs, reprises par le thème clair. */
 :root {
   --state-ink: var(--text-secondary);
   --state-ink-icon: #c7d2fe;

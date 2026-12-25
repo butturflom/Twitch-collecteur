@@ -1,5 +1,5 @@
-// Choix du thème, en pied de menu : clair, sombre ou celui du système. Rien ne s'affiche tant que le thème clair n'est pas disponible
-// (THEME_CLAIR_EN_PRODUCTION coupé, main.tsx) : il n'y aurait rien à choisir.
+// Choix du thème, en pied de menu : clair, sombre ou celui du système. Rien ne s'affiche si le thème clair n'est pas disponible
+// (THEME_CLAIR_EN_PRODUCTION coupé, main.tsx) : il n'y aurait rien à choisir. Sans choix, le sombre est retenu (lib/theme.ts).
 import { choisirTheme, useTheme, type Theme } from "@/lib/theme"
 import { Ic, type NomIcone } from "./icones"
 
