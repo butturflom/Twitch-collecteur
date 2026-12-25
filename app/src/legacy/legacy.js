@@ -1556,15 +1556,16 @@ function renderMap(q){
   // « stars-over » : recommandations dépliées par-dessus la carte, sur téléphone ; la fiche est comptée à part (withSheet)
   const panneaux=withSheet=>{const l=zones().filter(z=>z.k!=='sheet'&&z.k!=='stars-over'&&z.w>0&&z.h>0);if(withSheet){const b=sheetBox();l.push({x:0,y:H-b.h,w:b.w,h:b.h})}return l};
   // Vue d'ensemble : toutes les chaînes tournent dans une ellipse aux proportions du cadre (home), qui laisse ses coins libres. On cherche
-  // la plus grande qui ne touche aucun panneau, jamais agrandie : la disposition ne change pas, elle rapetisse. Renvoie l'échelle k et le
+  // la plus grande qui ne touche aucun panneau, au milieu de l'écran en largeur : elle ne s'en écarte que si elle y gagne beaucoup (menu ou
+  // fiche ouverts, pas les petits panneaux des coins). Jamais agrandie : la disposition ne change pas, elle rapetisse. Renvoie l'échelle k et le
   // déplacement (tx,ty).
   const ELL=.97,DEV=PERS*sT; // DEV : le bas du plan incliné vient vers soi, il s'écarte un peu plus que le haut (view3)
   // échelle à laquelle le bord de l'ellipse passe par un point (x, y), compté du centre en demi-cadres
   const bord=(x,y)=>Math.hypot(x,y/cT)-DEV*y/cT;
   function fitView(withSheet){const O=panneaux(withSheet),hw=W/2,hh=H/2;let b={k:.3,cx:hw,cy:hh},bs=-1;
-    for(let i=0;i<=30;i++)for(let j=0;j<=24;j++){const cx=W*(.2+.6*i/30),cy=H*(.2+.6*j/24);let k=Math.min(ELL,(cx-4)/hw,(W-4-cx)/hw,bord(0,(4-cy)/hh),bord(0,(H-4-cy)/hh));
+    for(let i=0;i<=30;i++)for(let j=0;j<=48;j++){const cx=W*(.2+.6*i/30),cy=H*(.2+.6*j/48);let k=Math.min(ELL,(cx-4)/hw,(W-4-cx)/hw,bord(0,(4-cy)/hh),bord(0,(H-4-cy)/hh));
       for(const o of O){const x=Math.max(o.x-cx,0,cx-o.x-o.w)/hw;k=Math.min(k,bord(x,Math.min(Math.max(DEV*x*cT,(o.y-cy)/hh),(o.y+o.h-cy)/hh)))}
-      const s=k-.02*Math.hypot((cx-hw)/hw,(cy-hh)/hh);if(s>bs){bs=s;b={k:Math.max(.3,Math.min(1,k/ELL)),cx,cy}}}
+      const s=k-.45*Math.abs(cx-hw)/hw-.02*Math.abs(cy-hh)/hh;if(s>bs){bs=s;b={k:Math.max(.3,Math.min(1,k/ELL)),cx,cy}}}
     return {...b,tx:b.cx-b.k*CX,ty:b.cy-b.k*CY}}
   // Le rectangle sans panneau où un contenu de bw × bh (pixels de la carte de base) et ses marges (mx, my) tiennent le plus grand
   function aire(withSheet,bw=1,bh=1,mx=0,my=0){const O=panneaux(withSheet),u=(a,l)=>[...new Set([a,...l].map(Math.round))];let b={x0:8,x1:W-8,y0:8,y1:H-8},bs=-Infinity;
