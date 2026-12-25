@@ -2,7 +2,7 @@
 // fusionnée sur la sphère, avec la couleur de la chaîne sur le bord. Sans photo (inconnue ou refusée) : sphère aux tons de sa
 // couleur avec son initiale.
 // Une seule source pour les deux mondes : ChannelAvatar (React) appelle planetInner ; l'ancien code (legacy.js) appelle
-// window.planetInner (av()) et window.planetSvgBody (la Carte). Chaque planète est UNE image tirée d'un cache de compositions.
+// window.planetInner (av()). La Carte a ses figurines (playful/planete-carte.ts). Chaque planète est UNE image tirée d'un cache de compositions.
 // Une composition est faite une fois, par petites tranches ; quand elle est prête, seules les images concernées sont remplacées.
 
 import { PLANETE } from "./jetons.ts"
@@ -11,8 +11,6 @@ declare global {
   interface Window {
     /** Balisage intérieur d'une planète en HTML (image, anneau éventuel) ; l'enveloppe .planet est posée par l'appelant. */
     planetInner?: (name: string, ring?: boolean, color?: string, img?: string, initial?: boolean) => string
-    /** La même planète pour la Carte (SVG), de rayon 1, centrée en (0, 0). */
-    planetSvgBody?: (name: string, color: string, img?: string, ring?: boolean) => string
     /** Une photo vient d'arriver ou de changer : les planètes déjà dessinées de la chaîne la prennent. */
     planetPhotoChanged?: (name: string) => void
     /** Photo de profil connue d'une chaîne (ou ''), fournie par l'ancien code. */
@@ -256,13 +254,6 @@ export function planetInner(name: string, ring = false, color?: string, img?: st
   return (ring ? RING_BACK : "") + `<img class="pn-img" alt="" draggable="false" src="${esc(m.src)}" ${m.data}>` + (ring ? RING_FRONT : "")
 }
 
-/** La planète de la Carte : mêmes image et anneau, en SVG, pour un rayon 1 (le moteur la place et la met à l'échelle). */
-function planetSvgBody(name: string, color: string, img?: string, ring = false): string {
-  const m = marques(name, color, img, true)
-  const arc = (devant: number) => (ring ? `<path class="pn-orb${devant ? "" : " pn-back"}" style="color:${esc(color)}" transform="rotate(-18)" d="M-1.32 0A1.32 .34 0 0 ${devant ? 0 : 1} 1.32 0"/>` : "")
-  return arc(0) + `<image class="pn-img" x="${-HALF}" y="${-HALF}" width="${2 * HALF}" height="${2 * HALF}" href="${esc(m.src)}" ${m.data}/>` + arc(1)
-}
-
 function planetPhotoChanged(name: string) {
   const url = photoDe(name)
   if (!url) return
@@ -278,6 +269,5 @@ export const hasRing = (name: string) => !!window.planetRing?.has(name)
 
 if (typeof window !== "undefined") {
   window.planetInner = planetInner
-  window.planetSvgBody = planetSvgBody
   window.planetPhotoChanged = planetPhotoChanged
 }

@@ -1,13 +1,11 @@
-// Fond de la Carte (2.1.2, D9-16, DESIGN.md §2 et §6) : l'espace profond de la charte, #080918, avec une nébuleuse indigo très
-// subtile et un champ d'étoiles discret. Il remplace la galaxie violette en volume (nuées, poussière, milliers de grains
-// redessinés huit fois par seconde) : la Carte garde un canvas, seule page qui y a droit, mais deux images peintes une fois.
-// Le fond suit la vue du moteur (MapViewState) en parallaxe légère : le zoom, le déplacement et la rotation à plat le font
-// glisser un peu (la nébuleuse moins que les étoiles), le globe le décale comme un ciel lointain. Redessiné seulement quand la
-// vue change (deux drawImage) ; jamais d'animation propre, donc rien à couper quand on demande moins de mouvement.
-// Tirages au sort à graine fixe : le ciel est toujours le même. Rien n'intercepte la souris.
+// Ciel de la Carte (2.15.0, design/oads/REFERENCE-VISUELLE-C.md §4 octies, SUIVI.md D24-3) : un ciel de nuit violet, le même dans les deux
+// thèmes. Les nappes de couleur sont un fond CSS (.pi-map-ciel, carte.css) ; ce canvas y pose des étoiles blanches et trois orbites
+// autour de la planète repère, un décor sans mesure. Les étoiles suivent la vue du moteur (MapViewState) en parallaxe légère ; les
+// orbites sont dans le plan de la galaxie : elles tournent avec le globe et suivent le zoom. Redessiné seulement quand la vue change ;
+// jamais d'animation propre, donc rien à couper quand on demande moins de mouvement. Tirage à graine fixe : le ciel est toujours le même.
 import { useEffect, useRef, type RefObject } from "react"
 import type { MapViewState } from "@/legacy/bridge"
-import { CIEL } from "@/lib/jetons"
+import { CIEL_CARTE } from "@/lib/jetons"
 
 /** Nombres pseudo-aléatoires reproductibles (mulberry32). */
 function rng(seed: number) {
@@ -23,44 +21,17 @@ const qRot = (q: number[], v: number[]) => {
   const [w, x, y, z] = q, tx = 2 * (y * v[2] - z * v[1]), ty = 2 * (z * v[0] - x * v[2]), tz = 2 * (x * v[1] - y * v[0])
   return [v[0] + w * tx + y * tz - z * ty, v[1] + w * ty + z * tx - x * tz, v[2] + w * tz + x * ty - y * tx]
 }
-/** Les calques sont plus grands que le cadre : la parallaxe ne découvre jamais de bord. */
-const OVER = 1.6
 
-/** Nébuleuse : le fond #080918 et trois nappes très faibles (deux indigo, un voile cyan à peine perceptible). */
-function paintNebula(w: number, h: number) {
-  const c = document.createElement("canvas"), W = Math.round(w * OVER), H = Math.round(h * OVER), M = Math.max(W, H)
-  c.width = W; c.height = H
-  const g = c.getContext("2d")
-  if (!g) return c
-  g.fillStyle = CIEL.fond; g.fillRect(0, 0, W, H)
-  const nappe = (x: number, y: number, r: number, rgb: string, a: number) => {
-    const gr = g.createRadialGradient(x * W, y * H, 0, x * W, y * H, r * M)
-    gr.addColorStop(0, `rgba(${rgb},${a})`); gr.addColorStop(0.5, `rgba(${rgb},${a * 0.45})`); gr.addColorStop(1, `rgba(${rgb},0)`)
-    g.fillStyle = gr; g.fillRect(0, 0, W, H)
-  }
-  nappe(0.78, 0.22, 0.42, CIEL.nebuleuseIndigoRgb, 0.2)
-  nappe(0.18, 0.82, 0.38, CIEL.nebuleuseIndigoRgb, 0.13)
-  nappe(0.38, 0.32, 0.3, CIEL.nebuleuseCyanRgb, 0.035)
-  return c
-}
-
-/** Étoiles discrètes : petits points pâles (blanc bleuté, lavande, rares cyan), une étoile pour 5 000 px² environ. */
-function paintStars(w: number, h: number, dpr: number) {
-  const c = document.createElement("canvas"), W = Math.round(w * OVER * dpr), H = Math.round(h * OVER * dpr)
-  c.width = W; c.height = H
-  const g = c.getContext("2d")
-  if (!g) return c
-  const r = rng(11), n = Math.round((w * OVER * h * OVER) / 5000)
-  for (let i = 0; i < n; i++) {
-    const big = r() < 0.08, s = (big ? 1.6 : 0.9 + r() * 0.5) * dpr, k = r()
-    g.globalAlpha = big ? 0.5 + r() * 0.25 : 0.15 + r() * 0.35
-    g.fillStyle = k < 0.7 ? CIEL.etoile : k < 0.94 ? CIEL.etoileLavande : CIEL.etoileCyan
-    g.beginPath(); g.arc(r() * W, r() * H, s / 2, 0, 2 * Math.PI); g.fill()
-  }
-  return c
-}
+const r = rng(11)
+/** Étoiles, en fractions du cadre : p, part du déplacement de la carte qu'elles suivent (parallaxe). */
+const ETOILES = Array.from({ length: 150 }, () => ({ x: r(), y: r(), r: 0.5 + 1.25 * r() ** 2, p: 0.04 + 0.14 * r(), a: 0.35 + 0.65 * r() }))
+/** Rayons des orbites de décor, en part du cadre (1 : le bord) ; les deux premières en pointillé. */
+const ORBITES = [0.42, 0.68, 0.93]
+/** Plan de la galaxie et perspective du moteur (legacy.js, renderMap : TILT et PERS) : les mêmes valeurs. */
+const TILT = (16 * Math.PI) / 180, PERS = 0.3
 
 const FLAT: MapViewState = { k: 1, tx: 0, ty: 0, rot: 0, q: [1, 0, 0, 0] }
+const modulo = (a: number, n: number) => ((a % n) + n) % n
 
 export function Galaxy({ view }: { view?: RefObject<MapViewState | null> }) {
   const wrap = useRef<HTMLDivElement>(null), cv = useRef<HTMLCanvasElement>(null)
@@ -68,29 +39,42 @@ export function Galaxy({ view }: { view?: RefObject<MapViewState | null> }) {
   useEffect(() => {
     const el = wrap.current, c = cv.current, ctx = c?.getContext("2d")
     if (!el || !c || !ctx) return
-    let W = 0, H = 0, dpr = 1, neb: HTMLCanvasElement | null = null, stars: HTMLCanvasElement | null = null, lastKey = "", raf = 0
+    let W = 0, H = 0, dpr = 1, lastKey = "", raf = 0
 
-    // un calque, glissé de la part p du zoom et du déplacement de la carte (parallaxe), tourné avec elle, décalé par le globe
-    const layer = (img: HTMLCanvasElement, v: MapViewState, p: number, scale: number) => {
-      const CX = W / 2, CY = H / 2, k = Math.min(10, Math.max(0.3, v.k || 1)), kz = Math.pow(k, p)
-      const lx = v.tx + k * CX - CX, ly = v.ty + k * CY - CY, fwd = qRot(v.q, [0, 0, 1]), U = Math.min(W, H) * 0.45
-      ctx.save()
-      ctx.translate(CX + lx * p - fwd[0] * U * p * 2, CY + ly * p - fwd[1] * U * p * 2); ctx.rotate(v.rot); ctx.scale(kz * scale, kz * scale)
-      ctx.drawImage(img, -img.width / 2, -img.height / 2)
-      ctx.restore()
-    }
     const draw = (v: MapViewState) => {
-      if (!W || !H || !neb || !stars) return
+      if (!W || !H) return
+      const CX = W / 2, CY = H / 2, fwd = qRot(v.q, [0, 0, 1]), U = Math.min(W, H) * 0.9
+      const dx = v.tx + v.k * CX - CX - fwd[0] * U - v.rot * 40, dy = v.ty + v.k * CY - CY - fwd[1] * U
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-      ctx.fillStyle = CIEL.fond; ctx.fillRect(0, 0, W, H)
-      layer(neb, v, 0.06, 1)
-      layer(stars, v, 0.2, 1 / dpr)
+      ctx.clearRect(0, 0, W, H)
+      ctx.fillStyle = CIEL_CARTE.etoile
+      for (const s of ETOILES) {
+        ctx.globalAlpha = s.a * 0.9
+        ctx.beginPath()
+        ctx.arc(modulo(s.x * W + dx * s.p, W), modulo(s.y * H + dy * s.p, H), s.r, 0, 2 * Math.PI)
+        ctx.fill()
+      }
+      ctx.globalAlpha = 1
+      ctx.strokeStyle = CIEL_CARTE.orbite
+      ctx.lineWidth = 1.5
+      ctx.lineCap = "round"
+      const co = Math.cos(v.rot), si = Math.sin(v.rot), X0 = v.tx + v.k * CX, Y0 = v.ty + v.k * CY
+      ORBITES.forEach((R, i) => {
+        ctx.setLineDash(i < 2 ? [2, 8] : [])
+        ctx.beginPath()
+        for (let j = 0; j <= 96; j++) {
+          const t = (j / 96) * 2 * Math.PI, y = R * Math.sin(t), p = qRot(v.q, [R * Math.cos(t), y * Math.cos(TILT), y * Math.sin(TILT)]), f = v.k / (1 - PERS * p[2])
+          const px = p[0] * CX * f, py = p[1] * CY * f
+          ctx.lineTo(X0 + px * co - py * si, Y0 + px * si + py * co)
+        }
+        ctx.stroke()
+      })
+      ctx.setLineDash([])
     }
     const resize = () => {
-      W = Math.round(el.clientWidth); H = Math.round(el.clientHeight); dpr = Math.min(window.devicePixelRatio || 1, 1.5)
+      W = Math.round(el.clientWidth); H = Math.round(el.clientHeight); dpr = Math.min(window.devicePixelRatio || 1, 2)
       if (!W || !H) return
-      c.width = Math.round(W * dpr); c.height = Math.round(H * dpr)
-      neb = paintNebula(W, H); stars = paintStars(W, H, dpr); lastKey = ""
+      c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); lastKey = ""
     }
     // redessiné seulement quand la vue de la carte change (zoom, déplacement, rotation, globe) ; rien quand l'onglet est caché
     const frame = () => {
@@ -109,8 +93,8 @@ export function Galaxy({ view }: { view?: RefObject<MapViewState | null> }) {
   }, [view])
 
   return (
-    <div ref={wrap} aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
-      <canvas ref={cv} className="absolute inset-0 h-full w-full" />
+    <div ref={wrap} aria-hidden="true" className="pi-map-ciel">
+      <canvas ref={cv} />
     </div>
   )
 }

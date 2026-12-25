@@ -90,7 +90,7 @@ export default function App() {
     setLanding(false)
     if (t) go(t)
   }
-  // toutes les pages suivent la direction Playful Intelligence (playful/playful.css), sauf la Carte, qui a encore son propre habillage
+  // toutes les pages suivent la direction Playful Intelligence (playful/playful.css) ; la Carte tient dans la fenêtre (playful/carte.css)
   const carte = tab === "map"
 
   return (
@@ -107,7 +107,7 @@ export default function App() {
       >
         Aller au contenu
       </a>
-      {!carte && <div aria-hidden className="pi-fond" />}
+      <div aria-hidden className="pi-fond" />
       <AppSidebar
         active={tab}
         open={navOpen}
@@ -115,9 +115,9 @@ export default function App() {
         onClose={() => setNavOpen(false)}
         onAdd={() => { setNavOpen(false); window.openAddStreamer?.() }}
       />
-      <div className="pi-page">
-        <AppHeader title={PAGES[tab]} carte={carte} onMenu={() => setNavOpen(true)} />
-        <main id="contenu" data-surface={carte ? "fond" : undefined} tabIndex={-1} className={carte ? "mx-auto max-w-none px-4 pt-3.5 pb-0 outline-none sm:px-7" : "pi pi-main"}>
+      <div className="pi-page" data-carte={carte ? "" : undefined}>
+        <AppHeader title={PAGES[tab]} onMenu={() => setNavOpen(true)} />
+        <main id="contenu" tabIndex={-1} className="pi pi-main">
           {/* sous 1024 px, les filtres globaux viennent ici (l'en-tête n'a plus la place) ; la Carte a les siens dans son menu */}
           {!carte && <GlobalFilters contenu />}
           <LegacyFilters />

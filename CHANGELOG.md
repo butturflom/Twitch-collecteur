@@ -1243,6 +1243,23 @@ La page Clip prend le nouvel habillage « Playful Intelligence », d'après sa m
 - **Thème clair** : repris d'après C, toujours désactivé en production. En démo : `?demo=clip&theme=clair`.
 - **Poids** : `twitch-overlap.html` passe de 2,78 à 2,93 Mo (quatre images de plus).
 
+## Tableau de bord 2.15.0 (25/12/2026)
+
+La Carte prend le nouvel habillage « Playful Intelligence », d'après sa maquette validée (`design/oads/REFERENCE-VISUELLE-C.md`, §4 octies). C'est la dernière page. Mêmes données, même disposition, même moteur : aucun calcul ni requête modifié. **`schema.sql` n'est pas à rejouer** ; collecteur inchangé.
+
+- **Ciel de nuit** dans les deux thèmes, avec les figurines des autres pages : la taille montre les viewers en direct, un halo doré marque l'étoile d'un groupe, un anneau d'or les trois chaînes les plus fortes de la vue. Au centre, une planète repère remplace le logo de Twitch.
+- **Panneaux** : Menu, « Ma constellation », faits marquants, fiche et légende ne se recouvrent plus. Le dernier ouvert replie celui qu'il gêne, et la carte se cadre dans la place restée libre, au milieu de l'écran en largeur tant que ni le menu ni une fiche n'est ouvert. Les trois vues (Toutes les chaînes, Groupes, Ma sélection) sont en haut de la page.
+- **Menu** en quatre rubriques : Filtres, Vue, Aller à (toutes les chaînes de la carte, avec une recherche) et Journal. « Réorganiser » et « Remettre en place » sont en bas du menu.
+- **Clavier** : un bouton par chaîne, dans l'ordre des viewers, ouvre sa fiche sans la souris. M et ? répondent aussi quand la carte est vide. Le curseur revient à sa place quand un panneau se ferme.
+- **Téléphone** : commandes nommées sous la carte, faits marquants repliés au départ, fiche plus courte, chaîne choisie gardée visible au-dessus de sa fiche.
+- **Corrigé** : « Ma sélection » avec deux chaînes sans lien entre elles affichait une page en erreur ; un double-clic sur une planète n'ouvrait pas toujours Par chaîne, parce que la carte se recadrait au premier clic.
+- **Lisibilité** : aucun texte sous 12 px, zones cliquables d'au moins 36 px, contrastes d'au moins 4,5:1 dans les panneaux (3:1 pour les grands textes), de 320 à 1920 px de large.
+- **Mouvement** : la rotation lente est gardée, avec Pause, arrêt au survol et rien du tout si le système demande moins de mouvement.
+- **Fluidité**, mesurée en démo dans un navigateur sans carte graphique, donc plus lente que sur un PC : 60 images par seconde à 40 chaînes (53 avant), 43 à 100 chaînes (49 avant). Le seuil de 55 images à 100 chaînes n'est pas vérifié sur un vrai PC.
+- **Ménage** : l'ancien habillage de la Carte est retiré des feuilles de style, avec le globe à facettes et deux composants qu'elle était la dernière à utiliser. Il ne reste que l'accueil sans données. L'image de « Partager cette vue » ne change pas.
+- **Thème clair** : repris d'après C, toujours désactivé en production. En démo : `?demo=map&theme=clair`.
+- **Poids** : `twitch-overlap.html` reste à 3,18 Mo (3,17 avant ; trois images de plus, du code en moins).
+
 ## Tableau de bord 2.14.0 (25/12/2026)
 
 La page Réglages prend le nouvel habillage « Playful Intelligence », d'après sa maquette validée (`design/oads/REFERENCE-VISUELLE-C.md`, §4 septies). Mêmes réglages, mêmes données : aucun calcul ni requête modifié. **`schema.sql` n'est pas à rejouer** ; collecteur inchangé.

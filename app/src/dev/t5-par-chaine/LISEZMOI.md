@@ -216,3 +216,9 @@ Le prototype montre **Clip** (`?page=clip`), en clair et en sombre. Mesures de c
 
 Le prototype s'ouvre sur **Réglages** (`?page=settings`), en clair et en sombre. Mesures de ce lot, faites en démo dans les deux
 thèmes : `CHANGELOG.md`, « Tableau de bord 2.14.0 ».
+
+## La Carte d'après la version C (2.15.0, D25-8, 25/12)
+
+Le prototype s'ouvre sur la **Carte** (`?page=map`), en clair et en sombre : plus aucune page n'est grisée. Le moteur y dessine 12 chaînes et
+3 000 viewers fictifs (`&planetes=N` : N chaînes en direct). Mesures de ce lot, faites en démo dans les deux thèmes : `CHANGELOG.md`,
+« Tableau de bord 2.15.0 ».

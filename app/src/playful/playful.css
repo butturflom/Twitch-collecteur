@@ -1,9 +1,9 @@
 /* Direction Playful Intelligence dans l'application : menu, en-tête, Vue d'ensemble, Audiences, Rosters, Par chaîne, Par jeu,
-   Chat, Clip et Réglages. Référence :
+   Chat, Clip et Réglages ; la Carte a sa feuille, carte.css. Référence :
    design/oads/REFERENCE-VISUELLE-C.md (§3 valeurs communes, §3.14 thème sombre, §4 Vue d'ensemble, §4 bis Audiences, §4 ter Rosters,
    §4 quater Par chaîne, §4 quinquies Par jeu, §4 sexies Chat, §4 septies Trafic, Hall of Fame, Clip et Réglages).
 
-   - Tout est préfixé « pi- » : la Carte, pas encore reprise, garde ses styles (index.css).
+   - Tout est préfixé « pi- » : l'accueil sans données (components/landing/), pas repris, garde ses styles (index.css).
    - Les jetons --pi-* ci-dessous sont le thème sombre, le seul rendu en production. Le clair ne redéfinit que ces jetons, dans
      themes/playful-clair.css (chargée avec le thème clair, voir main.tsx) ; aucune autre règle n'y est.
    - Unité : --u remplace le rem de la maquette (tout grandit avec la fenêtre), sans toucher au rem des autres pages.
@@ -21,7 +21,6 @@
 
   /* encres */
   --pi-ink: #f8f4ff;
-  --pi-titre-autre: var(--pi-ink); /* titre de la Carte, encore dans son ancien habillage */
   --pi-ink2: #cbbdf4;
   --pi-sur: #ddd2fb;
   --pi-chiffre: #ffffff;
@@ -159,6 +158,11 @@
   --pi-relie: #14614a;
   --pi-retrait: #5a1f55;
   --pi-casier: #3e2b95;
+  /* Carte (carte.css) : panneaux posés sur le ciel, bord des options, traits de la légende */
+  --pi-map-panneau: linear-gradient(176deg, #3a2690, #2d1d74);
+  --pi-map-relief: inset 0 calc(0.08 * var(--u)) 0 rgba(214, 190, 255, .28), inset 0 0 0 1px rgba(178, 142, 255, .32), 0 calc(0.9 * var(--u)) calc(1.5 * var(--u)) calc(-0.7 * var(--u)) rgba(5, 0, 34, .72);
+  --pi-map-bord: rgba(178, 142, 255, .35);
+  --pi-map-lien: #b99aff;
 }
 @media (max-width: 1023.98px) { :root { --u: 15px; } }
 @media (max-width: 639.98px) { :root { --u: 16px; } }
@@ -278,10 +282,6 @@
 .pi-cmd { margin-left: auto; display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: calc(0.6 * var(--u)); min-width: 0; }
 .pi-duo { display: flex; gap: calc(0.45 * var(--u)); flex: none; }
 .pi-tete .pi-menu-btn { display: none; }
-/* Carte, encore dans son ancien habillage : hauteur fixe, que son cadre retire de l'écran (map.tsx) */
-.pi-tete[data-page="carte"] h1 { color: var(--pi-titre-autre); }
-.pi-tete[data-page="carte"] { max-width: none; min-height: 58px; padding: 6px 28px 0; }
-.pi-tete[data-page="carte"] h1 { font-size: calc(2.2 * var(--u)); }
 .pi-etat { min-width: 0; max-width: calc(30 * var(--u)); }
 .pi-etat .dot { width: calc(0.62 * var(--u)); height: calc(0.62 * var(--u)); margin: 0; }
 .pi-etat .dot.on { background: var(--pi-en-ligne); box-shadow: none; }
@@ -309,18 +309,18 @@
   .pi-cmd .pi-seg button { padding: 0 calc(0.55 * var(--u)); }
 }
 @media (max-width: 1023.98px) {
-  .pi-tete, .pi-tete[data-page="carte"] { padding: 10px 28px 0; flex-wrap: nowrap; gap: 12px; }
+  .pi-tete { padding: 10px 28px 0; flex-wrap: nowrap; gap: 12px; }
   .pi-tete[data-vitrine] { flex-wrap: wrap; }
   .pi-tete .pi-menu-btn { display: inline-flex; width: 44px; height: 44px; }
   .pi-tete .pi-menu-btn svg { width: 22px; height: 22px; }
-  .pi-tete h1, .pi-tete[data-page="carte"] h1 { flex: 1; font-size: 27px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pi-tete h1 { flex: 1; font-size: 27px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .pi-cmd { flex-wrap: nowrap; flex: none; max-width: 62%; }
   .pi-cmd .pi-filtres { display: none; }
   .pi-cmd .pi-btn { height: 44px; }
   .pi-cmd .pi-rond { width: 44px; }
 }
 @media (max-width: 639.98px) {
-  .pi-tete, .pi-tete[data-page="carte"] { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; padding: 10px 16px 0; gap: 8px 10px; }
+  .pi-tete { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; padding: 10px 16px 0; gap: 8px 10px; }
   .pi-tete .pi-menu-btn { width: 48px; height: 48px; }
   .pi-cmd { display: contents; }
   .pi-cmd .pi-etat { grid-column: 1 / -1; grid-row: 2; width: 100%; max-width: none; height: 48px; justify-content: flex-start; }
@@ -335,7 +335,7 @@
   .pi-duo .pi-vif { width: 44px; padding: 0; }
   .pi-duo .pi-vif span { display: none; }
 }
-@media (max-width: 420px) { .pi-tete h1, .pi-tete[data-page="carte"] h1 { font-size: clamp(18px, 6.1vw, 25px); } }
+@media (max-width: 420px) { .pi-tete h1 { font-size: clamp(18px, 6.1vw, 25px); } }
 .pi-filtres { display: flex; flex-wrap: wrap; align-items: center; gap: calc(0.5 * var(--u)) calc(0.6 * var(--u)); min-width: 0; }
 /* filtres en tête du contenu : seulement quand l'en-tête n'a plus la place (moins de 1024 px) */
 @media (min-width: 1024px) { .pi-filtres[data-contenu] { display: none; } }
@@ -2063,7 +2063,7 @@ button.pi-lim::after { content: ""; position: absolute; inset: min(0px, calc((ca
 
 @media (prefers-reduced-motion: reduce) { .pi, .pi *, .pi *::after { transition: none !important; animation: none !important; } }
 @media (max-width: 360px) {
-  .pi-tete h1, .pi-tete[data-page="carte"] h1 { font-size: 19px; line-height: 1.02; white-space: normal; }
+  .pi-tete h1 { font-size: 19px; line-height: 1.02; white-space: normal; }
   .pi-seg button, .pi-filtres .pi-seg button, .pi-seg.pi-petit button { min-width: 36px; padding: 0 6px; font-size: 13px; }
   .pi-etat-vu { display: none; }
   .pi-tuile { padding-inline: 0; letter-spacing: -.02em; }

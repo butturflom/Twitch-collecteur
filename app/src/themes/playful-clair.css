@@ -3,7 +3,6 @@
    tant que THEME_CLAIR_EN_PRODUCTION vaut false. */
 :root[data-theme="clair"] {
   --pi-ink: #0f0545;
-  --pi-titre-autre: #fff;
   --pi-ink2: #46376f;
   --pi-sur: #1e0c55;
   --pi-chiffre: #0b0238;
@@ -127,4 +126,8 @@
   --pi-relie: #d3f3df;
   --pi-retrait: #ffeaf2;
   --pi-casier: #f1e8ff;
+  --pi-map-panneau: linear-gradient(176deg, #fdfbff, #f6f0ff);
+  --pi-map-relief: inset 0 calc(0.08 * var(--u)) 0 #fff, inset 0 0 0 1px rgba(255, 255, 255, .75), 0 calc(0.1 * var(--u)) calc(0.2 * var(--u)) rgba(20, 4, 80, .3), 0 calc(0.9 * var(--u)) calc(1.5 * var(--u)) calc(-0.7 * var(--u)) rgba(20, 4, 80, .5);
+  --pi-map-bord: #ddcdf9;
+  --pi-map-lien: #7a45d8;
 }

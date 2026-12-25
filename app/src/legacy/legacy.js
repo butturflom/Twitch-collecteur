@@ -921,7 +921,7 @@ function layoutMap(nodes,edges,gl,R,LW,W,H,full,view){
   if(bigG.length>2&&bigG.length<=8){let bc=Infinity;const rest=bigG.slice(1);
     const perm=(a,k)=>{if(k===a.length){const o=[bigG[0],...a],c=orderCost(o);if(c<bc-1e-9){bc=c;bestOrder=o}return}
       for(let i=k;i<a.length;i++){[a[k],a[i]]=[a[i],a[k]];perm(a,k+1);[a[k],a[i]]=[a[i],a[k]]}};perm(rest,0)}
-  const initial=(a0,flip)=>{const order=flip?[bestOrder[0],...bestOrder.slice(1).reverse()]:bestOrder,A=angles(order),P=new Array(n);
+  const initial=(a0,flip)=>{const order=flip&&bestOrder.length?[bestOrder[0],...bestOrder.slice(1).reverse()]:bestOrder,A=angles(order),P=new Array(n);
     for(const g of order){const am=a0+A[g],ax=order.length>1?CX+Math.cos(am)*(W/2-40)*.55:CX,ay=order.length>1?CY+Math.sin(am)*(H/2-30)*.55:CY;
       gl[g].forEach((nd,k)=>{const r=Math.sqrt(k)*s*.55,t=k*2.39996+am;P[idx.get(nd.id)]={x:ax+Math.cos(t)*r,y:ay+Math.sin(t)*r}})}
     let ring=0;const solo=ids.map((c,i)=>i).filter(i=>!big[i]).sort((a,b)=>nbW[b].length-nbW[a].length);
@@ -1004,11 +1004,13 @@ let mapGlobeOn=false;delete cfg.mapGlobe;delete cfg.mapPause;delete cfg.mapLive;
 // mode Globe (glisser = tourner l'univers en 3D) : gardé tant que la page reste ouverte, jamais d'une visite à l'autre (l'ancien réglage enregistré est oublié)
 const mapPassLog=[]; // les 5 derniers passages vus sur la carte (gardés quand la carte se redessine), affichés dans le menu
 let mapIntroKey='',mapIntroAt=-1e9; // filtres et langue du dernier tracé des liens à l'apparition (vidé à l'ouverture de l'onglet Carte), et son heure
-// Vues « Toutes les chaînes » et « Ma sélection » : une seule couleur pour les ronds (violet de l'application) et pour les liens
-// 2.1.2 : liens en neutre de la rampe bleu nuit (data-1 #C3CCEB, DESIGN.md §8) sur le fond espace profond ; le cyan est gardé
-// pour les liens de la chaîne choisie (HLS, dans renderMap). MAP_COL (groupe hors vue Groupes, plus dessiné depuis le retrait de
-// l'écho .ping) suit la rampe (data-2).
-const MAP_COL='#8796c8',MAP_LINK='#c3cceb';
+// Dessin de la Carte (2.15.0, design/oads/REFERENCE-VISUELLE-C.md §4 octies) : ciel de nuit dans les deux thèmes (SUIVI.md D24-3), donc
+// des couleurs fixes, posées sur ce ciel. lien : trait au repos ; vif : ce qui est mis en avant ; bord : liseré sombre des traits et des flèches.
+const MAP_CIEL={lien:'#bc9eff',bord:'#180c4e',vif:'#c08cff',neutre:'#f3ecff',plaque:'#b678ff',onde:'#e9dcff',or:'#ffd04a',orbite:'rgba(190,160,255,.26)'};
+// Vue Groupes : une couleur par groupe, les huit plus gros ; au-delà, un gris violet commun
+const MAP_TEINTES=['#8b37f5','#f0a400','#ef3f86','#2f7df0','#12a67c','#ef6a2a','#b0568f','#5f6fd8'],MAP_AUTRE='#8f82bd';
+// ✦ devant le nom d'une étoile (chaîne au centre de son système), dans un carré de 16
+const MAP_ETOILE='M8 .8 9.9 6.1 15.2 8 9.9 9.9 8 15.2 6.1 9.9.8 8 6.1 6.1Z';
 // Menu de la carte : ouvert d'office sur ordinateur, fermé sur téléphone (il passe alors par-dessus la carte) ; choix gardé
 // Ma Constellation (2.2.0) : chaînes choisies encore suivies, sans doublon, 3 au plus (celles qui ne sont plus suivies sont ignorées)
 const starsOk=l=>[...new Set(l)].filter(c=>cfg.chans.includes(c)).slice(0,3),mapStarsList=()=>starsOk(cfg.mapStars||[]);
@@ -1032,41 +1034,13 @@ function mapAction(a,v,on){
   if(a==='relayout'){delete cfg.mapPins;saveCfg();mapRelayout=true;[mapAng,mapKep,mapRing,mapOff,mapSysOff].forEach(m=>m.clear());/* orbites reprises au début */Object.assign(mapView,{k:1,tx:0,ty:0,rot:0,q:[1,0,0,0]});mapIntroKey='';mapView.touched=Date.now();render();return} // tout recalculé, vue d'ensemble, liens retracés
 }
 let measureCtx=null;
-// Arrêts d'un dégradé de lueur : de l'offset « from » jusqu'au bord, l'opacité décroît en cloche (gaussienne, raideur k)
-// au lieu d'une ligne droite, comme une vraie lumière qui se diffuse : ni bord visible, ni paliers sur fond noir. La teinte
-// glisse en même temps du cœur (cols[0], plus clair) vers le bord (dernière couleur, plus profonde).
-function glowStops(from,peak,cols,k=5,n=10){
-  const C=cols.map(c=>[1,3,5].map(j=>parseInt(c.slice(j,j+2),16)));
-  const mix=u=>{const t=u*(C.length-1),a=Math.min(C.length-2,Math.floor(t)),f=t-a;return '#'+C[a].map((v,j)=>Math.round(v+(C[a+1][j]-v)*f).toString(16).padStart(2,'0')).join('')};
-  let h='';for(let i=0;i<=n;i++){const u=i/n,o=i===n?0:peak*Math.exp(-k*u*u);
-    h+=`<stop offset="${(from+(1-from)*u).toFixed(3)}" stop-color="${mix(u)}" stop-opacity="${o.toFixed(3)}"/>`}
-  return h}
 function textWidth(s,weight=500,family=getComputedStyle(document.body).fontFamily,size=12){const c=measureCtx||(measureCtx=document.createElement('canvas').getContext('2d'));
   c.font=`${weight} ${size}px ${family}`;return c.measureText(s).width}
 // ---------- Planètes des chaînes ----------
-// La planète d'une chaîne, pour un rayon 1 (placée et mise à l'échelle par le moteur à chaque image) : une seule image, la photo
-// de la chaîne collée sur une planète à facettes (lib/planet.ts, la même que partout ailleurs), et l'anneau des chaînes les plus
-// fortes. Sa lumière est peinte dans l'image (elle ne suit plus l'étoile du système). col : sa couleur (colorOf). L'image ne
-// reçoit aucun clic : le rond .h les prend. Quand la composition arrive, lib/planet.ts remplace l'image seule, sans redessiner la Carte.
-// 2.1.2 (D9-16) : sur la Carte, plus d'anneau (ring à false) ; ailleurs (av()), l'anneau reste.
-// 2.4.0, « Partager cette vue » : valeurs propres à cette installation qui ne doivent jamais entrer dans l'image (adresse et
-// identifiant du projet, clé publique, code du tableau) ; lues par React seulement pour les chercher dans le texte de l'image.
-window.shareForbidden=()=>{const u=String(cfg.sbUrl||''),ref=u.replace(/^https?:\/\//,'').split(/[./]/)[0];
-  return [u,ref.length>=6?ref:'',cfg.sbKey,cfg.sbCode].filter(x=>typeof x==='string'&&x.length>=4)};
-function planetSvg(c,col){return `<g class="pl">${window.planetSvgBody?window.planetSvgBody(c,col,avUrl(c),false):`<circle r="1" fill="${col}"/>`}</g>`}
-// Planète Twitch en globe low-poly : icosphère de 320 facettes en cinq violets (rayon 1), posée dans l'univers. Elle est
-// éclairée d'en haut à gauche et de face (TW_L, vue de départ), avec une faible lumière d'appoint de l'autre côté (TW_FL)
-// pour que sa face cachée garde ses facettes. L'éclairage est fixe dans l'univers : quand on fait tourner le globe, on la
-// voit sous tous les angles, sa face éclairée puis sa face dans l'ombre (dessin : twDraw, dans renderMap).
-const TW_L=(v=>{const l=Math.hypot(...v);return v.map(x=>x/l)})([-.5,-.62,.6]);
-const TW_MESH=(()=>{const t=(1+Math.sqrt(5))/2,nz=v=>{const l=Math.hypot(...v);return v.map(x=>x/l)},dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
-  const V=[[-1,t,0],[1,t,0],[-1,-t,0],[1,-t,0],[0,-1,t],[0,1,t],[0,-1,-t],[0,1,-t],[t,0,-1],[t,0,1],[-t,0,-1],[-t,0,1]].map(nz);
-  const F0=[[0,11,5],[0,5,1],[0,1,7],[0,7,10],[0,10,11],[1,5,9],[5,11,4],[11,10,2],[10,7,6],[7,1,8],[3,9,4],[3,4,2],[3,2,6],[3,6,8],[3,8,9],[4,9,5],[2,4,11],[6,2,10],[8,6,7],[9,8,1]];
-  const mid=(a,b)=>nz(a.map((x,i)=>x+b[i])),F=[],tones=['#2a0f66','#4c1d95','#6d28d9','#9146ff','#b794ff'],FL=nz([.5,.55,-.67]);
-  let T=F0.map(f=>f.map(i=>V[i])); // deux découpes : 320 facettes, contour bien rond
-  for(let k=0;k<2;k++)T=T.flatMap(([A,B,C])=>{const ab=mid(A,B),bc=mid(B,C),ca=mid(C,A);return [[A,ab,ca],[ab,B,bc],[ca,bc,C],[ab,bc,ca]]});F.push(...T);
-  return F.map(v=>{const n=nz(v.reduce((s,p)=>s.map((x,i)=>x+p[i]),[0,0,0])),l=Math.min(1,.12+.88*Math.max(0,dot(n,TW_L))+.28*Math.max(0,dot(n,FL)));
-    return {v,n,col:tones[Math.min(4,Math.floor(l*5))]}})})();
+// La planète d'une chaîne, pour un rayon 1 (placée et mise à l'échelle par le moteur à chaque image) : une figurine d'argile à sa
+// couleur, sa photo imprimée dessus, l'anneau d'or des trois plus fortes (window.figurines, playful/planete-carte.ts). L'image ne reçoit
+// aucun clic : le rond .h les prend. Son adresse est posée par « figurine », dans renderMap, et changée seule quand l'état change.
+function planetSvg(){const c=window.figurines?window.figurines.cote:3.1;return `<g class="pl"><image class="pn-img" x="${-c/2}" y="${-c/2}" width="${c}" height="${c}"/></g>`}
 function renderMap(q){
   lastMap=Date.now();hideTip();cancelAnimationFrame(radarRaf);radarRaf=0;$('t-map').innerHTML='';
   // Règle des deux temps (26/11/2026). La planète dit le présent : par défaut seulement les chaînes en direct, taille =
@@ -1107,7 +1081,7 @@ function renderMap(q){
     langs:known?LANGS.filter(([k])=>k==='*'||k===lg||nl(k)).map(([k,label])=>({key:k,label,count:nl(k),on:k===lg})):null,
     games:gamesPanel,
     pick:view==='sel'?[...cfg.chans].sort((a,b)=>a.localeCompare(b)).map(c=>({...who(c),langs:langsOf(c),n:by.get(c)?by.get(c).size:0,on:picked.has(c)})):null,
-    pins:Object.keys(cfg.mapPins||{}).length,empty:'',find:[],groups:null,solo:[],mount:null,
+    pins:Object.keys(cfg.mapPins||{}).length,empty:'',find:[],places:[],groups:null,solo:[],mount:null,
     // Ma Constellation (2.2.0) : chaînes choisies, chaînes suivies (recherche), et jour de début des liens (fenêtre des recommandations)
     stars:mapStarsList(),chans:[...cfg.chans].sort((a,b)=>a.localeCompare(b)).map(who),sinceDay:q.t0?dayKey(q.t0):'',
     facts:cfg.mapFacts!==false}; // 2.3.0 : bandeau des faits marquants déplié
@@ -1115,7 +1089,7 @@ function renderMap(q){
   // pas assez de chaînes : dire pourquoi (sélection vide, filtres trop serrés, personne en direct ou pas encore de données)
   const need=view==='sel'?2:3;
   if(nodes.length<need){const n=nodes.length;
-    if(view==='sel'&&picked.size<need)panel.empty='Coche au moins 2 chaînes dans le Menu (rubrique « Vue », puis « Ma sélection ») pour les voir seules sur la carte.';
+    if(view==='sel'&&picked.size<need)panel.empty='Coche au moins 2 chaînes pour les voir seules sur la carte. Tu les retrouveras ici à chaque visite.';
     else if((gameSel!=='*'||minSel>0)&&activeAll0.length>=need)panel.empty=`Les filtres Jeu en cours et Audience minimale ne laissent que ${n} chaîne${n>1?'s':''} : il en faut au moins ${need} pour une carte. Élargis-les dans le Menu, ou réinitialise les filtres.`;
     else if(!showOff&&base.length>=need){panel.wake=true;panel.empty=(n?`Seulement ${n} chaîne${n>1?'s':''} en direct en ce moment`:"Aucune chaîne de cette vue n'est en direct en ce moment")+` : il en faut au moins ${need} pour une carte.`}
     else panel.empty=grouped?'Il faut au moins 3 chaînes avec 5 viewers actifs ou plus. Le plus parlant : suivre 20 à 50 chaînes (onglet Par jeu → « Suivre le top 20 ») et laisser tourner plusieurs soirées.'
@@ -1128,8 +1102,9 @@ function renderMap(q){
   const groups=new Map();for(const nd of nodes){const l=lab.get(nd.id);if(!groups.has(l))groups.set(l,[]);groups.get(l).push(nd)}
   const gl=[...groups.values()].map(m=>m.sort((a,b)=>b.size-a.size)).sort((a,b)=>b.reduce((s,x)=>s+x.size,0)-a.reduce((s,x)=>s+x.size,0));
   // hors de la vue Groupes, les groupes servent seulement à ranger la carte : une seule couleur pour les ronds et pour les liens
-  const gcol=new Map(),gnum=new Map();gl.forEach((m,i)=>m.forEach(nd=>{gcol.set(nd.id,!grouped?MAP_COL:m.length>1&&i<8?PAL[i]:OTHER);gnum.set(nd.id,m.length>1?i+1:0)}));
-  const lcol=c=>grouped?gcol.get(c):MAP_LINK;
+  const gcol=new Map(),gnum=new Map();gl.forEach((m,i)=>m.forEach(nd=>{gcol.set(nd.id,m.length>1&&i<8?MAP_TEINTES[i]:MAP_AUTRE);gnum.set(nd.id,m.length>1?i+1:0)}));
+  // couleur d'un lien : celle du groupe quand ses deux chaînes en sont (vue Groupes), la même pour tous sinon
+  const lcol=e=>grouped&&gnum.get(e.a)&&gnum.get(e.a)===gnum.get(e.b)?gcol.get(e.a):MAP_CIEL.lien;
   const n=nodes.length,ids=nodes.map(nd=>nd.id),idx=new Map(ids.map((c,i)=>[c,i]));
   const nb=ids.map(()=>new Set());for(const e of edges){nb[idx.get(e.a)].add(e.b);nb[idx.get(e.b)].add(e.a)} // voisins = liens tracés
   // passages mesurés sur la période (même règle que les migrations d'Audiences : quelqu'un écrit chez A, puis chez B moins de 3 h après)
@@ -1144,7 +1119,10 @@ function renderMap(q){
   if(mapView.sel&&!idx.has(mapView.sel))mapView.sel=null;
 
   panel.find=[...ids].sort();
-  if(grouped){panel.groups=gl.map((m,i)=>m.length<2?null:{i,color:i<8?PAL[i]:OTHER,members:m.map(nd=>who(nd.id)),viewers:new Set(m.flatMap(nd=>[...by.get(nd.id)])).size}).filter(Boolean);
+  // « Aller à » (menu de la Carte) : les chaînes de la carte, de la plus regardée à la moins regardée ; et : l'étoile d'un système
+  const etoiles=new Set(gl.filter(m=>m.length>1).map(m=>m[0].id));
+  panel.places=nodes.map(nd=>({...who(nd.id),v:liveV(nd.id),live:isLive(nd.id),et:etoiles.has(nd.id),n:nd.size})).sort((a,b)=>b.v-a.v||b.n-a.n);
+  if(grouped){panel.groups=gl.map((m,i)=>m.length<2?null:{i,color:i<8?MAP_TEINTES[i]:MAP_AUTRE,members:m.map(nd=>who(nd.id)),viewers:new Set(m.flatMap(nd=>[...by.get(nd.id)])).size}).filter(Boolean);
     panel.solo=gl.filter(m=>m.length<2).flat().map(nd=>who(nd.id))}
   // ---------- la carte : dessinée par ce moteur dans les éléments fournis par React (els : stage, radar, box) ----------
   // React appelle mount(els) une fois la page en place ; le moteur lui renvoie ses commandes (api) et le prévient par
@@ -1164,7 +1142,10 @@ function renderMap(q){
   const liveR=()=>{const mv=Math.max(1,...ids.map(liveV)),k=c=>Math.sqrt(liveV(c)/mv),r0=ids.map(c=>(isLive(c)?16+52*k(c):11)*rScale),
     r1=ids.map(c=>(isLive(c)?12+14*k(c):8.5)*rScale),dens=Math.min(1,Math.sqrt(.114*W*H/(r0.reduce((s,r)=>s+Math.PI*r*r,0)||1)));return r0.map((r,i)=>Math.max(r1[i],r*dens))};
   const R=liveR();
-  const LW=ids.map(c=>textWidth(c)),LWb=ids.map(c=>textWidth(c,600)); // largeur des noms (normal, gras)
+  // police des noms et unité de la page (--u), lues sur le cadre (.mapbox, playful.css) : les noms suivent la taille de la fenêtre
+  const css=getComputedStyle(box),FS=parseFloat(css.fontSize)||13,U=parseFloat(css.lineHeight)||15,FAM=css.fontFamily;
+  // un nom : pastille du groupe (vue Groupes), ✦ d'une étoile, puis le nom ; largeur du texte seul (LW)
+  const LW=ids.map(c=>textWidth(c,800,FAM,FS)),NH=Math.max(24,1.65*U),NP=.62*U,NE=.82*U,NI=.3*U;
   const B=layoutMap(nodes,edges,gl,R,LW,W,H,mapRelayout,view);mapRelayout=false;
   const spread=(fixed=[])=>{for(let it=0;it<80;it++){let moved=false; // deux ronds ne se recouvrent jamais (fixed : ronds à ne pas bouger)
     for(let i=0;i<n;i++)for(let j=i+1;j<n;j++){if(fixed[i]&&fixed[j])continue;const dx=B[j].x-B[i].x,dy=B[j].y-B[i].y,d=Math.hypot(dx,dy)||.01,m=R[i]+R[j]+16;
@@ -1338,82 +1319,64 @@ function renderMap(q){
     const D=U*N[0]+V*N[1],f=1-PERS*D/nz,qx=U/f,qy=V/f,qz=-(qx*N[0]+qy*N[1])/nz,p=qRot(qConj(mapView.q),[qx,qy,qz]),pu=p[0],pv2=p[1]*cT+p[2]*sT,a=angOf(i),c=Math.cos(a),s=Math.sin(a);
     B[i]={x:CX+(pu*c+pv2*s)*W/2,y:CY+(-pu*s+pv2*c)*H/2};pins[ids[i]]=Object.assign(pins[ids[i]]||{},{f:1});lanes();pv++};
 
-  // Au centre de l'univers, pivot de la rotation : la planète Twitch, globe en facettes (TW_MESH), halo doux, petit reflet
-  // et le logo Twitch posé sur sa surface. Dessinée pour un rayon 1 ; placée et mise à l'échelle à chaque dessin (draw) :
-  // elle suit la carte quand on la déplace ou la zoome, et tourne avec l'univers (twDraw). Elle est rangée parmi les
-  // planètes selon la profondeur (z = 0).
-  const twDefs='' // 2.1.2 : plus de dégradé de halo (twh)
-    // bord du globe : assombri vers le contour (le logo y est pris aussi, il épouse la sphère), puis un fin liseré de lumière
-    +'<radialGradient id="twlimb"><stop offset=".62" stop-color="#1a063c" stop-opacity="0"/><stop offset=".9" stop-color="#1a063c" stop-opacity=".32"/><stop offset="1" stop-color="#1a063c" stop-opacity=".6"/></radialGradient>'
-    +'<clipPath id="twclip"><circle r=".985"/></clipPath>'; // le logo ne dépasse jamais du globe, même tout près du bord
-  // 2.1.2 (D9-16) : sans halo (cercle de 2,1 rayons) ni liseré de lumière autour du globe : la planète seule
-  const twG=`<g class="tw"><circle r=".995" fill="#2a0f66"/><g class="twf">`
-    +TW_MESH.map(f=>`<path fill="${f.col}" stroke="${f.col}" stroke-width=".012" stroke-linejoin="round"/>`).join('')+'</g>'
-    +`<g clip-path="url(#twclip)"><g class="twl"><g transform="scale(.05) translate(-11.5,-12)">`
-    // vitrine publique : le logo de Twitch est une marque, il est remplacé par deux cercles qui se recoupent, le repère d'Overlap (même pose sur le globe)
-    +(window.__VITRINE__?`<g fill="none" stroke="#fff" stroke-width="1.7" stroke-opacity=".92"><circle cx="8.6" cy="12" r="6"/><circle cx="14.4" cy="12" r="6"/></g>`
-      :`<path class="tw-in" d="M6.857 1.714h13.714v9.429l-3.428 3.428h-3.429l-3 3v-3H6.857z"/>`
-      +`<path class="tw-out" d="M11.571 4.714h1.715v5.143H11.57zm4.715 0H18v5.143h-1.714zM6 0L1.714 4.286v15.428h5.143V24l4.286-4.286h3.428L22.286 12V0zm14.571 11.143l-3.428 3.428h-3.429l-3 3v-3H6.857V1.714h13.714Z"/>`)
-    +`</g></g></g>`
-    +`<circle r="1" fill="url(#twlimb)"/><ellipse class="twg" rx=".2" ry=".1" fill="#fff" fill-opacity=".75"/></g>`;
+  // Au centre de l'univers, pivot de la rotation : la planète repère, une figurine (bulle de chat, anneau d'or) et son halo violet, avec
+  // son nom dessous. Dessinée pour un rayon 1 ; placée et mise à l'échelle à chaque dessin (draw) : elle suit la carte quand on la
+  // déplace ou la zoome. Elle est rangée parmi les planètes selon la profondeur (z = 0). Aucun lien n'y mène.
+  const OBJ=window.figurines?window.figurines.objets:null;
+  const twG=`<g class="tw"><circle r="2.3" fill="url(#maptw)"/>${OBJ?`<image x="-1.95" y="-1.95" width="3.9" height="3.9" href="${OBJ.repere.src}"/>`:'<circle r="1" fill="#8b37f5"/>'}</g>`;
   // ---------- éléments SVG, créés une fois puis déplacés à chaque zoom ----------
   const shareOf=e=>e.n/Math.max(1,Math.min(by.get(e.a).size,by.get(e.b).size)),wAbs=sh=>Math.min(1,sh/.5);
+  const foc=box.contains(document.activeElement)?document.activeElement.dataset.c||'*':null; // la carte se redessine (rafraîchissement) : le focus y est rendu
+  const lueur=(id,rgb,a,stops)=>`<radialGradient id="${id}">${stops.map(([o,f])=>`<stop offset="${o}" stop-color="${rgb}" stop-opacity="${(a*f).toFixed(3)}"/>`).join('')}</radialGradient>`;
+  const teinteSys=S=>grouped&&gnum.get(ids[S.s])?gcol.get(ids[S.s]):null; // voile et orbites d'un système à la couleur de son groupe (vue Groupes)
   box.innerHTML=`<svg viewBox="0 0 ${W} ${H}" height="${H}" tabindex="0" class="mapsvg" role="img" aria-label="Carte des chaînes selon leurs viewers actifs communs"><defs>`
-    // liens : dégradé de la couleur d'une chaîne à celle de l'autre, et halo flou (un seul flou pour tous les halos)
-    +edges.map((e,i)=>`<linearGradient id="mapg${i}" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="${lcol(e.a)}"/><stop offset="1" stop-color="${lcol(e.b)}"/></linearGradient>`).join('')
-    +`<filter id="mapblur" filterUnits="userSpaceOnUse" x="0" y="0" width="${W}" height="${H}"><feGaussianBlur stdDeviation="4"/></filter>`
-    // 2.1.2 (D9-16) : plus de couronne ni de lueur d'étoile (mapsun), plus de halo par couleur de chaîne (mapglow)
-    +'<radialGradient id="mapdot"><stop offset="0" stop-color="#fff"/><stop offset=".3" stop-color="#fff" stop-opacity=".85"/><stop offset="1" stop-color="#e6e1ff" stop-opacity="0"/></radialGradient>'
-    +twDefs+'</defs>'
-    +'<g class="meg" filter="url(#mapblur)">'+edges.map((e,i)=>`<path stroke="url(#mapg${i})"/>`).join('')+'</g>'
-    +'<g class="mec" fill="none" stroke="#020202" stroke-width="1.2">'+edges.map(()=>'<path/>').join('')+'</g>'
-    +'<g class="me">'+edges.map((e,i)=>`<path stroke="url(#mapg${i})"/>`).join('')+'</g>'
-    +'<g class="mar" fill="none" stroke="'+MAP_LINK+'" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><!-- chevrons directionnels supprimés --></g><g class="mel"></g><g class="mfx"></g><g class="mn">'+twG
-    // 2.1.2 (D9-16) : une planète, sans décoration : ni couronne ni lueur (étoiles), ni halo, ni écho radar (.ping) ; .h reste
-    // (zone de clic, et disque cyan derrière la chaîne choisie). L'étoile d'un système se reconnaît à son nom en gras.
-    +nodes.map((nd,i)=>`<g data-n="${esc(nd.id)}" class="mapn${isStar[i]?' star':''}"><circle class="h"/>`+planetSvg(nd.id,colorOf(nd.id))+'</g>').join('')
-    // noms : pilule, texte, et un trait fin (.mll) vers la planète quand le nom est posé à l'écart (placeLabels, 2.1.2)
-    +'</g><g class="ml">'+ids.map(c=>`<g class="mlg" visibility="hidden"><line class="mll" visibility="hidden"/><rect class="lp"/><text class="mapl" text-anchor="middle">${esc(c)}</text></g>`).join('')+'</g><g class="mtop"></g></svg>';
-  const svg=box.querySelector('svg'),lines=[...svg.querySelectorAll('.me path')],cases=[...svg.querySelectorAll('.mec path')],halos=[...svg.querySelectorAll('.meg path')],grads=edges.map((e,i)=>svg.querySelector('#mapg'+i)),G=[...svg.querySelectorAll('g.mapn')],T=[...svg.querySelectorAll('.ml text')],LG=[...svg.querySelectorAll('.ml .mlg')],LR=[...svg.querySelectorAll('.ml rect')],LL=[...svg.querySelectorAll('.ml line')],elab=svg.querySelector('.mel'),twEl=svg.querySelector('.tw'),arrows=[...svg.querySelectorAll('.mar path')];
-  // planète Twitch : elle tourne avec l'univers (globe et rotation à plat). Seules les facettes tournées vers soi sont
-  // tracées ; le reflet se pose là où la lumière se renvoie vers soi ; le logo est posé sur la surface, raccourci vers le
-  // bord et caché de dos. Recalculée seulement quand la vue tourne.
-  const twF=[...svg.querySelectorAll('.twf path')],twGloss=svg.querySelector('.twg'),twLogo=svg.querySelector('.twl');let twKey='';
-  const twDraw=()=>{const q=mapView.q,c=Math.cos(mapView.rot),s=Math.sin(mapView.rot),key=q.join(',')+'|'+mapView.rot;if(key===twKey)return;twKey=key;
-    const P=v=>{const r=qRot(q,v);return [r[0]*c-r[1]*s,r[0]*s+r[1]*c,r[2]]},n3=x=>x.toFixed(3);
-    TW_MESH.forEach((f,k)=>{const el=twF[k];if(qRot(q,f.n)[2]<=0){if(el.dataset.h!=='1'){el.setAttribute('d','');el.dataset.h='1'}return}
-      el.dataset.h='';el.setAttribute('d','M'+f.v.map(v=>{const p=P(v);return n3(p[0])+' '+n3(p[1])}).join('L')+'Z')});
-    const L=P(TW_L),hz=L[2]+1,hl=Math.hypot(L[0],L[1],hz)||1,hx=L[0]/hl,hy=L[1]/hl,hzn=hz/hl; // reflet : là où la normale est à mi-chemin entre la lumière et soi
-    setA(twGloss,{cx:n3(hx),cy:n3(hy),transform:`rotate(${(Math.atan2(hy,hx)*180/Math.PI+90).toFixed(1)} ${n3(hx)} ${n3(hy)})`,'fill-opacity':(.75*Math.max(0,Math.min(1,(L[2]+.2)/.6))*Math.min(1,hzn*1.4)).toFixed(3)});
-    const A=P([0,0,1]),U=P([1,0,0]),V=P([0,1,0]);
-    setA(twLogo,{transform:`matrix(${n3(U[0])} ${n3(U[1])} ${n3(V[0])} ${n3(V[1])} ${n3(A[0]*.98)} ${n3(A[1]*.98)})`,opacity:Math.max(0,Math.min(1,(A[2]-.12)/.25)).toFixed(3)})};
-  const parts=G.map(g=>({glow:g.querySelector('.glow'),sun:g.querySelector('.sun'),crown:g.querySelector('.crown'),ping:g.querySelector('.ping'),h:g.querySelector('.h'),pl:g.querySelector('.pl')}));
+    // halos : étoile (or), planète repère (violet), voile d'un système (violet, ou couleur du groupe) ; lueur des passages mesurés
+    +lueur('mapor','#ffce50',.42,[[.457,1],[1,0]])+lueur('maptw','#a05aff',.6,[[.348,1],[1,0]])+lueur('mapvo','#9668ff',.26,[[.1,1],[.6,.5],[1,0]])
+    +[...MAP_TEINTES,MAP_AUTRE].map((c,i)=>lueur('mapvo'+i,c,.44,[[.1,1],[.72,.53],[1,0]])).join('')
+    +'<linearGradient id="mapon" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#9040f6"/><stop offset="1" stop-color="#7520e6"/></linearGradient>'
+    +'<radialGradient id="mapdot"><stop offset="0" stop-color="#fff"/><stop offset=".3" stop-color="#fff" stop-opacity=".85"/><stop offset="1" stop-color="#e6e1ff" stop-opacity="0"/></radialGradient></defs>'
+    // systèmes : un voile et l'orbite de chaque planète, posés d'un seul transform par système (sysDraw)
+    +'<g class="msy">'+SYS.map(S=>{const c=teinteSys(S);return `<g><circle r="${(S.R*1.08).toFixed(1)}" fill="url(#mapvo${c?[...MAP_TEINTES,MAP_AUTRE].indexOf(c):''})"/>`
+      +S.rings.flatMap(g=>g.m).map(i=>`<circle class="orb" r="${RR[i].toFixed(1)}" stroke="${c||MAP_CIEL.orbite}" stroke-width="${c?1.8:1.3}" stroke-opacity="${c?.55:.9}"/>`).join('')+'</g>'}).join('')+'</g>'
+    // un lien : liseré sombre (.mec), trait (.me), reflet clair (.mev), puis la flèche du sens dominant (.mar)
+    +'<g class="mec" stroke="'+MAP_CIEL.bord+'">'+edges.map(()=>'<path/>').join('')+'</g>'
+    +'<g class="me">'+edges.map(()=>'<path/>').join('')+'</g>'
+    +'<g class="mev" stroke="#fff">'+edges.map(()=>'<path/>').join('')+'</g>'
+    +'<g class="mar">'+edges.map((e,i)=>EDIR[i]?'<path d="M1.25 0L-.8 -1L-.35 0L-.8 1Z"/>':'').join('')+'</g><g class="mfx"></g><g class="mn">'+twG
+    // une planète : halo d'or si c'est une étoile, zone de clic (.h), anneau de mise en avant (.ab liseré, .aa trait), figurine
+    +nodes.map((nd,i)=>`<g data-n="${esc(nd.id)}" class="mapn${isStar[i]?' star':''}">${isStar[i]?'<circle class="glow" fill="url(#mapor)"/>':''}<circle class="h"/>`+planetSvg()+'<circle class="ab"/><circle class="aa"/></g>').join('')
+    // noms : pilule, pastille de groupe, ✦, texte, part (.mapc, quand elle ne tient pas sur le trait), et un trait fin (.mll) vers la planète quand le nom est posé à l'écart
+    +'</g><g class="mel"></g><g class="ml"><text class="mapt" text-anchor="middle">Twitch</text>'+ids.map((c,i)=>{const p=grouped&&gnum.get(c),x0=NP+(p?.62*U+NI:0),x1=x0+(isStar[i]?NE+NI:0),cy=NH/2;
+      return `<g class="mlg" visibility="hidden"><line class="mll" visibility="hidden"/><g class="mlp"><rect class="lp" height="${NH.toFixed(1)}" rx="${(NH/2).toFixed(1)}"/>`
+        +(p?`<circle cx="${(NP+.31*U).toFixed(1)}" cy="${cy.toFixed(1)}" r="${(.31*U).toFixed(1)}" fill="${gcol.get(c)}"/>`:'')
+        +(isStar[i]?`<path class="mst" d="${MAP_ETOILE}" transform="translate(${x0.toFixed(1)} ${(cy-NE/2).toFixed(1)}) scale(${(NE/16).toFixed(3)})"/>`:'')
+        +`<text class="mapl" x="${x1.toFixed(1)}" y="${(cy+FS*.35).toFixed(1)}">${esc(c)}</text><text class="mapc" x="${(x1+LW[i]+NI).toFixed(1)}" y="${(cy+FS*.35).toFixed(1)}"></text></g></g>`}).join('')+'</g><g class="mtop"></g></svg>'
+    // la carte se parcourt aussi au clavier : un bouton par chaîne, invisible ; celui qui a le focus met sa planète en avant (voir plus bas)
+    +'<div class="mapk" role="group" aria-label="Chaînes de la carte">'+[...ids.keys()].sort((a,b)=>liveV(ids[b])-liveV(ids[a])||nodes[b].size-nodes[a].size).map((i,k)=>`<button type="button" data-c="${esc(ids[i])}" tabindex="${k?-1:0}">${esc(ids[i])}${isLive(ids[i])?', '+fmt(liveV(ids[i]))+' viewers en direct':', hors ligne'}</button>`).join('')+'</div>';
+  const NW=ids.map((c,i)=>NP*2+(grouped&&gnum.get(c)?.62*U+NI:0)+(isStar[i]?NE+NI:0)+LW[i]); // largeur de la pilule d'un nom
+  const svg=box.querySelector('svg'),lines=[...svg.querySelectorAll('.me path')],cases=[...svg.querySelectorAll('.mec path')],reflets=[...svg.querySelectorAll('.mev path')],G=[...svg.querySelectorAll('g.mapn')],LG=[...svg.querySelectorAll('.ml .mlg')],elab=svg.querySelector('.mel'),twEl=svg.querySelector('.tw'),twNom=svg.querySelector('.mapt'),sysG=[...svg.querySelectorAll('.msy > g')];
+  const arrows=[];{const l=[...svg.querySelectorAll('.mar path')];EDIR.forEach((d,i)=>{if(d)arrows[i]=l.shift()})}
+  const parts=G.map(g=>({glow:g.querySelector('.glow'),h:g.querySelector('.h'),pl:g.querySelector('.pl'),im:g.querySelector('image'),ab:g.querySelector('.ab'),aa:g.querySelector('.aa')}));
+  const NM_=LG.map(g=>({fil:g.querySelector('.mll'),pos:g.querySelector('.mlp'),fond:g.querySelector('.lp'),nom:g.querySelector('.mapl'),part:g.querySelector('.mapc')}));
   const setA=(e,o)=>{if(e)for(const k in o)e.setAttribute(k,o[k])};
+  // même chose sans réécrire une valeur déjà posée (le dessin repasse trente fois par seconde)
+  const setQ=(e,o)=>{const m=e.__v||(e.__v={});for(const k in o)if(m[k]!==o[k]){m[k]=o[k];e.setAttribute(k,o[k])}};
+  // figurine de la chaîne i, redemandée seulement quand son état change (hors ligne, anneau, photo, passage à la grande image en zoomant)
+  const FK=new Array(n).fill(''),DPR=Math.min(2,window.devicePixelRatio||1);
+  const figurine=(i,r)=>{if(!window.figurines)return;const c=ids[i],e={dort:!isLive(c),anneau:ringOf(c),grande:FK[i][0]==='g'||r*DPR>76},u=avUrl(c),k=(e.grande?'g':'p')+(e.dort?1:0)+(e.anneau?1:0)+u;
+    if(FK[i]===k)return;const la=FK[i]!==''&&FK[i].slice(1)===k.slice(1);FK[i]=k;window.figurines.planete(c,colorOf(c),u,e,src=>{if(FK[i]===k&&!(la&&src.startsWith('data:image/svg')))parts[i].im.setAttribute('href',src)})}; // la : seule la définition change, l'ancienne image reste jusqu'à la nouvelle
   // Liens courbes, bombés vers l'extérieur du radar (moins de croisements au centre). EC : extrémités et point de contrôle
-  // à l'écran ; EB : opacités du trait et du halo selon la mise en avant (l'activité en direct ne les touche plus : les
-  // comètes éclairent seulement le bout de lien qu'elles traversent).
+  // à l'écran ; EB : lien concerné par la mise en avant ; SC : chat partagé probable (pointillé rond).
   const eIdx=new Map();edges.forEach((e,i)=>{eIdx.set(e.a+'>'+e.b,i);eIdx.set(e.b+'>'+e.a,i)});
-  const EC=new Array(edges.length),EB=edges.map(()=>({c:0,g:0,on:true})),SG=new Float32Array(edges.length).fill(NaN);
+  const EC=new Array(edges.length),EB=new Uint8Array(edges.length).fill(1),SC=new Uint8Array(edges.length),SG=new Float32Array(edges.length).fill(NaN);
   const bz=(c,t)=>{const u=1-t;return {x:u*u*c.ax+2*u*t*c.cx+t*t*c.bx,y:u*u*c.ay+2*u*t*c.cy+t*t*c.by}}; // point de la courbe (t de 0 à 1)
   const along=(ei,from,t)=>bz(EC[ei],edges[ei].a===from?t:1-t); // même point, en partant de la chaîne « from »
-  const edgeOp=i=>{const B=EB[i];lines[i].setAttribute('stroke-opacity',Math.min(1,B.c).toFixed(3));halos[i].setAttribute('stroke-opacity',Math.min(1,B.g).toFixed(3));
-    cases[i].setAttribute('stroke-opacity',Math.min(.55,B.c*.85).toFixed(3))}; // le liseré (1,5 px de chaque côté) suit le trait : il s'efface avec lui
-  // Au repos les liens se lisent sans rien survoler (opacité 0,3 à 0,65, 1 à 4,5 px en racine de la force du lien, sur un
-  // liseré sombre qui les détache du ciel) ; ceux de la
-  // chaîne survolée ou choisie s'allument d'un seul ton lavande clair (HL), plus épais (à la part de la chaîne choisie), avec leur halo.
-  // 2.1.2 (DESIGN.md §3 et §6) : les liens de la chaîne choisie s'allument en cyan (HLS, élément sélectionné) ; ceux de la chaîne
-  // seulement survolée en clair neutre (HL, texte primaire de la charte), le cyan restant réservé à la sélection.
-  const HL=['#e6e8f5','#e6e8f5'],HLS=['#75dff5','#75dff5'],EW=edges.map(e=>wAbs(shareOf(e))),EK=new Array(edges.length).fill('');
-  edges.forEach((e,i)=>{const w=EW[i],same=gnum.get(e.a)&&gnum.get(e.a)===gnum.get(e.b);
-    const lw=1+3.5*w;setA(lines[i],{'stroke-width':lw.toFixed(2)});setA(cases[i],{'stroke-width':(lw+3).toFixed(2)});setA(halos[i],{'stroke-width':(3+5*w).toFixed(1)});lines[i].dataset.o=(!grouped?.45+.25*w:same?.45+.2*w:.22+.15*w).toFixed(3)}); // plancher à 0,45 : un trait fin reste lisible sur le cœur clair de la galaxie
-  // couleur et épaisseur d'un lien selon son état (n : normal, a/b : allumé depuis la chaîne a ou b) ; changées seulement quand l'état change
-  // k : 'n', ou 'a'/'b' (allumé depuis a ou b), suivi de 's' quand c'est la chaîne choisie (2.1.2 : cyan)
-  const edgeLook=(i,k)=>{if(EK[i]===k)return;EK[i]=k;const e=edges[i],st=grads[i].children,w=k==='n'?EW[i]:wAbs(e.n/Math.max(1,by.get(k[0]==='a'?e.a:e.b).size)),H=k[1]==='s'?HLS:HL;
-    const c=k==='n'?[lcol(e.a),lcol(e.b)]:k[0]==='a'?H:[H[1],H[0]];st[0].setAttribute('stop-color',c[0]);st[1].setAttribute('stop-color',c[1]);
-    const lw=1+3.5*w;lines[i].setAttribute('stroke-width',lw.toFixed(2));cases[i].setAttribute('stroke-width',(lw+3).toFixed(2))};
+  // Épaisseur d'un lien : la part de viewers actifs en commun (de la plus petite des deux chaînes, ou de la chaîne mise en avant), pleine
+  // à 50 % ; elle suit un peu le zoom, et une carte chargée (plus de 30 chaînes) a des traits plus fins.
+  const EW=edges.map(e=>wAbs(shareOf(e))),ELC=edges.map(lcol);
+  const edgeW=(i,f,rk)=>{const e=edges[i];return (1.6+9*(f?wAbs(e.n/Math.max(1,by.get(f).size)):EW[i]))*Math.max(.62,Math.min(1.5,rk))};
   const TWR=mapTwR(W),LOGO=mapLogo(W); // rayon de la planète Twitch au centre (zoom 1) ; LOGO : place gardée libre autour d'elle
-  const HUD=`Carte · ${n} chaînes${view==='sel'?' · sélection':(({fr:' francophones',en:' anglophones',autre:' (autres langues)'})[cfg.lang]||'')+(grouped?' · groupes':'')}${gameSel!=='*'?' · '+gameSel:''}${showOff?' · hors ligne comprises':' · en direct'}${since?' · liens depuis le '+since:''}`,
-    hudW=textWidth(HUD,500,getComputedStyle(document.body).getPropertyValue('--sans'),12)+34+110+100; // incrustation en haut à gauche (+ l'activité et la rotation), évitée par les noms
+  const HUD=`Carte · ${n} chaînes${view==='sel'?' · sélection':(({fr:' francophones',en:' anglophones',autre:' (autres langues)'})[cfg.lang]||'')+(grouped?' · groupes':'')}${gameSel!=='*'?' · '+gameSel:''}${showOff?' · hors ligne comprises':' · en direct'}${since?' · liens depuis le '+since:''}`; // lu par React dans le bandeau « radar », qui n'est plus affiché
   let hover=null,zOrder='';const S=new Array(n),LP=new Array(n).fill(null); // LP : place du nom choisie au dessin précédent ; zOrder : icônes de la plus au fond à la plus devant
 
   // chaînes mises en avant : celle choisie (sinon celle survolée) et ses voisines, sinon le groupe choisi ; survoler une autre
@@ -1432,16 +1395,24 @@ function renderMap(q){
     if(mapView.grp!=null)return {f:null,s:new Set(gl[mapView.grp].map(x=>x.id))};
     if(ST.size)return {f:null,s:STS,st:ST};return null}
   // opacité d'une chaîne hors de ce qui est mis en avant : atténuée, jamais masquée (un peu moins sous une constellation, qui dure)
-  const dimOf=F=>F&&F.st?.28:.2;
+  const dimOf=F=>F&&F.st?.3:.2;
+  // systèmes : le voile et les orbites d'une étoile sont des cercles du plan de la galaxie ; un seul transform les pose tels qu'on voit ce
+  // plan (globe, rotation à plat et zoom compris), autour de l'étoile là où elle est.
+  function sysDraw(F){SYS.forEach((S,k)=>{const P=pt3(S.s),o=sof[S.s],r=S.R,at=(x,y)=>toScreen(view3([P[0]+(x+o.x)/(W/2),P[1]+(y*cT+o.y)/(H/2),P[2]+(y*sT+o.y*sT/cT)/(H/2)]));
+    const c=at(0,0),a=at(r,0),a2=at(-r,0),b=at(0,r),b2=at(0,-r),m=v=>(v/2/r).toFixed(4);
+    const on=!F||F.s.has(ids[S.s])||S.rings.some(g=>g.m.some(i=>F.s.has(ids[i])));
+    setQ(sysG[k],{transform:`matrix(${m(a.x-a2.x)} ${m(a.y-a2.y)} ${m(b.x-b2.x)} ${m(b.y-b2.y)} ${c.x.toFixed(1)} ${c.y.toFixed(1)})`,opacity:on?1:.35})})}
+  let intro=null; // tracé des liens à l'apparition (voir plus bas)
   function draw(){
     const k=mapView.k,rk=rkOf(k),F=focusSet();
     if(els.view)els.view({k,tx:mapView.tx,ty:mapView.ty,rot:mapView.rot,q:mapView.q}); // le fond en volume suit le globe, le zoom et le déplacement (galaxy.tsx)
     const cap=els.radar.querySelector('.cap');
     if(cap){const d=Math.round(((mapView.rot*180/Math.PI)%360+360)%360)%360,g=Math.round(2*Math.acos(Math.min(1,Math.abs(mapView.q[0])))*180/Math.PI);
       cap.textContent=(cfg.mapPause?' · en pause':'')+(mapGlobeOn?' · mode Globe':'')+(d?` · rotation ${String(d).padStart(3,'0')}°`:'')+(g?` · globe ${String(g).padStart(3,'0')}°`:'')}
-    const tw=twEl,Lg=logoAt(); // la planète Twitch suit la carte, et tourne avec l'univers (twDraw)
-    if(tw)tw.setAttribute('transform',`translate(${Lg.x.toFixed(1)},${Lg.y.toFixed(1)}) scale(${(TWR*rk).toFixed(3)})`);
-    twDraw();
+    const Lg=logoAt(); // la planète repère et son nom suivent la carte
+    setQ(twEl,{transform:`translate(${Lg.x.toFixed(1)},${Lg.y.toFixed(1)}) scale(${(TWR*rk).toFixed(3)})`,opacity:F?.55:1});
+    setQ(twNom,{x:Lg.x.toFixed(1),y:(Lg.y+TWR*rk*1.02+FS*1.15).toFixed(1),opacity:F?.6:1});
+    sysDraw(F);
     // face arrière du globe : icône plus petite (80 % tout au fond, 130 % tout devant : effet de profondeur adouci) et plus pâle ; dessinée derrière celles de devant
     // de face, la taille ne dit que les viewers en direct ; l'effet de profondeur revient à mesure qu'on tourne le globe (20° pour tout)
     const turn=Math.min(1,2*Math.acos(Math.min(1,Math.abs(mapView.q[0])))/(20*Math.PI/180));
@@ -1449,9 +1420,6 @@ function renderMap(q){
     // de la plus au fond à la plus devant ; la planète Twitch (profondeur 0) entre celles de derrière et celles de devant
     const depth=[...ids.keys()].sort((a,b)=>S[a].z-S[b].z),cut=depth.findIndex(i=>S[i].z>0),key=depth.join(',')+'|'+cut;
     if(key!==zOrder){zOrder=key;const mn=twEl.parentNode;depth.forEach((i,j)=>{if(j===cut)mn.appendChild(twEl);mn.appendChild(G[i])});if(cut<0)mn.appendChild(twEl)}
-    // 2.1.2 (fluidité) : le calque flou des halos (.meg, feGaussianBlur sur tout le cadre) n'est rendu que s'il y a des liens
-    // allumés (chaîne survolée ou choisie) ; au repos tous ses halos sont à 0 et le flou coûtait à chaque image.
-    const megOn=!!(F&&F.f);if(halos[0]&&halos[0].parentNode.style.display!==(megOn?'':'none'))halos[0].parentNode.style.display=megOn?'':'none';
     edges.forEach((e,i)=>{const a=S[idx.get(e.a)],b=S[idx.get(e.b)],on=!F||(F.f?e.a===F.f||e.b===F.f:F.st?F.st.has(e.a)||F.st.has(e.b):F.s.has(e.a)&&F.s.has(e.b));
       // sens de la courbe choisi sur la carte de base (il ne change pas en zoomant) : vers l'extérieur du radar, sauf si
       // elle sortait du cadre ; dans ce cas vers l'intérieur, ou à peine bombée si aucun des deux ne tient. Les icônes
@@ -1463,69 +1431,76 @@ function renderMap(q){
       const dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy)||1,nx=-dy/len,ny=dx/len,mx=(a.x+b.x)/2,my=(a.y+b.y)/2,
         bend=bb*sg*len/bl,c=EC[i]={ax:a.x,ay:a.y,bx:b.x,by:b.y,cx:mx+nx*bend,cy:my+ny*bend};
       const d=`M${c.ax.toFixed(1)} ${c.ay.toFixed(1)}Q${c.cx.toFixed(1)} ${c.cy.toFixed(1)} ${c.bx.toFixed(1)} ${c.by.toFixed(1)}`;
-      lines[i].setAttribute('d',d);halos[i].setAttribute('d',d);cases[i].setAttribute('d',d);
-      setA(grads[i],{x1:a.x.toFixed(1),y1:a.y.toFixed(1),x2:b.x.toFixed(1),y2:b.y.toFixed(1)});
-      const o=+lines[i].dataset.o,lit=!!(F&&F.f&&on),co=(!on?.03:lit?.9:F?Math.min(o+.12,1):o)*Math.min(a.al,b.al);
-      edgeLook(i,lit?(e.a===F.f?'a':'b')+(F.f===mapView.sel?'s':''):'n');EB[i]={c:co,g:lit?co*.55:0,on};edgeOp(i);
-      if(EDIR[i]){const m=bz(c,.5),an=Math.atan2(c.by-c.ay,c.bx-c.ax)*180/Math.PI+(EDIR[i]<0?180:0),room=len-a.r-b.r>40; // au milieu d'une courbe de Bézier, la tangente est parallèle à a→b
-        setA(arrows[i],{transform:`translate(${m.x.toFixed(1)} ${m.y.toFixed(1)}) rotate(${an.toFixed(1)})`,'stroke-opacity':room?Math.min(.95,co*1.6+.05).toFixed(3):'0'})}});
-    parts.forEach((p,i)=>{const {x,y,r}=S[i],X=x.toFixed(1),Y=y.toFixed(1);
-      setA(p.sun,{cx:X,cy:Y,r:(r*2.4+6).toFixed(1)});setA(p.crown,{cx:X,cy:Y,r:(r+3.5).toFixed(1)});setA(p.glow,{cx:X,cy:Y,r:(r*1.55+10).toFixed(1)});
-      setA(p.h,{cx:X,cy:Y,r:(r+4.5).toFixed(1)});
-      p.pl.setAttribute('transform',`translate(${X} ${Y}) scale(${r.toFixed(2)})`); // planète : placée et mise à l'échelle d'un coup
-      G[i].style.opacity=((!F||F.s.has(ids[i])?1:dimOf(F))*S[i].al).toFixed(3);G[i].classList.toggle('sel',ids[i]===mapView.sel);G[i].classList.toggle('asleep',!isLive(ids[i]))});
+      // mis en avant (chaîne choisie ou survolée, constellation, paire, groupe) : violet vif et plein ; hors de la mise en avant : à peine visible
+      const fort=!!(F&&on),f=F&&F.f&&on?F.f:null,lw=edgeW(i,f,rk)*(n>30&&!fort?.72:1),al=(on?1:.12)*Math.min(a.al,b.al),col=fort?MAP_CIEL.vif:ELC[i],w2=lw.toFixed(2);EB[i]=on?1:0;
+      setQ(cases[i],{d,'stroke-width':(lw+3.2).toFixed(2),'stroke-opacity':(al*(fort?.72:.48)).toFixed(3)});
+      setQ(lines[i],{d,stroke:col,'stroke-width':w2,'stroke-opacity':(al*(fort?1:F?.62:n>30?.5:.58)).toFixed(3)});
+      setQ(reflets[i],{d,'stroke-width':Math.max(.8,lw*.22).toFixed(2),transform:`translate(0 ${(-lw*.2).toFixed(2)})`,'stroke-opacity':SC[i]?'0':(al*.3*(fort?.9:.7)).toFixed(3)});
+      if(SC[i]&&!intro)setQ(lines[i],{'stroke-dasharray':`.1 ${(lw*1.9+3).toFixed(1)}`});
+      if(EDIR[i]){const m=bz(c,.5),an=Math.atan2(c.by-c.ay,c.bx-c.ax)*180/Math.PI+(EDIR[i]<0?180:0),room=len-a.r-b.r>46,z=4.2+lw*.55; // au milieu d'une courbe de Bézier, la tangente est parallèle à a→b
+        setQ(arrows[i],{transform:`translate(${m.x.toFixed(1)} ${m.y.toFixed(1)}) rotate(${an.toFixed(1)}) scale(${z.toFixed(2)})`,fill:col,opacity:room?(al*(fort?1:.85)).toFixed(3):'0'})}});
+    parts.forEach((p,i)=>{const {x,y,r}=S[i],X=x.toFixed(1),Y=y.toFixed(1),id=ids[i],sel=id===mapView.sel,co=ST.has(id)||!!(PR&&PR.has(id)),anneau=sel||co||id===hover;
+      if(p.glow)setQ(p.glow,{cx:X,cy:Y,r:(r*1.75).toFixed(1)});
+      setQ(p.h,{cx:X,cy:Y,r:Math.max(r+4.5,18).toFixed(1)}); // au moins 36 px à viser
+      setQ(p.pl,{transform:`translate(${X} ${Y}) scale(${r.toFixed(2)})`}); // planète : placée et mise à l'échelle d'un coup
+      figurine(i,r);
+      setQ(p.ab,{visibility:anneau?'inherit':'hidden'});setQ(p.aa,{visibility:anneau?'inherit':'hidden'});
+      if(anneau){const w=sel?4.2:3,R1=(r+6).toFixed(1);setQ(p.ab,{cx:X,cy:Y,r:R1,'stroke-width':w+2.6});setQ(p.aa,{cx:X,cy:Y,r:R1,'stroke-width':w,stroke:sel||co?MAP_CIEL.vif:MAP_CIEL.neutre})}
+      G[i].style.opacity=((!F||F.s.has(id)?1:dimOf(F))*S[i].al).toFixed(3);G[i].classList.toggle('sel',sel);G[i].classList.toggle('asleep',!isLive(id))});
     placeLabels(F);
   }
-  // Noms : chacun à la première place libre autour de son rond (à droite, à gauche, dessous, dessus, en diagonale),
-  // sans toucher un autre nom ni un autre rond. Sans place libre, le nom est masqué : il apparaît en zoomant ou au survol.
-  const NAMES_ALL=50;
+  // Noms : chacun à la première place libre autour de sa planète (dessous, à droite, à gauche, dessus, en diagonale),
+  // sans toucher un autre nom, une autre planète ni un panneau. Sans place libre, le nom est masqué : il apparaît en zoomant ou au survol.
+  const NAMES_ALL=30,PFS=Math.max(12,.84*U),PH=Math.max(20,1.55*U),PFAM=css.getPropertyValue('--pi-titre')||FAM;
   function placeLabels(F){
-    // la zone des boutons + − ⤢ compte comme occupée
-    const Lg=logoAt(),lz=LOGO*rkOf(mapView.k); // la planète Twitch et son anneau, là où ils sont à l'écran
-    const placed=[{x:W-50,y:0,w:50,h:Object.keys(cfg.mapPins||{}).length?324:286} /* colonne de boutons : pause, globe, +, −, tout afficher, recentrer, aide (et remettre en place) */,{x:0,y:0,w:hudW,h:els.radar.querySelector('.radar-log.on')?58:30},{x:Lg.x-lz/2,y:Lg.y-lz*.32,w:lz,h:lz*.64},
-      // 2.1.2 : zones mesurées du HUD (statut, commandes, légende, fiche affichée) et, chaîne choisie, la place de la fiche
-      ...zones(),...(mapView.sel?[(b=>({x:0,y:H-b.h,w:b.w,h:b.h}))(sheetBox())]:[])],rank=i=>(ids[i]===mapView.sel||ids[i]===hover?3:ST.has(ids[i])||(PR&&PR.has(ids[i]))?2:F&&F.s.has(ids[i])?1:0); // 2.2.0 : 2, chaîne de la constellation (son nom reste affiché) ; 2.3.0 : ou d'un fait marquant
+    const Lg=logoAt(),tr=TWR*rkOf(mapView.k),tw=textWidth('Twitch',800,PFAM,FS)+8;
+    const placed=[{x:Lg.x-tw/2,y:Lg.y+tr*1.02,w:tw,h:FS*1.4}, // le nom de la planète repère
+      // zones mesurées des panneaux (état, commandes, légende, fiche affichée…) et, chaîne choisie, la place de la fiche
+      ...zones(),...(mapView.sel?[(b=>({x:0,y:H-b.h,w:b.w,h:b.h}))(sheetBox())]:[])],rank=i=>(ids[i]===mapView.sel||ids[i]===hover?3:ST.has(ids[i])||(PR&&PR.has(ids[i]))?2:F&&F.s.has(ids[i])?1:0); // 2 : chaîne de la constellation ou d'un fait marquant (son nom reste affiché)
     const order=[...ids.keys()].sort((a,b)=>rank(b)-rank(a)||isStar[b]-isStar[a]||nodes[b].size-nodes[a].size);let hidden=0;
     const back=i=>S[i].z<-.45; // au fond de l'univers (globe tourné à la main) : pas de nom (sauf survolée ou choisie), et les noms de devant peuvent passer dessus
-    const hitsNode=(x,y,w,h,self)=>S.some((s,j)=>{if(j===self||back(j))return false;const cx=Math.max(x,Math.min(s.x,x+w)),cy=Math.max(y,Math.min(s.y,y+h));return Math.hypot(s.x-cx,s.y-cy)<s.r+5});
+    const pres=(s,r,x,y,w,h)=>{const cx=Math.max(x,Math.min(s.x,x+w)),cy=Math.max(y,Math.min(s.y,y+h));return Math.hypot(s.x-cx,s.y-cy)<r};
+    const hitsNode=(x,y,w,h,self)=>pres(Lg,tr,x,y,w,h)||S.some((s,j)=>j!==self&&!back(j)&&pres(s,s.r*.9+2,x,y,w,h));
     const hitsLab=(x,y,w,h)=>placed.some(p=>x<p.x+p.w+4&&x+w+4>p.x&&y<p.y+p.h&&y+h>p.y);
-    // Sur les liens de la chaîne mise en avant : part de ses viewers actifs qu'on voit aussi chez l'autre. Placés juste après
-    // le nom de cette chaîne, le long du trait (au milieu ou un peu à côté), et seulement s'il y a la place : sinon le
-    // pourcentage reste lisible dans la fiche sous la carte.
+    // Sur les liens de la chaîne mise en avant : part de ses viewers actifs qu'on voit aussi chez l'autre, posée sur le trait (au milieu ou
+    // un peu à côté) s'il y a la place ; sinon à la fin du nom de l'autre chaîne (PC).
+    const PC=new Map();
     const edgeLabels=()=>{let eh='';if(!F||!F.f)return eh;const i=idx.get(F.f),A=by.get(F.f);
-      for(const o of nb[i]){const ei=eIdx.get(F.f+'>'+o),txt=pct(sharedCount(A,by.get(o))/A.size),w=textWidth(txt,'600',getComputedStyle(document.body).getPropertyValue('--mono'),11)+14,h=18;
-        const pos=[.5,.4,.6,.32,.68].map(t=>{const p=along(ei,F.f,t);return [p.x-w/2,p.y-h/2]}).find(([x,y])=>x>=2&&y>=2&&x+w<=W-2&&y+h<=H-2&&!hitsLab(x,y,w,h)&&!hitsNode(x,y,w,h,-1));
-        if(!pos)continue;placed.push({x:pos[0],y:pos[1],w,h});eh+=`<rect class="lp" x="${pos[0].toFixed(1)}" y="${pos[1].toFixed(1)}" width="${w.toFixed(1)}" height="${h}" rx="${h/2}"/><text x="${(pos[0]+w/2).toFixed(1)}" y="${(pos[1]+12.8).toFixed(1)}" text-anchor="middle" class="mapel">${txt}</text>`}
+      for(const o of nb[i]){const ei=eIdx.get(F.f+'>'+o),txt=pct(sharedCount(A,by.get(o))/Math.max(1,A.size)),w=textWidth(txt,800,PFAM,PFS)+U,h=PH;
+        const pos=[.5,.42,.58,.34,.66,.72].map(t=>{const p=along(ei,F.f,t);return [p.x-w/2,p.y-h/2]}).find(([x,y])=>x>=2&&y>=2&&x+w<=W-2&&y+h<=H-2&&!hitsLab(x,y,w,h)&&!hitsNode(x,y,w,h,-1));
+        if(!pos){PC.set(o,txt);continue}placed.push({x:pos[0],y:pos[1],w,h});eh+=`<rect class="lp" x="${pos[0].toFixed(1)}" y="${pos[1].toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" rx="${(h/2).toFixed(1)}"/><text x="${(pos[0]+w/2).toFixed(1)}" y="${(pos[1]+h/2+PFS*.35).toFixed(1)}" text-anchor="middle" class="mapel">${txt}</text>`}
       return eh};
-    let edgesDone=false;
+    let edgesDone=false;const poserParts=()=>{const eh=edgeLabels();if(elab.__h!==eh){elab.__h=eh;elab.innerHTML=eh}edgesDone=true};
     for(const i of order){
-      if(!edgesDone&&rank(i)<3){elab.innerHTML=edgeLabels();edgesDone=true}
-      // noms affichés sans survol : jusqu'à NAMES_ALL chaînes, tous ceux qui trouvent une place libre (dans l'ordre : chaîne
-      // survolée ou choisie, ses voisines, les étoiles, puis les plus grosses) ; au-delà, seulement les étoiles, la chaîne
-      // survolée ou choisie et ses voisines, les autres gardant leur nom pour le survol (une carte de 100 noms ne se lit plus)
-      if(!(rank(i)>0||isStar[i]||n<=NAMES_ALL)||(back(i)&&rank(i)<2)){LG[i].setAttribute('visibility','hidden');LP[i]=null;continue}
-      const {x,y,r}=S[i],strong=rank(i)>0||!!isStar[i], /* étoiles en gras : elles restent repérables parmi tous les noms */ w=(strong?LWb[i]:LW[i])+16,h=20,t=T[i]; // w, h : la pilule (8 px de marge de chaque côté)
-      // 2.1.2 (D9-16, étiquettes décalées sans chevauchement) : huit places collées au rond (à 6 px), puis, dans un groupe serré,
-      // les mêmes directions plus à l'écart (à 22 puis 40 px), reliées à la planète par un trait fin (.mll). Aucun nom ne se pose
-      // sur un autre nom ni sur une planète ; la chaîne survolée ou choisie ne passe sur un rond qu'en tout dernier recours.
-      const ring=g=>{const d=r+g,dd=r*.72+g-1;return [[x+d,y-h/2],[x-d-w,y-h/2],[x-w/2,y+r+g],[x-w/2,y-r-g-h],[x+dd,y-dd-h+4],[x+dd,y+dd-4],[x-dd-w,y-dd-h+4],[x-dd-w,y+dd-4]]};
-      const C=[...ring(6),...ring(22),...ring(40)];
+      if(!edgesDone&&rank(i)<3)poserParts();
+      const N=NM_[i],r3=rank(i);
+      // noms affichés sans survol : jusqu'à NAMES_ALL chaînes, tous ceux qui trouvent une place libre (dans l'ordre : chaîne survolée ou
+      // choisie, ses voisines, les étoiles, puis les plus grosses) ; au-delà, seulement les étoiles, la chaîne survolée ou choisie et ses
+      // voisines, les autres gardant leur nom pour le survol (une carte de 100 noms ne se lit plus)
+      if(!(r3>0||isStar[i]||n<=NAMES_ALL)||(back(i)&&r3<2)){setQ(LG[i],{visibility:'hidden'});LP[i]=null;continue}
+      const {x,y,r}=S[i],part=PC.get(ids[i])||'',w=NW[i]+(part?textWidth(part,800,PFAM,PFS)+NI:0),h=NH;
+      if(N.txt!==part){N.txt=part;N.part.textContent=part}
+      // huit places près de la planète (la première mord un peu sur son bas), puis les mêmes plus à l'écart (à 20 puis 38 px), reliées à la
+      // planète par un trait fin (.mll) ; la chaîne survolée ou choisie ne passe sur une planète qu'en tout dernier recours
+      const ring=g=>{const d=r+g,dd=r*.7+g*.7,dv=r*.7+g*.4;return [[x-w/2,y+(g>9?d:Math.max(r*.72,r-8))],[x+d,y-h/2],[x-d-w,y-h/2],[x-w/2,y-d-h],[x+dd,y+dv],[x-dd-w,y+dv],[x+dd,y-dv-h],[x-dd-w,y-dv-h]]};
+      const C=[...ring(5),...ring(20),...ring(38)];
       const inView=([cx,cy])=>cx>=4&&cy>=2&&cx+w<=W-4&&cy+h<=H-2;
-      // la place prise au dessin précédent d'abord : les icônes bougent, le nom ne saute pas d'un côté à l'autre sans raison
+      // la place prise au dessin précédent d'abord : les planètes bougent, le nom ne saute pas d'un côté à l'autre sans raison
       const free=c=>inView(c)&&!hitsLab(c[0],c[1],w,h)&&!hitsNode(c[0],c[1],w,h,i);
       let pos=LP[i]!=null&&free(C[LP[i]])?C[LP[i]]:C.find(free);LP[i]=pos?C.indexOf(pos):null;
-      // la chaîne survolée ou choisie garde toujours son nom : sans place libre, il peut passer sur un rond, pas sur un autre nom
-      if(!pos&&rank(i)>=2)pos=C.find(c=>inView(c)&&!hitsLab(c[0],c[1],w,h))||C.find(inView)||C[0];
-      if(!pos){LG[i].setAttribute('visibility','hidden');if(x+r>0&&x-r<W&&y+r>0&&y-r<H&&(!F||F.s.has(ids[i])))hidden++;continue}
+      // la chaîne survolée ou choisie garde toujours son nom : sans place libre, il peut passer sur une planète, pas sur un autre nom
+      if(!pos&&r3>=2)pos=C.find(c=>inView(c)&&!hitsLab(c[0],c[1],w,h))||C.find(inView)||C[0];
+      if(!pos){setQ(LG[i],{visibility:'hidden'});if(x+r>0&&x-r<W&&y+r>0&&y-r<H&&(!F||F.s.has(ids[i])))hidden++;continue}
       placed.push({x:pos[0],y:pos[1],w,h});
-      setA(t,{x:(pos[0]+w/2).toFixed(1),y:(pos[1]+14.2).toFixed(1)});setA(LR[i],{x:pos[0].toFixed(1),y:pos[1].toFixed(1),width:w.toFixed(1),height:h,rx:h/2});
-      // trait vers la planète pour un nom posé à l'écart : du bord du rond au point de la pilule le plus proche
+      setQ(N.pos,{transform:`translate(${pos[0].toFixed(1)} ${pos[1].toFixed(1)})`});setQ(N.fond,{width:w.toFixed(1)});
+      // trait vers la planète pour un nom posé à l'écart : du bord de la planète au point de la pilule le plus proche
       if(C.indexOf(pos)>=8){const px=Math.max(pos[0],Math.min(x,pos[0]+w)),py=Math.max(pos[1],Math.min(y,pos[1]+h)),a=Math.atan2(py-y,px-x);
-        setA(LL[i],{x1:(x+Math.cos(a)*(r+2)).toFixed(1),y1:(y+Math.sin(a)*(r+2)).toFixed(1),x2:px.toFixed(1),y2:py.toFixed(1),visibility:'inherit'})} // inherit : caché avec son nom
-      else LL[i].setAttribute('visibility','hidden');
-      LG[i].setAttribute('visibility','visible');t.classList.toggle('strong',strong);LR[i].classList.toggle('strong',strong);LR[i].classList.toggle('on',ids[i]===mapView.sel||ST.has(ids[i])||!!(PR&&PR.has(ids[i])));LG[i].style.opacity=!F||F.s.has(ids[i])?1:dimOf(F)}
-    if(!edgesDone)elab.innerHTML=edgeLabels();
-    // noms masqués : dits dans le bandeau (« · 4 noms masqués »), l'explication en infobulle ; plus de pilule flottante (critique du 25/11/2026)
+        setQ(N.fil,{x1:(x+Math.cos(a)*(r+2)).toFixed(1),y1:(y+Math.sin(a)*(r+2)).toFixed(1),x2:px.toFixed(1),y2:py.toFixed(1),visibility:'inherit'})} // inherit : caché avec son nom
+      else setQ(N.fil,{visibility:'hidden'});
+      const sel=ids[i]===mapView.sel;
+      setQ(LG[i],{visibility:'visible',class:'mlg'+(sel?' on':r3===2?' co':'')+(isLive(ids[i])?'':' dort'),opacity:!F||F.s.has(ids[i])?1:dimOf(F)+.1})}
+    if(!edgesDone)poserParts();
+    // noms masqués : dits dans le bandeau (« · 4 noms masqués »), l'explication en infobulle
     if(hidden!==lastHidden){lastHidden=hidden;const hid=els.radar.querySelector('.hid'),hud=els.radar.querySelector('.radar-hud');
       if(hid)hid.textContent=hidden?` · ${hidden} nom${hidden>1?'s':''} masqué${hidden>1?'s':''}`:'';
       if(hud)hud.title=hidden?`Noms masqués pour ne pas se chevaucher : zoome ou survole pour ${hidden>1?'les':'le'} voir`:''}
@@ -1537,7 +1512,7 @@ function renderMap(q){
   // (spin : vitesse de rotation autour des axes de l'écran, en radians par seconde ; arrêté par un clic ou une vue animée)
   let spin=null;
   const spinGlobe=(gx,gy)=>{const a=Math.hypot(gx,gy);if(a<1e-6)return;const s=Math.sin(a/2)/a;mapView.q=qNorm(qMul([Math.cos(a/2),-gy*s,gx*s,0],mapView.q))};
-  const touch=()=>{mapView.touched=Date.now();mapView.auto=false}; // 2.1.2 : auto à false (la vue n'est plus la vue d'ensemble)
+  const touch=()=>{mapView.touched=Date.now();mapView.auto=mapView.centre=false}; // 2.1.2 : auto à false (la vue n'est plus la vue d'ensemble)
   // 2.1.2 : grossissement des ronds selon le zoom k. Au-dessus de 1, comme avant (racine, au plus 2,2) ; en dessous (vue d'ensemble
   // réduite dans le cadre utile, ou dézoom), comme les distances (k) : sinon deux ronds écartés à la bonne distance dans la carte de
   // base se recouvraient une fois la carte réduite (mesuré : 1 à 11 recouvrements à 100 chaînes).
@@ -1550,9 +1525,9 @@ function renderMap(q){
   function panBy(dx,dy){const rk=rkOf(mapView.k),L=logoAt();
     let x0=L.x-LOGO,x1=L.x+LOGO,y0=L.y-LOGO,y1=L.y+LOGO;
     for(let i=0;i<n;i++){const s=toScreen(Pos(i)),r=R[i]*rk+10;x0=Math.min(x0,s.x-r);x1=Math.max(x1,s.x+r);y0=Math.min(y0,s.y-r);y1=Math.max(y1,s.y+r)}
-    const lim=(d,a0,a1,size)=>{const fits=a1-a0<=size,lo=fits?-a0:size-a1,hi=fits?size-a1:-a0;return Math.min(Math.max(d,Math.min(lo,0)),Math.max(hi,0))};
-    const f=fitView(!!mapView.sel); // 2.1.2 : bornes = cadre utile (hors HUD et fiche), plus le cadre entier
-    mapView.tx+=lim(dx,x0-f.x0,x1-f.x0,f.x1-f.x0);mapView.ty+=lim(dy,y0-f.y0,y1-f.y0,f.y1-f.y0);touch();draw()}
+    // les bords de la carte vont jusqu'au cadre, ou jusqu'à la place que les panneaux laissent libre : ce qu'un panneau couvre peut toujours en sortir
+    const f=aire(!!mapView.sel),lim=(d,a0,a1,...B)=>{let lo=0,hi=0;for(const [b0,b1] of B){const u=b0-a0,v=b1-a1;lo=Math.min(lo,u,v);hi=Math.max(hi,u,v)}return Math.min(Math.max(d,lo),hi)};
+    mapView.tx+=lim(dx,x0,x1,[8,W-8],[f.x0,f.x1]);mapView.ty+=lim(dy,y0,y1,[8,H-8],[f.y0,f.y1]);touch();draw()}
   function animateTo(k,tx,ty,rot=mapView.rot,q=mapView.q){cancelAnimationFrame(anim);spin=null;touch();const a={k:mapView.k,tx:mapView.tx,ty:mapView.ty,rot:mapView.rot,q:mapView.q},t0=performance.now(),D=matchMedia('(prefers-reduced-motion: reduce)').matches?0:q===mapView.q?300:600;
     let dr=((rot-a.rot)%(2*Math.PI)+3*Math.PI)%(2*Math.PI)-Math.PI; // tourne par le plus court chemin (le globe aussi)
     const step=now=>{const u=D?Math.min((now-t0)/D,1):1,e=1-Math.pow(1-u,3);mapView.k=a.k+(k-a.k)*e;mapView.tx=a.tx+(tx-a.tx)*e;mapView.ty=a.ty+(ty-a.ty)*e;mapView.rot=a.rot+dr*e;mapView.q=qSlerp(a.q,q,e);draw();if(u<1)anim=requestAnimationFrame(step)};
@@ -1567,44 +1542,51 @@ function renderMap(q){
     let bx0=Infinity,bx1=-Infinity,by0=Infinity,by1=-Infinity,mL=0,mR=0,mT=0;
     for(const i of I){const v=rotV(P[i].x-c0.x,P[i].y-c0.y,mapView.rot);bx0=Math.min(bx0,v.x);bx1=Math.max(bx1,v.x);by0=Math.min(by0,v.y);by1=Math.max(by1,v.y);
       mL=Math.max(mL,R[i]+12);mR=Math.max(mR,R[i]+LW[i]+18);mT=Math.max(mT,R[i]+14)}
-    const f=fitView(!!mapView.sel); // 2.1.2 : un groupe se cadre dans le cadre utile (hors HUD et fiche), plus dans tout l'écran
+    const f=aire(!!mapView.sel,(bx1-bx0)||1,(by1-by0)||1,mL+mR,2*mT); // un groupe se cadre dans la place que les panneaux laissent libre
     const k=Math.min(Math.max(Math.min((f.x1-f.x0-mL-mR)/((bx1-bx0)||1),(f.y1-f.y0-2*mT)/((by1-by0)||1)),.5),kmax);
     // milieu du contenu (ronds + noms) placé au centre du cadre utile ; o = décalage vu à l'écran, ramené dans le repère non tourné
     const o={x:(k*bx0-mL+k*bx1+mR)/2,y:k*(by0+by1)/2},t=txFor(c0,f.cx-o.x,f.cy-o.y,k);
     animateTo(k,t.tx,t.ty)}
-  // La fiche de la chaîne choisie (React, sheet.tsx) couvre le bas à gauche. On garde la chaîne choisie hors de cette zone
-  // (critique du 25/11/2026). 2.1.2 : la fiche n'a plus que trois informations et sa micro-courbe (340 px de large, 230 de haut
-  // au plus) et elle n'est plus repliée sur téléphone : elle est évitée partout.
-  const sheetBox=()=>({w:Math.min(340,W-24)+12,h:Math.min(280,H-70)+12});
-  // 2.1.2 (DESIGN.md §10 : rien ne se chevauche) : zones occupées par le HUD de React (els.zones : ligne de statut sur deux
-  // lignes, colonne de commandes ou zoom du téléphone, légende, fiche affichée), en pixels du cadre ; relues au plus toutes les 500 ms
-  // (une mesure force la mise en page). « sheet » ne sert qu'aux étiquettes : pour le cadre, la fiche est sheetBox (connue avant d'être affichée).
+  // La fiche de la chaîne choisie (React, sheet.tsx) couvre le bas à gauche : on garde la chaîne choisie hors de cette zone. Sa place est
+  // mesurée quand elle est affichée, estimée juste avant.
+  const sheetBox=()=>{const z=zones().find(z=>z.k==='sheet'&&z.w>0);return z?{w:Math.min(W,z.x+z.w+8),h:Math.min(H,H-z.y+8)}:{w:Math.min(W,26*U+8),h:Math.min(H-70,23*U)+8}};
+  // Rien ne se chevauche : zones occupées par les panneaux de React (els.zones : état, commandes, constellation, faits, légende, menu,
+  // fiche affichée), en pixels du cadre ; relues au plus toutes les 500 ms (une mesure force la mise en page).
   let zc=null,zt=-1e9;const zones=()=>{const t=performance.now();if(!zc||t-zt>500){zc=els.zones?els.zones():[];zt=t}return zc};
-  // Cadre utile : chaque zone réserve le bord dont elle est le plus près (bandeau large : haut ou bas ; colonne : gauche ou droite),
-  // plus 8 px ; withSheet : la fiche réserve le bas ou la gauche, ce qui garde la plus grande échelle. Renvoie le rectangle (x0..x1,
-  // y0..y1), l'échelle k et le déplacement (tx,ty) qui y posent le cadre entier, centré : la disposition ne change pas, elle rapetisse.
-  function fitView(withSheet){const m={t:0,r:0,b:0,l:0},flex=[];
-    for(const z of zones()){if(z.k==='sheet'||z.k==='stars-over'||!(z.w>0&&z.h>0))continue; // stars-over : recommandations dépliées sur téléphone, par-dessus la carte
-      if(z.k==='stars'){flex.push(z);continue} // 2.2.0 : Ma Constellation, réservée plus bas par le bord qui garde la plus grande échelle
-      if(z.w>=z.h){if(z.y<=H-z.y-z.h)m.t=Math.max(m.t,z.y+z.h);else m.b=Math.max(m.b,H-z.y)}
-      else if(W-z.x-z.w<=z.x)m.r=Math.max(m.r,W-z.x);else m.l=Math.max(m.l,z.x+z.w)}
-    const at=o=>{const x0=o.l+8,x1=W-o.r-8,y0=o.t+8,y1=H-o.b-8,k=Math.max(.3,Math.min(1,(x1-x0)/W,(y1-y0)/H));return {x0,x1,y0,y1,k,cx:(x0+x1)/2,cy:(y0+y1)/2}};
-    for(const z of flex){const band={...m},col={...m}; // bandeau (haut ou bas) ou colonne (gauche ou droite), comme la fiche
-      if(z.y<=H-z.y-z.h)band.t=Math.max(m.t,z.y+z.h);else band.b=Math.max(m.b,H-z.y);
-      if(W-z.x-z.w<=z.x)col.r=Math.max(m.r,W-z.x);else col.l=Math.max(m.l,z.x+z.w);
-      Object.assign(m,at(band).k>=at(col).k?band:col)}
-    let f=at(m);if(withSheet){const b=sheetBox(),A=at({...m,b:Math.max(m.b,b.h)}),Bv=at({...m,l:Math.max(m.l,b.w)});f=A.k>=Bv.k?A:Bv}
-    return {...f,tx:f.cx-f.k*CX,ty:f.cy-f.k*CY}}
-  function freeCenter(){const f=fitView(true);return {x:f.cx,y:f.cy}} // 2.1.2 : milieu du cadre utile, fiche comprise
-  function centerOn(id){const i=idx.get(id),k=Math.max(mapView.k,1.6),fc=freeCenter(),t=txFor(Pos(i),fc.x,fc.y,k);animateTo(k,t.tx,t.ty)}
+  // « stars-over » : recommandations dépliées par-dessus la carte, sur téléphone ; la fiche est comptée à part (withSheet)
+  const panneaux=withSheet=>{const l=zones().filter(z=>z.k!=='sheet'&&z.k!=='stars-over'&&z.w>0&&z.h>0);if(withSheet){const b=sheetBox();l.push({x:0,y:H-b.h,w:b.w,h:b.h})}return l};
+  // Vue d'ensemble : toutes les chaînes tournent dans une ellipse aux proportions du cadre (home), qui laisse ses coins libres. On cherche
+  // la plus grande qui ne touche aucun panneau, au milieu de l'écran en largeur : elle ne s'en écarte que si elle y gagne beaucoup (menu ou
+  // fiche ouverts, pas les petits panneaux des coins). Jamais agrandie : la disposition ne change pas, elle rapetisse. Renvoie l'échelle k et le
+  // déplacement (tx,ty).
+  const ELL=.97,DEV=PERS*sT; // DEV : le bas du plan incliné vient vers soi, il s'écarte un peu plus que le haut (view3)
+  // échelle à laquelle le bord de l'ellipse passe par un point (x, y), compté du centre en demi-cadres
+  const bord=(x,y)=>Math.hypot(x,y/cT)-DEV*y/cT;
+  function fitView(withSheet){const O=panneaux(withSheet),hw=W/2,hh=H/2;let b={k:.3,cx:hw,cy:hh},bs=-1;
+    for(let i=0;i<=30;i++)for(let j=0;j<=48;j++){const cx=W*(.2+.6*i/30),cy=H*(.2+.6*j/48);let k=Math.min(ELL,(cx-4)/hw,(W-4-cx)/hw,bord(0,(4-cy)/hh),bord(0,(H-4-cy)/hh));
+      for(const o of O){const x=Math.max(o.x-cx,0,cx-o.x-o.w)/hw;k=Math.min(k,bord(x,Math.min(Math.max(DEV*x*cT,(o.y-cy)/hh),(o.y+o.h-cy)/hh)))}
+      const s=k-.45*Math.abs(cx-hw)/hw-.02*Math.abs(cy-hh)/hh;if(s>bs){bs=s;b={k:Math.max(.3,Math.min(1,k/ELL)),cx,cy}}}
+    return {...b,tx:b.cx-b.k*CX,ty:b.cy-b.k*CY}}
+  // Le rectangle sans panneau où un contenu de bw × bh (pixels de la carte de base) et ses marges (mx, my) tiennent le plus grand
+  function aire(withSheet,bw=1,bh=1,mx=0,my=0){const O=panneaux(withSheet),u=(a,l)=>[...new Set([a,...l].map(Math.round))];let b={x0:8,x1:W-8,y0:8,y1:H-8},bs=-Infinity;
+    for(const x0 of u(8,O.filter(o=>o.x<W*.4).map(o=>o.x+o.w+8)))for(const x1 of u(W-8,O.filter(o=>o.x+o.w>W*.6).map(o=>o.x-8)))
+      for(const y0 of u(8,O.filter(o=>o.y<H*.4).map(o=>o.y+o.h+8)))for(const y1 of u(H-8,O.filter(o=>o.y+o.h>H*.6).map(o=>o.y-8))){
+        if(x1-x0<100||y1-y0<60||O.some(o=>x0<o.x+o.w-1&&x1>o.x+1&&y0<o.y+o.h-1&&y1>o.y+1))continue;
+        const s=Math.min((x1-x0-mx)/bw,(y1-y0-my)/bh)+(x1-x0)*(y1-y0)*1e-8;if(s>bs){bs=s;b={x0,x1,y0,y1}}}
+    return {...b,cx:(b.x0+b.x1)/2,cy:(b.y0+b.y1)/2}}
+  function freeCenter(){const f=aire(true);return {x:f.cx,y:f.cy}} // milieu de la plus grande place libre, fiche comprise
+  function centerOn(id){const i=idx.get(id),k=Math.max(mapView.k,1.6),fc=freeCenter(),t=txFor(Pos(i),fc.x,fc.y,k);animateTo(k,t.tx,t.ty);mapView.centre=true} // centre : la chaîne choisie est au milieu (recentrée si la place change)
   // chaîne choisie d'un clic sur la carte (sans recentrage) : si la fiche va la couvrir, on décale la vue du minimum
   function reveal(id){const b=sheetBox(),i=idx.get(id);if(!b||i==null||!S[i])return;
     const s=S[i],r=s.r+14,hit=s.x-r<b.w&&s.y+r>H-b.h;if(!hit)return;
     const right=b.w+r-s.x,up=s.y+r-(H-b.h),nx=right<=up?s.x+right:s.x,ny=right<=up?s.y:s.y-up,t=txFor(Pos(i),nx,ny,mapView.k);animateTo(mapView.k,t.tx,t.ty)}
   // 2.1.2 : dans la vue d'ensemble (auto), ouvrir la fiche recadre les chaînes là où elles sont (le mouvement s'arrête tant qu'une
-  // chaîne est choisie) dans le cadre utile hors fiche, sans grossir plus que la vue d'ensemble ; la fermer rend la vue d'ensemble
+  // chaîne est choisie) dans le cadre utile hors fiche, sans grossir plus que la vue d'ensemble ; quand la fiche ne laisse qu'une bande
+  // (téléphone), la chaîne choisie vient en son milieu ; la fermer rend la vue d'ensemble
+  function cadre(){const id=mapView.sel;if(!id)return fitIds(null);const k=fitView(false).k,f=aire(true);
+    if(f.y1-f.y0<200){const t=txFor(Pos(idx.get(id)),f.cx,f.cy,k);animateTo(k,t.tx,t.ty)}else fitIds(ids,k);mapView.auto=true}
   function select(id,center){dropPair();const auto=mapView.auto;mapView.sel=id||null;touch();if(id&&center)centerOn(id);
-    else if(auto){if(id)fitIds(ids,fitView(false).k);else fitIds(null);mapView.auto=true}else{draw();if(id)reveal(id)}renderInfo()}
+    else if(auto){cadre();mapView.auto=true}else{draw();if(id)reveal(id)}renderInfo()}
   const markGroups=()=>notify({grp:mapView.grp});
   // 2.3.0, Faits marquants : met en avant et cadre les deux chaînes d'un fait (celles qui sont sur la carte ; aucune : rien ne bouge).
   // Ferme la fiche et le groupe mis en avant ; renvoie les chaînes trouvées sur la carte. null : efface la paire.
@@ -1617,7 +1599,7 @@ function renderMap(q){
   // Recentrer (toujours possible) : la chaîne choisie revient au centre (zoom gardé, au moins 1,6) ; sinon le groupe mis en
   // avant est recadré ; sinon le centre de la carte (logo) revient au milieu de l'écran, zoom et rotation gardés
   function recenter(){if(mapView.sel&&idx.has(mapView.sel))centerOn(mapView.sel);else if(mapView.grp!=null)fitIds(gl[mapView.grp].map(x=>x.id));
-    else if(mapView.auto)fitIds(null);else{const k=mapView.k,f=fitView(false);animateTo(k,f.cx-k*CX,f.cy-k*CY)}} // 2.1.2 : centre du cadre utile
+    else if(mapView.auto)fitIds(null);else{const k=mapView.k,f=fitView(false);animateTo(k,f.cx-k*CX,f.cy-k*CY)}} // centre de la vue d'ensemble
   // fiche de la chaîne choisie (affichée par React) : ses voisines, avec la part de ses viewers actifs qu'on voit aussi chez elles
   // place dans les systèmes : étoile (et combien de planètes), planète (et de quelle étoile), ou seule
   const roleTxt=id=>{const i=idx.get(id);if(sysOf[i]<0)return 'seule';const Sy=SYS[sysOf[i]],np=Sy.rings.reduce((a,g)=>a+g.m.length,0);
@@ -1634,20 +1616,17 @@ function renderMap(q){
   // viewers du jour déjà chargés (DB.snaps depuis minuit à Paris, viewerSeries), pour la micro-courbe. Aucun calcul ni requête neufs.
   const nearest=id=>{let best=null,bs=-1;for(const e of edges)if(e.a===id||e.b===id){const s=shareOf(e);if(s>bs){bs=s;best=e}}
     return best?{...who(best.a===id?best.b:best.a),share:best.n/by.get(id).size,n:best.n}:null};
-  function renderInfo(){const id=mapView.sel;if(!id){notify({info:null});return}
+  function renderInfo(){const id=mapView.sel;box.querySelectorAll('.mapk button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.c===id));if(!id){notify({info:null});return}
     const A=by.get(id),links=neighbours(id).slice(0,6),d0=parisMidnight(Date.now());
-    notify({info:{...who(id),v:liveV(id),live:isLive(id),near:nearest(id),spark:viewerSeries(DB.snaps.filter(s=>s.c===id&&s.t>=d0),id),sub:roleTxt(id)+' · '+(grouped?(gnum.get(id)?'groupe '+gnum.get(id):'isolée')+' · ':'')+(liveV(id)?fmt(liveV(id))+' en live · ':'hors live · ')+fmt(A.size)+' viewers actifs',
+    notify({info:{...who(id),v:liveV(id),live:isLive(id),role:roleTxt(id)+(grouped?' · '+(gnum.get(id)?'groupe '+gnum.get(id):'isolée'):''),near:nearest(id),spark:viewerSeries(DB.snaps.filter(s=>s.c===id&&s.t>=d0),id),sub:roleTxt(id)+' · '+(grouped?(gnum.get(id)?'groupe '+gnum.get(id):'isolée')+' · ':'')+(liveV(id)?fmt(liveV(id))+' en live · ':'hors live · ')+fmt(A.size)+' viewers actifs',
       links:links.map(l=>({...who(l.o),share:l.n/A.size,n:l.n,out:passN(id,l.o),inn:passN(l.o,id)}))}})}
-  const tipHtml=id=>{const A=by.get(id),links=id===mapView.sel?[]:neighbours(id).slice(0,3); // chaîne déjà choisie : la fiche donne les voisines, la bulle ne les répète pas
-    return `<div class="tiph">${av(id,'md')}<div><b>${esc(id)}</b><div class="lbl">${roleTxt(id)} · ${grouped?'groupe '+(gnum.get(id)||'—')+' · ':''}${liveV(id)?fmt(liveV(id))+' en live · ':'hors live · '}${fmt(by.get(id).size)} viewers actifs</div></div></div>`
-      +(links.length?'<div class="lbl">Part de ses viewers actifs qu\'on voit aussi chez</div>':'')
-      +links.map(({o,n})=>{const out=passN(id,o),inn=passN(o,id);
-        return `<div class="row"><span>${av(o)}${esc(o)}</span><span>${pct(n/A.size)} · ${fmt(n)} pers.${out+inn?' · '+passWords(o,out,inn):''}</span></div>`}).join('')};
-  // sens des passages entre la chaîne choisie et une voisine o, en mots (même règle que les pointes : 10 passages, 60 %)
-  // sens des passages entre la chaîne choisie et une voisine o (même texte que la fiche, map.tsx) : sous 10 passages on ne dit pas de sens
-  function passWords(o,out,inn){const t=out+inn,m=Math.max(out,inn),
-      verdict=t<10?'trop peu de passages pour un sens':m/t>=.6?`surtout ${out>inn?'vers':'depuis'} ${o}`:'dans les deux sens';
-    return `${fmt(out)} vers ${o} · ${fmt(inn)} depuis ${o} (${verdict})`}
+  // bulle au survol : ce que la chaîne partage avec ses trois plus proches voisines, et les passages mesurés dans chaque sens (la fiche de
+  // la chaîne choisie le dit déjà : la bulle ne le répète pas)
+  const tipHtml=id=>{const A=by.get(id),links=id===mapView.sel?[]:neighbours(id).slice(0,3),im=parts[idx.get(id)].im.getAttribute('href')||'';
+    return `<div class="pi-mb"><div class="pi-mb-t"><img src="${esc(im)}" alt=""><div><b>${esc(id)}</b><small>${roleTxt(id)}${grouped?' · '+(gnum.get(id)?'groupe '+gnum.get(id):'isolée'):''}</small></div></div>`
+      +`<p>${isLive(id)?`<b>${fmt(liveV(id))}</b> viewers en live`:'Hors ligne'} · <b>${fmt(A.size)}</b> viewers actifs</p>`
+      +(links.length?`<table><thead><tr><th>En commun avec</th><th>part</th><th>pers.</th><th>vers / depuis</th></tr></thead><tbody>${links.map(({o,n})=>`<tr><td>${esc(o)}</td><td>${pct(n/Math.max(1,A.size))}</td><td>${fmt(n)}</td><td>${fmt(passN(id,o))} / ${fmt(passN(o,id))}</td></tr>`).join('')}</tbody></table>`
+        :id===mapView.sel?'':'<p>Aucun viewer actif en commun avec les chaînes de la carte.</p>')+'</div>'};
   // « de » devant un nom de chaîne, élidé devant une voyelle (« d'etoiles »)
   function deC(c){return (/^[aeiouyhàâéèêëîïôöûü]/i.test(c)?"d'":'de ')+c}
 
@@ -1705,12 +1684,13 @@ function renderMap(q){
     if(e.pointerType!=='mouse')return;
     const id=nodeOf(e);if(id!==hover){hover=id;draw()}
     if(id)showTip(e,tipHtml(id));else hideTip()});
+  let clic={id:null,t:-1e9};
   const end=e=>{if(!pts.has(e.pointerId))return;pts.delete(e.pointerId);if(pts.size<2)pinch=null;
     // globe lâché en mouvement (dernier déplacement il y a moins de 90 ms) : il garde son élan (pas si l'on a demandé moins d'animations)
     if(drag&&e.type==='pointerup'&&drag.mode==='globe'&&drag.moved&&drag.vg&&performance.now()-drag.lt<90&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
       const v=Math.hypot(drag.vg.x,drag.vg.y),m=Math.min(1,6/(v||1));if(v>.15)spin={x:drag.vg.x*m,y:drag.vg.y*m}} // au plus 6 rad/s
     if(drag&&e.type==='pointerup'){
-      if(!drag.moved&&drag.btn===0){const id=drag.node;select(id&&id!==mapView.sel?id:null,false)}
+      if(!drag.moved&&drag.btn===0){const id=drag.node;if(e.timeStamp-clic.t>500)clic={id,t:e.timeStamp};select(id&&id!==mapView.sel?id:null,false)}
       else if(drag.moved&&drag.mode==='node'){const i=drag.ti; // place gardée pour les prochaines fois (celle de l'étoile pour un système)
         cfg.mapPins=cfg.mapPins||{};cfg.mapPins[ids[i]]={x:+(B[i].x/W).toFixed(4),y:+(B[i].y/H).toFixed(4),f:1};saveCfg(); // f : déplacé à la main (toutes les orbites sont désormais dans le plan de la galaxie ; gardé pour les anciennes places)
         notify({pins:Object.keys(cfg.mapPins).length});draw()}}
@@ -1721,7 +1701,8 @@ function renderMap(q){
   const onBlur=()=>{if(!svg.isConnected){removeEventListener('blur',onBlur);return}if(!pts.size&&!drag)return;pts.clear();pinch=null;drag=null;svg.classList.remove('grab','moving')};
   addEventListener('blur',onBlur);
   svg.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'&&hover&&!pts.size){hover=null;draw()}hideTip()});
-  svg.addEventListener('dblclick',e=>{const id=nodeOf(e);if(id){hideTip();selChan=id;showTab('channel');return}const p=toLocal(e);zoomAt(p.x,p.y,1.8)});
+  // double-clic : la chaîne du premier clic, même si la carte s'est recadrée entre les deux
+  svg.addEventListener('dblclick',e=>{const id=clic.id||nodeOf(e);if(id){hideTip();selChan=id;showTab('channel');return}const p=toLocal(e);zoomAt(p.x,p.y,1.8)});
   // la carte remplit la page, qui ne défile plus : la molette zoome directement (avec ou sans Ctrl, pincement du trackpad compris)
   svg.addEventListener('wheel',e=>{
     e.preventDefault();const p=toLocal(e);zoomAt(p.x,p.y,Math.exp(-e.deltaY*(e.deltaMode?.05:.0025)))},{passive:false});
@@ -1731,6 +1712,16 @@ function renderMap(q){
     else if(k==='Escape'&&(mapView.sel||mapView.grp!=null||mapView.pair)){if(mapView.sel)select(null);else if(mapView.grp!=null)setGroup(null);else pair(null)}
     else if(k==='p'||k==='P'||k===' ')togglePause();else if(k==='g'||k==='G')toggleGlobe();else done=false;
     if(done)e.preventDefault()});
+  // Au clavier, planète par planète : Tabulation entre dans la liste, les flèches passent à la chaîne suivante (de la plus regardée à la
+  // moins regardée), Entrée ouvre sa fiche. Celle qui a le focus est entourée sur la carte et porte son nom, comme au survol.
+  const touches=[...box.querySelectorAll('.mapk button')],liste=box.querySelector('.mapk');
+  const viser=b=>{touches.forEach(t=>{t.tabIndex=t===b?0:-1});b.focus({preventScroll:true})};
+  liste.addEventListener('keydown',e=>{const k=touches.indexOf(document.activeElement),d={ArrowRight:1,ArrowDown:1,ArrowLeft:-1,ArrowUp:-1}[e.key];if(k<0)return;
+    const b=d?touches[(k+d+touches.length)%touches.length]:e.key==='Home'?touches[0]:e.key==='End'?touches[touches.length-1]:null;if(b){viser(b);e.preventDefault();e.stopPropagation()}});
+  liste.addEventListener('focusin',e=>{hover=e.target.dataset.c||null;draw()});
+  liste.addEventListener('focusout',()=>{hover=null;draw()});
+  liste.addEventListener('click',e=>{const c=e.target.dataset.c;if(c)select(c===mapView.sel?null:c,false)});
+  if(foc)(touches.find(b=>b.dataset.c===foc)||svg).focus({preventScroll:true});
   // commandes appelées par React : boutons + − ⤢ ◎, « Aller à une chaîne », groupes, fiche
   // Lecture / pause du mouvement des orbites (bouton ⏯ ou touche P / Espace) ; le choix est gardé d'une visite à l'autre
   const togglePause=()=>{cfg.mapPause=!cfg.mapPause;draw();notify({paused:!!cfg.mapPause})}; // draw : le bandeau dit « en pause »
@@ -1755,9 +1746,9 @@ function renderMap(q){
   const api={scene:shareScene,togglePause,toggleGlobe,zoomIn:()=>zoomAt(W/2,H/2,1.5),zoomOut:()=>zoomAt(W/2,H/2,1/1.5),fit:()=>fitIds(mapView.grp==null?null:gl[mapView.grp].map(x=>x.id)),recenter,
     select:id=>select(id||null,true),find:id=>{mapView.grp=null;mapView.grpId=null;markGroups();select(id,true)},group:g=>setGroup(g),pair,
     // 2.2.0 : le HUD a changé de taille (Ma Constellation) : zones relues, et la vue d'ensemble recadrée dans le cadre utile
-    zonesChanged:()=>{zt=-1e9;if(mapView.auto&&!mapView.sel)fitIds(null)},
+    zonesChanged:()=>{zt=-1e9;if(mapView.auto)cadre();else if(mapView.centre&&mapView.sel)centerOn(mapView.sel)},
     // 2.5.1 : paires au chat partagé probable (clés « a b », noms triés, calculées en React : lib/use-shared-chat.ts) : trait en pointillé
-    sharedChat:keys=>{const K=new Set(keys);edges.forEach((e,i)=>lines[i].classList.toggle('scp',K.has(e.a<e.b?e.a+' '+e.b:e.b+' '+e.a)))},
+    sharedChat:keys=>{const K=new Set(keys);edges.forEach((e,i)=>{SC[i]=K.has(e.a<e.b?e.a+' '+e.b:e.b+' '+e.a)?1:0;if(!SC[i]&&!intro){lines[i].removeAttribute('stroke-dasharray');if(lines[i].__v)delete lines[i].__v['stroke-dasharray']}});draw()},
     stop:()=>{cancelAnimationFrame(radarRaf);radarRaf=0;cancelAnimationFrame(anim);if(mapStarsHook===starsHook)mapStarsHook=null}};
   const starsHook=()=>{readStars();draw()};mapStarsHook=starsHook;
   if(mapView.auto)Object.assign(mapView,(f=>({k:f.k,tx:f.tx,ty:f.ty}))(fitView(!!mapView.sel))); // 2.1.2 : vue d'ensemble dans le cadre utile
@@ -1779,18 +1770,17 @@ function renderMap(q){
   // restent discrets :
   // - un message dans le chat : le halo de la chaîne respire un peu et une onde fine s'étend à peine (pas de saut). Une
   //   grosse chaîne en reçoit des centaines par minute : le rythme suit la racine du débit, plafonné, pour que les petites
-  //   restent visibles à côté des grosses. Tant que le chat est animé, le halo reste plus vif ;
+  //   restent visibles à côté des grosses. Tant que le chat est animé, le halo d'une étoile reste plus vif ;
   // - un vrai passage, à l'instant : quelqu'un qui écrivait chez A dans les 3 dernières heures écrit pour la première fois
-  //   de la journée chez B ; une comète vive suit le trait de A vers B (un arc pâle et direct s'ils ne sont pas reliés), un
-  //   reflet s'allume sur le bord de B, et le journal l'écrit (« PASSAGE · A → B », regroupé s'il en arrive plusieurs) ;
+  //   de la journée chez B ; un petit personnage marche sur le trait de A vers B (un arc s'ils ne sont pas reliés), une onde s'ouvre à
+  //   l'arrivée, et le journal l'écrit (« Passage · A → B », regroupé s'il en arrive plusieurs) ;
   // - le trafic mesuré : de petites lueurs glissent le long des traits, dans chaque sens, d'autant plus souvent
   //   qu'il y a eu de passages mesurés dans ce sens (rejouées en continu, sans prétendre au moment ; arrêtées par la pause) ;
   // - quelqu'un qui écrit pour la première fois de la journée chez cette chaîne : un grain de lumière arrive en spirale
   //   et se fond dans la planète ;
-  // - abonnement, subs offerts, bits, raid (chacun une seule fois, quand il arrive) : une pastille au-dessus de la chaîne,
-  //   avec le nombre ou le montant (« ♥ 5 offerts », « ◆ 500 bits », « Raid · 1 200 · de x »), des étincelles roses ou
-  //   des éclats de cristal ; un raid venu d'une chaîne de la carte arrive en comète dorée depuis elle, sinon en pluie
-  //   d'étoiles filantes depuis le bord, et une onde douce s'étend à l'arrivée. Le journal sous le bandeau le reprend.
+  // - abonnement, subs offerts, bits, raid (chacun une seule fois, quand il arrive) : une figurine s'élève au-dessus de la chaîne (étoile,
+  //   cadeau, gemme, fusée), avec le nombre ou le montant ; un raid arrive d'abord en fusée depuis la chaîne qui raide si elle est sur la
+  //   carte, sinon depuis le bord. Le journal le reprend.
   const ACT_WIN=6*MIN,fxG=svg.querySelector('.mfx'),fxTop=svg.querySelector('.mtop'),actEl=rad.querySelector('.act');
   function readActivity(){
     const now=Date.now(),t0=now-ACT_WIN,msg=new Map(),rec=new Map(),fresh=new Map(),newU=new Map(); // newU : viewer -> présences toutes neuves (2 min)
@@ -1846,44 +1836,43 @@ function renderMap(q){
         const f=(m-d)*e/d,wi=held(i)?0:held(j)?1:.5,wj=1-wi;off[i].x-=dx*f*wi;off[i].y-=dy*f*wi;off[j].x+=dx*f*wj;off[j].y+=dy*f*wj}
       if(held(i))continue;
       const lx=p.x-CX,ly=p.y-CY,ld=Math.hypot(lx,ly)||.01,lm=R[i]+LOGO/2+12;if(ld<lm&&Math.abs(p.z)<.2){/* nettement devant ou derrière la planète Twitch, elle passe devant ou derrière elle */off[i].x+=lx/ld*(lm-ld)*e;off[i].y+=ly/ld*(lm-ld)*e}
-      const m=R[i]+4;off[i].x+=(Math.min(Math.max(p.x,m),W-m)-p.x)*e;off[i].y+=(Math.min(Math.max(p.y,m),H-m)-p.y)*e}
+      // bords : ceux de l'ellipse de la vue d'ensemble (fitView), pas les coins du cadre, où sont posés les panneaux
+      const u=bord(lx/(W/2),ly/(H/2)),mx=Math.max(.15,ELL-(R[i]+4)/(Math.min(W,H)/2));if(u>mx){off[i].x+=lx*(mx/u-1)*e;off[i].y+=ly*(mx/u-1)*e}}
   }
 
   // Tracé à l'apparition : quand on ouvre l'onglet ou qu'on change de filtre ou de langue (pas aux rafraîchissements
-  // automatiques), les liens se dessinent du centre du radar vers l'extérieur, puis leur halo s'allume.
+  // automatiques), les liens se dessinent du centre de la carte vers l'extérieur, puis leur reflet et leur flèche paraissent.
   // (un tracé en cours est repris si la carte se redessine pendant ce temps, par exemple une fois la police chargée)
   const introKey=(cfg.lang||'*')+'|'+view+(showOff?'|off':'')+'|'+gameSel+'|'+(view==='sel'?[...picked].sort().join(','):''),introOn=introKey!==mapIntroKey||performance.now()-mapIntroAt<2600;mapIntroKey=introKey;if(introOn)mapIntroAt=performance.now();
   if(matchMedia('(prefers-reduced-motion: reduce)').matches)return api;
-  let intro=null;
   if(introOn){const far=Math.hypot(W,H)/2;intro={t0:null,delay:EC.map(c=>Math.min(1,Math.hypot((c.ax+c.bx)/2-CX,(c.ay+c.by)/2-CY)/far)*.9)};
-    lines.forEach(l=>l.setAttribute('opacity',0));halos.forEach(l=>l.setAttribute('opacity',0))}
+    [...lines,...cases,...reflets].forEach(l=>l.setAttribute('opacity',0));svg.querySelector('.mar').setAttribute('opacity',0)}
   const items=[],queue=[],vis=i=>+(G[i].style.opacity||1);
   const mkEl=(tag,attrs,parent)=>{const e=document.createElementNS('http://www.w3.org/2000/svg',tag);setA(e,attrs);parent.appendChild(e);return e};
-  const ease=u=>u<.5?2*u*u:1-(-2*u+2)**2/2,f1=v=>v.toFixed(1),up=c=>c /* noms de chaîne tels quels : plus de capitales dans le journal */;
-  const LIGHT='#c4b5fd',GOLD='#fcd28d',PINK='#f9a8d4',CRYSTAL='#c7d2fe',MONO=getComputedStyle(document.body).getPropertyValue('--mono');
-  // halo de chaque chaîne : plus vif tant que son chat est animé, et un peu plus à chaque signal (hb, qui s'éteint en une seconde environ)
-  const hb=new Float32Array(n),halo=parts.map(p=>p.glow||p.sun),haloV=new Float32Array(n).fill(-1);
-  const slots=ids.map(()=>new Set()); // places des pastilles au-dessus de chaque chaîne (une nouvelle se pose au-dessus des autres)
-  // onde fine autour d'une chaîne
-  const wave=(i,now,col,R0,dur,al)=>{const c=mkEl('circle',{fill:'none',stroke:col,'stroke-width':1},fxG);
-    items.push({el:c,t0:now,dur,upd:u=>{const s=S[i];setA(c,{cx:f1(s.x),cy:f1(s.y),r:f1(s.r+2+u*R0),'stroke-opacity':(al*(1-u)**2*vis(i)).toFixed(3)})}})};
-  // reflet bref sur le bord de la chaîne j, du côté du point p d'où arrive une lumière
-  const rimFlash=(j,now,p,col)=>{const a=mkEl('path',{fill:'none',stroke:col,'stroke-width':1.6,'stroke-linecap':'round'},fxG);hb[j]+=.2;
-    items.push({el:a,t0:now,dur:550,upd:u=>{const s=S[j],an=Math.atan2(p.y-s.y,p.x-s.x),r=s.r+1.5;
-      setA(a,{d:`M${f1(s.x+Math.cos(an-.55)*r)} ${f1(s.y+Math.sin(an-.55)*r)}A${f1(r)} ${f1(r)} 0 0 1 ${f1(s.x+Math.cos(an+.55)*r)} ${f1(s.y+Math.sin(an+.55)*r)}`,'stroke-opacity':(.75*(1-u)*vis(j)).toFixed(3)})}})};
-  // comète : tête brillante et traîne qui suit un chemin (t de 0 à 1 -> point à l'écran) ; seul le bout traversé s'éclaire
-  const comet=(now,dur,path,col,tail,head,op,end)=>{const g=mkEl('g',{},fxG),N=7,segs=[];
-    for(let k=0;k<N;k++){const f=(k+1)/N;segs.push([mkEl('line',{stroke:col,'stroke-linecap':'round','stroke-width':f1(5+3*f)},g),mkEl('line',{stroke:col,'stroke-linecap':'round','stroke-width':(.4+f*head*.9).toFixed(2)},g),f])}
-    const hd=mkEl('circle',{r:head,fill:'#fff',class:'mdot'},g);
-    items.push({el:g,t0:now,dur,end,upd:u=>{const t=ease(u),o=op();let p0=path(Math.max(0,t-tail));
-      for(const [gl,ln,f] of segs){const p1=path(Math.max(0,t-tail*(1-f))),xy={x1:f1(p0.x),y1:f1(p0.y),x2:f1(p1.x),y2:f1(p1.y)};
-        setA(gl,{...xy,'stroke-opacity':(f*f*.08*o).toFixed(3)});setA(ln,{...xy,'stroke-opacity':(f*f*.55*o).toFixed(3)});p0=p1}
-      setA(hd,{cx:f1(p0.x),cy:f1(p0.y),opacity:(.95*o).toFixed(2)})}})};
+  const f1=v=>v.toFixed(1);
+  // halo de chaque étoile : plus vif tant que son chat est animé, et un peu plus à chaque signal (hb, qui s'éteint en une seconde environ)
+  const hb=new Float32Array(n),halo=parts.map(p=>p.glow),haloV=new Float32Array(n).fill(-1);
+  const slots=ids.map(()=>new Set()); // places des figurines au-dessus de chaque chaîne (une nouvelle se pose au-dessus des autres)
+  // onde autour d'une chaîne
+  const wave=(i,now,col,R0,dur,al)=>{const c=mkEl('circle',{fill:'none',stroke:col},fxG);
+    items.push({el:c,t0:now,dur,upd:u=>{const s=S[i];setA(c,{cx:f1(s.x),cy:f1(s.y),r:f1(s.r+3+u*R0),'stroke-width':(2.6*(1-u)+.8).toFixed(2),'stroke-opacity':(al*(1-u)*vis(i)).toFixed(3)})}})};
+  // figurine qui suit un chemin (t de 0 à 1 -> point à l'écran), avec une courte traînée jaune ; bonds : elle marche en sautillant.
+  // de, vers : part du chemin cachée par la planète de départ et celle d'arrivée
+  const voyage=(now,dur,path,nom,h,bonds,de,vers,op,end)=>{if(!OBJ){if(end)end(now);return}const o=OBJ[nom],w=h*o.rapport,g=mkEl('g',{},fxTop),tr=[];
+    for(let k=1;k<9;k++)tr.push([mkEl('circle',{r:f1((4.6-k*.4)*U/16),fill:'#ffc41e','fill-opacity':(.5*(1-k/9)).toFixed(2)},g),k]);
+    const im=mkEl('image',{href:o.src,x:f1(-w/2),y:f1(bonds?-h*.94:-h/2),width:f1(w),height:f1(h)},g);
+    items.push({el:g,t0:now,dur,end,upd:u=>{const a=de(),b=1-vers(),t=a+(b-a)*u,p=path(t),q=path(Math.min(1,t+.02));
+      for(const [c,k] of tr){const z=path(Math.max(a,t-k*.018));setA(c,{cx:f1(z.x),cy:f1(z.y)})}
+      setA(im,{transform:`translate(${f1(p.x)} ${f1(p.y-(bonds?Math.abs(Math.sin(u*dur/150))*.13*h:0))})${q.x<p.x?' scale(-1 1)':''}`});
+      g.setAttribute('opacity',(Math.min(1,u*8,(1-u)*8)*op()).toFixed(3))}})};
+  // chemin direct de la chaîne j à la chaîne i, en arc (pas de trait entre elles)
+  const arc=(j,i,b)=>t=>{const A=S[j],B=S[i],dx=B.x-A.x,dy=B.y-A.y;return bz({ax:A.x,ay:A.y,bx:B.x,by:B.y,cx:(A.x+B.x)/2-dy*b,cy:(A.y+B.y)/2+dx*b},t)};
+  const ecart=(i,j)=>Math.hypot(S[i].x-S[j].x,S[i].y-S[j].y)||1,bordDe=(i,j)=>()=>Math.min(.4,S[i].r/ecart(i,j)*.8);
   // Lueur : petit point doux qui glisse le long d'un trait, dans le sens d'un passage (back : de b vers a). Elle suit le
   // trait qui tourne avec les orbites, et pâlit avec lui quand une autre chaîne est mise en avant.
   const glint=(ei,back)=>{const e=edges[ei],from=back?e.b:e.a,c=mkEl('circle',{r:3.2,fill:'url(#mapdot)'},fxG),ia=idx.get(e.a),ib=idx.get(e.b);
     items.push({el:c,t0:performance.now(),dur:2600,upd:u=>{const p=along(ei,from,u),f=u<.15?u/.15:u>.85?(1-u)/.15:1,B=EB[ei];
-      setA(c,{cx:f1(p.x),cy:f1(p.y),opacity:(.8*f*(B&&!B.on?.12:1)*Math.min(vis(ia),vis(ib))).toFixed(3)})}})};
+      setA(c,{cx:f1(p.x),cy:f1(p.y),opacity:(.8*f*(B?1:.12)*Math.min(vis(ia),vis(ib))).toFixed(3)})}})};
   // débit de chaque sens (lueurs par seconde) : 0,75 pour le sens le plus fréquenté de la carte, le reste au prorata ;
   // au plus 6 par seconde sur toute la carte. TA : compteurs (deux par trait : a→b, puis b→a).
   const TR=new Float32Array(edges.length*2),TA=new Float32Array(edges.length*2);
@@ -1893,57 +1882,40 @@ function renderMap(q){
   // passages arrivés presque ensemble : une seule ligne de journal (« PASSAGES · 2 × A → B · C → D »)
   const pend=new Map();let pendT=0;
   const notePassage=(a,b)=>{const k=a+'>'+b;pend.set(k,(pend.get(k)||0)+1);clearTimeout(pendT);pendT=setTimeout(()=>{
-    const all=[...pend],many=all.length>1||all[0][1]>1,parts=all.slice(0,2).map(([k,nn])=>{const [x,y]=k.split('>');return `${nn>1?nn+' × ':''}${up(x)} → ${up(y)}`});pend.clear();
+    const all=[...pend],many=all.length>1||all[0][1]>1,parts=all.slice(0,2).map(([k,nn])=>{const [x,y]=k.split('>');return `${nn>1?nn+' × ':''}${x} → ${y}`});pend.clear();
     journal(`Passage${many?'s':''} · ${parts.join(' · ')}${all.length>2?' · …':''}`);
     const t=Date.now();for(const [k,nn] of all.reverse()){const [from,to]=k.split('>');mapPassLog.unshift({t,from,to,n:nn})}mapPassLog.length=Math.min(mapPassLog.length,5);
     notify({log:mapPassLog.map(x=>({...x}))})},400)};
-  // pastille au-dessus d'une chaîne, dans le style des noms : icône colorée, puis le nombre ou le montant
-  const pill=(i,now,icon,icol,text,dur=2800)=>{let slot=0;while(slots[i].has(slot))slot++;slots[i].add(slot);
-    const str=(icon?icon+' ':'')+text,w=textWidth(str,500,MONO,10)+18,h=19,g=mkEl('g',{class:'mpill'},fxTop);
-    mkEl('rect',{x:f1(-w/2),y:-h,width:f1(w),height:h,rx:h/2},g);const tx=mkEl('text',{x:f1(-w/2+9),y:-5.6},g);
-    if(icon)mkEl('tspan',{fill:icol},tx).textContent=icon+' ';mkEl('tspan',{},tx).textContent=text;
-    items.push({el:g,t0:now,dur,end:()=>slots[i].delete(slot),upd:u=>{const s=S[i],a=u<.08?u/.08:u>.78?(1-u)/.22:1,rise=(1-(1-Math.min(1,u/.12))**3)*6;
-      setA(g,{transform:`translate(${f1(s.x)} ${f1(s.y-s.r-8-rise-slot*23)})`,opacity:(a*.96*Math.max(.35,vis(i))).toFixed(3)})}})};
-  // étincelles (petites croix) : elles montent en s'écartant, ou font un tour de la planète (subs offerts)
-  const sparks=(i,now,cnt,orbit,col,dur)=>{const g=mkEl('g',{},fxTop),P=[];
-    for(let k=0;k<cnt;k++)P.push([mkEl('path',{d:'M-1.6 0H1.6M0 -1.6V1.6',stroke:col,'stroke-width':.9,'stroke-linecap':'round'},g),Math.random()*2*Math.PI,.6+Math.random()*.8,k]);
-    items.push({el:g,t0:now,dur,upd:u=>{const s=S[i],o=((1-u)*.85*vis(i)).toFixed(3);
-      for(const [e,a0,sp,k] of P){const a=orbit?a0+u*2*Math.PI*.9:a0,d=orbit?s.r+7+k%3*3:s.r+4+u*16*sp;setA(e,{transform:`translate(${f1(s.x+Math.cos(a)*d)} ${f1(s.y+Math.sin(a)*d-(orbit?0:u*10))})`,'stroke-opacity':o})}}})};
-  // éclats de cristal (bits) : projetés autour de la planète, d'autant plus nombreux que le montant est gros
-  const shards=(i,now,cnt)=>{const g=mkEl('g',{},fxTop),P=[];
-    for(let k=0;k<cnt;k++)P.push([mkEl('path',{d:'M0 -2.6L1.6 0L0 2.6L-1.6 0Z',fill:CRYSTAL},g),Math.random()*2*Math.PI,16+Math.random()*16,Math.random()*360]);
-    items.push({el:g,t0:now,dur:1300,upd:u=>{const s=S[i],e=1-(1-u)**3,o=((1-u)*.9*vis(i)).toFixed(3);
-      for(const [el,a,d,rot] of P)setA(el,{transform:`translate(${f1(s.x+Math.cos(a)*(s.r+e*d))} ${f1(s.y+Math.sin(a)*(s.r+e*d)+u*u*6)}) rotate(${(rot+u*170).toFixed(0)})`,opacity:o})}})};
+  // figurine qui s'élève au-dessus d'une chaîne, avec le nombre ou le montant dans une pilule, dans le style des noms
+  const objet=(i,now,nom,texte,dur=2800)=>{if(!OBJ)return;let slot=0;while(slots[i].has(slot))slot++;slots[i].add(slot);
+    const o=OBJ[nom],h=2.5*U,w=h*o.rapport,ph=1.55*U,g=mkEl('g',{class:'mpill'},fxTop);mkEl('image',{href:o.src,x:f1(-w/2),y:f1(-h-ph-2),width:f1(w),height:f1(h)},g);
+    const tw=textWidth(texte,800,FAM,FS)+1.2*U;mkEl('rect',{x:f1(-tw/2),y:f1(-ph),width:f1(tw),height:f1(ph),rx:f1(ph/2)},g);mkEl('text',{x:0,y:f1(-ph/2+FS*.35),'text-anchor':'middle'},g).textContent=texte;
+    items.push({el:g,t0:now,dur,end:()=>slots[i].delete(slot),upd:u=>{const s=S[i],a=Math.min(1,u*8,(1-u)*4);
+      setA(g,{transform:`translate(${f1(s.x)} ${f1(s.y-s.r-.4*U-u*1.1*U-slot*(h+ph+4))})`,opacity:(a*Math.max(.35,vis(i))).toFixed(3)})}})};
   // nouveau viewer du jour : un grain de lumière arrive en spirale et se fond dans la planète
-  const arrive=(i,now)=>{const th=Math.random()*2*Math.PI,e=mkEl('path',{d:'M-1.6 0H1.6M0 -1.6V1.6',stroke:'#fff','stroke-width':1,'stroke-linecap':'round'},fxTop);
-    items.push({el:e,t0:now,dur:1000,end:t=>wave(i,t,'#e9e4ff',5,500,.5),upd:u=>{const s=S[i],k=1-(1-u)**2,a=th+.9*k,d=s.r+26*(1-k);
+  const arrive=(i,now)=>{const th=Math.random()*2*Math.PI,e=mkEl('path',{d:'M-1.6 0H1.6M0 -1.6V1.6',stroke:'#fff','stroke-width':1.4,'stroke-linecap':'round'},fxTop);
+    items.push({el:e,t0:now,dur:1000,end:t=>wave(i,t,MAP_CIEL.onde,.5*U,600,.6),upd:u=>{const s=S[i],k=1-(1-u)**2,a=th+.9*k,d=s.r+26*(1-k);
       setA(e,{transform:`translate(${f1(s.x+Math.cos(a)*d)} ${f1(s.y+Math.sin(a)*d)})`,'stroke-opacity':((u<.2?u/.2:1)*.9*vis(i)).toFixed(3)})}})};
   // journal sous le bandeau : le dernier événement, quelques secondes
   let logT=0;const journal=txt=>{const el=rad.querySelector('.radar-log');if(!el)return;const hud=rad.querySelector('.radar-hud');if(hud)el.style.top=(hud.offsetTop+hud.offsetHeight+6)+'px'; /* le bandeau a pu passer sur 2 lignes depuis */el.textContent=txt;el.classList.add('on');clearTimeout(logT);logT=setTimeout(()=>el.classList.remove('on'),4500)};
-  // raid : comète dorée depuis la chaîne qui raide si elle est sur la carte, sinon pluie d'étoiles filantes depuis le bord ;
-  // à l'arrivée, une onde douce et la pastille
-  const raid=(i,now,nV,from)=>{const fi=from&&idx.has(from)?idx.get(from):-1,label=`Raid${nV?' · '+fmt(nV):''}${from?' · de '+from:''}`;
-    const land=t=>{wave(i,t,GOLD,48,1400,.55);hb[i]+=.5;pill(i,t,'','',label,3400)};
-    if(fi>=0&&fi!==i)comet(now,1700,t=>{const A=S[fi],Bp=S[i],dx=Bp.x-A.x,dy=Bp.y-A.y;return bz({ax:A.x,ay:A.y,bx:Bp.x,by:Bp.y,cx:(A.x+Bp.x)/2-dy*.25,cy:(A.y+Bp.y)/2+dx*.25},t)},GOLD,.35,2.4,()=>Math.min(vis(fi),vis(i)),land);
-    else{const th=Math.random()*2*Math.PI,g=mkEl('g',{},fxG),st=[];
-      for(let k=0;k<6;k++)st.push([[0,1,2].map(m=>mkEl('line',{stroke:GOLD,'stroke-width':1.4-m*.3,'stroke-linecap':'round'},g)),th+(Math.random()-.5)*.5,170+Math.random()*60,Math.random()*.25]);
-      items.push({el:g,t0:now,dur:1600,end:land,upd:u=>{const s=S[i];
-        for(const [L,a,d,dl] of st){const v=Math.max(0,Math.min(1,(u-dl)/(1-dl))),D=s.r+d*(1-v*v),x=s.x+Math.cos(a)*D,y=s.y+Math.sin(a)*D,tx=Math.cos(a)*22,ty=Math.sin(a)*22,o=v>0?(1-v*.3)*vis(i):0;
-          L.forEach((l,m)=>setA(l,{x1:f1(x+tx*m/3),y1:f1(y+ty*m/3),x2:f1(x+tx*(m+1)/3),y2:f1(y+ty*(m+1)/3),'stroke-opacity':(o*(.9-m*.3)).toFixed(3)}))}}})}
-    journal(`Raid${from?' de '+up(from):''} → ${up(ids[i])}${nV?' · '+fmt(nV):''}`)};
+  // raid : une fusée part de la chaîne qui raide si elle est sur la carte, sinon du bord ; à l'arrivée, une onde et la figurine
+  const raid=(i,now,nV,from)=>{const fi=from&&idx.has(from)?idx.get(from):-1,sur=fi>=0&&fi!==i,th=Math.random()*2*Math.PI;
+    const land=t=>{wave(i,t,MAP_CIEL.or,3*U,1400,.9);hb[i]+=.5;objet(i,t,'fusee',`Raid${nV?' · '+fmt(nV):''}${from?' · de '+from:''}`,3400)};
+    const bord=t=>{const s=S[i],D=s.r+14*U*(1-t);return {x:s.x+Math.cos(th)*D,y:s.y+Math.sin(th)*D}};
+    voyage(now,sur?Math.min(3200,Math.max(1700,ecart(fi,i)*6)):1600,sur?arc(fi,i,.25):bord,'fusee',2.2*U,false,sur?bordDe(fi,i):()=>0,sur?bordDe(i,fi):()=>0,()=>sur?Math.min(vis(fi),vis(i)):vis(i),land);
+    journal(`Raid${from?' '+deC(from):''} chez ${ids[i]}${nV?' · '+fmt(nV)+' viewers':''}`)};
   function fire(i,now,kind,o={}){
     if(kind==='msg'||kind==='new'){
-      if(kind==='msg'){hb[i]+=.32;wave(i,now,LIGHT,9,700,.4)}else arrive(i,now);
+      if(kind==='msg'){hb[i]+=.32;wave(i,now,MAP_CIEL.onde,1.25*U,1300,.8)}else arrive(i,now);
       return}
     if(kind==='pass'){const j=o.from;if(j==null||j===i)return;const ei=eIdx.get(ids[j]+'>'+ids[i]);notePassage(ids[j],ids[i]);
-      if(ei!=null)comet(now,1150,t=>along(ei,ids[j],t),'#ffffff',.24,2.1,()=>Math.min(vis(i),vis(j)),t=>{rimFlash(i,t,along(ei,ids[j],.9),'#ffffff');wave(i,t,'#ffffff',12,800,.45)});
-      else comet(now,1500,t=>{const A=S[j],Bp=S[i],dx=Bp.x-A.x,dy=Bp.y-A.y;return bz({ax:A.x,ay:A.y,bx:Bp.x,by:Bp.y,cx:(A.x+Bp.x)/2-dy*.3,cy:(A.y+Bp.y)/2+dx*.3},t)},LIGHT,.2,1.5,()=>.5*Math.min(vis(i),vis(j)),t=>wave(i,t,LIGHT,10,700,.35));
+      const op=()=>(ei!=null&&!EB[ei]?.15:1)*Math.min(vis(i),vis(j));
+      voyage(now,Math.min(5200,Math.max(2600,ecart(i,j)*9)),ei!=null?t=>along(ei,ids[j],t):arc(j,i,.3),'marcheur',1.95*U*Math.max(.85,Math.min(1.5,rkOf(mapView.k))),true,bordDe(j,i),bordDe(i,j),op,t=>wave(i,t,MAP_CIEL.or,1.25*U,900,.8));
       return}
-    if(kind==='sub'||kind==='gift'){const nn=kind==='gift'?Math.max(1,o.n||1):1;hb[i]+=.25;
-      pill(i,now,'♥',PINK,kind==='gift'?`${fmt(nn)} offert${nn>1?'s':''}`:'Abonné');sparks(i,now,kind==='gift'?Math.min(14,nn):6,kind==='gift',PINK,2200);
-      journal(kind==='gift'?`♥ ${fmt(nn)} sub${nn>1?'s':''} offert${nn>1?'s':''} · ${up(ids[i])}`:`♥ Abonnement · ${up(ids[i])}`);return}
-    if(kind==='bits'){const nn=Math.max(1,o.n||1);hb[i]+=.2;pill(i,now,'◆',CRYSTAL,`${fmt(nn)} bits`);shards(i,now,Math.max(3,Math.min(12,Math.round(Math.log10(nn)*3))));
-      journal(`◆ ${fmt(nn)} bits · ${up(ids[i])}`);return}
+    if(kind==='sub'||kind==='gift'){const nn=kind==='gift'?Math.max(1,o.n||1):1,don=kind==='gift';hb[i]+=.25;
+      objet(i,now,don?'cadeau':'etoile',don?`${fmt(nn)} offert${nn>1?'s':''}`:'Abonné');
+      journal(don?`${fmt(nn)} sub${nn>1?'s':''} offert${nn>1?'s':''} chez ${ids[i]}`:`Abonnement chez ${ids[i]}`);return}
+    if(kind==='bits'){const nn=Math.max(1,o.n||1);hb[i]+=.2;objet(i,now,'gemme',`${fmt(nn)} bits`);journal(`${fmt(nn)} bits chez ${ids[i]}`);return}
     if(kind==='raid')raid(i,now,o.n||0,o.from||'')
   }
   // un événement compte comme « montré » quand il s'affiche (fire), pas quand il est programmé : si la carte se redessine
@@ -1965,22 +1937,19 @@ function renderMap(q){
     const sig=hover+'|'+mapView.sel+'|'+starV+'|'+mapView.k+'|'+mapView.tx+'|'+mapView.ty+'|'+mapView.rot+'|'+mapView.q.join(',')+'|'+pv+'|'+mapGlobeOn;
     const idle=cfg.mapPause&&!drag&&!spin&&!intro&&!items.length&&sig===drawnSig&&!R.some((r,i)=>Math.abs(Rt[i]-r)>.01);
     if(now-lastDraw>33&&!idle){lastDraw=now;drawnSig=sig;draw()}
-    // 2.1.2 (D9-16) : plus d'écho radar autour des planètes (anneau décoratif .ping retiré, avec sa boucle)
     act.ch.forEach((c,i)=>{if(c.rate&&Math.random()<c.rate*dt)fire(i,now,Math.random()<c.pNew?'new':'msg')});
     for(let q=queue.length-1;q>=0;q--)if(queue[q].at<=now){const e=queue.splice(q,1)[0];(e.pass?mapSeenPass:mapSeenEv).add(e.key);fire(e.i,now,e.kind,e)}
     // trafic mesuré : lueurs le long des traits, dans chaque sens, au rythme des passages mesurés (arrêtées par la pause)
     if(!cfg.mapPause)for(let k=0;k<TA.length;k++){if(!TR[k])continue;TA[k]+=TR[k]*dt;if(TA[k]>=1){TA[k]-=1;glint(k>>1,k&1)}}
-    // halos : plus vifs tant que le chat est animé (jusqu'à 0,7 pulsation par seconde) et un instant à chaque signal ;
-    // la chaîne survolée ou choisie garde le halo plein du style
+    // halos des étoiles : plus vifs tant que le chat est animé (jusqu'à 0,7 pulsation par seconde) et un instant à chaque signal
     const hk=Math.exp(-dt*2.5);
-    for(let i=0;i<n;i++){hb[i]*=hk;const el=halo[i];if(!el)continue;
-      const lvl=Math.min(1,act.ch[i].rate/.7),focus=ids[i]===hover||ids[i]===mapView.sel,v=focus?1:Math.min(1,(parts[i].sun?.8+.2*lvl:.85*(.78+.3*lvl))+hb[i]*(parts[i].sun?.6:1));
+    for(let i=0;i<n;i++){hb[i]*=hk;const el=halo[i];if(!el)continue;const v=Math.min(1,.7+.3*Math.min(1,act.ch[i].rate/.7)+hb[i]);
       if(Math.abs(v-haloV[i])>.01){haloV[i]=v;el.style.opacity=v.toFixed(2)}}
     for(let q=items.length-1;q>=0;q--){const it=items[q],u=(now-it.t0)/it.dur;if(u>=1){it.el.remove();items.splice(q,1);if(it.end)it.end(now)}else it.upd(u)}
     if(intro){if(intro.t0==null)intro.t0=now;const t=(now-intro.t0)/1000;
-      if(t>2.6){[...lines,...cases].forEach(l=>{l.removeAttribute('opacity');l.removeAttribute('stroke-dasharray');l.removeAttribute('stroke-dashoffset')});halos.forEach(l=>l.removeAttribute('opacity'));intro=null}
+      if(t>2.6){[...lines,...cases].forEach(l=>{l.removeAttribute('opacity');l.removeAttribute('stroke-dasharray');l.removeAttribute('stroke-dashoffset')});reflets.forEach(l=>l.removeAttribute('opacity'));svg.querySelector('.mar').removeAttribute('opacity');lines.forEach(l=>{if(l.__v)delete l.__v['stroke-dasharray']});intro=null;draw()}
       else lines.forEach((l,i)=>{const d=intro.delay[i],u=Math.max(0,Math.min(1,(t-d)/.9)),L=l.getTotalLength();
-        const da={opacity:u>0?1:0,'stroke-dasharray':L.toFixed(1),'stroke-dashoffset':(L*(1-u)**3).toFixed(1)};setA(l,da);setA(cases[i],da); /* le liseré se trace avec son trait */halos[i].setAttribute('opacity',Math.max(0,Math.min(1,(t-d-.6)/.6)).toFixed(2))})}
+        const da={opacity:u>0?1:0,'stroke-dasharray':L.toFixed(1),'stroke-dashoffset':(L*(1-u)**3).toFixed(1)};setA(l,da);setA(cases[i],da); /* le liseré se trace avec son trait */reflets[i].setAttribute('opacity',Math.max(0,Math.min(1,(t-d-.6)/.6)).toFixed(2))});if(intro)svg.querySelector('.mar').setAttribute('opacity',Math.max(0,Math.min(1,(t-1.6)/.6)).toFixed(2))}
     radarRaf=requestAnimationFrame(loop)};
   radarRaf=requestAnimationFrame(loop);
   return api};
