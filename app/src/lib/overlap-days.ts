@@ -217,8 +217,6 @@ export const overlapText = {
   fragile: "peu de viewers en commun, chiffre fragile",
   /** Échelle des barres, écrite à côté d'elles ; max : barMax() mis en forme ; fragile : une paire montrée l'est. */
   scale: (max: string, fragile: boolean) => `La barre la plus longue vaut ${max}.${fragile ? " Barre en contour : chiffre fragile." : ""}`,
-  /** PDF et rapport mensuel : ce que le graphique sous le tableau montre. */
-  chart: "Chevauchement en barres, mêmes paires : part en commun par jour (médiane).",
   fragileRule: `« Chiffre fragile » : la médiane des viewers en commun par jour (arrondie) est sous ${OVERLAP_FRAGILE_SHARED}. Ces paires sont classées après les autres.`,
   /** Écran : ce que la liste coupée ne montre pas ; vide si tout est montré. */
   rest: (pairs: readonly OverlapPair[], max: number) => {

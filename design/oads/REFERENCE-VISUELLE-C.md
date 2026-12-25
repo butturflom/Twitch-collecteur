@@ -302,7 +302,7 @@ Maquette validée sur le plan artistique le 24/12, en clair et en sombre, sur or
 | Matières | attribution par chaîne ou catégorie non décidée ; pierre stylisée (Stylized Stone) non utilisée dans C |
 | Mouvement | C n'a que des transitions courtes ; animations suspendues (OMS, DEC-061 et suivantes) |
 | Technique | Vue d'ensemble : 0,52 Mo d'images et de polices dans la page unique (2.7.0) ; Audiences : 0,14 Mo d'images de plus (2.8.0), Rosters : 0,16 Mo (2.9.0), Par chaîne : 0,1 Mo (2.10.0), Par jeu : 0,14 Mo (2.11.0), Chat : 0,17 Mo (2.12.0), Clip : 0,16 Mo (2.13.0), Réglages : 0,18 Mo (2.14.0), Carte : trois images, sans hausse sensible du poids total (2.15.0), polices sous licence OFL (`app/src/assets/fonts/LICENCES.md`). |
-| Exports | images de partage, PDF et rapport mensuel : thème non décidé |
+| Exports | images de partage : sombre par défaut, choix Sombre ou Clair ; PDF et rapport mensuel : papier blanc (D25-11, dans la 2.17.0). Couleurs : `app/src/lib/jetons.ts` (images), `app/src/lib/rapport-papier.mjs` (rapports) |
 
 ## 6. Comparer un écran à C
 

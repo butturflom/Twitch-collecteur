@@ -1243,6 +1243,19 @@ La page Clip prend le nouvel habillage « Playful Intelligence », d'après sa m
 - **Thème clair** : repris d'après C, toujours désactivé en production. En démo : `?demo=clip&theme=clair`.
 - **Poids** : `twitch-overlap.html` passe de 2,78 à 2,93 Mo (quatre images de plus).
 
+## Tableau de bord 2.17.0 (26/12/2026)
+
+Les images de « Partager cette vue » et les rapports prennent l'habillage « Playful Intelligence », d'après la maquette validée le 25/12 (D25-11). Mêmes chiffres, mêmes règles, mêmes garde-fous : aucun calcul ni requête modifié, les fichiers CSV sont identiques. **`schema.sql` n'est pas à rejouer** ; collecteur inchangé.
+
+- **Images de la Carte, des Rosters et du Comparateur** : mêmes matières, polices, figurines et illustrations que les pages, en paysage et en carré. La date est écrite en toutes lettres, et la légende de la Carte n'explique que les signes présents sur l'image.
+- **Sombre ou Clair** : un choix de plus dans la fenêtre de partage. Sombre à chaque ouverture, quel que soit le thème du tableau de bord ; la Carte garde son ciel de nuit dans les deux.
+- **Rapport de roster et rapport général** : sur papier blanc au lieu du fond sombre, avec une couverture illustrée, des chiffres clés, des tableaux à barres et un encadré « Comment lire ce rapport ». Les pages sont numérotées ; un tableau long se coupe entre deux lignes et répète son en-tête. Avant, le texte touchait le haut de la feuille dès la deuxième page.
+- **Chevauchement sur la durée** : le tableau et le graphique qui répétaient les mêmes paires ne font plus qu'un ; la barre est dans le tableau, en contour quand le chiffre est fragile.
+- **Rapport mensuel** (`scripts/rapport-mensuel.mjs`) : même habillage, par le même fichier que l'application (`app/src/lib/rapport-papier.mjs`) au lieu d'une copie du style. Le groupe auquel la fidélité est comparée est écrit une fois dans l'encadré, plus sous chaque score.
+- **Rapport général** : quand la liste des raids est coupée à 15, le rapport le dit.
+- **Lisibilité** : aucun texte sous 9 pt (12 px) dans les rapports.
+- **Poids** : images de 1,2 à 4,3 Mo selon la vue et le thème (0,5 à 0,7 avant) ; PDF de 0,8 à 1,8 Mo ; `twitch-overlap.html` passe de 4,65 à 4,67 Mo.
+
 ## Tableau de bord 2.16.0 (26/12/2026)
 
 Le thème clair est disponible, à la demande de l'utilisateur (D25-10). Rien d'autre ne change : aucun calcul ni requête modifié. **`schema.sql` n'est pas à rejouer** ; collecteur inchangé.
