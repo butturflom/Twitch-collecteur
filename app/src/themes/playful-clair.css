@@ -124,4 +124,7 @@
   --pi-film-trou: #cdb2ff;
   --pi-film-image: linear-gradient(176deg, #fff 30%, #f6efff);
   --pi-film-image-relief: inset 0 calc(0.1 * var(--u)) 0 #fff, 0 calc(0.1 * var(--u)) calc(0.25 * var(--u)) rgba(40, 4, 120, .35);
+  --pi-relie: #d3f3df;
+  --pi-retrait: #ffeaf2;
+  --pi-casier: #f1e8ff;
 }

@@ -494,28 +494,10 @@
 .legacy #t-map { min-height: 0; height: auto !important; }
 
 /* ---------- Fond « Deep Space » (DESIGN.md §2) ----------
-   Fond tranché #080918. Sur les pages (pas sur la Carte, qui a son propre ciel), un décor statique en CSS : deux nappes de nébuleuse
-   indigo très faibles, un voile cyan à peine perceptible et un champ d'étoiles discret (trois mailles de tailles différentes, pour que
-   le motif ne se répète pas à l'œil). Aucun canvas, aucune animation, aucun flou : aucun coût à l'affichage. Le point le plus clair
-   (nappe du haut à droite) reste assez sombre pour que le texte discret garde 4,5:1 sur le verre (mesure : CHANGELOG 2.1.0). */
+   Fond tranché #080918, sous la Carte (qui dessine son propre ciel) et l'accueil. */
 body { background: var(--space); }
-.to2-sky {
-  position: fixed; inset: 0; z-index: -1; pointer-events: none;
-  background:
-    radial-gradient(1px 1px at 23px 41px, rgba(230, 232, 245, 0.5), transparent),
-    radial-gradient(1px 1px at 131px 97px, rgba(230, 232, 245, 0.3), transparent),
-    radial-gradient(1.5px 1.5px at 187px 19px, rgba(199, 210, 254, 0.45), transparent),
-    radial-gradient(1px 1px at 71px 163px, rgba(230, 232, 245, 0.25), transparent),
-    radial-gradient(1px 1px at 241px 211px, rgba(117, 223, 245, 0.35), transparent),
-    radial-gradient(1px 1px at 311px 131px, rgba(230, 232, 245, 0.35), transparent),
-    radial-gradient(1px 1px at 97px 287px, rgba(199, 210, 254, 0.3), transparent),
-    radial-gradient(70% 60% at 88% -8%, rgba(58, 34, 168, 0.2), transparent 70%),
-    radial-gradient(55% 50% at -5% 105%, rgba(58, 34, 168, 0.12), transparent 70%),
-    radial-gradient(40% 35% at 30% 20%, rgba(117, 223, 245, 0.035), transparent 70%);
-  background-size: 263px 233px, 263px 233px, 263px 233px, 263px 233px, 263px 233px, 337px 257px, 419px 311px, auto, auto, auto;
-}
 
-/* Surfaces en verre sombre (DESIGN.md §2). Les cartes (« to2-card » : panel de parts.tsx, ui/card.tsx) prennent le
+/* Surfaces en verre sombre (DESIGN.md §2). Les cartes (« to2-card » : ui/card.tsx) prennent le
    fond --glass par leurs classes (bg-deep-space) ; ici, le flou. Une carte posée dans une carte ne refloute pas (coût, et le fond est
    déjà flouté). « surface-glass » : la même surface pour un élément neuf (barre supérieure, barre latérale, bulles « ⓘ »).
    Repli : sans backdrop-filter, toute surface passe à l'opaque 85 %. */
@@ -688,8 +670,8 @@ body { background: var(--space); }
 .planet[data-asleep] > :is(.pn-img, .pn-ring) { filter: grayscale(1) brightness(0.55); }
 
 /* ---------- Composants communs (lot D2 ; surfaces passées au verre sombre en 2.1.0, DESIGN.md v2.0) ----------
-   Cartes : surface deep-space (= verre), bord nebula-border, rayon 16, aucun reflet (classes de « panel », components/overview/parts.tsx ;
-   ui/card.tsx). États vide, erreur, chargement : components/ui/state.tsx. Les sélecteurs, boutons, puces et boutons « i » gardent leur apparence d'avant. */
+   Cartes : surface deep-space (= verre), bord nebula-border, rayon 16, aucun reflet (ui/card.tsx).
+   Les états vide, erreur et chargement des pages sont dans playful/ (Avis, Attente) ; il reste ici leurs couleurs, reprises par le thème clair candidat. */
 :root {
   --state-ink: var(--text-secondary);
   --state-ink-icon: #c7d2fe;
@@ -701,40 +683,9 @@ body { background: var(--space); }
   --state-error-title: #ffd1d5;
 }
 @layer components {
-  .to2-state { display: flex; align-items: flex-start; gap: 14px; padding: 16px 18px; border: 1px solid var(--nebula-border); border-radius: 16px; background: var(--deep-space); color: var(--foreground); text-align: left; }
-  /* dans une carte, le fond creusé : l'état ne se confond pas avec elle */
-  .to2-card .to2-state:not(.to2-state-error) { background: var(--cosmic-black); }
-  .to2-state-compact { gap: 10px; padding: 10px 12px; border-radius: 12px; }
-  .to2-state-icon { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 12px; background: var(--orbit-surface); color: var(--state-ink-icon); }
-  .to2-state-icon > svg { width: 20px; height: 20px; }
-  .to2-state-compact .to2-state-icon { width: 28px; height: 28px; border-radius: 8px; }
-  .to2-state-compact .to2-state-icon > svg { width: 16px; height: 16px; }
-  .to2-state-title { font-size: 14px; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
-  .to2-state-body { color: var(--state-ink); font-size: 13px; line-height: 1.55; overflow-wrap: anywhere; }
-  .to2-state-compact .to2-state-title { font-size: 12.5px; }
-  .to2-state-compact .to2-state-body { font-size: 12px; }
-  .to2-state-error { border-color: var(--state-error-edge); background: var(--state-error-bg); }
-  .to2-state-error .to2-state-icon { background: var(--state-error-wash); color: var(--signal-red); }
-  .to2-state-error .to2-state-title { color: var(--state-error-title); }
-  .to2-state-load .to2-state-icon { color: var(--state-ink); }
-  .to2-spin { width: 20px; height: 20px; border: 2px solid color-mix(in srgb, var(--state-ink) 25%, transparent); border-top-color: var(--state-ink); border-radius: 50%; }
-  .to2-state-compact .to2-spin { width: 14px; height: 14px; }
-  .to2-skeleton { display: grid; gap: 8px; margin-top: 10px; }
-  .to2-skeleton > i { display: block; height: 10px; border-radius: 5px; background: linear-gradient(90deg, var(--state-skeleton) 0%, var(--state-skeleton-lit) 50%, var(--state-skeleton) 100%); background-size: 200% 100%; }
-  .to2-skeleton > i:nth-child(1) { width: 92%; }
-  .to2-skeleton > i:nth-child(2) { width: 74%; }
-  .to2-skeleton > i:nth-child(3) { width: 48%; }
-
   /* bloc secondaire d'une carte (rosters) : plein, creusé quand il est posé dans une carte */
   .to2-inset { background: var(--deep-space); }
   .to2-card .to2-inset { background: var(--cosmic-black); }
-}
-/* tout est immobile avec les mouvements réduits : ces animations n'existent que sans cette préférence */
-@media (prefers-reduced-motion: no-preference) {
-  @keyframes to2-spin { to { transform: rotate(360deg); } }
-  @keyframes to2-skeleton { to { background-position: -200% 0; } }
-  .to2-spin { animation: to2-spin 0.9s linear infinite; }
-  .to2-skeleton > i { animation: to2-skeleton 1.6s cubic-bezier(0.42, 0, 0.58, 1) infinite; }
 }
 
 /* Vue d’ensemble, « Jour par jour » : la journée en cours est hachurée. */

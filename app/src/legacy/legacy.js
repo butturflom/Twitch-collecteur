@@ -2495,7 +2495,7 @@ const loginOf=s=>stripTw(s).toLowerCase().split(/[/?#\s]/)[0];
 async function runAddSearch(text){
   const seq=++addSeq,raw=String(text||'').trim();if(!raw){addSearch=null;renderSettings();return}
   const q=stripTw(raw).split(/[/?#]/)[0],login=loginOf(raw),valid=/^[a-z0-9_]{2,25}$/.test(login);
-  if(!apiReady()){addSearch={items:valid?[{login,name:login,unchecked:true}]:[],msg:valid?'':'Pseudo invalide : seulement des lettres, des chiffres et _. Configure l\'API Twitch plus bas pour chercher par nom.'};renderSettings();return}
+  if(!apiReady()){addSearch={items:valid?[{login,name:login,unchecked:true}]:[],msg:valid?'':'Pseudo invalide : seulement des lettres, des chiffres et _. Configure l\'API Twitch dans « Source et API » pour chercher par nom.'};renderSettings();return}
   addSearch={items:[],msg:'Recherche…'};renderSettings();
   try{
     const [ex,se]=await Promise.all([
@@ -2653,13 +2653,17 @@ function renderSettings(){
   const np=Object.keys(DB.presence).length,nm=Object.keys(DB.minutes).length;
   const d={mode:cfg.mode,modeNote:c?'Les données viennent du collecteur qui tourne sur ton PC et les envoie dans Supabase. La page se met à jour toute seule chaque minute, même ouverte sur un autre appareil.':'La page écoute elle-même les chats tant qu\'elle reste ouverte. Les données restent dans ce navigateur.',
     sbUrl:cfg.sbUrl||'',sbKey:cfg.sbKey||'',sbCode:cfg.sbCode||'',sbMsg:smsg.sb||(!c?'':!isCloud()?'Colle l\'URL et la clé publique du projet Supabase du collecteur.':cloud.err?'Erreur : '+cloud.err:cloud.last?`Connecté · dernière synchro il y a ${ago(cloud.last)}`+(cloud.status&&cloud.status.last_seen?` · collecteur vu il y a ${ago(cloud.status.last_seen)}`+(cloud.status.version?` (v${cloud.status.version})`:''):' · le collecteur n\'a encore rien envoyé')+dbSizeLbl()+(cfg.sbCode?'':' · sans le code, la liste des chaînes est en lecture seule'):'Connexion…'),
-    chans:cfg.chans.map(who),chanLimit:isCloud()?MAX_CLOUD_CHANS:null,chansMsg:smsg.chans,
+    sbEtat:!c?'local':!isCloud()?'vide':cloud.err?'erreur':cloud.last?'ok':'attente',
+    sbVu:cloud.last?`dernière synchro il y a ${ago(cloud.last)}`+(cloud.status&&cloud.status.last_seen?` · collecteur vu il y a ${ago(cloud.status.last_seen)}`:''):'',
+    chans:cfg.chans.map(x=>({...who(x),live:hasApi()&&liveData()&&!!(info[x]&&info[x].live)})),chanLimit:isCloud()?MAX_CLOUD_CHANS:null,chansMsg:smsg.chans,
     addSearch:addSearch?{msg:addSearch.msg||'',items:addSearch.items.map(x=>({login:x.login,name:x.name,img:x.img||'',live:!!x.live,viewers:x.viewers??null,lang:x.lang||'',game:x.g||'',unchecked:!!x.unchecked,followed:cfg.chans.includes(x.login)}))}:null,
     apiReady:apiReady(),pendingLocal:pendingLocal(),clientId:cfg.clientId||'',token:cfg.token||'',apiMsg:smsg.api||apiStatusLbl(),
+    apiEtat:!apiReady()?'vide':apiState==='ok'?'ok':apiState?'erreur':'attente',
     dbNote:c
     ?`Les données sont dans la base Supabase du collecteur ; ce navigateur en garde une copie pour s'afficher vite. ${priv} Dans la base, le détail par minute est gardé ${nJ(+RT.minutes||7)}, les présences ${nJ(+RT.presence||1)} en plus du jour en cours, les relevés de viewers ${nJ(+RT.snaps||3)} et les événements ${nJ(+RT.events||3)} (réglables dans config.json) ; mots et emotes, VOD et clips 30 jours ; réglages des chaînes et périodes d'écoute 60 jours. « Sauvegarde complète » enregistre cette copie ; « Tout effacer » la vide puis la retélécharge depuis la base.`
     :`Tout reste dans ce navigateur. ${priv} Le détail par minute est gardé 14 jours ; mots et emotes, relevés de viewers, VOD et clips 30 jours ; le reste 60 jours.`,
-    dbMsg:smsg.db||`${fmt(np)} lignes de présence · ${fmt(nm)} minutes · ${fmt(DB.snaps.length)} relevés de viewers · ${fmt(DB.events.length)} événements`};
+    dbMsg:smsg.db,dbLignes:{presence:np,minutes:nm,releves:DB.snaps.length,evenements:DB.events.length},
+    garde:c?{minutes:+RT.minutes||7,presence:+RT.presence||1,releves:+RT.snaps||3,evenements:+RT.events||3}:null};
   smsg.sb=smsg.api=smsg.db=''; // messages ponctuels : affichés une fois
   window.dispatchEvent(new CustomEvent('legacy:settings',{detail:d}));
 }
@@ -2792,6 +2796,7 @@ document.body.addEventListener('click',e=>{
 function settingsMode(m){return setMode(m).then(renderSettings)}
 async function saveSupabase(url,key,code){cfg.sbUrl=String(url||'').trim();cfg.sbKey=String(key||'').trim();cfg.sbCode=String(code||'').trim();saveCfg();
   if(isSecretKey(cfg.sbKey)){cfg.sbKey='';saveCfg();setSmsg('sb','C\'est la clé secrète : elle doit rester dans config.json sur ton PC. Colle ici la clé publique.');return}
+  if(cfg.mode!=='cloud')await setMode('cloud'); // relié depuis « Ce navigateur » : ses données restent dans leur propre base locale
   cloudReset();DB=freshDB();await idb.put(dbKey(),DB);cloud.err='';cloud.last=0;setSmsg('sb','Connexion…');applyMode();await cloudSync();renderSettings();render()}
 async function saveBoardCode(code){cfg.sbCode=String(code||'').trim();saveCfg();cloud.err='';cloud.last=0;setSmsg('sb','Connexion…');await cloudSync();renderSettings();render()}
 window.saveSupabase=saveSupabase;window.saveBoardCode=saveBoardCode;

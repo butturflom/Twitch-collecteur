@@ -190,8 +190,6 @@
   --color-zinc-900: var(--clair-second);
   --color-zinc-950: var(--clair-carte);
 }
-/* le ciel étoilé des pages est un décor du thème sombre */
-:root[data-theme="clair"] .to2-sky { display: none; }
 /* dessin des voisines : liens pleins, orbites un peu plus marquées */
 :root[data-theme="clair"] [data-surface="fond"] { --lien-opacite: 1; --orbite-opacite: 0.35; }
 :root[data-theme="clair"] .planet { box-shadow: 0 0 0 1.5px var(--clair-carte); }

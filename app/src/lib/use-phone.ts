@@ -12,5 +12,3 @@ function media(query: string) {
 }
 
 export const usePhone = media("(width < 640px)")
-/** Vrai à partir de 1024 px (le « lg » de Tailwind) : les onglets verticaux de Réglages passent à gauche du contenu. */
-export const useWide = media("(width >= 1024px)")

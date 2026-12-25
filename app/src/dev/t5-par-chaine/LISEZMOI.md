@@ -209,5 +209,10 @@ ce lot, faites en démo dans les deux thèmes : `CHANGELOG.md`, « Tableau de bo
 
 ## Clip d'après la version C (2.13.0, D25-6, 25/12)
 
-Le prototype s'ouvre sur **Clip** (`?page=clip`), en clair et en sombre. Mesures de ce lot, faites en démo dans les deux thèmes :
+Le prototype montre **Clip** (`?page=clip`), en clair et en sombre. Mesures de ce lot, faites en démo dans les deux thèmes :
 `CHANGELOG.md`, « Tableau de bord 2.13.0 ».
+
+## Réglages d'après la version C (2.14.0, D25-7, 25/12)
+
+Le prototype s'ouvre sur **Réglages** (`?page=settings`), en clair et en sombre. Mesures de ce lot, faites en démo dans les deux
+thèmes : `CHANGELOG.md`, « Tableau de bord 2.14.0 ».

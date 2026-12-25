@@ -88,7 +88,7 @@ function StatusPill() {
  *  de la vitrine, commandes passées à la ligne) est publié dans --bandeau-h pour que la Carte garde sa place dans la fenêtre. */
 const HAUTEUR_CARTE = (): number => (window.innerWidth <= 600 ? 121 : 58)
 
-export function AppHeader({ title, page, onMenu }: { title: string; /** la Vue d'ensemble a une largeur à elle ; la Carte une hauteur fixe */ page?: "autre" | "carte"; onMenu: () => void }) {
+export function AppHeader({ title, carte, onMenu }: { title: string; /** la Carte : hauteur fixe, titre à la couleur de son fond */ carte?: boolean; onMenu: () => void }) {
   const ref = useRef<HTMLElement>(null)
   useEffect(() => {
     const barre = ref.current
@@ -103,7 +103,7 @@ export function AppHeader({ title, page, onMenu }: { title: string; /** la Vue d
   }, [])
   // Sous 1024 px, les filtres passent en tête du contenu (App.tsx) ; sous 640 px, l'état du collecteur prend sa propre ligne.
   return (
-    <header ref={ref} className="pi pi-tete" data-page={page} data-vitrine={VITRINE ? "" : undefined}>
+    <header ref={ref} className="pi pi-tete" data-page={carte ? "carte" : undefined} data-vitrine={VITRINE ? "" : undefined}>
       {VITRINE && <VitrineBandeau />}
       <button type="button" className="pi-btn pi-clair pi-rond pi-menu-btn" aria-label="Ouvrir la navigation" onClick={onMenu}><Ic n="menu" /></button>
       <h1>{title}</h1>

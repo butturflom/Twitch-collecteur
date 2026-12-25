@@ -1242,3 +1242,16 @@ La page Clip prend le nouvel habillage « Playful Intelligence », d'après sa m
 - **Ménage** : les anciens tableaux, cartes de chiffres et badges que Clip était la dernière à utiliser sont retirés du code. Seuls Réglages et la Carte gardent l'ancien habillage.
 - **Thème clair** : repris d'après C, toujours désactivé en production. En démo : `?demo=clip&theme=clair`.
 - **Poids** : `twitch-overlap.html` passe de 2,78 à 2,93 Mo (quatre images de plus).
+
+## Tableau de bord 2.14.0 (25/12/2026)
+
+La page Réglages prend le nouvel habillage « Playful Intelligence », d'après sa maquette validée (`design/oads/REFERENCE-VISUELLE-C.md`, §4 septies). Mêmes réglages, mêmes données : aucun calcul ni requête modifié. **`schema.sql` n'est pas à rejouer** ; collecteur inchangé.
+
+- **Chaînes** : en tête, un pupitre avec le nombre de chaînes suivies et les places libres (jauge sur 100). « Ajouter un streamer » et « Ajouter plusieurs » s'ouvrent à côté. La liste prend toute la largeur, en colonnes, avec les chaînes en direct ; retirer une chaîne demande toujours une confirmation. Les suggestions d'après les raids sont repliées sous la liste, dix par dix.
+- **Source et API** : deux prises montrent l'état réel de la liaison (base et API Twitch), toujours écrit aussi en mots : reliée, en attente, en erreur, à configurer.
+- **Données** : la copie de ce navigateur (sauvegarde, restauration, resynchronisation), son contenu en quatre chiffres, les rapports, et la zone de danger à part.
+- **Corrigé** : quand le tableau de bord est en mode local, le formulaire de la base Supabase était caché et rien ne permettait plus de la relier depuis la page. Il est toujours affiché, et « Se connecter » passe sur la base. Les données locales restent à part ; « Revenir au mode local » est proposé tant que la base n'a jamais répondu.
+- **Lisibilité** : aucun texte sous 12 px, zones cliquables d'au moins 36 px, contrastes d'au moins 4,5:1 (3:1 pour les grands textes), de 320 à 1672 px de large. Au clavier, le curseur ne se perd plus quand un bouton disparaît.
+- **Ménage** : les états communs, cartes et onglets verticaux que Réglages était la dernière à utiliser sont retirés du code, avec le ciel étoilé des anciennes pages. Seule la Carte garde l'ancien habillage.
+- **Thème clair** : repris d'après C, toujours désactivé en production. En démo : `?demo=settings&theme=clair`.
+- **Poids** : `twitch-overlap.html` passe de 2,93 à 3,17 Mo (quatre images de plus).

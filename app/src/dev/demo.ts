@@ -2,9 +2,9 @@
 // Remplace les données de la vue d'ensemble par un jeu fictif, pour travailler le design sans vraie base.
 // N'est jamais inclus dans le build (main.tsx ne l'importe que si import.meta.env.DEV).
 import { VITRINE } from "@/lib/mode-vitrine"
-import type { PeriodInfo, ClipTabData, LiveRun, LiveToday, ChannelHistory, ChannelSticky, NetworkHistory, PeriodReach, LineSpec, RostersData, ChannelData, ChatData, FlowsData, GameData, OverlapData, OverviewData, StatusData, TopStreamerRow, InvestedCommunityRow, RaidExchanges, RaidPartner, RaidBilans, RaidBilanRow, RaidFactRows } from "@/legacy/bridge"
+import type { PeriodInfo, ClipTabData, LiveRun, LiveToday, ChannelHistory, ChannelSticky, NetworkHistory, PeriodReach, LineSpec, RostersData, SettingsData, ChannelData, ChatData, FlowsData, GameData, OverlapData, OverviewData, StatusData, TopStreamerRow, InvestedCommunityRow, RaidExchanges, RaidPartner, RaidBilans, RaidBilanRow, RaidFactRows } from "@/legacy/bridge"
 
-declare global { interface Window { renderOverview?: (q: unknown) => void; renderChannel?: (q: unknown) => void; renderChat?: (q: unknown) => void; renderClip?: (q: unknown) => void; renderGame?: (q: unknown) => void; renderOverlap?: (q: unknown) => void; renderFlows?: (q: unknown) => void; renderRosters?: (q: unknown) => void; channelHistory?: (c: string, days: number) => Promise<ChannelHistory | null>; periodReach?: (chans: string[], days: number) => Promise<PeriodReach | null>; networkHistory?: (days: number) => Promise<NetworkHistory | null>; statusOf?: () => StatusData; periodInfo?: () => PeriodInfo } }
+declare global { interface Window { renderOverview?: (q: unknown) => void; renderChannel?: (q: unknown) => void; renderChat?: (q: unknown) => void; renderClip?: (q: unknown) => void; renderGame?: (q: unknown) => void; renderSettings?: () => void; renderOverlap?: (q: unknown) => void; renderFlows?: (q: unknown) => void; renderRosters?: (q: unknown) => void; channelHistory?: (c: string, days: number) => Promise<ChannelHistory | null>; periodReach?: (chans: string[], days: number) => Promise<PeriodReach | null>; networkHistory?: (days: number) => Promise<NetworkHistory | null>; statusOf?: () => StatusData; periodInfo?: () => PeriodInfo } }
 
 // Catalogue unique des chaînes fictives (thème « espace »), réutilisé partout : Carte, Audiences, Par chaîne, Vue d'ensemble, Rosters.
 // Aucun nom ne désigne un vrai compte. Champs : login, couleur, nom affiché, groupe de la Carte, viewers en direct (null : hors ligne),
@@ -947,6 +947,87 @@ function networkDemo(days: number): NetworkHistory {
   return { days: list, top: [who("orbitale", "#3987e5", 98432 * n, 14520), who("perseide", "#d95926", 71204 * n, 6230), who("cassiope", "#199e70", 52310 * n, 5870), who("novae", "#c98500", 24172 * n, 2232)] }
 }
 
+// ---------- Réglages ----------
+// Tout est simulé en mémoire : aucune adresse n'est appelée, rien n'est écrit. Paramètres : &base=local|vide|attente|erreur|refus (relié
+// sinon), &api=non|erreur|attente, &chaines=40 (chaînes en plus) ou &chaines=0 (aucune), &copie=vide ; pour les suggestions, &raids=vide|non|erreur|attente.
+type EtatBase = SettingsData["sbEtat"]
+const REG_MAX = 100
+/** Chaînes que la recherche trouve en plus des chaînes suivies : mêmes raideurs que sur Par chaîne et Audiences, toutes fictives. */
+const REG_AUTRES: { login: string; name: string; viewers: number | null; game: string; lang: string }[] = [
+  { login: "magellan", name: "Magellan", viewers: 2640, game: "Astro Tactique", lang: "fr" },
+  { login: "capella_nord", name: "Capella Nord", viewers: null, game: "", lang: "fr" },
+  { login: "phobos22", name: "Phobos 22", viewers: 410, game: "Discussion", lang: "fr" },
+  { login: "la_station_du_dimanche_soir", name: "La station du dimanche soir", viewers: null, game: "", lang: "fr" },
+  { login: "orion_radio", name: "Orion Radio", viewers: 1120, game: "Discussion", lang: "fr" },
+  { login: "port_cosmos", name: "Port Cosmos", viewers: 96, game: "Arène Stellaire", lang: "en" },
+]
+function installReglages() {
+  const q = new URLSearchParams(location.search), plus = q.get("chaines")
+  let base: EtatBase = (["local", "vide", "attente", "erreur"] as const).find((x) => x === q.get("base")) ?? "ok"
+  let api: SettingsData["apiEtat"] = q.get("api") === "non" ? "vide" : (["erreur", "attente"] as const).find((x) => x === q.get("api")) ?? "ok"
+  let chans = plus === "0" ? [] : [...CAT.map((x) => x.c), ...Array.from({ length: Math.min(REG_MAX - CAT.length, Number(plus) || 0) }, (_, i) => `etape_${String(i + 1).padStart(2, "0")}`)]
+  let chansMsg = q.get("base") === "refus" ? "Échec du retrait : le code du tableau de bord est refusé par la base." : ""
+  let msg = { sb: "", api: "", db: "" }, cherche: SettingsData["addSearch"] = null, rien = q.get("copie") === "vide"
+  const nuage = () => base !== "local", relie = () => base !== "local" && base !== "vide"
+  const SB: Record<EtatBase, string> = {
+    local: "", attente: "Connexion…", vide: "Colle l'URL et la clé publique du projet Supabase du collecteur.", erreur: "Erreur : la base n'a pas répondu (délai dépassé)",
+    ok: "Connecté · dernière synchro il y a 20 s · collecteur vu il y a 1 min · base 212 Mo / 500",
+  }
+  const API = { vide: "API non configurée.", ok: "API connectée.", erreur: "Erreur : jeton refusé (401), régénère-le dans Réglages", attente: "API configurée, test au prochain démarrage." }
+  const envoyer = () => {
+    const cat = new Map(CAT.map((x) => [x.c, x]))
+    window.dispatchEvent(new CustomEvent<SettingsData>("legacy:settings", { detail: {
+      mode: nuage() ? "cloud" : "local", modeNote: "",
+      sbUrl: relie() ? "https://exemple-fictif.supabase.co" : "", sbKey: relie() ? "sb_publishable_exemple" : "", sbCode: relie() ? "exemple" : "",
+      sbMsg: msg.sb || SB[base], sbEtat: base, sbVu: base === "ok" ? "dernière synchro il y a 20 s · collecteur vu il y a 1 min" : "",
+      chans: chans.map((c) => ({ c, color: cat.get(c)?.color ?? "#8a8a93", img: "", live: base === "ok" && cat.get(c)?.v != null })), chanLimit: relie() ? REG_MAX : null, chansMsg,
+      addSearch: cherche && { ...cherche, items: cherche.items.map((x) => ({ ...x, followed: chans.includes(x.login) })) },
+      apiReady: api !== "vide", apiEtat: api, pendingLocal: [], clientId: api === "vide" ? "" : "identifiant-fictif", token: api === "vide" ? "" : "exemple", apiMsg: msg.api || API[api],
+      dbNote: nuage() ? "Les données sont dans la base Supabase du collecteur ; ce navigateur en garde une copie pour s'afficher vite. Le texte des messages n'est jamais stocké, et les pseudos sont remplacés par une empreinte. Dans la base, le détail par minute est gardé 7 jours, les présences 1 jour en plus du jour en cours, les relevés de viewers 3 jours et les événements 3 jours (réglables dans config.json)." : "Tout reste dans ce navigateur. Le texte des messages n'est jamais stocké, et les pseudos sont remplacés par une empreinte. Le détail par minute est gardé 14 jours ; le reste 30 ou 60 jours.",
+      dbMsg: msg.db, dbLignes: rien ? { presence: 0, minutes: 0, releves: 0, evenements: 0 } : { presence: 48216, minutes: 7604, releves: 3128, evenements: 1942 },
+      garde: nuage() ? { minutes: 7, presence: 1, releves: 3, evenements: 3 } : null,
+    } }))
+    msg = { sb: "", api: "", db: "" } // messages ponctuels : affichés une fois, comme dans l'ancien code
+  }
+  const attendre = (ms: number) => new Promise((f) => setTimeout(f, ms))
+  const ajouter = (l: string[]) => { const n = l.filter((c) => !chans.includes(c)), place = relie() ? REG_MAX - chans.length : Infinity, ok = n.slice(0, place); chans = [...chans, ...ok]; return ok }
+  window.renderSettings = envoyer
+  window.runAddSearch = async (texte) => {
+    const t = texte.trim().toLowerCase().replace(/^(https?:\/\/)?(www\.)?twitch\.tv\//, "").replace(/^@/, "")
+    if (!t) { cherche = null; return envoyer() }
+    const valide = /^[a-z0-9_]{2,25}$/.test(t)
+    if (api === "vide") { cherche = { msg: valide ? "" : "Pseudo invalide : seulement des lettres, des chiffres et _. Configure l'API Twitch dans « Source et API » pour chercher par nom.", items: valide ? [{ login: t, name: t, img: "", live: false, viewers: null, lang: "", game: "", unchecked: true, followed: false }] : [] }; return envoyer() }
+    cherche = { msg: "Recherche…", items: [] }
+    envoyer()
+    await attendre(350)
+    if (api === "erreur") { cherche = { msg: "Recherche impossible (jeton refusé). Tu peux quand même ajouter le pseudo tel quel :", items: [{ login: t, name: t, img: "", live: false, viewers: null, lang: "", game: "", unchecked: true, followed: false }] }; return envoyer() }
+    const tout = [...CAT.map((x) => ({ login: x.c, name: x.nom, viewers: x.v, game: x.game, lang: "fr" })), ...REG_AUTRES]
+    const items = tout.filter((x) => x.login.includes(t) || x.name.toLowerCase().includes(t)).slice(0, 8).map((x) => ({ ...x, img: "", live: x.viewers != null, unchecked: false, followed: false }))
+    cherche = { msg: items.length ? "" : `Aucun streamer trouvé pour « ${texte.trim()} ».`, items }
+    envoyer()
+  }
+  window.addFromSearch = (login) => { chansMsg = ajouter([login]).length ? `${login} ajoutée (démo : rien n'est envoyé).` : ""; envoyer() }
+  window.removeChan = (c) => { chans = chans.filter((x) => x !== c); chansMsg = `${c} retirée (démo : rien n'est envoyé).`; envoyer() }
+  window.addChanList = (texte) => {
+    const t = [...new Set(texte.split(/[\s,;]+/).filter(Boolean).map((x) => x.replace(/^(https?:\/\/)?(www\.)?twitch\.tv\//i, "").replace(/^@/, "").toLowerCase()))]
+    const bons = t.filter((x) => /^[a-z0-9_]{2,25}$/.test(x)), invalid = t.filter((x) => !bons.includes(x)), neufs = bons.filter((x) => !chans.includes(x)), mis = ajouter(neufs)
+    chansMsg = ""
+    envoyer()
+    const over = neufs.slice(mis.length), rest = [...invalid, ...over].join("\n")
+    const report = [mis.length ? `${mis.length} ajoutée(s)` : "Aucune chaîne ajoutée", bons.length - neufs.length ? `${bons.length - neufs.length} déjà suivie(s)` : "", invalid.length ? `pseudo(s) invalide(s) : ${invalid.join(", ")}` : "", over.length ? `au-delà de la limite de ${REG_MAX} : ${over.join(", ")}` : ""].filter(Boolean).join(" · ")
+    return { added: mis.length, already: bons.length - neufs.length, invalid, over, result: relie() && mis.length ? attendre(900).then(() => ({ rest, report, tone: rest ? "bad" as const : "good" as const })) : null }
+  }
+  const relier = async () => { msg.sb = "Connexion…"; envoyer(); await attendre(700); base = "ok"; envoyer() }
+  window.saveSupabase = relier
+  window.saveBoardCode = relier
+  window.settingsMode = async (m) => { base = m === "local" ? "local" : "vide"; envoyer() }
+  window.genToken = async () => { msg.api = "Génération…"; envoyer(); await attendre(700); api = "ok"; msg.api = "API connectée. Jeton simulé : aucune demande n'est partie vers Twitch."; envoyer(); return true }
+  window.exportDb = () => { msg.db = "Démo : la sauvegarde n'est pas produite ici."; envoyer() }
+  window.importDbFile = async () => { msg.db = "Sauvegarde restaurée (démo : le fichier n'a pas été lu)."; envoyer() }
+  window.forceFullResync = async () => { await attendre(900); return true }
+  window.resetDb = async () => { rien = true; envoyer(); if (relie()) { await attendre(900); rien = false; envoyer() } }
+}
+
 export function installDemo() {
   // l'ancien code se charge après le premier rendu : on remplace ses fonctions dès qu'elles existent
   const id = setInterval(() => {
@@ -1066,9 +1147,15 @@ export function installDemo() {
     window.raidSuggestions = async () => {
       const m = new URLSearchParams(location.search).get("raids")
       if (m === "non") return null
+      if (m === "erreur") throw new Error("la base n'a pas répondu (délai dépassé)")
+      if (m === "attente") return new Promise(() => {})
       const h = 3600e3, now = Date.now()
-      const mk = (i: number, raids: number, viewers: number, to: string[]) => ({ c: "voisine_demo_" + i, raids, viewers, to, last: now - i * 20 * h })
-      return { since: now - 4 * 24 * h, items: m === "vide" ? [] : [mk(1, 3, 5400, ["orbitale", "perseide", "cassiope", "novae"]), mk(2, 1, 1250, ["orbitale"]), ...Array.from({ length: 12 }, (_, i) => mk(i + 3, 2, 300 - i * 20, ["cassiope"]))] }
+      const L: [string, number, number, string[]][] = [
+        ["magellan", 3, 5400, ["orbitale"]], ["orion_radio", 4, 1840, ["quasar", "lyrae", "zenith", "helios"]], ["la_station_du_dimanche_soir", 1, 1250, ["orbitale"]], ["capella_nord", 2, 560, ["orbitale", "novae"]],
+        ["triton_sud", 2, 350, ["orbitale", "ganymede"]], ["phobos22", 1, 255, ["orbitale"]], ["callisto_b", 1, 165, ["orbitale"]], ["vega_plateau", 1, 120, ["orbitale"]], ["mira_en_orbite", 2, 90, ["borealis"]],
+        ["port_cosmos", 2, 64, ["lyrae"]], ["iris_nova", 1, 58, ["zenith"]], ["halo_ouest", 1, 31, ["borealis"]],
+      ]
+      return { since: now - 15 * 24 * h, items: m === "vide" ? [] : L.map(([c, raids, viewers, to], k) => ({ c, raids, viewers, to, last: now - (k + 3) * 20 * h })) }
     }
     window.renderRosters = () => window.dispatchEvent(new CustomEvent("legacy:rosters", { detail: rostersDemo() }))
     // pilule d'état : collecteur en ligne ; ?demo&etat=erreur : synchro et API en échec (problèmes affichés avant l'état)
@@ -1082,9 +1169,7 @@ export function installDemo() {
     }
     if (t === "map") seedMap()
     if (t === "rosters" || VITRINE) seedRosters() // vitrine : la page Rosters est remplie dès l'arrivée
-    // ?demo=settings&chaines=40 : ajoute des chaînes fictives pour voir la liste défiler
-    const n = Number(new URLSearchParams(location.search).get("chaines"))
-    if (t === "settings" && n > 0) window.addChanList?.(Array.from({ length: n }, (_, i) => `chaine_demo_${i + 1}`).join(" "))
+    installReglages()
     // les anciennes adresses des onglets Chevauchement et Flux mènent à Audiences
     const old = t === "overlap" || t === "flows" || t === "flows-map"
     window.showTab?.(old || t === "audiences" ? "audiences" : t === "channel" || t === "chat" || t === "clip" || t === "game" || t === "rosters" || t === "settings" || t === "map" ? t : "overview")
