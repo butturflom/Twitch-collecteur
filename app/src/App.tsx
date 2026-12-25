@@ -39,9 +39,9 @@ const firstTab = (): TabId => {
 
 /** Pages passées à la direction Playful Intelligence (playful/playful.css) : son fond, sa largeur, et leur plage à côté de leurs onglets.
  *  Les autres y passeront une à une. */
-const PI_TABS: TabId[] = ["overview", "audiences", "rosters", "channel", "game"]
+const PI_TABS: TabId[] = ["overview", "audiences", "rosters", "channel", "game", "chat"]
 /** Onglets qui montrent le ciel étoilé (la Carte a le sien). */
-const SKY_TABS: TabId[] = ["chat", "clip", "settings"]
+const SKY_TABS: TabId[] = ["clip", "settings"]
 
 /** La ligne de période sous le titre : la plage des relevés détaillés. Les pages de la direction Playful Intelligence ont la leur. */
 const periodLine = (p: PeriodInfo) => (p.key === "today" ? p.range : `${p.label} : ${p.range[0].toLowerCase()}${p.range.slice(1)}`)

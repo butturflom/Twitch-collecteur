@@ -24,6 +24,7 @@ export function heures(x0: number, x1: number, place: number) {
 
 /** Vue tableau : les séries regroupées en 150 tranches au plus (moyenne de chaque tranche). */
 export function Valeurs({ spec, label }: { spec: LineSpec; label: string }) {
+  const dit = (v: number) => (spec.pct ? `${val(v)}\u00a0%` : val(v))
   type R = [number, (number | null)[]]
   const rows = useMemo<R[]>(() => {
     const all = spec.series.flatMap((s) => s.pts.filter((p) => p[1] != null).map((p) => p[0]))
@@ -38,7 +39,7 @@ export function Valeurs({ spec, label }: { spec: LineSpec; label: string }) {
     })
     return [...map].sort((a, b) => b[0] - a[0])
   }, [spec])
-  const cols: Colonne<R>[] = [{ tete: "Quand", gauche: true, cell: (r) => nb(when(r[0])) }, ...spec.series.map((s, i): Colonne<R> => ({ tete: s.name, cell: (r) => (r[1][i] == null ? "—" : val(r[1][i]!)) }))]
+  const cols: Colonne<R>[] = [{ tete: "Quand", gauche: true, cell: (r) => nb(when(r[0])) }, ...spec.series.map((s, i): Colonne<R> => ({ tete: s.name, cell: (r) => (r[1][i] == null ? "—" : dit(r[1][i]!)) }))]
   return (
     <div className="pi-graph">
       {rows.length ? <div className="pi-defile" role="region" tabIndex={0} aria-label={`${label}, tableau`}><Tableau serre cols={cols} rows={rows} cle={(r) => String(r[0])} /></div> : <p className="pi-rien">Pas encore de données sur cette période.</p>}
@@ -66,7 +67,7 @@ const Grille = ({ max, Y, G, w, u }: { max: number; Y: (v: number) => number; G:
 )
 
 /** Où mène une touche sur un graphique de n points ; undefined : touche sans effet. */
-const versPoint = (e: KeyboardEvent, i: number, n: number, pas: number) => {
+export const versPoint = (e: KeyboardEvent, i: number, n: number, pas: number) => {
   const but = { ArrowRight: i + pas, ArrowUp: i + pas, ArrowLeft: i - pas, ArrowDown: i - pas, PageUp: i + 6 * pas, PageDown: i - 6 * pas, Home: 0, End: n - 1 }[e.key]
   if (but == null) return undefined
   e.preventDefault()

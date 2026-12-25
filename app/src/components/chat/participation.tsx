@@ -1,59 +1,87 @@
-// Chat → onglet « Participation » : participation du chat pendant les lives, avec ou sans pub déclarée, modération du chat.
-// Ces trois tableaux étaient dans la Vue d'ensemble (annotations de l'atelier du 09/12, IDEES.md A1) : déplacés tels quels, aucun calcul
-// changé. Données brutes : partData, brandOf et modData dans legacy.js, passées par l'événement legacy:chat ; fenêtres 7 jours,
-// 30 jours et Tout : résumés quotidiens lus ici (window.channelParticipation, participationRange, periodReach, channelModeration).
-import { useEffect, useState } from "react"
-import { ChannelCell, DataTable, Delta, Empty, Section, heat, type Col } from "@/components/overview/parts"
-import { LoadingState } from "@/components/ui/state"
+// Chat → « Participation » : participation du chat pendant les lives, avec ou sans pub déclarée, modération du chat. Toujours sur toutes
+// les chaînes affichées, même quand une seule est choisie. Déplacés de la Vue d'ensemble (atelier du 09/12, IDEES.md A1).
+// Données brutes : partData, brandOf et modData dans legacy.js, passées par l'événement legacy:chat ; fenêtres 7 jours, 30 jours et
+// Tout : résumés quotidiens lus ici (window.channelParticipation, participationRange, periodReach, channelModeration).
+import { useEffect, useState, type ReactNode } from "react"
+import { Lecture } from "@/components/channel/listes"
+import { API_NOTE } from "@/components/shared/blocks"
 import { ShareButton } from "@/components/share"
-import { fmt, fmt1, pct } from "@/lib/format"
+import { fmt, fmt1, pct, signedPct } from "@/lib/format"
 import { moderationRange, moderationRows } from "@/lib/moderation"
 import { ROLLUP_SPAN, addDays, daysBetween, memo, once } from "@/lib/rollup-memo"
 import { readByLots } from "@/lib/reach"
 import { dayKey } from "@/lib/time"
+import { Fenetre, Info, nb, Qui, Tableau, Titre, type Colonne } from "@/playful/briques"
+import { Ic, type NomIcone } from "@/playful/icones"
+import { Planete } from "@/playful/planete"
 import { usePeriodInfo, type BrandRow, type ChannelModeration, type ChatData, type ModRow, type PartRow, type Who } from "@/legacy/bridge"
+import { teintee } from "./comparaison"
 
-const maxOf = <T,>(a: T[], f: (x: T) => number | null) => Math.max(0, ...a.map((x) => f(x) ?? 0)) || 1
-const nf = (x: number | null, f: (n: number) => string) => (x != null && isFinite(x) ? f(x) : "—")
+const nf = (x: number | null, f: (n: number) => string) => (x != null && isFinite(x) ? nb(f(x)) : "—")
 
-function Participation({ rows }: { rows: PartRow[] }) {
-  const mP = maxOf(rows, (r) => r.perMin), mK = maxOf(rows, (r) => r.msgK), mI = maxOf(rows, (r) => r.inter)
-  const cols: Col<PartRow>[] = [
-    { head: "Chaîne", left: true, cell: (r) => <ChannelCell who={r} limited={r.limited} /> },
-    { head: "Viewers moyens en live", cell: (r) => fmt(r.avgV) },
-    { head: "Écrivent chaque minute", title: "Viewers actifs différents par minute ÷ viewers", cell: (r) => pct(r.perMin), style: (r) => heat((r.perMin / mP) * 0.4) },
-    { head: "Msg/min pour 1 000 viewers", cell: (r) => fmt1(r.msgK), style: (r) => heat((r.msgK / mK) * 0.4) },
-    { head: "Actifs de la période ÷ viewers moyens", title: "Tous ceux qui ont écrit sur la période, comparés au nombre moyen de viewers à un instant", cell: (r) => pct(r.uniq) },
-    { head: "Réactions", cell: (r) => pct(r.react) },
-    { head: "Interactions", cell: (r) => pct(r.inter), style: (r) => (r.inter != null ? heat((r.inter / mI) * 0.4) : undefined) },
+/** Marque « chat limité » : le détail s'ouvre dans une fenêtre, pour se lire aussi au clavier et au doigt. */
+const Limite = ({ r }: { r: { c: string; limited: string } }) => (
+  <Fenetre titre={`Chat limité : ${r.c}`} bouton={<button type="button" className="pi-lim" aria-label={`Chat limité pendant la période, ${r.c} : ${r.limited}`} title={`Chat limité pendant la période : ${r.limited}`}><Ic n="horloge" /></button>}>
+    <p>Chat limité pendant la période{"\u00a0"}: {r.limited}. Ça réduit le nombre de messages sans refléter l’envie d’écrire.</p>
+  </Fenetre>
+)
+const Chaine = <R extends Who & { limited: string }>(): Colonne<R> => ({ tete: "Chaîne", gauche: true, cell: (r) => <span className="pi-qui-l"><Qui who={r} />{r.limited && <Limite r={r} />}</span> })
+
+/** Un tableau de l'onglet : titre, méthode dans le « ⓘ », partage, ce qui change la lecture des chiffres, puis le contenu. */
+const Bloc = ({ titre, icone, methode, partage, note, limite, children }: { titre: string; icone: NomIcone; methode?: string; partage?: ReactNode; note?: string; /** une ligne au moins porte la marque « chat limité » */ limite?: boolean; children: ReactNode }) => (
+  <div role="region" aria-label={titre} className="pi-carte pi-bloc pi-section pi-cases">
+    <Titre icone={icone} info={methode && <Info titre={titre} label="Comment c’est calculé"><p>{nb(methode)}</p></Info>} fin={partage}>{titre}</Titre>
+    {note && <p className="pi-note">{nb(note)}</p>}
+    {limite && <p className="pi-note"><span className="pi-lim" aria-hidden><Ic n="horloge" /></span><b>chat limité</b> pendant la période (mode lent, abonnés seuls…){"\u00a0"}: ça réduit le nombre de messages sans refléter l’envie d’écrire.</p>}
+    {children}
+  </div>
+)
+const Vide = ({ children }: { children: ReactNode }) => <p className="pi-expl">{children}</p>
+
+function Participations({ rows }: { rows: PartRow[] }) {
+  const cols: Colonne<PartRow>[] = [
+    Chaine<PartRow>(),
+    { tete: "Viewers moyens en live", cell: (r) => nb(fmt(r.avgV)) },
+    teintee(rows, "Écrivent chaque minute", (r) => r.perMin, "Viewers actifs différents par minute ÷ viewers"),
+    teintee(rows, nb("Msg/min pour 1 000 viewers"), (r) => r.msgK, undefined, fmt1),
+    { tete: "Actifs de la période ÷ viewers moyens", titre: "Tous ceux qui ont écrit sur la période, comparés au nombre moyen de viewers à un instant", cell: (r) => nb(pct(r.uniq)) },
+    { tete: "Réactions", cell: (r) => nb(pct(r.react)) },
+    teintee(rows, "Interactions", (r) => r.inter),
   ]
-  return <DataTable limit={10} cols={cols} rows={rows} rowKey={(r) => r.c} />
+  return <Tableau limite={10} cols={cols} rows={rows} cle={(r) => r.c} label="Participation du chat pendant les lives" />
 }
 
-function Brand({ rows }: { rows: BrandRow[] }) {
-  const cols: Col<BrandRow>[] = [
-    { head: "Chaîne", left: true, cell: (r) => <ChannelCell who={r} link={false} /> },
-    { head: "Msg/min pour 1 000 viewers, avec pub", cell: (r) => fmt1(r.with.msgK) },
-    { head: "Sans pub", cell: (r) => fmt1(r.without.msgK) },
-    { head: "Écart", cell: (r) => <Delta after={r.with.msgK} before={r.without.msgK} /> },
-    { head: "Écrivent chaque minute, avec pub", cell: (r) => pct(r.with.perMin) },
-    { head: "Sans pub", key: "sans-pub-ecrivent", cell: (r) => pct(r.without.perMin) },
+/** L'écart avec et sans pub. Entre −2 % et +2 %, ni hausse ni baisse. */
+function Ecart({ avec, sans }: { avec: number | null; sans: number | null }) {
+  if (sans == null || !isFinite(sans) || sans <= 0) return "—"
+  if (avec == null || !isFinite(avec)) return "en cours"
+  const x = avec / sans - 1
+  return <span className="pi-ecart" data-sens={x > 0.02 ? "plus" : x < -0.02 ? "moins" : undefined}>{nb(signedPct(x))}</span>
+}
+
+function Pub({ rows }: { rows: BrandRow[] }) {
+  const cols: Colonne<BrandRow>[] = [
+    { tete: "Chaîne", gauche: true, cell: (r) => <span className="pi-qui"><Planete {...r} /><span>{r.c}</span></span> },
+    { tete: nb("Msg/min pour 1 000 viewers, avec pub"), cell: (r) => nf(r.with.msgK, fmt1) },
+    { tete: "Sans pub", cell: (r) => nf(r.without.msgK, fmt1) },
+    { tete: "Écart", cell: (r) => <Ecart avec={r.with.msgK} sans={r.without.msgK} /> },
+    { tete: "Écrivent chaque minute, avec pub", cell: (r) => nb(pct(r.with.perMin)) },
+    { tete: "Sans pub", cell: (r) => nb(pct(r.without.perMin)) },
   ]
-  return <DataTable limit={10} cols={cols} rows={rows} rowKey={(r) => r.c} />
+  return <Tableau limite={10} cols={cols} rows={rows} cle={(r) => r.c} label="Avec ou sans pub déclarée" />
 }
 
 function Moderation({ rows, noDel }: { rows: ModRow[]; noDel: boolean }) {
-  const mR = maxOf(rows, (r) => r.rate), mD = maxOf(rows, (r) => r.drate)
-  const cols: Col<ModRow>[] = [
-    { head: "Chaîne", left: true, cell: (r) => <ChannelCell who={r} limited={r.limited} /> },
-    { head: "Bans", cell: (r) => nf(r.ban, fmt) },
-    { head: "Timeouts", cell: (r) => nf(r.to, fmt) },
-    { head: "Messages supprimés", title: "Messages supprimés un par un par un modérateur ou un bot", cell: (r) => (noDel ? "—" : nf(r.del, fmt)) },
-    { head: "Chat vidé", title: "Chat entièrement vidé par un modérateur (/clear)", cell: (r) => nf(r.clr, fmt) },
-    { head: "Sanctions / 1 000 msg", title: "(Bans + timeouts) ÷ messages, depuis le début du relevé", cell: (r) => nf(r.rate, fmt1), style: (r) => (r.rate != null ? heat((r.rate / mR) * 0.4) : undefined) },
-    { head: "Supprimés / 1 000 msg", title: "Messages supprimés ÷ messages, depuis le début du relevé", cell: (r) => nf(r.drate, fmt1), style: (r) => (r.drate != null ? heat((r.drate / mD) * 0.4) : undefined) },
+  const cols: Colonne<ModRow>[] = [
+    Chaine<ModRow>(),
+    { tete: "Bans", cell: (r) => nf(r.ban, fmt) },
+    { tete: "Timeouts", cell: (r) => nf(r.to, fmt) },
+    { tete: "Messages supprimés", titre: "Messages supprimés un par un par un modérateur ou un bot", cell: (r) => (noDel ? "—" : nf(r.del, fmt)) },
+    { tete: "Chat vidé", titre: "Chat entièrement vidé par un modérateur (/clear)", cell: (r) => nf(r.clr, fmt) },
+    teintee(rows, nb("Sanctions / 1 000 msg"), (r) => r.rate, "(Bans + timeouts) ÷ messages, depuis le début du relevé", fmt1),
+    teintee(rows, nb("Supprimés / 1 000 msg"), (r) => r.drate, "Messages supprimés ÷ messages, depuis le début du relevé", fmt1),
   ]
-  return <DataTable limit={10} cols={cols} rows={rows} rowKey={(r) => r.c} />
+  return <Tableau limite={10} cols={cols} rows={rows} cle={(r) => r.c} label="Modération du chat" />
 }
 
 interface RollPart { rows: PartRow[]; from: string; to: string }
@@ -154,42 +182,43 @@ function useRollupMod(key: string | undefined, todayD: string | undefined): Roll
   return st?.k === want ? st.v : undefined
 }
 
-const MOD_METHOD = "Compté à partir des annonces de Twitch dans le chat, quel que soit l'auteur (modérateur, bot ou AutoMod). Un message bloqué par AutoMod avant d'être affiché n'est pas annoncé, donc pas compté. Ni les pseudos, ni le modérateur, ni le texte des messages supprimés ne sont gardés. Les rapports aux messages ne sont calculés qu'à partir de 200 messages, et seulement depuis le début du relevé (collecteur 1.6 pour les sanctions, 1.6.1 pour les messages supprimés), pour ne pas les diluer avec les jours d'avant."
+const MOD_METHOD = "Compté à partir des annonces de Twitch dans le chat, quel que soit l’auteur (modérateur, bot ou AutoMod). Un message bloqué par AutoMod avant d’être affiché n’est pas annoncé, donc pas compté. Ni les pseudos, ni le modérateur, ni le texte des messages supprimés ne sont gardés. Les rapports aux messages ne sont calculés qu’à partir de 200 messages, et seulement depuis le début du relevé (collecteur 1.6 pour les sanctions, 1.6.1 pour les messages supprimés), pour ne pas les diluer avec les jours d’avant."
 
 /**
  * « Modération du chat ». « roll » : undefined pendant la lecture des résumés quotidiens, null sur le détail brut (« Aujourd'hui »,
  * pas de base ou base pas à jour). « detailOnly » : une période longue est demandée à une base qui n'a pas ce résumé, on le dit.
  */
-function ModerationBlock({ raw, roll, channels, detailOnly }: { raw: ChatData["mod"]; roll: RollMod | null | undefined; channels: Who[]; detailOnly: boolean }) {
+function ModerationBloc({ raw, roll, channels, detailOnly }: { raw: ChatData["mod"]; roll: RollMod | null | undefined; channels: Who[]; detailOnly: boolean }) {
   const mod = roll ? moderationRows(roll.read, channels) : roll === null ? raw : undefined
   const scope = roll ? roll.range : detailOnly ? "Faute de résumé quotidien de la modération, ces chiffres viennent des relevés détaillés, gardés quelques jours : ils peuvent ne pas couvrir toute la période. " : ""
   const sum = (f: (r: ModRow) => number | null) => mod?.rows.reduce((a, r) => a + (f(r) ?? 0), 0) ?? 0
   // la plage couverte change la lecture des chiffres : visible ; la méthode passe dans le « ⓘ »
   return (
-    <Section
-      title="Modération du chat"
+    <Bloc
+      titre="Modération du chat" icone="bouclier"
       note={scope.trim() || undefined}
-      hint={mod?.rows.length ? MOD_METHOD : undefined}
-      action={roll === undefined ? undefined : <ShareButton title="Modération du chat" kpis={[ { label: "Chaînes analysées", value: String(mod?.rows.length ?? 0) }, { label: "Total Bans", value: fmt(sum((r) => r.ban)) }, { label: "Total Timeouts", value: fmt(sum((r) => r.to)) }, ...(roll ? [{ label: "Journées", value: `du ${roll.read.from} au ${roll.read.to}, aujourd'hui exclu` }] : []) ]} />}
+      limite={mod?.rows.some((r) => r.limited)}
+      methode={mod?.rows.length ? MOD_METHOD : undefined}
+      partage={roll === undefined ? undefined : <ShareButton className="pi-btn pi-clair" title="Modération du chat" kpis={[ { label: "Chaînes analysées", value: String(mod?.rows.length ?? 0) }, { label: "Total Bans", value: fmt(sum((r) => r.ban)) }, { label: "Total Timeouts", value: fmt(sum((r) => r.to)) }, ...(roll ? [{ label: "Journées", value: `du ${roll.read.from} au ${roll.read.to}, aujourd'hui exclu` }] : []) ]} />}
     >
       {roll === undefined ? (
-        <LoadingState title="Lecture des résumés quotidiens…" />
+        <Lecture>Lecture des résumés quotidiens…</Lecture>
       ) : !mod ? (
-        <Empty>Bans, timeouts et messages supprimés relevés à partir du collecteur 1.6 : ils apparaîtront ici dès la première sanction.</Empty>
+        <Vide>Bans, timeouts et messages supprimés relevés à partir du collecteur 1.6{"\u00a0"}: ils apparaîtront ici dès la première sanction.</Vide>
       ) : mod.rows.length ? (
         <Moderation rows={mod.rows} noDel={mod.noDel} />
       ) : (
-        <Empty>{roll ? "Aucune journée résumée pour les chaînes affichées sur cette plage." : "Aucune sanction ni message supprimé sur cette période."}</Empty>
+        <Vide>{roll ? "Aucune journée résumée pour les chaînes affichées sur cette plage." : "Aucune sanction ni message supprimé sur cette période."}</Vide>
       )}
-    </Section>
+    </Bloc>
   )
 }
 
-const PART_METHOD = "Rapporte l'activité du chat à la taille de l'audience, pour comparer des chaînes de tailles différentes. Calculé uniquement pendant les lives. Les très grosses chaînes ont presque toujours un taux plus bas (mode lent, chat qui défile trop vite pour suivre). « Actifs de la période ÷ viewers moyens » peut dépasser 100 %, surtout sur plusieurs jours."
-const BRAND_METHOD = "Compare le chat d'une même chaîne quand le stream est déclaré « contenu de marque » (sponsorisé) et quand il ne l'est pas. Calculé sur les minutes où le chat a écrit."
+const PART_METHOD = "Rapporte l’activité du chat à la taille de l’audience, pour comparer des chaînes de tailles différentes. Calculé uniquement pendant les lives. Les très grosses chaînes ont presque toujours un taux plus bas (mode lent, chat qui défile trop vite pour suivre). « Actifs de la période ÷ viewers moyens » peut dépasser 100 %, surtout sur plusieurs jours."
+const BRAND_METHOD = "Compare le chat d’une même chaîne quand le stream est déclaré « contenu de marque » (sponsorisé) et quand il ne l’est pas. Calculé sur les minutes où le chat a écrit."
 
-/** L'onglet entier : les trois tableaux, dans l'ordre où la Vue d'ensemble les montrait. Toujours sur toutes les chaînes affichées. */
-export function ParticipationTab({ d, api }: { d: ChatData; /** sans API Twitch : ni viewers ni participation */ api: string }) {
+/** L'onglet entier : les trois tableaux, dans l'ordre où la Vue d'ensemble les montrait. */
+export function Participation({ d }: { d: ChatData }) {
   const period = usePeriodInfo()
   const rollKey = period?.key && ROLLUP_SPAN[period.key] ? period.key : undefined
   const todayD = dayKey(Date.now())
@@ -200,36 +229,32 @@ export function ParticipationTab({ d, api }: { d: ChatData; /** sans API Twitch 
   const partRange = rollKey && rollPart ? covered(rollPart) : ""
   return (
     <>
-      {!d.all && d.ch && (
-        <p className="mb-5 text-xs text-dusk">Ces tableaux comparent toutes les chaînes affichées, pas seulement {d.ch.c}.</p>
-      )}
-      {d.part === null ? (
-        <Section title="Participation du chat pendant les lives">
-          <Empty>{api} pour relever les viewers et la participation du chat.</Empty>
-        </Section>
-      ) : partRows && (
-        <Section
-          title="Participation du chat pendant les lives"
-          note={partRange.trim() || undefined}
-          hint={partRows.length ? PART_METHOD : undefined}
-          action={partRows.length ? <ShareButton title="Participation du chat pendant les lives" kpis={[ { label: "Chaînes analysées", value: String(partRows.length) }, { label: "Viewers moyens", value: fmt(partRows.reduce((a, r) => a + r.avgV, 0) / partRows.length) } ]} /> : undefined}
-        >
-          {partRows.length ? <Participation rows={partRows} /> : <Empty>Il faut au moins 10 minutes de live d'une chaîne suivie sur la période.</Empty>}
-        </Section>
-      )}
+      {!d.all && d.ch && <p className="pi-hors">Ces tableaux comparent toutes les chaînes affichées, pas seulement {d.ch.c}.</p>}
+      <Bloc
+        titre="Participation du chat pendant les lives" icone="gens"
+        note={partRange.trim() || undefined}
+        limite={partRows?.some((r) => r.limited)}
+        methode={partRows?.length ? PART_METHOD : undefined}
+        partage={partRows?.length ? <ShareButton className="pi-btn pi-clair" title="Participation du chat pendant les lives" kpis={[ { label: "Chaînes analysées", value: String(partRows.length) }, { label: "Viewers moyens", value: fmt(partRows.reduce((a, r) => a + r.avgV, 0) / partRows.length) } ]} /> : undefined}
+      >
+        {d.part === null ? <Vide>{API_NOTE} pour relever les viewers et la participation du chat.</Vide>
+          : !partRows ? <Lecture>Lecture des résumés quotidiens…</Lecture>
+          : partRows.length ? <Participations rows={partRows} />
+          : <Vide>Il faut au moins 10 minutes de live d’une chaîne suivie sur la période.</Vide>}
+      </Bloc>
 
       {d.brand && (
-        <Section
-          title="Avec ou sans pub déclarée"
-          note={d.brand.length && d.brandWide ? "Rien à comparer sur aujourd'hui : calculé sur tout le détail gardé." : undefined}
-          hint={d.brand.length ? BRAND_METHOD : undefined}
-          action={<ShareButton title="Avec ou sans pub déclarée" kpis={[ { label: "Chaînes analysées", value: String(d.brand.length) }, { label: "Écarts pub", value: `${d.brand.length === 0 ? "-" : d.brand.map(r => r.with.msgK - r.without.msgK).filter(d => d !== 0).length}/${d.brand.length}` } ]} />}
+        <Bloc
+          titre="Avec ou sans pub déclarée" icone="annonce"
+          note={d.brand.length && d.brandWide ? "Rien à comparer sur aujourd’hui : calculé sur tout le détail gardé." : undefined}
+          methode={d.brand.length ? BRAND_METHOD : undefined}
+          partage={<ShareButton className="pi-btn pi-clair" title="Avec ou sans pub déclarée" kpis={[ { label: "Chaînes analysées", value: String(d.brand.length) }, { label: "Écarts pub", value: `${d.brand.length === 0 ? "-" : d.brand.map(r => r.with.msgK - r.without.msgK).filter(d => d !== 0).length}/${d.brand.length}` } ]} />}
         >
-          {d.brand.length ? <Brand rows={d.brand} /> : <Empty>Pas encore de chaîne avec des lives à la fois avec et sans « contenu de marque » : la comparaison apparaît dès qu'une chaîne a eu les deux, avec au moins 15 minutes de chat de chaque côté.</Empty>}
-        </Section>
+          {d.brand.length ? <Pub rows={d.brand} /> : <Vide>{nb("Pas encore de chaîne avec des lives à la fois avec et sans « contenu de marque » : la comparaison apparaît dès qu’une chaîne a eu les deux, avec au moins 15 minutes de chat de chaque côté.")}</Vide>}
+        </Bloc>
       )}
 
-      <ModerationBlock raw={d.mod} roll={rollMod} channels={d.list} detailOnly={!!rollKey && rollMod === null && !!period?.rollups} />
+      <ModerationBloc raw={d.mod} roll={rollMod} channels={d.list} detailOnly={!!rollKey && rollMod === null && !!period?.rollups} />
     </>
   )
 }

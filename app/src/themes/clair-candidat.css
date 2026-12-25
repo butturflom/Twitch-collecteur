@@ -166,12 +166,7 @@
   --jour-survol: var(--clair-second);
   --jour-piste: var(--clair-second);
 
-  /* Par jeu : podium (1re marche en violet d'action, texte blanc), cases de matrice, pile de planètes */
-  --marche-fond: var(--clair-second);
-  --marche-bord: var(--clair-bord);
-  --marche-1-fond: var(--clair-action);
-  --marche-1-bord: var(--clair-action);
-  --marche-1-encre: #ffffff;
+  /* Par jeu : cases de matrice, pile de planètes */
   --case-fond: rgba(var(--data-seq-rgb), 0.04); /* case à 0 % : le bas de la même rampe */
   --chaleur-opacite: 0.85; /* à 0,7, le nombre passait sous 4,5:1 sur les cases les plus soutenues */
   --pile-lisere: var(--clair-carte);

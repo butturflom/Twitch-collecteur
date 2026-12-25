@@ -1,6 +1,5 @@
-// Groupes de chiffres par source (Twitch, chat) des pages Chat et Clip : la grille « Bento » d'avant la
-// direction Playful Intelligence. La Vue d'ensemble a ses propres chiffres clés (chiffres.tsx) ; ce fichier partira quand ces pages
-// seront reprises à leur tour.
+// Groupes de chiffres par source (Twitch, chat) de la page Clip : la grille « Bento » d'avant la direction
+// Playful Intelligence. La Vue d'ensemble a ses propres chiffres clés (chiffres.tsx) ; ce fichier partira quand Clip sera reprise.
 import type { ReactNode } from "react"
 import { StatCardGroup } from "@/components/ui/stat-card"
 import { cn } from "@/lib/utils"

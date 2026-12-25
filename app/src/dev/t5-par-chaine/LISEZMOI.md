@@ -199,5 +199,10 @@ lot, faites en démo dans les deux thèmes : `CHANGELOG.md`, « Tableau de bord 
 
 ## Par jeu d'après la version C (2.11.0, D25-4, 25/12)
 
-Le prototype s'ouvre sur **Par jeu** (`?page=game`, onglets `?jeu=classement|changements|chevauchement`), en clair et en sombre. Mesures de
+Le prototype montre **Par jeu** (`?page=game`, onglets `?jeu=classement|changements|chevauchement`), en clair et en sombre. Mesures de
 ce lot, faites en démo dans les deux thèmes : `CHANGELOG.md`, « Tableau de bord 2.11.0 ».
+
+## Chat d'après la version C (2.12.0, D25-5, 25/12)
+
+Le prototype s'ouvre sur **Chat** (`?page=chat`, onglets `?chat=ambiance|comparaison|participation`), en clair et en sombre. Mesures de
+ce lot, faites en démo dans les deux thèmes : `CHANGELOG.md`, « Tableau de bord 2.12.0 ».

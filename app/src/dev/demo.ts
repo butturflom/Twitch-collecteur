@@ -503,34 +503,83 @@ function clipDemo(sel: string): ClipTabData {
   return { all, ch: all ? null : d.ch, list: CAT.map((x) => ({ ...who(x.c, x.color), live: x.v != null })), moments: MOMENTS(all ? CH[1][0] : sel), clips: CLIPS(all ? CH[1][0] : sel) }
 }
 
+// Onglet Chat (?demo=chat, &chaine=<login> pour l'ouvrir sur une chaîne) : douze chats fictifs, et « Toutes les chaînes » qui en est la somme.
+// &messages=vide : aucun message analysé ; sanstri : messages pas encore triés par type ; sansapi : API Twitch non configurée ; deux : deux
+// chaînes seulement ; aucune : aucune chaîne suivie ; longs : emotes et mots à rallonge.
+/** messages analysés, réactions, dont vagues, vers le streamer, entre viewers, commentaires, commandes, puis rire, hype, négatif, questions */
+const CHATS: Record<string, number[]> = {
+  orbitale: [61204, 0.55, 0.14, 0.08, 0.04, 0.17, 0.02, 0.162, 0.11, 0.021, 0.052], perseide: [64110, 0.41, 0.08, 0.14, 0.08, 0.22, 0.015, 0.121, 0.061, 0.036, 0.081],
+  cassiope: [41020, 0.48, 0.1, 0.06, 0.035, 0.24, 0.02, 0.14, 0.092, 0.027, 0.041], novae: [16006, 0.52, 0.065, 0.1, 0.05, 0.19, 0.03, 0.101, 0.05, 0.034, 0.07],
+  ganymede: [98432, 0.66, 0.27, 0.05, 0.03, 0.15, 0.01, 0.158, 0.104, 0.031, 0.036], aldebar: [21870, 0.44, 0.07, 0.11, 0.06, 0.24, 0.03, 0.088, 0.071, 0.018, 0.068],
+  pulsar_fm: [12480, 0.38, 0.05, 0.12, 0.07, 0.29, 0.025, 0.069, 0.039, 0.011, 0.074], quasar: [57340, 0.58, 0.19, 0.07, 0.03, 0.18, 0.015, 0.149, 0.083, 0.024, 0.045],
+  zenith: [7120, 0.43, 0.04, 0.13, 0.06, 0.23, 0.035, 0.076, 0.042, 0.014, 0.079], borealis: [5310, 0.4, 0.03, 0.12, 0.08, 0.25, 0.03, 0.081, 0.047, 0.009, 0.071],
+  lyrae: [30260, 0.5, 0.12, 0.09, 0.04, 0.2, 0.02, 0.117, 0.079, 0.022, 0.058], helios: [14890, 0.46, 0.06, 0.1, 0.05, 0.26, 0.02, 0.094, 0.055, 0.016, 0.064],
+}
+/** Part des messages qui portent chaque emote, ou chaque mot, sur un chat moyen. */
+const EMOTES: [string, number][] = [["RigoloLune", 0.032], ["HypeNova", 0.026], ["AstroLOL", 0.021], ["PfiouStar", 0.018], ["CometeJAM", 0.015], ["MegaRigolo", 0.013], ["InquietOrbite", 0.011], ["BravoLuna", 0.0098], ["ChatFusee", 0.0087], ["TristeLune", 0.0076],
+  ["SautOrbital", 0.0068], ["OhNonStar", 0.0059], ["DodoComete", 0.0051], ["CoeurNova", 0.0044], ["RobotHello", 0.0038], ["LuneWave", 0.0032]]
+const MOTS: [string, number][] = [["salut", 0.0191], ["merci", 0.0172], ["partie", 0.0153], ["stream", 0.0141], ["incroyable", 0.0122], ["force", 0.0113], ["bravo", 0.0104], ["vraiment", 0.0097], ["équipe", 0.0091], ["clip", 0.0084], ["boss", 0.0078], ["fusée", 0.0073],
+  ["demain", 0.0067], ["musique", 0.0062], ["courage", 0.0058], ["soirée", 0.0053], ["question", 0.0049], ["niveau", 0.0045], ["énorme", 0.0041], ["vidéo", 0.0038], ["tranquille", 0.0035], ["tournoi", 0.0032]]
+/** Chat limité pendant la période, et pub déclarée : effet sur les messages et sur les viewers qui écrivent chaque minute. */
+const LIMITES: Record<string, string> = { ganymede: "mode lent 10 s", orbitale: "mode lent 3 s", lyrae: "abonnés seuls" }
+const PUBS: [string, number, number][] = [["orbitale", 0.77, 0.76], ["ganymede", 1.09, 1.04], ["quasar", 0.72, 0.86], ["perseide", 0.99, 1.01]]
+/** Tirage fixe entre 0 et 1, propre à une chaîne et à un usage. */
+const tirage = (c: string, quoi: string) => { let h = 7; for (const x of c + quoi) h = (h * 31 + x.charCodeAt(0)) % 9973; return h / 9973 }
+/** Participation d'une chaîne : plus elle est grosse, moins ses viewers écrivent. */
+const participe = (x: Chaine) => {
+  const perMin = 0.105 - 0.0185 * Math.log10(x.avg) + 0.012 * tirage(x.c, "pm")
+  return { avgV: x.avg, perMin, msgK: perMin * (620 + 260 * tirage(x.c, "mk")), uniq: 0.3 + 0.5 * tirage(x.c, "uq") }
+}
+
 const MOODS: [string, string][] = [["Rire", "#3987e5"], ["Hype", "#d95926"], ["Négatif", "#199e70"], ["Questions", "#c98500"]]
 const KIND_LINES: [string, string][] = [["Réactions", "#d95926"], ["Interactions", "#3987e5"], ["Commentaires", "#199e70"]]
 
 function chatDemo(sel: string): ChatData {
-  const all = sel === "*"
+  const m = new URLSearchParams(location.search).get("messages")
   const now = Date.now()
-  const who = (x: string, col: string) => ({ c: x, color: col, img: "" })
-  const head = channelDemo(all ? CH[0][0] : sel).ch
-  const KINDS: [string, string, string, string, number][] = [
-    ["re", "Réactions", "emote seule, « mdr », « GG »…", "#d95926", 0.38], ["va", "Vagues", "même message repris par 3 personnes ou plus en 15 s", "#e66767", 0.11],
-    ["ad", "Vers le streamer", "questions, tutoiement, @ ou réponse au streamer", "#3987e5", 0.12], ["co", "Entre viewers", "réponses et @ entre viewers", "#9085e9", 0.06],
-    ["cm", "Commentaires", "4 mots ou plus", "#199e70", 0.17], ["ct", "Courts", "« oui », « jsp », sans signal clair", "#6b6b75", 0.13], ["cmd", "Commandes", "!xxx", "#45454d", 0.03],
+  const who = (x: Chaine) => ({ c: x.c, color: x.color, img: "" })
+  const suivies = m === "aucune" ? [] : m === "deux" ? CAT.slice(0, 2) : CAT
+  const all = sel === "*" || !suivies.some((x) => x.c === sel), vus = all ? suivies : [catOf(sel)]
+  const KINDS: [string, string, string, string][] = [
+    ["re", "Réactions", "emote seule, « mdr », « GG »…", "#d95926"], ["va", "Vagues", "même message repris par 3 personnes ou plus en 15 s", "#e66767"],
+    ["ad", "Vers le streamer", "questions, tutoiement, @ ou réponse au streamer", "#3987e5"], ["co", "Entre viewers", "réponses et @ entre viewers", "#9085e9"],
+    ["cm", "Commentaires", "4 mots ou plus", "#199e70"], ["ct", "Courts", "« oui », « jsp », sans signal clair", "#6b6b75"], ["cmd", "Commandes", "!xxx", "#45454d"],
   ]
-  const pctSeries = (seed: number, base: number): [number, number | null][] => series(seed, base, now).filter((_, i) => i % 10 === 0).map(([t, v]) => [t, v == null ? null : Math.min(v, 92)])
+  const types = (c: string) => { const [, R, va, ad, co, cm, cmd] = CHATS[c]; return { re: R - va, va, ad, co, cm, ct: 1 - R - ad - co - cm - cmd, cmd } as Record<string, number> }
+  const n = m === "vide" ? 0 : vus.reduce((s, x) => s + CHATS[x.c][0], 0), trie = n > 0 && m !== "sanstri"
+  const moyenne = (f: (c: string) => number) => vus.reduce((s, x) => s + f(x.c) * CHATS[x.c][0], 0) / n
+  const part = (k: string) => moyenne((c) => types(c)[k])
+  const mood = (i: number) => (n ? moyenne((c) => CHATS[c][7 + i]) : null)
+  const top = (liste: [string, number][], quoi: string, combien: number) => (!n ? [] : liste.map(([k, p]) => ({ k: m === "longs" ? `${k}VraimentTresTresLongJusquauBout` : k, v: Math.round(vus.reduce((s, x) => s + p * (0.5 + tirage(x.c, quoi + k)) * CHATS[x.c][0], 0)) }))
+    .sort((a, b) => b.v - a.v).slice(0, combien))
+  // une valeur par tranche de 10 minutes, depuis 8 heures ; sur une seule chaîne, quarante minutes sans assez de messages
+  const serie = (graine: number, base: number | null): [number, number | null][] => (!base ? [] : Array.from({ length: 57 }, (_, i) => {
+    const t = (Math.floor(now / 600000) - 56 + i) * 600000, k = graine + (all ? 0 : vus[0].c.length)
+    const v = base * 100 * (1 + 0.14 * Math.sin(i / (4 + (k % 5)) + k * 1.7) + 0.1 * (tirage(`${i}`, `serie${k}`) - 0.5) + (graine === 1 && i === 38 ? 1.1 : 0))
+    return [t, !all && i > 21 && i < 26 ? null : v]
+  }))
+  const lignes = all && n > 0 && vus.length > 1 ? vus : null
+  const limite = (c: string) => LIMITES[c] ?? ""
   return {
-    all, ch: all ? null : head,
-    list: CAT.map((x) => ({ ...who(x.c, x.color), live: x.v != null })),
-    n: all ? 182340 : 61204,
-    moods: [{ key: "rire", label: "Rire", share: 0.142 }, { key: "hype", label: "Hype", share: 0.087 }, { key: "negatif", label: "Négatif", share: 0.031 }, { key: "question", label: "Questions", share: 0.064 }],
-    kinds: { n: all ? 175022 : 58710, react: 0.49, wave: 0.11, inter: 0.18, ad: 0.12, co: 0.06, cm: 0.17, parts: KINDS.map(([key, label, desc, c, share]) => ({ key, label, desc, color: c, share })) },
-    kindRows: all ? CAT.map((x, i) => { const k = i % 4; return { ...who(x.c, x.color), n: Math.round([58710, 61002, 40112, 15198][k] * x.avg / 9000), react: [0.55, 0.41, 0.48, 0.52][k], wave: [0.14, 0.08, 0.1, 0.06][k], inter: [0.12, 0.22, 0.09, 0.15][k], ad: [0.08, 0.14, 0.06, 0.1][k], co: [0.04, 0.08, 0.03, 0.05][k], cm: [0.15, 0.2, 0.18, 0.14][k], ct: [0.13, 0.12, 0.2, 0.14][k] } }) : null,
-    moodRows: all ? CAT.map((x, i) => { const k = i % 4; return { ...who(x.c, x.color), n: Math.round([61204, 64110, 41020, 16006][k] * x.avg / 9000), moods: [[0.16, 0.11, 0.02, 0.05], [0.12, 0.06, 0.04, 0.09], [0.14, 0.09, 0.03, 0.04], [0.1, 0.05, 0.05, 0.07]][k], emote: ["HypeNova", "RigoloLune", "AstroLOL", "PfiouStar"][k] } }) : null,
-    emotes: [["RigoloLune", 8210], ["HypeNova", 6120], ["AstroLOL", 4380], ["PfiouStar", 2910], ["CometeJAM", 2105], ["MegaRigolo", 1802], ["InquietOrbite", 1210]].map(([k, v]) => ({ k: k as string, v: v as number, share: (v as number) / 61204 })),
-    words: [["gg", 3120], ["mdr", 2810], ["top", 1504], ["chat", 1320], ["bien", 1102], ["jeu", 980], ["trop", 912], ["encore", 640]].map(([k, v]) => ({ k: k as string, v: v as number })),
-    moodChart: spec(MOODS.map(([name, c], k) => ({ name, c: "", color: c, pts: pctSeries(k, [14, 9, 3, 6][k]) })), { pct: true, yFloor: 10 }),
-    kindChart: spec(KIND_LINES.map(([name, c], k) => ({ name, c: "", color: c, pts: pctSeries(k, [48, 18, 17][k]) })), { pct: true, yFloor: 10, height: 170 }),
-    // onglet « Participation et modération » : les mêmes tableaux que la Vue d'ensemble fictive (legacy.js : partData, brandOf, modData)
-    ...(({ part, brand, brandWide, mod }) => ({ part, brand, brandWide, mod }))(demo()),
+    all, ch: all ? null : { ...channelDemo(sel).ch },
+    list: suivies.map((x) => ({ ...who(x), live: x.v != null })),
+    n,
+    moods: [["rire", "Rire"], ["hype", "Hype"], ["negatif", "Négatif"], ["question", "Questions"]].map(([key, label], i) => ({ key, label, share: mood(i) })),
+    kinds: trie ? { n: Math.round(n * 0.96), react: part("re") + part("va"), wave: part("va"), inter: part("ad") + part("co"), ad: part("ad"), co: part("co"), cm: part("cm"), parts: KINDS.map(([key, label, desc, color]) => ({ key, label, desc, color, share: part(key) })) } : null,
+    kindRows: lignes && trie ? lignes.map((x) => { const t = types(x.c); return { ...who(x), n: Math.round(CHATS[x.c][0] * 0.96), react: t.re + t.va, wave: t.va, inter: t.ad + t.co, ad: t.ad, co: t.co, cm: t.cm, ct: t.ct } }).sort((a, b) => b.inter - a.inter) : null,
+    moodRows: lignes ? lignes.map((x) => ({ ...who(x), n: CHATS[x.c][0], moods: CHATS[x.c].slice(7), emote: [...EMOTES].sort((a, b) => b[1] * (0.5 + tirage(x.c, "emote" + b[0])) - a[1] * (0.5 + tirage(x.c, "emote" + a[0])))[0][0] })).sort((a, b) => b.n - a.n) : null,
+    emotes: top(EMOTES, "emote", 15).map((x) => ({ ...x, share: x.v / n })),
+    words: top(MOTS, "mot", 20),
+    moodChart: spec(MOODS.map(([name, c], k) => ({ name, c: "", color: c, pts: serie(k, mood(k)) })), { pct: true, yFloor: 10 }),
+    kindChart: trie ? spec(KIND_LINES.map(([name, c], k) => ({ name, c: "", color: c, pts: serie(k + 4, [part("re") + part("va"), part("ad") + part("co"), part("cm")][k]) })), { pct: true, yFloor: 10, height: 170 }) : null,
+    // onglet « Participation » : toujours toutes les chaînes affichées
+    part: m === "sansapi" ? null : !n ? [] : [...suivies].sort((a, b) => b.avg - a.avg).map((x) => { const t = types(x.c); return { ...who(x), limited: limite(x.c), ...participe(x), react: t.re + t.va, inter: t.ad + t.co } }),
+    brand: m === "sansapi" ? null : !n || m === "deux" ? [] : PUBS.map(([c, dm, dp]) => { const x = catOf(c), p = participe(x); return { ...who(x), with: { msgK: p.msgK * dm, perMin: p.perMin * dp }, without: { msgK: p.msgK, perMin: p.perMin } } }),
+    brandWide: true,
+    mod: !n ? null : { noDel: false, rows: suivies.map((x) => {
+      const M = CHATS[x.c][0], ban = Math.round((M / 14000) * (0.4 + tirage(x.c, "ban"))), to = Math.round((M / 950) * (0.4 + tirage(x.c, "to"))), del = Math.round((M / 420) * (0.4 + tirage(x.c, "del")))
+      return { ...who(x), limited: limite(x.c), ban, to, clr: tirage(x.c, "clr") > 0.7 ? 1 : 0, del, rate: ((ban + to) / M) * 1000, drate: (del / M) * 1000 }
+    }).sort((a, b) => b.rate - a.rate) },
   }
 }
 
@@ -885,10 +934,10 @@ export function installDemo() {
       const sel = document.getElementById("chanSel") as HTMLSelectElement | null
       window.dispatchEvent(new CustomEvent("legacy:channel", { detail: channelDemo(ouverte || sel?.value || CAT[0].c) }))
     }
-    window.renderChat = () => {
-      const sel = document.getElementById("chanSel") as HTMLSelectElement | null
-      window.dispatchEvent(new CustomEvent("legacy:chat", { detail: chatDemo(sel?.value || "*") }))
-    }
+    // la chaîne choisie dans Chat (data-chat) : l'ancien code redessine la page après le clic
+    let chat = new URLSearchParams(location.search).get("chaine") ?? "*"
+    document.addEventListener("click", (e) => { chat = (e.target as Element).closest?.<HTMLElement>("[data-chat]")?.dataset.chat ?? chat }, true)
+    window.renderChat = () => window.dispatchEvent(new CustomEvent("legacy:chat", { detail: chatDemo(chat) }))
     window.renderClip = () => {
       const sel = new URLSearchParams(location.search).get("chaine") ?? "*"
       window.dispatchEvent(new CustomEvent("legacy:clip", { detail: clipDemo(sel) }))
@@ -953,10 +1002,10 @@ export function installDemo() {
       const first = dayStr(histo() === "1" ? 1 : 3), from = first > d0 ? first : d0
       return from < avant ? { from, to: dayStr(1) } : null
     }
-    window.channelParticipation = async () => (histo() === "non" ? null : [
-      ["perseide", 6100, 0.072, 47.2, 0.41, 0.22], ["orbitale", 13900, 0.031, 29.6, 0.55, 0.12], ["cassiope", 9800, 0.024, 22.1, 0.48, 0.09],
-    ].map(([c, avgV, perMin, msgK, react, inter]) => ({ c: c as string, snaps: 100, vsum: (avgV as number) * 100, mins: 600,
-      writers: (perMin as number) * 600 * (avgV as number), msgs: ((msgK as number) * 600 * (avgV as number)) / 1000, react: (react as number) * 1000, inter: (inter as number) * 1000, total: 1000 })))
+    window.channelParticipation = async () => (histo() === "non" ? null : CAT.map((x) => {
+      const { avgV, perMin, msgK } = participe(x), [, R, , ad, co] = CHATS[x.c]
+      return { c: x.c, snaps: 100, vsum: avgV * 100, mins: 600, writers: perMin * 600 * avgV, msgs: (msgK * 600 * avgV) / 1000, react: R * 1000, inter: (ad + co) * 1000, total: 1000 }
+    }))
     // modération résumée par jour : l'historique commence avec le résumé, donc 3 journées terminées au plus (&histo=1 : une seule).
     // &modroll=non : base sans cette fonction (le reste est à jour) ; =vide : fonction là, aucune journée encore résumée (les deux gardent
     // le détail brut) ; =plein : toute la fenêtre ; =trou : une journée manque ; =sansdel : messages supprimés pas encore résumés
@@ -969,8 +1018,8 @@ export function installDemo() {
       const from = dayStr(back), to = dayStr(1)
       return { from, to, days: n, delFrom: noDel ? null : from, delTo: noDel ? null : to, delDays: noDel ? 0 : n,
         // par jour : bans, timeouts, chats vidés, supprimés, messages
-        chans: ([["perseide", 6, 71, 0.4, 190, 29800], ["orbitale", 2, 33, 0, 68, 46100], ["cassiope", 0.4, 4, 0, 9, 21400], ["novae", 0, 0, 0, 0, 40]] as [string, number, number, number, number, number][])
-          .map(([c, ban, to2, clr, del, msgs]) => ({ c, ban: Math.round(ban * n), timeout: Math.round(to2 * n), clear: Math.round(clr * n), msgs: msgs * n,
+        chans: CAT.map((x) => { const M = CHATS[x.c][0], q = (k: string, tous: number) => (M / tous) * (0.4 + tirage(x.c, k)); return { c: x.c, ban: q("ban", 14000), to2: q("to", 950), clr: tirage(x.c, "clr") > 0.7 ? 0.4 : 0, del: q("del", 420), msgs: M } })
+          .map(({ c, ban, to2, clr, del, msgs }) => ({ c, ban: Math.round(ban * n), timeout: Math.round(to2 * n), clear: Math.round(clr * n), msgs: msgs * n,
             del: noDel ? null : Math.round(del * n), delMsgs: noDel ? null : msgs * n })) }
     }
     // la ligne de période sous le titre vient de la base locale, vide en démo (« Pas encore de relevé ») : plage fictive

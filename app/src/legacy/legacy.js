@@ -576,7 +576,7 @@ function showTip(e,html){tip.innerHTML=html;tip.style.display='block';const w=ti
   x=Math.max(8,Math.min(x,innerWidth-w-8));y=Math.max(8,Math.min(y,innerHeight-h-8));tip.style.left=x+'px';tip.style.top=y+'px'}
 const hideTip=()=>tip.style.display='none';
 function legendHtml(series){return series.length<2?'':'<div class="legend">'+series.map(s=>`<span>${s.c?av(s.c):`<i class="sw" style="background:${s.color}"></i>`}${esc(s.name)}</span>`).join('')+'</div>'}
-// Graphique en courbes pour React (app/src/components/charts/line-chart.tsx) : séries réduites à 500 points au plus,
+// Graphique en courbes pour React (app/src/playful/courbes.tsx) : séries réduites à 500 points au plus,
 // périodes sans écoute (gaps), unité ; pct : valeurs en %.
 const lineSpec=(series,o={})=>({series:series.map(s=>({name:s.name,c:s.c||'',color:s.color,pts:bucket(s.pts,500)})).filter(s=>s.pts.some(p=>p[1]!=null)),
   unit:o.unit||'',pct:!!o.pct,yFloor:o.yFloor||0,gaps:o.gaps||[],height:o.h||190});

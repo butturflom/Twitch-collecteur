@@ -52,7 +52,7 @@ export function Classement({ d }: { d: GameData }) {
 export const TITRE_CHANGEMENTS = "Quand une chaîne passe sur ce jeu"
 
 /** Effet médian : la barre part du milieu, à droite pour une hausse, à gauche pour une baisse. Entre −2 % et +2 %, ni l'un ni l'autre :
- *  la couleur reste neutre (même seuil que Delta, overview/parts.tsx). */
+ *  la couleur reste neutre (même seuil que Ecart, chat/participation.tsx). */
 function Effet({ x, max }: { x: number | null; max: number }) {
   if (x == null) return <span className="pi-doux">—</span>
   return (
