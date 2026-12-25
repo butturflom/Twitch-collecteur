@@ -1,27 +1,29 @@
-// Rosters → Comparer des chaînes : 2 à 4 chaînes côte à côte sur 30 ou 90 jours, lues dans les rollups quotidiens (fonctions SQL
+// Rosters → Comparateur : 2 à 4 chaînes côte à côte sur 30 ou 90 jours, lues dans les rollups quotidiens (fonctions SQL
 // channel_history, channel_stickiness et period_reach, voir schema.sql). Les viewers actifs uniques viennent d'esquisses HyperLogLog
 // (± 2,3 %) : une même personne n'est comptée qu'une fois par chaîne, et une fois pour le groupe. Les viewers en commun deux à deux ne
 // se déduisent pas de ces esquisses (la différence de deux estimations est trop bruitée) : ce sont les comptes exacts par jour du
 // chevauchement des Rosters (lib/overlap-days.ts).
-import { useEffect, useState } from "react"
-import { ChannelAvatar } from "@/components/channel-avatar"
+// Direction Playful Intelligence (styles : playful/playful.css) : les chaînes choisies en planètes dans le ciel, moment illustré de l'onglet.
+import { useEffect, useRef, useState } from "react"
 import { STICKY_MIN, stickyScore } from "@/components/channel/sticky"
-import { DataTable, Empty, Section, type Col } from "@/components/overview/parts"
-import { OverlapCard, useOverlap } from "@/components/rosters/rosters"
-import { Kpis } from "@/components/shared/blocks"
-import { Segmented } from "@/components/shared/segmented"
-import { Input } from "@/components/ui/input"
-import { EmptyState, ErrorState, LoadingState } from "@/components/ui/state"
-import { ShareButton, ShareDialog } from "@/components/shared/share-dialog"
-import { DUP_MARGIN, estimatedDup, fmt } from "@/lib/format"
+import { Chevauchement, duAu, f, InfoChevauchement } from "@/components/rosters/chevauchement"
+import { useOverlap } from "@/components/rosters/donnees"
+import { Recherche } from "@/components/rosters/fenetres"
+import { Couche } from "@/components/rosters/portee"
+import { ShareDialog } from "@/components/shared/share-dialog"
+import { DUP_MARGIN, estimatedDup } from "@/lib/format"
 import { OVERLAP_MIN_DAYS } from "@/lib/overlap-days"
 import { bestOf, VERSUS_ROWS, type VersusShareIn, type VersusStat } from "@/lib/share-cards"
-import { cn } from "@/lib/utils"
-import { useClair } from "@/lib/teinte"
-import type { ChannelHistory, Kpi, PeriodReach, RosterChannel } from "@/legacy/bridge"
+import { Avis, Info, LienReglages, nb, pluriel, Seg, Tableau, Titre, type Colonne } from "@/playful/briques"
+import { Ic } from "@/playful/icones"
+import { useImages } from "@/playful/images"
+import { Planete } from "@/playful/planete"
+import type { ChannelHistory, PeriodReach, RosterChannel } from "@/legacy/bridge"
 import { composeVersus } from "./share-versus"
 
 const MAX = 4
+/** Chaînes proposées d'un coup ; les autres se trouvent par leur nom. */
+const PROPOSEES = 14
 
 type Stat = VersusStat
 type Result = { stats: Stat[]; net: number | null; sum: number | null; covered: number; from: string | null; to: string | null }
@@ -57,33 +59,66 @@ async function load(sel: string[], days: number): Promise<Result | null> {
   return { stats, net: reach.net, sum, covered: reach.days, from: reach.from, to: reach.to }
 }
 
-type Row = { label: string; vals: (number | null)[]; best: boolean[]; f: (v: number) => string }
+type Row = { key: string; label: string; vals: (number | null)[]; best: boolean[]; f: (v: number) => string }
 
-function Table({ r }: { r: Result }) {
+/** Les libellés de l'image (lib/share-cards.ts), en deux temps à l'écran : la mesure, puis comment elle est comptée. */
+const MESURES: Record<(typeof VERSUS_ROWS)[number]["key"], [string, string?]> = {
+  avg: ["Viewers moyens", "moyenne des jours"], peak: ["Pic de viewers"], uniq: ["Viewers actifs uniques", "estimation"],
+  msgs: ["Messages"], perViewer: ["Messages par viewer actif"], sticky: ["Fidélité du chat", "sur 100"],
+}
+
+function FaceAFace({ r, by }: { r: Result; by: Map<string, RosterChannel> }) {
   const s = r.stats
   // lignes, formats et meilleure valeur partagés avec l'image « Partager cette vue » (lib/share-cards.ts)
   const rows: Row[] = VERSUS_ROWS.map((row) => {
     const vals = s.map((x) => row.val(x))
-    return { label: row.label, vals, best: bestOf(vals), f: row.f }
+    return { key: row.key, label: row.label, vals, best: bestOf(vals), f: (v) => (row.key === "uniq" ? "≈\u00a0" : "") + nb(row.f(v)) }
   })
-  const cols: Col<Row>[] = [
-    { head: "Mesure", key: "mesure", left: true, cell: (row) => <span className="font-sans">{row.label}</span> },
-    ...s.map((x, i): Col<Row> => ({
-      head: x.c,
-      key: x.c,
+  const cols: Colonne<Row>[] = [
+    { tete: "Mesure", gauche: true, cell: (row) => { const [nom, precision] = MESURES[row.key as keyof typeof MESURES]; return <><b>{nom}</b>{precision && <small> {precision}</small>}</> } },
+    ...s.map((x, i): Colonne<Row> => ({
+      tete: <span className="pi-vs-c"><Planete {...(by.get(x.c) ?? { c: x.c, color: "", img: "" })} /><span title={x.c}>{x.c}</span></span>,
       cell: (row) => {
         const v = row.vals[i]
-        if (v == null) return <span className="text-dusk">—</span>
-        const best = row.best[i]
-        // valeur gagnante de la ligne : en cyan et en gras (DESIGN.md §5, Versus Grid ; la graisse la distingue sans la couleur)
-        return <span className={best ? "font-semibold text-(--accent-texte)" : "text-muted-foreground"}>{row.f(v)}</span>
+        if (v == null) return <span className="pi-doux">—</span>
+        // la graisse et le fond distinguent la meilleure valeur, pas la couleur seule ; dite aussi au lecteur d'écran
+        return row.best[i] ? <b className="pi-mieux">{row.f(v)}<span className="pi-lu"> (meilleure valeur)</span></b> : row.f(v)
       },
     })),
   ]
-  return <DataTable cols={cols} rows={rows} rowKey={(row) => row.label} />
+  return (
+    <div className="pi-carte pi-bloc pi-face">
+      <Titre icone="barres" fin={<span className="pi-unite">meilleure valeur de la ligne : en gras, sur fond violet</span>}>Face à face</Titre>
+      <Tableau cols={cols} rows={rows} cle={(row) => row.key} label="Les chaînes comparées, mesure par mesure" />
+      {s.some((x) => x.sticky == null) && <p className="pi-note">Fidélité non donnée sous {STICKY_MIN} personnes-jours de viewers actifs.</p>}
+    </div>
+  )
 }
 
-export function Compare({ chans }: { chans: RosterChannel[] }) {
+/** Les chaînes choisies, en grandes planètes ; les places libres mènent au champ de recherche. */
+function Ciel({ sel, by, onRetirer, onChercher }: { sel: string[]; by: Map<string, RosterChannel>; onRetirer: (c: string) => void; onChercher: () => void }) {
+  const images = useImages()
+  return (
+    <div className="pi-vs-ciel">
+      <div aria-hidden className="pi-vs-decor"><img src={images.nuage} alt="" /><img src={images.nuage} alt="" /><img src={images.etoile} alt="" /><img src={images.etoile} alt="" /></div>
+      <ul aria-label="Chaînes comparées">
+        {Array.from({ length: MAX }, (_, i) => {
+          const c = sel[i]
+          return c ? (
+            <li key={c}>
+              <Planete {...(by.get(c) ?? { c, color: "", img: "" })} grande />
+              <span className="pi-vs-n"><b title={c}>{c}</b><button type="button" onClick={() => onRetirer(c)} aria-label={`Retirer ${c} de la comparaison`}><Ic n="croix" /></button></span>
+            </li>
+          ) : (
+            <li key={i} data-libre=""><button type="button" onClick={onChercher} aria-label="Ajouter une chaîne à comparer"><Ic n="plus" /></button><span className="pi-vs-n">{i < 2 ? "à choisir" : "en option"}</span></li>
+          )
+        })}
+      </ul>
+    </div>
+  )
+}
+
+export function Compare({ chans, ready }: { chans: RosterChannel[]; /** la liste des chaînes suivies est arrivée */ ready: boolean }) {
   // en développement, ?compare=a,b,c remplit la sélection (pour voir le résultat en démo)
   const [sel, setSel] = useState<string[]>(() => (import.meta.env.DEV ? (new URLSearchParams(location.search).get("compare") ?? "").split(",").filter(Boolean).slice(0, MAX) : []))
   const [days, setDays] = useState<30 | 90>(30)
@@ -107,7 +142,6 @@ export function Compare({ chans }: { chans: RosterChannel[] }) {
   // même lecture et même calcul que le « Chevauchement sur la durée » d'un roster, sur la durée choisie ici
   const ov = useOverlap(sel, days)
   const [share, setShare] = useState(false)
-  const clair = useClair() // en clair, l'accent de la meilleure valeur est violet, pas cyan
   // l'image reprend la comparaison affichée ; pendant la lecture des journées en commun, pas d'image (elle n'aurait pas le même bloc)
   const canShare = st.s === "ok" && ov?.s !== "loading"
   const takeShare = (): VersusShareIn | null => {
@@ -121,82 +155,82 @@ export function Compare({ chans }: { chans: RosterChannel[] }) {
     }
   }
 
-  const toggle = (c: string) => setSel((cur) => (cur.includes(c) ? cur.filter((x) => x !== c) : cur.length < MAX ? [...cur, c] : cur))
-  const f = q.trim().toLowerCase()
-  const matches = chans.filter((c) => !sel.includes(c.c) && (!f || c.c.includes(f))).slice(0, 14)
-  const pill = "inline-flex shrink-0 items-center gap-2 rounded-full border py-1 pr-3 pl-1 text-[13px] font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-
-  const kpis: Kpi[] = []
-  if (st.s === "ok" && st.r.net != null) {
-    kpis.push({ label: "Audience nette du groupe", value: "≈ " + fmt(st.r.net), hint: `sur ${st.r.covered} jour${st.r.covered > 1 ? "s" : ""} agrégé${st.r.covered > 1 ? "s" : ""} · estimation à ± 2,3 % en général, un peu plus entre 4 000 et 6 000` })
-    if (st.r.sum) {
-      const dup = Math.max(0, 1 - st.r.net / st.r.sum)
-      kpis.push({ label: "Viewers comptés plusieurs fois", value: estimatedDup(dup, 0), hint: `part de la somme des audiences qui se recoupe entre ces chaînes · ${DUP_MARGIN}` })
-    }
+  // le bouton cliqué disparaît (planète retirée, pastille choisie) : le focus va au champ de recherche, ou à la première pastille
+  const bloc = useRef<HTMLDivElement>(null), vers = useRef("")
+  useEffect(() => {
+    if (!vers.current) return
+    const cible = bloc.current?.querySelector<HTMLElement>(vers.current)
+    vers.current = ""
+    cible?.focus()
+  })
+  const plein = sel.length >= MAX
+  const retirer = (c: string) => { setSel((cur) => cur.filter((x) => x !== c)); vers.current = "input" }
+  const ajouter = (c: string) => {
+    setSel((cur) => (cur.includes(c) || cur.length >= MAX ? cur : [...cur, c]))
+    setQ("")
+    vers.current = sel.length + 1 >= MAX ? ".pi-vs-n button" : ".pi-pil"
   }
+  const cherche = q.trim().toLowerCase()
+  const trouvees = chans.filter((c) => !sel.includes(c.c) && (!cherche || c.c.includes(cherche)))
+  const r = st.s === "ok" ? st.r : null
+  const dup = r?.sum && r.net != null ? Math.max(0, 1 - r.net / r.sum) : null
 
   return (
-    <Section
-      title="Comparer des chaînes"
-      action={
-        <div className="flex flex-wrap items-center gap-2">
-          <Segmented value={days} onChange={setDays} label="Durée de la comparaison" options={[[30, "30 jours"], [90, "90 jours"]]} />
-          <ShareButton onClick={() => setShare(true)} disabled={!canShare} label="Partager cette vue : image PNG de la comparaison" className="max-sm:min-h-11" />
+    <>
+      <div ref={bloc} role="region" aria-label="Chaînes à comparer" className="pi-carte pi-bloc pi-vs">
+        <Titre icone="balance" info={(
+          <Info titre="Comparer des chaînes" label="Comment lire cette comparaison">
+            <p>Une même personne n’est comptée qu’une fois par chaîne, et une fois pour le groupe.</p>
+            <p><b>Viewers moyens</b> : moyenne des moyennes de chaque jour avec du live ; un jour court pèse autant qu’un long.</p>
+            <p><b>Viewers actifs uniques</b> : estimation à {nb("± 2,3 % en général, un peu plus entre 4 000 et 6 000.")}</p>
+            <p><b>Fidélité du chat</b> : pas donnée pour une chaîne de moins de {STICKY_MIN} personnes-jours de viewers actifs (une personne qui écrit 3 jours compte 3 fois).</p>
+          </Info>
+        )} fin={(
+          <>
+            <Seg className="pi-petit" label="Durée de la comparaison" value={String(days)} onChange={(k) => setDays(k === "90" ? 90 : 30)} choix={[{ k: "30", label: "30 jours" }, { k: "90", label: "90 jours" }]} />
+            <button type="button" className="pi-btn pi-clair" disabled={!canShare} onClick={() => setShare(true)} aria-haspopup="dialog" aria-label="Partager cette vue : image PNG de la comparaison" title="Partager cette vue : image PNG de la comparaison"><Ic n="partage" />Partager</button>
+          </>
+        )}>Comparer des chaînes</Titre>
+        <Ciel sel={sel} by={by} onRetirer={retirer} onChercher={() => bloc.current?.querySelector("input")?.focus()} />
+        {sel.length < 2 && <p className="pi-vs-v">Choisis 2 à {MAX} chaînes pour les voir côte à côte.</p>}
+        <div className="pi-vs-a">
+          <Recherche label="Chercher une chaîne à comparer" value={q} onChange={setQ} placeholder={plein ? `${MAX} chaînes au maximum` : "Ajouter une chaîne…"} disabled={plein} />
+          <div className="pi-pils">
+            {plein ? <p className="pi-note">Retire une chaîne pour en ajouter une autre.</p>
+              : !chans.length ? <p className="pi-note">{ready ? <>Aucune chaîne suivie pour l’instant. Ajoute-en dans les <LienReglages />.</> : "Lecture des chaînes suivies…"}</p>
+              : !trouvees.length ? <p className="pi-note">Aucune chaîne suivie ne correspond.</p>
+              : trouvees.slice(0, PROPOSEES).map((c) => <button key={c.c} type="button" className="pi-pil pi-plein" onClick={() => ajouter(c.c)}><Planete {...c} /><span>{c.c}</span></button>)}
+            {!plein && trouvees.length > PROPOSEES && <p className="pi-note">et {f(trouvees.length - PROPOSEES)} {pluriel(trouvees.length - PROPOSEES, "autre")} : cherche {trouvees.length - PROPOSEES > 1 ? "leur" : "son"} nom.</p>}
+          </div>
         </div>
-      }
-      wrapAction
-      // ce qui change la lecture des chiffres reste visible ; la méthode passe dans le « ⓘ » (DESIGN.md §5, Notes)
-      hint="La fidélité n'est pas donnée pour une chaîne de moins de 200 personnes-jours de viewers actifs (une personne qui écrit 3 jours compte 3 fois). Une même personne n'est comptée qu'une fois par chaîne. Viewers moyens : moyenne des moyennes de chaque jour avec du live ; un jour court pèse autant qu'un long."
-      note={`Journées terminées déjà agrégées, aujourd'hui exclu : ${days} jours = ${days} journées terminées. La meilleure valeur de chaque ligne est en ${clair ? "violet" : "cyan"} et en gras.`}
-    >
-      <div className="mb-3 flex flex-wrap items-center gap-2">
-        {sel.map((c) => (
-          <button key={c} type="button" onClick={() => toggle(c)} aria-label={`Retirer ${c} de la comparaison`} data-pastille="choisie" className={cn(pill, "border-primary bg-primary/15 text-foreground shadow-focus-soft")}>
-            {by.get(c) ? <ChannelAvatar {...by.get(c)!} className="pointer-events-none" /> : null}
-            <span>{c}</span>
-            <span aria-hidden className="text-dusk">×</span>
-          </button>
-        ))}
-        <Input
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          placeholder={sel.length >= MAX ? `${MAX} chaînes au maximum` : "Ajouter une chaîne…"}
-          disabled={sel.length >= MAX}
-          aria-label="Chercher une chaîne à comparer"
-          className="h-9 w-56"
-        />
       </div>
-      {sel.length < MAX && (
-        <div className="mb-4 flex flex-wrap gap-1.5">
-          {matches.map((c) => (
-            <button key={c.c} type="button" onClick={() => toggle(c.c)} className={cn(pill, "border-border bg-card text-muted-foreground hover:border-input hover:text-foreground")}>
-              <ChannelAvatar {...c} className="pointer-events-none" />
-              <span>{c.c}</span>
-            </button>
-          ))}
-          {chans.length === 0 && <EmptyState compact className="w-full">Aucune chaîne suivie pour l'instant.</EmptyState>}
-        </div>
-      )}
 
-      {sel.length < 2 && <Empty>Choisis 2 à {MAX} chaînes pour les voir côte à côte.</Empty>}
-      {st.s === "loading" && <LoadingState title="Chargement de la comparaison…" />}
-      {st.s === "none" && <Empty>La comparaison demande la base Supabase à jour (Réglages → Source des données, puis schema.sql à rejouer dans le SQL Editor).</Empty>}
-      {st.s === "error" && <ErrorState title="La comparaison n'a pas pu être lue">{st.msg}</ErrorState>}
-      {st.s === "ok" && (
+      <p className="pi-hors pi-vs-h">
+        La période du haut de page ne s’applique pas ici. Journées terminées déjà agrégées, aujourd’hui exclu : <b>{days} jours = {days} journées terminées</b>
+        {r && r.covered > 0 && ` (${f(r.covered)} ${pluriel(r.covered, "agrégée")} pour l’instant, ${duAu(r.from, r.to)})`}.
+      </p>
+
+      {st.s === "loading" && <div role="status" className="pi-attente pi-vs-l"><span className="pi-lu">Chargement de la comparaison…</span></div>}
+      {st.s === "none" && <Avis>La comparaison demande une base Supabase à jour. Relie la base dans <LienReglages /> ; si elle est déjà reliée, rejoue schema.sql dans le SQL Editor.</Avis>}
+      {st.s === "error" && <Avis erreur><b>La comparaison n’a pas pu être lue.</b> {st.msg}</Avis>}
+      {r && (
         <>
-          {kpis.length > 0 && <Kpis items={kpis} className="mb-4" />}
-          <Table r={st.r} />
-          {ov && (
-            <OverlapCard
-              o={ov}
-              max={Infinity}
-              title="Viewers actifs en commun par jour, deux à deux (médiane)"
-              lead="Ce n'est pas le nombre de viewers en commun uniques sur la période : c'est la valeur d'une journée type."
-            />
-          )}
+          <div className="pi-r2 pi-vs-r">
+            <div className="pi-bac" role="region" aria-label="Audience du groupe">
+              <p className="pi-src"><i className="pi-pt" style={{ background: "var(--pi-chat)" }} />Dans le chat · viewers actifs</p>
+              <Couche objet="beans" titre="Audience nette du groupe" valeur={r.net != null && r.covered > 0 ? "≈\u00a0" + f(r.net) : null}
+                indice={r.covered > 0 ? `sur ${f(r.covered)} ${pluriel(r.covered, "jour agrégé", "jours agrégés")} · estimation à ± 2,3 % en général, un peu plus entre 4 000 et 6 000` : "aucun jour complet agrégé pour l’instant"} />
+              <Couche objet="double" titre="Viewers comptés plusieurs fois" valeur={dup === null ? null : nb(estimatedDup(dup, 0))} indice={`de la somme des audiences se recoupe entre ces chaînes · ${DUP_MARGIN}`} />
+            </div>
+            <FaceAFace r={r} by={by} />
+          </div>
+          <div className="pi-carte pi-bloc pi-vs-d">
+            <Titre icone="cercles" info={<InfoChevauchement titre="Viewers actifs en commun par jour, deux à deux"><p>Ce n’est pas le nombre de viewers en commun uniques sur la période : c’est la valeur d’une journée type.</p></InfoChevauchement>}>Viewers actifs en commun par jour, deux à deux</Titre>
+            <Chevauchement o={ov} qui={by} max={Infinity} precision="médiane : la valeur d’une journée type, pas le nombre de viewers en commun sur la période" colonnes />
+          </div>
         </>
       )}
-      <ShareDialog open={share} onOpenChange={setShare} take={takeShare} compose={composeVersus} takeError="La comparaison n’a pas pu être lue. Réessaie quand elle est affichée." />
-    </Section>
+      <ShareDialog pi open={share} onOpenChange={setShare} take={takeShare} compose={composeVersus} takeError="La comparaison n’a pas pu être lue. Réessaie quand elle est affichée." />
+    </>
   )
 }

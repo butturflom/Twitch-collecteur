@@ -43,6 +43,15 @@ const TRACES = {
   soleil: <><circle cx="12" cy="12" r="4.2" fill="var(--pi-ic)"/><path d="M12 2.8v2M12 19.2v2M2.8 12h2M19.2 12h2M5.5 5.5l1.4 1.4M17.1 17.1l1.4 1.4M5.5 18.5l1.4-1.4M17.1 6.9l1.4-1.4"/></>,
   lune: <><path fill="var(--pi-ic)" d="M20 14.2A8.3 8.3 0 1 1 9.8 4a6.7 6.7 0 0 0 10.2 10.2Z"/></>,
   ecran: <><rect fill="var(--pi-ic)" x="3" y="4.5" width="18" height="12" rx="2.6"/><path d="M8.5 20h7M12 16.5V20"/></>,
+  balance: <><path d="M12 4v16M7.5 20.5h9M5 7.5 12 5.5l7 2"/><path fill="var(--pi-ic)" d="M1.8 14.5 5 7.5l3.2 7c-.4 1.9-1.7 2.8-3.2 2.8s-2.8-.9-3.2-2.8ZM15.8 14.5l3.2-7 3.2 7c-.4 1.9-1.7 2.8-3.2 2.8s-2.8-.9-3.2-2.8Z"/></>,
+  loupe: <><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></>,
+  tourne: <><path d="M20 11a8 8 0 0 0-14.3-4L3.5 9.5M4 13a8 8 0 0 0 14.3 4l2.2-2.5M3.5 4.5v5h5M20.5 19.5v-5h-5"/></>,
+  crayon: <><path d="M4 20l1-4.5L16 4.5a2.1 2.1 0 0 1 3 0l.5.5a2.1 2.1 0 0 1 0 3L8.5 19 4 20ZM14 6.5l3.5 3.5"/></>,
+  poubelle: <><path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l.8 12c.1.9.7 1.5 1.6 1.5h6.2c.9 0 1.5-.6 1.6-1.5l.8-12M10.2 11v5.5M13.8 11v5.5"/></>,
+  choisir: <><path d="M10 6h11M10 12h11M10 18h11"/><path d="m2.8 6 1.4 1.4L6.8 4.8M2.8 17.8l1.4 1.4 2.6-2.6" strokeWidth="1.8"/><circle cx="4.8" cy="12" r="1.2" fill="currentColor"/></>,
+  doc: <><path d="M6.5 3h7l5 5v11.5c0 .8-.7 1.5-1.5 1.5H6.5c-.8 0-1.5-.7-1.5-1.5v-15C5 3.7 5.7 3 6.5 3ZM13.5 3v5h5M8.5 13h7M8.5 16.5h5"/></>,
+  telecharger: <><path d="M12 3.5v11M7.5 10.5l4.5 4.5 4.5-4.5M4 17.5V19c0 .9.7 1.5 1.5 1.5h13c.8 0 1.5-.6 1.5-1.5v-1.5"/></>,
+  copier: <><rect x="8.5" y="8.5" width="12" height="12" rx="3"/><path d="M15.5 5.5v-.2a2 2 0 0 0-2-2h-8a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h.2"/></>,
 } satisfies Record<string, ReactNode>
 
 export type NomIcone = keyof typeof TRACES

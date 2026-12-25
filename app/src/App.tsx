@@ -39,11 +39,11 @@ const firstTab = (): TabId => {
 
 /** Pages passées à la direction Playful Intelligence (playful/playful.css) : son fond, sa largeur, et leur plage à côté de leurs onglets.
  *  Les autres y passeront une à une. */
-const PI_TABS: TabId[] = ["overview", "audiences"]
+const PI_TABS: TabId[] = ["overview", "audiences", "rosters"]
 /** Onglets qui montrent le ciel étoilé (la Carte a le sien). */
-const SKY_TABS: TabId[] = ["channel", "game", "chat", "clip", "settings", "rosters"]
+const SKY_TABS: TabId[] = ["channel", "game", "chat", "clip", "settings"]
 
-/** La ligne de période sous le titre : la plage des relevés détaillés. La Vue d'ensemble et Audiences ont la leur (chiffres.tsx). */
+/** La ligne de période sous le titre : la plage des relevés détaillés. Les pages de la direction Playful Intelligence ont la leur. */
 const periodLine = (p: PeriodInfo) => (p.key === "today" ? p.range : `${p.label} : ${p.range[0].toLowerCase()}${p.range.slice(1)}`)
 
 // Zones gérées par l'ancien code : rendues une seule fois, React n'y touche plus jamais. Ses filtres (#period, #langSeg) restent dans

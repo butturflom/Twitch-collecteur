@@ -1,12 +1,12 @@
 // Rapport d'un roster (PDF via l'impression du navigateur, et CSV) : Net Reach, détail par chaîne, synergies, chevauchement sur la durée.
-// Les chiffres viennent de reachOf() / reachFromEstimate() (rosters.tsx) : mêmes valeurs qu'à l'écran.
+// Les chiffres viennent de reachOf() / reachFromEstimate() (donnees.ts) : mêmes valeurs qu'à l'écran.
 // Sur 7, 30 ou 90 jours (r.estimated), ce sont des estimations HyperLogLog (± 2,3 %) : pas d'exclusifs, de messages ni de synergies.
 // Le chevauchement sur la durée (lib/overlap-days.ts) a sa propre fenêtre et figure dans les deux cas.
 import { downloadCsv, esc, num, pct, printReport, privacyFooter, slug, today } from "@/lib/report"
 import { DUP_MARGIN, estimatedDup } from "@/lib/format"
 import { cutShort, cutText } from "@/lib/reach"
 import { OVERLAP_MIN_DAYS, OVERLAP_PDF_PAIRS, barMax, overlapText, sharedChatText, type OverlapPair } from "@/lib/overlap-days"
-import { overlapStatus, overlapWindow, type Overlap, type Reach, type Roster } from "./rosters"
+import { overlapStatus, overlapWindow, type Overlap, type Reach, type Roster } from "./donnees"
 
 const kpi = (l: string, v: string, h = "") => `<div class="kpi"><div class="l">${esc(l)}</div><div class="v">${esc(v)}</div>${h ? `<div class="h">${esc(h)}</div>` : ""}</div>`
 
