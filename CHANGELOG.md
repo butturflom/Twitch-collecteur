@@ -1146,3 +1146,18 @@ La page Réglages passe en clair « Vif » (septième et dernier lot d'OPT-T7). 
 - **Réglages en clair** (en démo seulement, `?demo=settings&theme=clair`) : Chaînes, Source et API, Données, ajout d'un streamer ou de plusieurs, filtre, retrait, suggestions d'après les raids, sauvegardes, confirmations, états vide, chargement et erreur.
 - **Corrigé en clair** : le titre « Zone de danger » (rouge sur violet) est rose clair ; la jauge des places a une piste visible ; les champs ont un anneau de focus net au clavier.
 - Seule la Carte n'est pas reprise. Les rapports PDF, le CSV et les images de partage ne changent pas.
+
+## Tableau de bord 2.7.0 (25/12/2026)
+
+Le menu, l'en-tête et la Vue d'ensemble prennent le nouvel habillage « Playful Intelligence », d'après la version C (`design/oads/REFERENCE-VISUELLE-C.md`). C'est la première page faite d'après les maquettes validées ; les autres gardent leur contenu actuel dans le nouveau cadre. Aucune requête ni donnée modifiée, aucun calcul changé. **`schema.sql` n'est pas à rejouer** ; collecteur inchangé.
+
+- **Menu** : logo, violet de nuit, élément choisi en violet vif. L'ordre des pages suit les maquettes (Carte, Audiences, Rosters, Par jeu, Par chaîne, Chat, Clip, Réglages). « Ajouter un streamer » et « Données pseudonymisées » sont en bas du menu.
+- **En-tête** : grand titre, période, langue, état du collecteur et boutons d'écoute sur une ligne. Il défile avec la page au lieu de rester collé en haut.
+- **Vue d'ensemble, Radar** : quatre chiffres clés en tête, communs aux trois onglets, avec les nombres annoncés par Twitch et ceux du chat dans deux groupes séparés ; jour par jour ; la scène « En direct » ; jeux du moment ; streamers montants ; repères ; cartes des chaînes.
+- **Trafic** : quatre chaînes en couleur, les autres en gris violet ; un clic sur une chaîne la met en couleur ou l'éteint. Chaque graphique a son tableau.
+- **Hall of Fame** : la première du classement sur le podium, trois ou quatre chiffres d'ensemble, puis le tableau complet.
+- **Méthodes et plages** : elles passent dans les fenêtres « ⓘ » de chaque bloc. Ce qui manque (relevés incomplets, collecteur sans écoute) reste écrit sous les chiffres.
+- **Nouveau** : la part des viewers actifs dans deux chats ou plus est affichée à côté de leur nombre (les deux nombres existaient déjà).
+- **Lisibilité** : aucun texte sous 12 px, zones cliquables d'au moins 36 px, contrastes d'au moins 4,5:1 (3:1 pour les grands textes), de 320 à 2560 px de large.
+- **Thème clair** : le menu, l'en-tête et la Vue d'ensemble existent aussi en clair d'après C, avec un choix Clair, Sombre ou Système en bas du menu. **Toujours désactivé en production** : le choix n'y apparaît pas, et ni les valeurs ni les images claires ne sont dans `twitch-overlap.html`. En démo : `?demo&theme=clair`.
+- **Poids** : `twitch-overlap.html` passe de 1,37 à 1,89 Mo (images et polices Bricolage Grotesque et Manrope, sous licence OFL, embarquées dans le fichier).

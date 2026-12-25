@@ -1,4 +1,4 @@
-// Filtres globaux de la barre supérieure (DESIGN.md §5) : Période et Langue, en contrôles segmentés (un clic par choix, pas de menu
+// Filtres globaux de l'en-tête (DESIGN.md §5, styles : playful/playful.css) : Période et Langue, en contrôles segmentés (un clic par choix, pas de menu
 // déroulant), un seul sélecteur de période par page.
 // L'ancien code (legacy.js) garde ses propres boutons (#period, #langSeg), rendus une fois et cachés (App.tsx) : c'est lui qui tient
 // l'état, filtre et redessine. Ce composant les reflète (MutationObserver) et leur transmet le clic : aucun état n'est dupliqué.
@@ -51,40 +51,21 @@ const pick = (id: string, key: "p" | "l", k: string) =>
 
 function Segmented({ label, seg, id, k }: { label: string; seg: Seg; id: string; k: "p" | "l" }) {
   return (
-    <div role="group" aria-label={label} className="flex min-w-0 items-center gap-2">
-      <span aria-hidden className="shrink-0 text-xs font-medium text-dusk">{label}</span>
-      <div data-filtres="" className="flex min-w-0 flex-wrap gap-0.5 rounded-xl border border-(--commande-bord) bg-(--filtres-fond) p-0.5">
-        {seg.items.map((it) => (
-          <button
-            key={it.k}
-            type="button"
-            aria-pressed={it.on}
-            onClick={() => !it.on && pick(id, k, it.k)}
-            className={cn(
-              "inline-flex min-h-12 items-center gap-1.5 rounded-[10px] px-2.5 text-[13px] font-medium whitespace-nowrap transition-colors duration-200 motion-reduce:transition-none lg:min-h-9 lg:px-3",
-              "focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
-              // choisi : remplissage indigo, liseré cyan, texte clair ; l'indigo ne marque jamais seul (DESIGN.md §3)
-              it.on
-                ? "bg-(--choix-fond) text-(--choix-encre) shadow-(--choix-ombre)"
-                : "text-muted-foreground hover:bg-(--filtre-survol) hover:text-foreground",
-            )}
-          >
-            {it.label}
-            {it.count && <span className={cn("text-[11.5px] tabular-nums", it.on ? "text-(--choix-compte)" : "text-dusk")}>{it.count}</span>}
-          </button>
-        ))}
-      </div>
+    <div role="group" aria-label={label} className="pi-seg pi-relief">
+      {seg.items.map((it) => (
+        <button key={it.k} type="button" aria-pressed={it.on} onClick={() => pick(id, k, it.k)}>{it.label}{it.count && <i>{it.count}</i>}</button>
+      ))}
     </div>
   )
 }
 
-export function GlobalFilters({ className }: { className?: string }) {
+export function GlobalFilters({ contenu, className }: { /** posés en tête du contenu, sous 1024 px, au lieu de l'en-tête */ contenu?: boolean; className?: string }) {
   const period = usePeriodInfo()
   const per = useLegacySeg("period", "p")
   const lang = useLegacySeg("langSeg", "l")
   if (!period?.show || !per) return null
   return (
-    <div className={cn("flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2", className)}>
+    <div className={cn("pi pi-filtres", className)} data-contenu={contenu ? "" : undefined}>
       <Segmented label="Période" seg={per} id="period" k="p" />
       {lang && !lang.hidden && lang.items.length > 0 && <Segmented label="Langue" seg={lang} id="langSeg" k="l" />}
     </div>

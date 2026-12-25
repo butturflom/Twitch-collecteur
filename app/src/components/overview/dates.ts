@@ -19,3 +19,5 @@ export const dayOnly = (t: number) => only.format(t)
 export const dayTime = (t: number) => `${short.format(t)} à ${atTime(t)}`
 /** « 23 au 27 novembre », ou « 28 octobre au 27 novembre » à cheval sur deux mois */
 export const span = (a: number, b: number) => `${month.format(a) === month.format(b) ? dayNo.format(a) : dayMonth.format(a)} au ${dayMonth.format(b)}`
+/** L'heure si c'est aujourd'hui (« 21 h 40 »), sinon le jour et l'heure. */
+export const quand = (t: number) => (dayOnly(t) === dayOnly(Date.now()) ? atTime(t) : dayTime(t))

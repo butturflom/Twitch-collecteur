@@ -1,156 +1,178 @@
-// Vue d'ensemble → En ce moment : le direct, jamais la période. Les jeux du moment et les streamers montants.
+// Vue d'ensemble → le direct, jamais la période : les jeux du moment et les streamers montants, puis les repères de la période.
 // Calculs et état du relevé : liveNowData() dans legacy.js. Un relevé trop vieux n'est pas montré comme le direct.
-import { Gamepad2 } from "lucide-react"
-import { ChannelAvatar } from "@/components/channel-avatar"
-import { ChannelCell, DataTable, Empty, heat, type Col } from "@/components/overview/parts"
-import { TableLabel } from "@/components/ui/table"
-import { LiveDot } from "@/components/ui/live-badge"
-import { LoadingState } from "@/components/ui/state"
+import { useId, useState, type ReactNode } from "react"
 import { fmt } from "@/lib/format"
-import { atTime, dayOnly, dayTime } from "./dates"
-import type { LiveGame, LiveNowData, RisingRow } from "@/legacy/bridge"
+import { Fenetre, Info, LienReglages, nb, pluriel, Qui, Tableau, Titre, type Colonne } from "@/playful/briques"
+import { Ic } from "@/playful/icones"
+import { useImages, type NomObjet } from "@/playful/images"
+import { Planete } from "@/playful/planete"
+import { atTime, quand } from "./dates"
+import type { ActivityData, Kpi, LiveGame, LiveNowData, RaidTickerData, RisingRow } from "@/legacy/bridge"
 
-const plural = (n: number, one: string, many = one + "s") => (n > 1 ? many : one)
-const when = (t: number) => (dayOnly(t) === dayOnly(Date.now()) ? atTime(t) : dayTime(t))
-const rise = (r: number) => (r < 0.01 ? "< 1 %" : `+${fmt(r * 100)} %`)
-const settings = <a href="#" data-goto="settings" className="text-primary-soft underline underline-offset-2">Réglages</a>
+const f = (n: number) => nb(fmt(n))
+const hausse = (r: number) => (r < 0.01 ? "<\u00a01\u00a0%" : `+${f(r * 100)}\u00a0%`)
 
-function Games({ rows }: { rows: LiveGame[] }) {
-  const max = Math.max(...rows.map((g) => g.viewers), 0) || 1
-  const cols: Col<LiveGame>[] = [
-    {
-      head: "Jeu", left: true,
-      cell: (g) => (
-        <span className="flex min-w-0 items-center gap-2">
-          <Gamepad2 aria-hidden className="size-3.5 shrink-0 text-dusk" />
-          <span className="max-w-[20ch] truncate font-medium" title={g.g}>{g.g}</span>
-        </span>
-      ),
-    },
-    {
-      head: "Chaînes en live",
-      cell: (g) => (
-        <span className="inline-flex items-center justify-end gap-2" title={g.chans.map((c) => c.c).join(", ") + (g.n > g.chans.length ? "…" : "")}>
-          <span aria-hidden className="flex -space-x-1.5">{g.chans.map((c) => <ChannelAvatar key={c.c} {...c} size={16} />)}</span>
-          {fmt(g.n)}
-        </span>
-      ),
-    },
-    { head: "Viewers en direct", cell: (g) => fmt(g.viewers), style: (g) => heat((g.viewers / max) * 0.4) },
-    { head: "Écrivent (10 min)", cell: (g) => fmt(g.wrote) },
-  ]
-  return <DataTable phoneList limit={5} noun={["jeu", "jeux"]} cols={cols} rows={rows} rowKey={(g) => g.g} />
+/** Pourquoi il n'y a pas de direct à montrer. La scène « En direct » dit déjà l'état : ici, une phrase. */
+function sansDirect(d: LiveNowData): ReactNode {
+  if (d.state === "loading") return "Chargement du direct…"
+  if (d.state === "noapi") return <>Demande l’API Twitch. Configure-la dans <LienReglages />, ou dans config.json pour le collecteur.</>
+  if (d.state === "off") return d.mode === "cloud" ? <>Le collecteur est hors ligne{d.seen != null && <> depuis {quand(d.seen)}</>}&nbsp;: le direct n’est pas connu.</> : "L’écoute est à l’arrêt : démarre-la pour voir le direct."
+  if (d.state === "stale") { const t = d.at ?? d.seen; return <>Le relevé de l’API Twitch est interrompu ou trop vieux{t != null && <> (dernier relevé&nbsp;: {quand(t)})</>}&nbsp;: il n’est pas montré comme le direct.</> }
+  return null
+}
+const Vide = ({ children }: { children: ReactNode }) => <div className="pi-vide-bloc"><p>{typeof children === "string" ? nb(children) : children}</p></div>
+
+/* ---------- les jeux du moment ---------- */
+const COULEURS = [["var(--pi-serie1-haut)", "var(--pi-serie1)"], ["#ffd84d", "#ffb800"], ["#ff85b1", "#f0407f"], ["var(--pi-neutre-haut)", "var(--pi-neutre)"]]
+/** Part du disque : les trois premiers jeux, puis « Autres » quand il y en a plus de quatre. */
+interface Tranche { nom: string; viewers: number; detail: string; coul: string[] }
+const tranches = (rows: LiveGame[]): Tranche[] => {
+  const t = (g: LiveGame, i: number): Tranche => ({ nom: g.g, viewers: g.viewers, detail: `${f(g.n)} ${pluriel(g.n, "chaîne")} · ${f(g.wrote)} ${pluriel(g.wrote, "écrit", "écrivent")}`, coul: COULEURS[i] })
+  if (rows.length <= 4) return rows.map(t)
+  const reste = rows.slice(3), n = reste.reduce((s, g) => s + g.n, 0)
+  return [...rows.slice(0, 3).map(t), { nom: "Autres jeux", viewers: reste.reduce((s, g) => s + g.viewers, 0), detail: `${reste.length} jeux · ${f(n)} ${pluriel(n, "chaîne")}`, coul: COULEURS[3] }]
 }
 
-function Rising({ rows }: { rows: RisingRow[] }) {
-  const max = Math.max(...rows.map((r) => r.rate), 0) || 1
-  const cols: Col<RisingRow>[] = [
-    {
-      head: "Chaîne", left: true,
-      cell: (r) => (
-        <span className="block">
-          <span className="flex items-center gap-2">
-            <ChannelCell who={r} />
-            {r.game && <span className="max-w-[14ch] truncate text-xs text-dusk max-xl:hidden" title={r.game}>{r.game}</span>}
-          </span>
-          {r.game && <span className="mt-0.5 block max-w-[20ch] truncate pl-7 text-[11.5px] text-dusk xl:hidden" title={r.game}>{r.game}</span>}
-          {r.raidAt != null && <span className="mt-0.5 block pl-7 text-[11.5px] text-primary-soft">raid reçu à {atTime(r.raidAt)}</span>}
-        </span>
-      ),
-    },
-    { head: "Viewers en direct", cell: (r) => fmt(r.v) },
-    {
-      head: "Sur 30 min",
-      cell: (r) => (
-        <span className="block whitespace-nowrap" title={`${fmt(r.v30)} viewers il y a 30 min, ${fmt(r.v)} maintenant`}>
-          <span className="text-signal-green">{rise(r.rate)}</span>
-          <span className="block text-[11px] text-dusk">+{fmt(r.gain)}</span>
-        </span>
-      ),
-      style: (r) => heat((r.rate / max) * 0.4),
-    },
-    { head: "Msg/min (5 min)", cell: (r) => fmt(r.mpm) },
-  ]
-  return <DataTable phoneList limit={5} cols={cols} rows={rows} rowKey={(r) => r.c} />
-}
-
-/** Pourquoi il n'y a pas de direct à montrer. */
-function NoLive({ d }: { d: LiveNowData }) {
-  const last = d.at ?? d.seen
-  if (d.state === "loading") return <LoadingState title="Chargement du direct…" />
-  if (d.state === "noapi") return <Empty>Le direct (lives, viewers, jeux) demande l’API Twitch. Configure-la dans {settings}, ou dans config.json pour le collecteur.</Empty>
-  if (d.state === "off")
-    return (
-      <Empty>
-        {d.mode === "cloud"
-          ? <>Le collecteur est hors ligne{d.seen != null && <> depuis {when(d.seen)}</>} : le direct n’est pas connu. Il reviendra dès que le collecteur aura redémarré.</>
-          : <>L’écoute est à l’arrêt : démarre-la pour voir le direct.</>}
-        {d.at != null && <span className="mt-1 block text-dusk">Dernier relevé de l’API Twitch : {when(d.at)}. Trop vieux pour être montré comme le direct.</span>}
-      </Empty>
-    )
+function Anneau({ parts, montre, setMontre, total }: { parts: Tranche[]; montre: number | null; setMontre: (i: number | null) => void; total: number }) {
+  const id = useId(), somme = parts.reduce((s, p) => s + p.viewers, 0)
+  const pt = (r: number, a: number) => `${100 + r * Math.sin(a)},${100 - r * Math.cos(a)}`
+  let a = 0
   return (
-    <Empty>
-      Le relevé de l’API Twitch est interrompu ou trop vieux{last != null && <> (dernier relevé : {when(last)})</>} : il n’est pas montré comme le direct. Regarde la pilule d’état, en haut de page, pour voir si le collecteur signale un problème.
-    </Empty>
-  )
-}
-
-const note = "mt-2.5 max-w-[72ch] px-0.5 text-xs leading-relaxed text-dusk [&_b]:font-semibold [&_b]:text-muted-foreground"
-
-export function LiveNow({ d, embedded }: { d: LiveNowData; embedded?: boolean }) {
-  const ok = d.state === "ok"
-  const body = !ok ? (
-    <NoLive d={d} />
-  ) : d.live === 0 ? (
-    <Empty>
-      {d.followed === 0 ? "Aucune chaîne suivie à montrer." : "Aucune chaîne suivie n’est en live en ce moment. Les jeux et les streamers montants reviennent au prochain live."}
-    </Empty>
-  ) : (
-    // côte à côte seulement quand chaque tableau tient sans défiler : sous 1200 px, l'un sous l'autre
-    <div className="grid gap-x-4 gap-y-6 min-[1200px]:grid-cols-2 [&>*]:min-w-0">
-      <div>
-        <h3 className="mb-2 text-[13.5px] font-semibold tracking-[-0.01em]">Les jeux du moment</h3>
-        <Games rows={d.games} />
-        <p className={note}>
-          Classés par <b>viewers en direct</b> cumulés de tes chaînes suivies sur ce jeu : ce n’est pas l’audience du jeu sur Twitch. « Écrivent » : viewers actifs distincts qui ont écrit sur ces chaînes dans les 10 dernières minutes.
-        </p>
-      </div>
-      <div>
-        <h3 className="mb-2 text-[13.5px] font-semibold tracking-[-0.01em]">Les streamers montants</h3>
-        {d.rising.length ? (
-          <Rising rows={d.rising} />
-        ) : (
-          <Empty>
-            {d.eligible > 0
-              ? `Personne ne monte en ce moment : aucune des ${d.eligible > 1 ? `${fmt(d.eligible)} chaînes classables` : "chaînes classables"} n’a plus de viewers qu’il y a 30 min.`
-              : !d.history
-                ? "Pas encore 30 minutes de relevés : le classement apparaîtra ensuite."
-                : "Aucune chaîne ne remplit les critères pour l’instant."}
-          </Empty>
-        )}
-        <p className={note}>
-          Classés par <b>gain de viewers sur les 30 dernières minutes</b>, en part (dernier relevé de l’API Twitch contre celui d’il y a 30 min). Seulement les chaînes <b>en live depuis 30 min au moins</b>, avec <b>100 viewers ou plus</b> il y a 30 min, et qui montent. Un raid reçu fait monter d’un coup : il est signalé sous le nom.
-          {d.young > 0 && <> {fmt(d.young)} {plural(d.young, "chaîne")} en live depuis moins de 30 min {d.young > 1 ? "ne sont pas encore classées" : "n’est pas encore classée"}.</>}
-        </p>
-      </div>
+    <div className="pi-anneau">
+      <svg viewBox="0 0 200 200" role="img" aria-label={`Viewers en direct par jeu : ${parts.map((p) => `${p.nom} ${f(p.viewers)}`).join(", ")}`}>
+        <defs>{parts.map((p, i) => <linearGradient key={i} id={id + i} x1="0" y1="0" x2=".4" y2="1"><stop offset="0" stopColor={p.coul[0]} /><stop offset="1" stopColor={p.coul[1]} /></linearGradient>)}</defs>
+        {parts.map((p, i) => {
+          if (!p.viewers) return null
+          const b = a + (p.viewers / somme) * 2 * Math.PI, seul = p.viewers === somme
+          const g = seul ? 0 : Math.min(0.022, (b - a) / 5), A = a + g, B = seul ? a + 2 * Math.PI - 0.0001 : b - g, l = B - A > Math.PI ? 1 : 0
+          a = b
+          return (
+            <g key={i} style={{ opacity: montre == null || montre === i ? 1 : 0.35 }} onPointerEnter={() => setMontre(i)} onPointerLeave={() => setMontre(null)}>
+              <path d={`M${pt(97, A)}A97 97 0 ${l} 1 ${pt(97, B)}L${pt(60, B)}A60 60 0 ${l} 0 ${pt(60, A)}Z`} fill={`url(#${id}${i})`} stroke={seul ? "none" : `url(#${id}${i})`} strokeWidth="4" strokeLinejoin="round" />
+              {B - A > 0.25 && <path d={`M${pt(91, A + 0.07)}A91 91 0 ${B - A - 0.14 > Math.PI ? 1 : 0} 1 ${pt(91, B - 0.07)}`} fill="none" stroke="#fff" strokeOpacity=".42" strokeWidth="3.4" strokeLinecap="round" />}
+            </g>
+          )
+        })}
+      </svg>
+      <div className="pi-anneau-c"><b>{montre == null ? `${total} ${pluriel(total, "jeu", "jeux")}` : f(parts[montre].viewers)}</b>viewers<br />en direct</div>
     </div>
   )
-  if (embedded) return <div className="mt-6">{body}</div>
+}
+
+function Jeux({ rows }: { rows: LiveGame[] }) {
+  const [montre, setMontre] = useState<number | null>(null)
+  const parts = tranches(rows)
   return (
-    <div role="region" aria-label="En ce moment" className="mt-9">
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <h2 className="text-[15px] font-semibold tracking-[-0.015em]">En ce moment</h2>
-        {ok && d.followed > 0 && (
-          <p className="flex items-center gap-2 text-[12.5px] text-muted-foreground">
-            {d.live > 0 && <LiveDot className="to2-beat" />}
-            <span>
-              <span className="font-mono text-foreground tabular-nums">{fmt(d.live)}</span> {plural(d.live, "chaîne")} en live sur {fmt(d.followed)}
-              {d.at != null && <> · relevé de {when(d.at)}</>}
-            </span>
-          </p>
+    <div className="pi-jeux">
+      <Anneau parts={parts} montre={montre} setMontre={setMontre} total={rows.length} />
+      <ul className="pi-lj" data-quatre={parts.length > 3 ? "" : undefined}>
+        {parts.map((p, i) => (
+          <li key={p.nom} onPointerEnter={() => setMontre(i)} onPointerLeave={() => setMontre(null)}>
+            <div><i className="pi-pt" style={{ background: p.coul[1] }} /><span title={p.nom}>{p.nom}</span><b>{f(p.viewers)}</b></div>
+            <small>{p.detail}</small>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+const COLS_JEUX: Colonne<LiveGame>[] = [
+  { tete: "Jeu", gauche: true, cell: (g) => <b>{g.g}</b> },
+  { tete: "Chaînes en live", cell: (g) => <span title={g.chans.map((c) => c.c).join(", ") + (g.n > g.chans.length ? "…" : "")} style={{ display: "inline-flex", alignItems: "center", gap: "calc(.3 * var(--u))" }}>{g.chans.map((c) => <Planete key={c.c} {...c} className="pi-pla-mini" />)}{f(g.n)}</span> },
+  { tete: "Viewers en direct", cell: (g) => f(g.viewers) },
+  { tete: "Écrivent (10 min)", cell: (g) => f(g.wrote) },
+]
+
+export function JeuxDuMoment({ d }: { d: LiveNowData }) {
+  const ok = d.state === "ok", plein = ok && d.games.length > 0
+  return (
+    <div role="region" aria-label="Les jeux du moment" className="pi-carte pi-bloc">
+      <Titre icone="manette" info={
+        <Info titre="Les jeux du moment" label="Les jeux du moment : détail et méthode">
+          {plein && <Tableau cols={COLS_JEUX} rows={d.games} cle={(g) => g.g} label="Jeux du moment" />}
+          <p>Classés par <b>viewers en direct</b> cumulés de tes chaînes suivies sur ce jeu : ce n’est pas l’audience du jeu sur Twitch. « Écrivent » : viewers actifs distincts qui ont écrit sur ces chaînes dans les 10 dernières minutes.</p>
+        </Info>
+      }>Les jeux du moment</Titre>
+      {plein ? <Jeux rows={d.games} /> : <Vide>{ok ? d.followed === 0 ? "Aucune chaîne suivie à montrer." : "Aucune chaîne suivie n’est en live. Les jeux reviennent au prochain live." : sansDirect(d)}</Vide>}
+    </div>
+  )
+}
+
+/* ---------- les streamers montants ---------- */
+const COLS_MONTANTS: Colonne<RisingRow>[] = [
+  { tete: "Chaîne", gauche: true, cell: (r) => <><Qui who={r} />{(r.game || r.raidAt != null) && <small>{[r.game, r.raidAt != null && `raid reçu à ${atTime(r.raidAt)}`].filter(Boolean).join(" · ")}</small>}</> },
+  { tete: "Viewers en direct", cell: (r) => f(r.v) },
+  { tete: "Sur 30 min", cell: (r) => <span title={`${f(r.v30)} viewers il y a 30 min, ${f(r.v)} maintenant`}>{hausse(r.rate)}<small>+{f(r.gain)}</small></span> },
+  { tete: "Msg/min (5 min)", cell: (r) => f(r.mpm) },
+]
+
+function Methode({ d }: { d: LiveNowData }) {
+  return (
+    <>
+      <p>Classés par <b>gain de viewers sur les 30 dernières minutes</b>, en part (dernier relevé de l’API Twitch contre celui d’il y a 30 min). Seulement les chaînes <b>en live depuis 30 min au moins</b>, avec <b>100 viewers ou plus</b> il y a 30 min, et qui montent. Un raid reçu fait monter d’un coup : il est signalé sous le nom.</p>
+      {d.young > 0 && <p>{f(d.young)} {pluriel(d.young, "chaîne")} en live depuis moins de 30 min {d.young > 1 ? "ne sont pas encore classées" : "n’est pas encore classée"}.</p>}
+    </>
+  )
+}
+
+export function StreamersMontants({ d }: { d: LiveNowData }) {
+  const ok = d.state === "ok", rows = ok ? d.rising : []
+  return (
+    <div role="region" aria-label="Les streamers montants" className="pi-carte pi-bloc">
+      <Titre icone="monte"
+        info={ok && !rows.length ? <Info titre="Les streamers montants" label="Comment sont classés les streamers montants"><Methode d={d} /></Info> : undefined}
+        fin={rows.length > 0 && (
+          <Fenetre titre="Les streamers montants" bouton={<button type="button" className="pi-lien">Voir tout<Ic n="fleche" /></button>}>
+            <Tableau cols={COLS_MONTANTS} rows={rows} cle={(r) => r.c} label="Streamers montants" />
+            <Methode d={d} />
+          </Fenetre>
+        )}>Les streamers montants</Titre>
+      {rows.length ? (
+        <ul className="pi-lm">
+          {rows.slice(0, 3).map((r) => (
+            <li key={r.c}>
+              <button type="button" data-open={r.c} title={`${r.c} : voir le détail dans Par chaîne`}>
+                <Planete {...r} />
+                <span><b>{r.c}</b><small>{r.raidAt != null ? `raid reçu à ${atTime(r.raidAt)}` : r.game || "en live"}</small></span>
+                <span className="pi-n">{f(r.v)}</span>
+                <span className="pi-plus" title={`+${f(r.gain)} viewers en 30 min`}><Ic n="haut" />{hausse(r.rate)}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <Vide>
+          {!ok ? sansDirect(d)
+            : d.followed === 0 ? "Aucune chaîne suivie à montrer."
+            : d.live === 0 ? "Aucune chaîne suivie n’est en live. Le classement revient au prochain live."
+            : d.eligible > 0 ? `Personne ne monte en ce moment : aucune des ${d.eligible > 1 ? `${f(d.eligible)} chaînes classables` : "chaînes classables"} n’a plus de viewers qu’il y a 30 min.`
+            : !d.history ? "Pas encore 30 minutes de relevés : le classement apparaîtra ensuite."
+            : "Aucune chaîne ne remplit les critères pour l’instant."}
+        </Vide>
+      )}
+    </div>
+  )
+}
+
+/* ---------- repères ---------- */
+export function Reperes({ a, subs, raids, hasApi }: { a: ActivityData; subs: Kpi; raids: RaidTickerData; hasApi: boolean }) {
+  const images = useImages(), r = raids.rows[0]
+  const Img = ({ n }: { n: NomObjet }) => <img src={images[n]} alt="" />
+  const V = ({ children }: { children: string | null }) => <b data-vide={children == null || children === "—" ? "" : undefined}>{children == null ? "—" : nb(children)}</b>
+  return (
+    <div role="region" aria-label="Repères" className="pi-carte pi-bloc">
+      <Titre icone="cible">Repères</Titre>
+      <div className="pi-tuiles">
+        <div className="pi-tuile"><Img n="micro" /><V>{a.lived != null ? fmt(a.lived) : null}</V><span>{pluriel(a.lived ?? 2, "chaîne passée", "chaînes passées")} en live</span>
+          <small>{a.lived == null ? (hasApi ? "aucun relevé sur la période" : "demande l’API Twitch") : `sur ${f(a.followed)} ${a.filtered ? "affichées" : pluriel(a.followed, "suivie")}`}</small></div>
+        <div className="pi-tuile"><Img n="cadeau" /><V>{subs.value}</V><span>abonnements et subs offerts</span><small>{subs.value === "—" ? "détail gardé quelques jours" : subs.hint}</small></div>
+        {r ? (
+          <a href="#" data-goto="audiences" data-part="raids" className="pi-tuile" title={`Raid de ${r.from ? r.from.name : "raideur inconnu"}. Voir les raids dans Audiences`}><Img n="fusee" /><V>{fmt(r.n)}</V><span>{pluriel(r.n, "viewer")}, dernier raid</span><small>vers {r.to.c}<br />il y a {r.ago}</small></a>
+        ) : (
+          <div className="pi-tuile"><Img n="fusee" /><V>—</V><span>dernier raid</span><small>aucun raid reçu relevé</small></div>
         )}
       </div>
-      <TableLabel value="En ce moment">{body}</TableLabel>
     </div>
   )
 }

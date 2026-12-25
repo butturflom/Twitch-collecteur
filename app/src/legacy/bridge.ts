@@ -23,7 +23,7 @@ export interface LineSpec {
 }
 /** Diagramme en barres. */
 export interface BarSpec { items: { k: string; lbl: string; v: number }[]; color: string; unit: string }
-export interface Kpi { label: string; value: string; hint?: string; trend?: number[] | null; trendLabel?: string }
+export interface Kpi { label: string; value: string; hint?: string; trend?: number[] | null; trendLabel?: string; /** la valeur en part du total (« Actifs dans 2 chats ou plus »), pour sa jauge */ part?: number | null }
 export interface ChannelInfo extends Who {
   langs: string[] // codes de langue (fr, us, ru…) : plusieurs = chaîne multilingue
   live: boolean | null // null : état inconnu (pas d'API Twitch)

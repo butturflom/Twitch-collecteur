@@ -1,147 +1,86 @@
-// Onglet « Vue d'ensemble », en React. Les chiffres viennent de l'ancien code (événement legacy:overview).
-import { fmt, pct } from "@/lib/format"
+// Onglet « Vue d'ensemble », en React, dans la direction Playful Intelligence (styles : playful/playful.css ; référence :
+// design/oads/REFERENCE-VISUELLE-C.md §4 et §4 septies). Les chiffres viennent de l'ancien code (événement legacy:overview).
+// Au-dessus des trois onglets, toujours visibles : la plage couverte et les quatre chiffres clés. Au plus une illustration par onglet.
 import { useEffect, useState, type ReactNode } from "react"
-import { ChevronDown } from "lucide-react"
-import { Two } from "@/components/shared/blocks"
-import { cn } from "@/lib/utils"
-import { usePhone } from "@/lib/use-phone"
-import { useOverviewData, usePeriodInfo, type ChannelInfo, type FollowerRow, type Kpi, type OverviewData, type TodayData } from "@/legacy/bridge"
+import { fmt, pct } from "@/lib/format"
 import { ROLLUP_SPAN, addDays, once } from "@/lib/rollup-memo"
-import { longDay, span as plage } from "./dates"
-import { Phase3Analysis } from "./phase3-analysis"
-import { ChannelMini, ChannelRow } from "./channel-card"
-import { Activity } from "./activity"
-import { DayByDay } from "./day-by-day"
-import { LiveNow } from "./live-now"
-import { RhythmBlock } from "./rhythm"
-import { HeroLive } from "./hero"
-import { LineChart } from "@/components/charts/line-chart"
-import { ChannelCell, DataTable, Empty, Section, ShowMore, heat, muted, panel, type Col, Pending } from "./parts"
-import { ShareButton } from "@/components/share"
+import { useOverviewData, usePeriodInfo, type FollowerRow, type Kpi, type OverviewData, type TodayData } from "@/legacy/bridge"
 import { PageTabs } from "@/components/ui/page-tabs"
+import { ShareButton } from "@/components/share"
+import { Info, LienReglages, nb, Part, Qui, Tableau, Titre, useApres, type Colonne } from "@/playful/briques"
+import { Ic } from "@/playful/icones"
+import { Chaines } from "./channel-card"
+import { Chiffres, Plage } from "./chiffres"
+import { longDay, span as plage } from "./dates"
+import { DayByDay } from "./day-by-day"
+import { BandeDirect, SceneDirect } from "./hero"
+import { useJours } from "./jours"
+import { JeuxDuMoment, Reperes, StreamersMontants } from "./live-now"
+import { Classements } from "./phase3-analysis"
+import { RhythmBlock } from "./rhythm"
 import { OVERVIEW_ALIASES, OVERVIEW_TABS } from "./tabs-param"
-
-/** Deux graphiques côte à côte : le panneau prend toute la hauteur de la rangée, les axes restent alignés. */
-const PAIR = "flex flex-col [&>:last-child]:flex-1"
-const maxOf = <T,>(a: T[], f: (x: T) => number | null) => Math.max(0, ...a.map((x) => f(x) ?? 0)) || 1
-const nf = (x: number | null, f: (n: number) => string) => (x != null && isFinite(x) ? f(x) : "—")
-// « Participation du chat », « Avec ou sans pub déclarée » et « Modération du chat » sont passés dans Chat, onglet Participation
-// (components/chat/participation.tsx) : il ne reste ici que les followers dans les analyses repliées.
-const extraCount = (followers: FollowerRow[]) => (followers.length > 0 ? 1 : 0)
-
-/** Le pouls : chat et audience au fil du temps, côte à côte (comme l'onglet Par chaîne). */
-function Pulse({ d, note }: { d: OverviewData; note?: string }) {
-  return (
-    <>
-      {d.viewerChart ? (
-        <Two>
-          <Section title="Messages par minute" className={PAIR}>
-            <LineChart spec={d.msgChart} label="Messages par minute" />
-          </Section>
-          <Section title="Viewers" className={PAIR}>
-            <LineChart spec={d.viewerChart} label="Viewers" />
-          </Section>
-        </Two>
-      ) : (
-        // sans API, pas de courbe des viewers : celle des messages prend toute la largeur
-        <Section title="Messages par minute">
-          <LineChart spec={d.msgChart} label="Messages par minute" />
-        </Section>
-      )}
-      {note && <p className="mt-2.5 max-w-[72ch] px-0.5 text-xs leading-relaxed text-dusk">{note}</p>}
-    </>
-  )
-}
-
+import { Trafic } from "./trafic"
 
 function Followers({ rows }: { rows: FollowerRow[] }) {
   const ratio = (r: FollowerRow) => (r.avgV != null ? r.avgV / r.fol : null)
-  const mR = maxOf(rows, ratio)
-  const cols: Col<FollowerRow>[] = [
-    { head: "Chaîne", left: true, cell: (r) => <ChannelCell who={r} /> },
-    { head: "Followers", cell: (r) => fmt(r.fol) },
-    { head: "Viewers moyens en live", cell: (r) => nf(r.avgV, fmt) },
-    { head: "Viewers ÷ followers", title: "Viewers moyens pendant les lives ÷ followers", cell: (r) => pct(ratio(r)), style: (r) => { const x = ratio(r); return x != null ? heat((x / mR) * 0.4) : undefined } },
-    { head: "Followers par jour", title: "Évolution moyenne sur toute la durée des relevés", cell: (r) => (r.grow != null ? (r.grow >= 0 ? "+" : "") + fmt(r.grow) : muted("après 24 h de relevés")) },
+  const max = Math.max(0, ...rows.map((r) => ratio(r) ?? 0)) || 1
+  const f = (n: number) => nb(fmt(n))
+  const cols: Colonne<FollowerRow>[] = [
+    { tete: "Chaîne", gauche: true, cell: (r) => <Qui who={r} /> },
+    { tete: "Followers", cell: (r) => f(r.fol) },
+    { tete: "Viewers moyens en live", cell: (r) => (r.avgV != null && isFinite(r.avgV) ? f(r.avgV) : "—") },
+    { tete: "Viewers ÷ followers", titre: "Viewers moyens pendant les lives ÷ followers", cell: (r) => { const x = ratio(r); return x == null ? "—" : <Part part={x / max}>{nb(pct(x))}</Part> } },
+    { tete: "Followers par jour", titre: "Évolution moyenne sur toute la durée des relevés", cell: (r) => (r.grow != null ? (r.grow >= 0 ? "+" : "") + f(r.grow) : <span className="pi-doux">après 24 h de relevés</span>) },
   ]
-  return <DataTable limit={10} cols={cols} rows={rows} rowKey={(r) => r.c} />
-}
-
-
-/**
- * Les chaînes : une mini-carte pour chaque chaîne en live (ou dont l'état est inconnu, sans API Twitch), une ligne simple avec la
- * petite planète endormie pour les chaînes hors ligne. Le détail complet est dans « Par chaîne » (chaque mini-carte y mène).
- * 12 mini-cartes (6 sur téléphone) et 5 lignes visibles, le reste derrière un bouton.
- */
-const MINIS = 12
-const MINIS_PHONE = 6
-const ROWS = 5
-function ChannelGrid({ channels, noData }: { channels: ChannelInfo[]; /** aucun relevé sur la période */ noData: boolean }) {
-  const [openCards, setOpenCards] = useState(false)
-  const [openRows, setOpenRows] = useState(false)
-  const limit = usePhone() ? MINIS_PHONE : MINIS
-  const more = "mt-3 max-sm:min-h-12 max-sm:w-full max-sm:justify-center max-sm:border max-sm:border-border"
-  const cards = channels.filter((c) => c.live !== false)
-  const rows = channels.filter((c) => c.live === false)
-  const cutCards = cards.length > limit + 1 && !openCards
-  const rowsCut = rows.length > ROWS + 1 && !openRows
   return (
-    <>
-      {cards.length > 0 && (
-        <>
-          <h3 className="mb-1.5 text-xs font-medium text-dusk">Chaînes en live ({cards.length})</h3>
-          <div className="grid grid-cols-[repeat(auto-fill,minmax(250px,1fr))] gap-2.5">
-            {(cutCards ? cards.slice(0, limit) : cards).map((ch) => <ChannelMini key={ch.c} ch={ch} noData={noData} />)}
-          </div>
-          {cards.length > limit + 1 && (
-            <ShowMore className={more} hidden={cards.length - limit} open={openCards} onToggle={() => setOpenCards((o) => !o)} noun={["chaîne en live", "chaînes en live"]} />
-          )}
-        </>
-      )}
-      {rows.length > 0 && (
-        <div className={cards.length > 0 ? "mt-5" : undefined}>
-          <h3 className="mb-1.5 text-xs font-medium text-dusk">Hors ligne ({rows.length})</h3>
-          <div className={cn(panel, "divide-y divide-nebula-border overflow-hidden")}>
-            {(rowsCut ? rows.slice(0, ROWS) : rows).map((ch) => <ChannelRow key={ch.c} ch={ch} noData={noData} />)}
-          </div>
-          {rows.length > ROWS + 1 && (
-            <ShowMore className={more} hidden={rows.length - ROWS} open={openRows} onToggle={() => setOpenRows((o) => !o)} noun={["chaîne hors ligne", "chaînes hors ligne"]} />
-          )}
-        </div>
-      )}
-      {cards.length === 0 && rows.length === 0 && (
-        <p className="text-xs text-dusk">Aucune chaîne en live en ce moment</p>
-      )}
-    </>
+    <div role="region" aria-label="Audience et followers" className="pi-carte pi-bloc pi-section">
+      <Titre icone="gens"
+        info={<Info titre="Audience et followers" label="Comment lire ce tableau"><p>Le nombre de followers est relevé chaque heure. Un rapport viewers ÷ followers élevé veut dire que la communauté suit le live en direct plutôt que de seulement suivre la chaîne.</p></Info>}
+        fin={<ShareButton className="pi-btn pi-clair" title="Audience et followers" kpis={[{ label: "Chaînes analysées", value: String(rows.length) }, { label: "Followers moyens", value: fmt(rows.reduce((a, r) => a + r.fol, 0) / rows.length) }]} />}>Audience et followers</Titre>
+      <Tableau limite={10} cols={cols} rows={rows} cle={(r) => r.c} label="Audience et followers" />
+    </div>
   )
 }
 
 /**
- * Analyses de fond (followers) : repliées par défaut sous un bouton qui dit ce qu'elles contiennent,
- * pour que la page se lise d'abord sur l'essentiel. Le choix ouvert / fermé est gardé d'une visite à l'autre.
+ * Analyses de fond (followers) : repliées par défaut sous un bouton qui dit ce qu'elles contiennent, pour que la page se lise d'abord sur
+ * l'essentiel. Le choix ouvert / fermé est gardé d'une visite à l'autre. « Participation du chat », « Avec ou sans pub déclarée » et
+ * « Modération du chat » sont dans Chat, onglet Participation (components/chat/participation.tsx).
  */
 const EXTRA_KEY = "to2-ov-extra"
-function Extra({ children, count, pulse }: { children: ReactNode; count: number; pulse?: boolean }) {
+function Extra({ children, count }: { children: ReactNode; count: number }) {
   const [open, setOpen] = useState(() => { try { return localStorage.getItem(EXTRA_KEY) === "1" } catch { return false } })
   const toggle = () => setOpen((o) => { try { localStorage.setItem(EXTRA_KEY, o ? "0" : "1") } catch { /* stockage indisponible : le choix vaut pour la visite */ } return !o })
+  if (!count) return null
   return (
-    <div className="mt-12 border-t border-border pt-5">
-      <button
-        type="button"
-        aria-expanded={open}
-        aria-controls="ov-extra"
-        onClick={toggle}
-        className={cn("group inline-flex min-h-6 items-center gap-2 rounded-md text-[13.5px] max-sm:min-h-12 max-sm:w-full max-sm:justify-center max-sm:border max-sm:border-border font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
-          pulse && "animate-pulse motion-reduce:animate-none")}>
-        <ChevronDown aria-hidden className={cn("size-4 transition-transform duration-200", open && "rotate-180")} />
-        <span>
-          {open ? "Masquer les analyses supplémentaires" : `Afficher les analyses (${count})`}
-        </span>
-        {!count && !open && (
-          <span>Aucune analyse supplémentaire</span>
-        )}
+    <>
+      <button type="button" className="pi-btn pi-clair pi-suite" style={{ margin: 0 }} aria-expanded={open} aria-controls="ov-extra" onClick={toggle}>
+        <Ic n="bas" />{open ? "Masquer les analyses supplémentaires" : `Afficher les analyses (${count})`}
       </button>
-      <div id="ov-extra" hidden={!open || count === 0} className={cn("mt-6", count === 0 && "hidden")}>{children}</div>
+      <div id="ov-extra" hidden={!open} style={{ marginTop: "calc(.75 * var(--u))" }}>{children}</div>
+    </>
+  )
+}
+
+/** En attendant les données : rien pendant 400 ms (un chargement rapide ne clignote pas), puis la forme de la page ; au-delà de 10 s, ce
+ *  qu'il faut vérifier, au lieu de laisser croire que ça charge. */
+function Attente() {
+  const visible = useApres(400), long = useApres(10000)
+  if (long) return (
+    <div className="pi-carte pi-souci" role="alert">
+      <h2>Les données n’arrivent pas</h2>
+      <p>Vérifie la source des données et la connexion dans les <LienReglages />.</p>
+      <p>Pour revoir l’explication, <button type="button" className="pi-lien-txt" onClick={() => window.dispatchEvent(new Event("to2:landing"))}>reviens à la page d’accueil</button>.</p>
+    </div>
+  )
+  if (!visible) return null
+  const h = (n: number) => ({ height: `calc(${n} * var(--u))` })
+  return (
+    <div role="status" aria-label="Chargement des données">
+      <span className="pi-lu">Chargement des données…</span>
+      <div className="pi-kpis" style={{ marginTop: "calc(2.9 * var(--u))" }}><div className="pi-attente" style={h(14.6)} /><div className="pi-attente" style={h(14.6)} /></div>
+      <div className="pi-r2"><div className="pi-attente" style={h(15.9)} /><div className="pi-attente" style={h(15.9)} /></div>
+      <div className="pi-r3"><div className="pi-attente" style={h(14.3)} /><div className="pi-attente" style={h(14.3)} /><div className="pi-attente" style={h(14.3)} /></div>
     </div>
   )
 }
@@ -185,7 +124,7 @@ function useRollupTotals(key: string | undefined, todayD: string | undefined): R
 /** Affichage seulement : quand rien n'a été relevé, un « 0 » n'est pas une mesure, il devient « — ». Une autre valeur reste. */
 const unmeasured = (value: string, nothing: boolean) => (nothing && value === "0" ? "—" : value)
 
-/** Les quatre chiffres du bloc d'activité sur une fenêtre rollup. Les « 2 chats ou plus » et les subs restent au détail brut, gardé quelques jours : « — ». */
+/** Les quatre chiffres « dans le chat » sur une fenêtre rollup. Les « 2 chats ou plus » et les subs restent au détail brut, gardé quelques jours : « — ». */
 function rollKpis(roll: Rollup | undefined, today: TodayData): Kpi[] {
   const load = roll === undefined
   const noon = (d: string) => Date.parse(d + "T12:00:00Z")
@@ -196,108 +135,55 @@ function rollKpis(roll: Rollup | undefined, today: TodayData): Kpi[] {
   const nothing = !!roll && roll.days === 0 && today.msgs == null
   const txt = (x: string) => (load ? "…" : unmeasured(x, nothing))
   return [
-    { label: "Viewers actifs uniques", value: txt(roll?.uniq != null ? fmt(roll.uniq) : "—"), hint: load ? undefined : `${done} · estimation ± 2,3 %, aujourd'hui exclu` },
+    { label: "Viewers actifs uniques", value: txt(roll?.uniq != null ? fmt(roll.uniq) : "—"), hint: load ? undefined : `${done} · ± 2,3 %, aujourd’hui exclu` },
     { label: "Actifs dans 2 chats ou plus", value: "—", hint: "détail gardé quelques jours seulement" },
-    { label: "Messages", value: txt(fmt((roll?.msgs ?? 0) + (today.msgs ?? 0))), hint: load ? undefined : `${dates} · rollups quotidiens, aujourd'hui compris` },
+    { label: "Messages", value: txt(fmt((roll?.msgs ?? 0) + (today.msgs ?? 0))), hint: load ? undefined : `${dates}, aujourd’hui compris` },
     { label: "Abonnements et subs offerts", value: "—", hint: "détail gardé quelques jours seulement" },
   ]
 }
 
+/** Sans API, des colonnes et des blocs manquent sans bruit : on le dit en tête de page, pas en bas. */
+const SansApi = () => (
+  <p className="pi-hors">
+    Sans l’API Twitch, les viewers, le jeu en cours et la participation du chat ne sont pas relevés.{" "}
+    <LienReglages>Configurer l’API dans Réglages</LienReglages> (ou dans config.json pour le collecteur).
+  </p>
+)
+
 export function Overview() {
   const d = useOverviewData()
   const period = usePeriodInfo()
-  const [prevPeriod, setPrevPeriod] = useState<string | null>(null)
-  const [pulseExtra, setPulseExtra] = useState(false)
   const rollKey = period?.key && ROLLUP_SPAN[period.key] ? period.key : undefined
   const roll = useRollupTotals(rollKey, d?.today.d)
-  const phone = usePhone()
-
-  // Détecter le changement de période et déclencher l'animation
-  useEffect(() => {
-    if (prevPeriod !== null && period?.key !== prevPeriod) {
-      setPulseExtra(true)
-      // L'animation s'arrête après 2 secondes
-      const timer = setTimeout(() => setPulseExtra(false), 2000)
-      return () => clearTimeout(timer)
-    }
-    if (period?.key) setPrevPeriod(period.key)
-  }, [period?.key, prevPeriod])
-
-  if (!d) return <Pending />
+  const jours = useJours(d?.today, period?.key)
+  if (!d || !jours) return <Attente />
   const rolled = !!rollKey && roll !== null
-  // aucun relevé détaillé sur la période (ni message ni viewers : le même test que « pas encore de relevé » en tête du bloc)
+  // aucun relevé détaillé sur la période (ni message ni viewers : le même test que « pas encore de relevé » à côté des onglets)
   const noData = d.activity.to == null
   const kpis = rolled ? rollKpis(roll ?? undefined, d.today) : d.kpis.map((k) => ({ ...k, value: unmeasured(k.value, noData) }))
-  // les graphiques ne tracent que les chaînes les plus actives : on le dit dès qu'une certaines sont laissées de côté
-  const hidden = d.chartOf.total - d.chartOf.shown
-  const chartNote = hidden > 0
-    ? `Les graphiques montrent les ${d.chartOf.shown} chaînes qui ont le plus écrit sur la période, sur ${d.chartOf.total} suivies. Les autres ont leurs courbes dans l'onglet Par chaîne.`
-    : undefined
+  const communs = { a: d.activity, period, hasApi: d.hasApi, rolled }
   return (
-    <div className="animate-in fade-in-0 slide-in-from-bottom-1 duration-300">
-      {/* sans API, des colonnes et des sections manquent sans bruit : on le dit là où ça se voit, pas en bas de page */}
-      {!d.hasApi && (
-        <p className="mb-7 max-w-[72ch] text-xs leading-relaxed text-muted-foreground">
-          Sans l'API Twitch, les viewers, le jeu en cours et la participation du chat ne sont pas relevés.{" "}
-          <a href="#" data-goto="settings" className="text-primary-soft underline underline-offset-2">Configurer l'API dans Réglages</a>
-          {" "}(ou dans config.json pour le collecteur).
-        </p>
-      )}
-
-      {/* au-dessus des onglets, toujours visibles : les chiffres de la période (par source) et le direct */}
-      <Activity a={d.activity} kpis={kpis} period={period} hasApi={d.hasApi} rolled={rolled} />
-      <HeroLive now={d.now} raids={d.raids} />
-
-      {/* le reste en trois onglets internes (DESIGN.md §5), lien direct ?ensemble=… ; aucune section n'est retirée, toutes restent montées */}
-      <PageTabs param={OVERVIEW_TABS} aliases={OVERVIEW_ALIASES} label="Sections de la Vue d'ensemble" className="mt-8" tabs={[
+    // trois onglets internes (DESIGN.md §5), lien direct ?ensemble=… ; toutes les sections restent montées
+    <PageTabs pi param={OVERVIEW_TABS} aliases={OVERVIEW_ALIASES} label="Sections de la Vue d'ensemble"
+      aCote={<Plage {...communs} />}
+      entete={<><Chiffres {...communs} kpis={kpis} jours={jours} />{!d.hasApi && <SansApi />}</>}
+      tabs={[
         { id: "radar", label: "Radar", content: (
           <>
-            <DayByDay today={d.today} />
-
-            <Section title="En direct et chaînes">
-              {d.channels.length ? (
-                <ChannelGrid channels={d.channels} noData={noData} />
-              ) : (
-                <Empty>Ajoute des chaînes avec le bouton « Ajouter un streamer ».</Empty>
-              )}
-              <LiveNow embedded d={d.now} />
-            </Section>
+            <div className="pi-r2"><DayByDay j={jours} periode={period?.key} /><SceneDirect now={d.now} raids={d.raids} /></div>
+            <div className="pi-r3"><JeuxDuMoment d={d.now} /><StreamersMontants d={d.now} /><Reperes a={d.activity} subs={kpis[3]} raids={d.raids} hasApi={d.hasApi} /></div>
+            <Chaines channels={d.channels} noData={noData} />
           </>
         ) },
-        { id: "trafic", label: "Trafic", content: (
-          <>
-            {/* sur téléphone, les deux courbes tiennent dans un seul bloc repliable */}
-            {phone ? (
-              <Section title="Courbes" fold={{ summary: d.viewerChart ? "Messages par minute et viewers au fil du temps" : "Messages par minute au fil du temps", jump: "Messages par minute" }}>
-                <Pulse d={d} note={chartNote} />
-              </Section>
-            ) : (
-              <Pulse d={d} note={chartNote} />
-            )}
-          </>
-        ) },
+        { id: "trafic", label: "Trafic", content: <><BandeDirect now={d.now} raids={d.raids} image /><Trafic d={d} /></> },
         { id: "hall-of-fame", label: "Hall of Fame", content: (
           <>
-            {/* les classements (ex-Phase 3), puis le rythme et les analyses de fond repliées */}
-            <Phase3Analysis />
-
+            <BandeDirect now={d.now} raids={d.raids} />
+            <Classements d={d} />
             <RhythmBlock />
-
-            {(() => {
-              const extraCnt = extraCount(d.followers)
-              return (
-                <Extra count={extraCnt} pulse={pulseExtra}>
-                  {d.followers.length > 0 && (
-                    <Section title="Audience et followers" note="Le nombre de followers est relevé chaque heure. Un rapport viewers ÷ followers élevé veut dire que la communauté suit le live en direct plutôt que de seulement suivre la chaîne." action={<ShareButton title="Audience et followers" kpis={[ { label: "Chaînes analysées", value: String(d.followers.length) }, { label: "Followers moyens", value: fmt(d.followers.reduce((a, r) => a + r.fol, 0) / d.followers.length) } ]} />}>
-                          <Followers rows={d.followers} />
-                        </Section>
-                  )}
-                </Extra>
-              )}
-            )()}
+            <Extra count={d.followers.length > 0 ? 1 : 0}>{d.followers.length > 0 && <Followers rows={d.followers} />}</Extra>
           </>
         ) },
       ]} />
-    </div>
   )
 }

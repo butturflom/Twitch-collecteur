@@ -2,7 +2,7 @@
 // hors production tant que l'interrupteur est coupé (RG03, partie logique ; l'absence dans le HTML publié se vérifie au build).
 import { describe, it } from "node:test"
 import assert from "node:assert/strict"
-import { readFileSync } from "node:fs"
+import { readdirSync, readFileSync } from "node:fs"
 import path from "node:path"
 import { PLANETE, RAPPORT, ROLES } from "./jetons.ts"
 import { lireTheme, resoudreTheme, THEME_PAR_DEFAUT } from "./theme.ts"
@@ -40,6 +40,19 @@ describe("jetons", () => {
   it("le thème clair ne redéfinit que des noms qui existent (sauf sa palette --clair-* et les gris zinc du @theme de Tailwind)", () => {
     for (const nom of variables(lire("app/src/themes/clair-candidat.css")).keys())
       if (!/^--(color-zinc-|clair-|lien-opacite|orbite-opacite|ok$|bad$)/.test(nom)) assert.ok(sombre.has(nom), nom)
+  })
+  it("Playful Intelligence : le clair redéfinit chaque jeton sombre, sauf ceux que les deux thèmes partagent", () => {
+    const nuit = variables(lire("app/src/playful/playful.css")), jour = variables(lire("app/src/themes/playful-clair.css"))
+    const communs = ["--pi-texte", "--pi-titre", "--pi-vif"] // polices et violet des actions
+    const propres = [...nuit.keys()].filter((n) => n.startsWith("--pi-"))
+    assert.ok(propres.length > 40)
+    assert.deepEqual(propres.filter((n) => !jour.has(n)).sort(), [...communs].sort())
+    assert.deepEqual([...jour.keys()].filter((n) => !nuit.has(n)), [])
+  })
+  it("Playful Intelligence : aucun jeton --pi-* employé sans être défini", () => {
+    const definis = new Set([...lire("app/src/playful/playful.css").matchAll(/(--pi-[\w-]+)\s*:/g)].map((m) => m[1]))
+    const fichiers = readdirSync(path.join(racine, "app/src"), { recursive: true, encoding: "utf8" }).filter((f) => /\.(tsx?|css|js)$/.test(f) && !f.endsWith(".test.ts"))
+    for (const f of fichiers) for (const m of lire("app/src/" + f).matchAll(/var\((--pi-[\w-]+)\)/g)) assert.ok(definis.has(m[1]), `${m[1]} (${f})`)
   })
   it("le rapport mensuel garde les couleurs des rapports de l'application", () => {
     const style = lire("scripts/rapport-mensuel.mjs").match(/<style>([\s\S]*?)<\/style>/)![1]

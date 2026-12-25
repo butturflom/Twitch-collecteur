@@ -2178,7 +2178,7 @@ function renderOverview(q){
   // chiffres « dans le chat » du bloc d'activité (ceux « sur Twitch » viennent de activityData) ; le temps d'écoute ignore la
   // période : il est dans le détail de la pilule d'état (statusOf)
   const kpis=[{label:'Viewers actifs uniques',value:fmt(allU.size),hint:'ont écrit au moins un message'},
-    {label:'Actifs dans 2 chats ou plus',value:fmt(multi),hint:allU.size?pct(multi/allU.size)+' du total':''},
+    {label:'Actifs dans 2 chats ou plus',value:fmt(multi),hint:allU.size?pct(multi/allU.size)+' du total':'',part:allU.size?multi/allU.size:null},
     {label:'Messages',value:fmt(msgs),trend:tr.trend,trendLabel:tr.label,hint:'au total'},
     {label:'Abonnements et subs offerts',value:fmt(subs),hint:'annoncés dans le chat'}];
   // viewers qui ont écrit depuis le début du live en cours (et pas sur toute la période choisie, qui peut faire 30 jours) :

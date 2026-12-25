@@ -1,11 +1,12 @@
-// Prototype du thème clair (SUIVI.md D22-2) : les pages reprises (toutes sauf la Carte) réelles, données de la démo, en clair et en
-// sombre. Jamais dans la production.
+// Prototype des thèmes (SUIVI.md D22-2, puis D24-4) : les pages réelles (toutes sauf la Carte), données de la démo, en clair et en
+// sombre, avec le choix du thème du menu. Jamais dans la production.
 import "./isolement"
 import { useEffect, useState } from "react"
 import { createRoot } from "react-dom/client"
 import "./t5.css"
 import App from "../../App"
-import { lireTheme, resoudreTheme, THEME_PAR_DEFAUT, type Theme } from "../../lib/theme"
+import { choisirTheme, installerTheme, lireTheme, resoudreTheme, THEME_PAR_DEFAUT, useTheme } from "../../lib/theme"
+import "../../playful/images-claires"
 import { demarrerDemo, installVitrine } from "../../vitrine"
 
 const demande = new URLSearchParams(location.search)
@@ -54,28 +55,17 @@ document.addEventListener("click", (e) => {
   e.stopImmediatePropagation()
 }, true)
 
-const CHOIX: [Theme, string][] = [["clair", "Clair"], ["sombre", "Sombre"], ["systeme", "Système"]]
-
-function Selecteur() {
-  const [choix, setChoix] = useState<Theme>(lireTheme(demande.get("theme")) ?? THEME_PAR_DEFAUT)
+/** Une page hôte (aperçu en ligne) peut poser son propre data-theme sur <html> : le choix fait dans le menu l'emporte. */
+function Garde() {
+  const { choix } = useTheme()
   const [note, setNote] = useState("")
 
-
   useEffect(() => {
-    const systeme = window.matchMedia("(prefers-color-scheme: light)")
-    const appliquer = () => {
-      const rendu = resoudreTheme(choix, systeme.matches, true)
-      document.documentElement.dataset.theme = rendu
-      document.documentElement.classList.toggle("dark", rendu === "sombre")
-    }
-    appliquer()
-    systeme.addEventListener("change", appliquer)
-    // une page hôte (aperçu en ligne) peut poser son propre data-theme sur <html> : le choix fait ici l'emporte
     const garde = new MutationObserver(() => {
-      if (document.documentElement.dataset.theme !== resoudreTheme(choix, systeme.matches, true)) appliquer()
+      if (document.documentElement.dataset.theme !== resoudreTheme(choix, window.matchMedia("(prefers-color-scheme: light)").matches, true)) choisirTheme(choix)
     })
     garde.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] })
-    return () => { systeme.removeEventListener("change", appliquer); garde.disconnect() }
+    return () => garde.disconnect()
   }, [choix])
 
   // seules les pages reprises s'ouvrent : les autres entrées de la navigation sont grisées, et tout autre chemin est refusé
@@ -97,25 +87,11 @@ function Selecteur() {
     return () => { clearInterval(id); clearTimeout(timer) }
   }, [])
 
-  return (
-    <div className="t5-barre" data-surface="chrome">
-      <p className="t5-titre">Prototype thème clair · données fictives</p>
-      <fieldset className="t5-choix">
-        <legend className="t5-cache">Thème</legend>
-        <span aria-hidden className="t5-legende">Thème</span>
-        {CHOIX.map(([v, nom]) => (
-          <label key={v}>
-            <input type="radio" name="t5-theme" value={v} checked={choix === v} onChange={() => setChoix(v)} />
-            <span>{nom}</span>
-          </label>
-        ))}
-      </fieldset>
-      <p role="status" className="t5-note">{note}</p>
-    </div>
-  )
+  return <p role="status" className="t5-note">{note}</p>
 }
 
-createRoot(document.getElementById("t5")!).render(<Selecteur />)
+installerTheme(THEME_PAR_DEFAUT, lireTheme(demande.get("theme")))
+createRoot(document.getElementById("t5")!).render(<Garde />)
 createRoot(document.getElementById("root")!).render(<App />)
 remettreLOnglet()
 demarrerDemo()

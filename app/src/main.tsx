@@ -1,5 +1,6 @@
 import { createRoot } from "react-dom/client"
 import "./index.css"
+import "./playful/playful.css"
 import App from "./App"
 import { VITRINE } from "./lib/mode-vitrine"
 import { installerTheme, lireTheme, THEME_PAR_DEFAUT } from "./lib/theme"
@@ -9,13 +10,14 @@ import { installerTheme, lireTheme, THEME_PAR_DEFAUT } from "./lib/theme"
 const root = createRoot(document.getElementById("root")!)
 const params = new URLSearchParams(location.search)
 
-// INTERRUPTEUR du thème clair (lib/theme.ts). false : rien ne se passe en production (sombre, et la feuille claire reste hors du
-// build). true : la feuille claire est embarquée et le défaut devient celui du système. Décision de l'utilisateur requise (R3).
-// En mode démo (développement), « ?theme= » force un thème, pour les captures et les contrôles.
+// INTERRUPTEUR du thème clair (lib/theme.ts). false : rien ne se passe en production (sombre, et les feuilles et images claires restent
+// hors du build). true : elles sont embarquées, le sélecteur du menu apparaît et le défaut devient celui du système. Décision de
+// l'utilisateur requise (R3). En mode démo (développement), « ?theme= » force un thème, pour les captures et les contrôles.
 const THEME_CLAIR_EN_PRODUCTION: boolean = false
 const demoTheme = import.meta.env.DEV && params.has("demo")
 if (THEME_CLAIR_EN_PRODUCTION || demoTheme) {
-  import("./themes/clair-candidat.css").then(() => installerTheme(demoTheme ? (lireTheme(params.get("theme")) ?? "sombre") : THEME_PAR_DEFAUT))
+  Promise.all([import("./themes/clair-candidat.css"), import("./themes/playful-clair.css"), import("./playful/images-claires")])
+    .then(() => installerTheme(demoTheme ? "sombre" : THEME_PAR_DEFAUT, demoTheme ? lireTheme(params.get("theme")) : null))
 }
 
 if (VITRINE) {

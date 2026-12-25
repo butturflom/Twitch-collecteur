@@ -1,0 +1,39 @@
+// Illustrations de la direction Playful Intelligence (rendus 3D faits pour le projet). Le jeu de nuit est celui de la production ; le jeu
+// clair est chargé avec le thème clair seulement (images-claires.ts, main.tsx), donc absent du fichier publié tant que l'interrupteur
+// THEME_CLAIR_EN_PRODUCTION est coupé.
+import { useClair } from "@/lib/teinte"
+import logo from "@/assets/playful/logo.webp"
+import aimant from "@/assets/playful/nuit/aimant.webp"
+import anneaux from "@/assets/playful/nuit/anneaux.webp"
+import beans from "@/assets/playful/nuit/beans.webp"
+import bouclier from "@/assets/playful/nuit/bouclier.webp"
+import bulle from "@/assets/playful/nuit/bulle.webp"
+import cadeau from "@/assets/playful/nuit/cadeau.webp"
+import chrono from "@/assets/playful/nuit/chrono.webp"
+import fusee from "@/assets/playful/nuit/fusee.webp"
+import gemme from "@/assets/playful/nuit/gemme.webp"
+import micro from "@/assets/playful/nuit/micro.webp"
+import anneau from "@/assets/playful/nuit/planete-anneau.webp"
+import anneauGrand from "@/assets/playful/nuit/planete-anneau-grand.webp"
+import corps0 from "@/assets/playful/nuit/planete-corps0.webp"
+import corps1 from "@/assets/playful/nuit/planete-corps1.webp"
+import corps1Grand from "@/assets/playful/nuit/planete-corps1-grand.webp"
+import corps2 from "@/assets/playful/nuit/planete-corps2.webp"
+import scene from "@/assets/playful/nuit/scene.webp"
+import trophee from "@/assets/playful/nuit/trophee.webp"
+import tv from "@/assets/playful/nuit/tv.webp"
+
+const NUIT = { aimant, anneaux, beans, bouclier, bulle, cadeau, chrono, fusee, gemme, micro, anneau, anneauGrand, corps0, corps1, corps1Grand, corps2, scene, trophee, tv }
+
+export type Images = typeof NUIT
+export type NomObjet = keyof Images
+
+let claires: Images | null = null
+/** Pose le jeu clair, avant que le thème clair ne s'affiche. */
+export const poserImagesClaires = (x: Images) => { claires = x }
+
+/** Le logo garde ses couleurs dans les deux thèmes. */
+export const LOGO = logo
+
+/** Les illustrations du thème rendu. */
+export const useImages = (): Images => (useClair() && claires ? claires : NUIT)

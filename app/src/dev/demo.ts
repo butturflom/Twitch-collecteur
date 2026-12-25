@@ -146,7 +146,7 @@ function demo(): OverviewData {
     now: liveDemo(),
     kpis: [
       { label: "Viewers actifs uniques", value: "18 432", hint: "ont écrit au moins un message" },
-      { label: "Actifs dans 2 chats ou plus", value: "3 271", hint: "17,7 % du total" },
+      { label: "Actifs dans 2 chats ou plus", value: "3 271", hint: "17,7 % du total", part: 0.177 },
       { label: "Messages", value: "246 118", hint: "au total", trendLabel: "courbe par heure", trend: [12, 18, 15, 22, 30, 41, 38, 52, 47, 61, 58, 72] },
       { label: "Abonnements et subs offerts", value: "1 284", hint: "annoncés dans le chat" },
     ],

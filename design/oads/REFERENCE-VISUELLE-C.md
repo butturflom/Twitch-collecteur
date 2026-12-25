@@ -289,19 +289,19 @@ Maquette validée sur le plan artistique le 24/12, en clair et en sombre, sur or
 
 | Sujet | Ce qui manque |
 |---|---|
-| **Thème sombre** | valeurs fixées (§3.14, D22-12). Restent : l'emplacement et le dessin du sélecteur de thème, la bascule depuis Deep Space, toujours en service (`DESIGN.md` Partie II) |
+| **Thème sombre** | valeurs fixées (§3.14, D22-12). Sélecteur Clair, Sombre, Système proposé en bas du menu dans la 2.7.0 (D24-4), à valider à l'écran. Reste : la bascule des autres pages depuis Deep Space (`DESIGN.md` Partie II) |
 | **Carte** | dessinée et validée en maquette (§4 octies). Restent : la rotation permanente ou non, les performances du moteur en service avec ces images ; OPT-T8 non autorisé |
 | Autres pages | Audiences (§4 bis), Rosters (§4 ter), Par chaîne (§4 quater), Par jeu (§4 quinquies), Chat (§4 sexies), Clip, Réglages, Trafic et Hall of Fame (§4 septies) et la Carte (§4 octies) sont validées d'après C, en maquette : aucune page ne reste à dessiner |
-| **Petits textes et petites commandes** | à 1440 × 900, les plus petites légendes de C tombent à 10,1 px (11,5 px à 1672) et les sélecteurs à 28 px de haut (32 px à 1672, 28 px dans une carte), sous la règle historique de 36 à 40 px. **Règle confirmée (V, D22-11)** : aucun texte sous 12 px, et une zone cliquable d'au moins 36 px autour d'un dessin inchangé. Appliquée sur Audiences ; à reporter sur la Vue d'ensemble à la réalisation |
+| **Petits textes et petites commandes** | à 1440 × 900, les plus petites légendes de C tombent à 10,1 px (11,5 px à 1672) et les sélecteurs à 28 px de haut (32 px à 1672, 28 px dans une carte), sous la règle historique de 36 à 40 px. **Règle confirmée (V, D22-11)** : aucun texte sous 12 px, et une zone cliquable d'au moins 36 px autour d'un dessin inchangé. Appliquée sur Audiences, et sur la Vue d'ensemble dans l'application (2.7.0) |
 | Focus dans le menu | sur C, le contour du premier élément d'un groupe touche le titre du groupe ; corrigé sur Audiences par un contour intérieur, à reprendre partout |
 | Tableaux denses | règle posée (§2, D22-11) et dessinée jusqu'à douze lignes sur Audiences ; restent le tri et les longues listes |
 | Séries nombreuses | quatre couleurs au plus, nom au bout du trait : validé sur Chat (§4 sexies). Au-delà (huit chaînes de Trafic), quatre en couleur au choix et les autres en gris violet : validé sur Trafic (§4 septies) |
-| États | chargement, erreur, collecteur arrêté, connexion refusée. Baisse d'une valeur : dessinée sur Par jeu (§4 quinquies). Action destructive et champs de saisie : dessinés sur Rosters (§4 ter), règle commune à écrire |
-| Mobile | rien sous 700 px ; règle gardée : 320 et 390 px lisibles |
+| États | chargement, erreur, collecteur arrêté, connexion refusée : proposés sur la Vue d'ensemble dans l'application (2.7.0), à valider ; à reprendre sur les autres pages. Baisse d'une valeur : dessinée sur Par jeu (§4 quinquies). Action destructive et champs de saisie : dessinés sur Rosters (§4 ter), règle commune à écrire |
+| Mobile | rien en maquette sous 700 px ; règle gardée : 320 et 390 px lisibles. Menu, en-tête et Vue d'ensemble proposés dans la 2.7.0, à valider |
 | Logo | version définitive, monochrome, petit format, icône d'onglet, licence du lettrage |
 | Matières | attribution par chaîne ou catégorie non décidée ; pierre stylisée (Stylized Stone) non utilisée dans C |
 | Mouvement | C n'a que des transitions courtes ; animations suspendues (OMS, DEC-061 et suivantes) |
-| Technique | poids des images dans la page unique, licences et chargement des polices |
+| Technique | Vue d'ensemble : 0,52 Mo d'images et de polices dans la page unique (2.7.0), polices sous licence OFL (`app/src/assets/fonts/LICENCES.md`). Reste : le poids des images des autres pages |
 | Exports | images de partage, PDF et rapport mensuel : thème non décidé |
 
 ## 6. Comparer un écran à C

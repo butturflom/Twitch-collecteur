@@ -37,24 +37,22 @@ const firstTab = (): TabId => {
   return q.has("ensemble") ? "overview" : q.has("profil") ? "channel" : q.has("audiences") ? "audiences" : q.has("chat") ? "chat" : q.has("clip") ? "clip" : q.has("jeu") ? "game" : q.has("rosters") ? "rosters" : q.has("reglages") ? "settings" : "map"
 }
 
-/** Onglets qui montrent le ciel étoilé (la Carte a le sien). Pour étendre le décor à d'autres pages, ajouter leur identifiant ici. */
-const SKY_TABS: TabId[] = ["overview", "channel", "game", "chat", "clip", "audiences", "settings", "rosters"]
+/** Onglets qui montrent le ciel étoilé (la Carte a le sien). La Vue d'ensemble a le fond de la direction Playful Intelligence
+ *  (playful/playful.css) ; les autres pages y passeront une à une. */
+const SKY_TABS: TabId[] = ["channel", "game", "chat", "clip", "audiences", "settings", "rosters"]
 
-/** La ligne de période sous le titre. La plage est celle des relevés détaillés ; sur la Vue d'ensemble, quand certains blocs lisent
- *  les résumés quotidiens (7 jours, 30 jours, Tout), elle ne vaut pas pour toute la page : on le dit. */
+/** La ligne de période sous le titre : la plage des relevés détaillés. La Vue d'ensemble a la sienne (overview/activite.tsx). */
 function periodLine(p: PeriodInfo, tab: TabId) {
   if (p.key === "today") return p.range
   const range = p.range[0].toLowerCase() + p.range.slice(1)
   // « 7 jours » et « 30 jours » comptent ici le jour en cours : 6 (ou 29) journées terminées + aujourd'hui. Les Rosters et la Comparaison
   // comptent 7, 30 ou 90 journées terminées (voir leurs notes).
-  const fenetre = (tab === "overview" || tab === "audiences") && (p.key === "7d" || p.key === "30d") ? ` · ${p.label} = ${p.key === "7d" ? 6 : 29} journées terminées + aujourd'hui` : ""
-  return tab === "overview" && p.rollups
-    ? `${p.label} : la plage dépend du bloc. Détail (trajets, courbes et tout bloc sans résumé) : ${range}${fenetre}`
-    : `${p.label} : ${range}${fenetre}`
+  const fenetre = tab === "audiences" && (p.key === "7d" || p.key === "30d") ? ` · ${p.label} = ${p.key === "7d" ? 6 : 29} journées terminées + aujourd'hui` : ""
+  return `${p.label} : ${range}${fenetre}`
 }
 
 // Zones gérées par l'ancien code : rendues une seule fois, React n'y touche plus jamais. Ses filtres (#period, #langSeg) restent dans
-// la page mais cachés : l'ancien code y tient l'état ; la barre supérieure les montre en contrôles segmentés (global-filters.tsx).
+// la page mais cachés : l'ancien code y tient l'état ; l'en-tête les montre en contrôles segmentés (global-filters.tsx).
 const LegacyFilters = memo(() => <div hidden className="legacy" dangerouslySetInnerHTML={{ __html: filtersHtml }} />)
 const LegacySections = memo(() => <div className="legacy" dangerouslySetInnerHTML={{ __html: sectionsHtml }} />)
 
@@ -124,7 +122,7 @@ export default function App() {
       >
         Aller au contenu
       </a>
-      {SKY_TABS.includes(tab) && <div aria-hidden className="to2-sky" />}
+      {tab === "overview" ? <div aria-hidden className="pi-fond" /> : SKY_TABS.includes(tab) && <div aria-hidden className="to2-sky" />}
       <AppSidebar
         active={tab}
         open={navOpen}
@@ -132,18 +130,18 @@ export default function App() {
         onClose={() => setNavOpen(false)}
         onAdd={() => { setNavOpen(false); window.openAddStreamer?.() }}
       />
-      <div className="min-w-0 lg:pl-[248px]">
-        <AppHeader title={title} onMenu={() => setNavOpen(true)} />
-        <main id="contenu" data-surface="fond" tabIndex={-1} className={cn("mx-auto px-4 pb-16 outline-none sm:px-7", tab === "map" ? "max-w-none pt-3.5 pb-0" : "max-w-[1320px]")}>
-          {/* tête de page : le titre est dans la barre supérieure ; ici, ce que montre la page et la plage de la période. Sous 1024 px,
-              les filtres globaux viennent ici (la barre supérieure n'a plus la place). Rien sur la Carte, qui a ses filtres dans son menu. */}
-          {tab !== "map" && (
-            <div className={cn("pt-4 pb-5 sm:pt-5", tab === "overview" && "max-sm:pt-3 max-sm:pb-4")}>
-              {/* sur téléphone, la phrase de présentation de la Vue d'ensemble cède la place au direct (premier écran) ; la plage de période reste */}
-              {sub && <p className={cn("max-w-[72ch] text-[13px] text-muted-foreground", tab === "overview" && "max-sm:hidden")}>{sub}</p>}
-              {/* sur téléphone, « Aujourd'hui » : la Vue d'ensemble redit déjà le jour et l'heure dans le titre de son bloc d'activité */}
-              {period?.show && <p className={cn("mt-1 max-w-[72ch] text-[13px] text-dusk tabular-nums", tab === "overview" && "max-sm:mt-0", tab === "overview" && period.key === "today" && "max-sm:hidden")}>{periodLine(period, tab)}</p>}
-              <GlobalFilters className={cn("mt-3 lg:hidden", tab === "overview" && period?.key === "today" && "max-sm:mt-0")} />
+      <div className="pi-page">
+        <AppHeader title={title} page={tab === "map" ? "carte" : tab === "overview" ? undefined : "autre"} onMenu={() => setNavOpen(true)} />
+        <main id="contenu" data-surface={tab === "overview" ? undefined : "fond"} tabIndex={-1} className={tab === "overview" ? "pi pi-main" : cn("mx-auto px-4 pb-16 outline-none sm:px-7", tab === "map" ? "max-w-none pt-3.5 pb-0" : "max-w-[1320px]")}>
+          {/* tête de page : le titre est dans l'en-tête ; ici, ce que montre la page et la plage de la période. Sous 1024 px, les filtres
+              globaux viennent ici (l'en-tête n'a plus la place). Rien sur la Carte, qui a ses filtres dans son menu ; la Vue d'ensemble
+              dit elle-même sa plage, à côté de ses onglets. */}
+          {tab === "overview" && <GlobalFilters contenu />}
+          {tab !== "map" && tab !== "overview" && (
+            <div className="pt-4 pb-5 sm:pt-5">
+              {sub && <p className="max-w-[72ch] text-[13px] text-muted-foreground">{sub}</p>}
+              {period?.show && <p className="mt-1 max-w-[72ch] text-[13px] text-dusk tabular-nums">{periodLine(period, tab)}</p>}
+              <GlobalFilters contenu className="mt-3" />
             </div>
           )}
           <LegacyFilters />

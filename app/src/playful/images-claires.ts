@@ -1,0 +1,23 @@
+// Jeu clair des illustrations Playful Intelligence. Importé avec la feuille du thème clair seulement (main.tsx) : voir images.ts.
+import { poserImagesClaires } from "./images"
+import aimant from "@/assets/playful/clair/aimant.webp"
+import anneaux from "@/assets/playful/clair/anneaux.webp"
+import beans from "@/assets/playful/clair/beans.webp"
+import bouclier from "@/assets/playful/clair/bouclier.webp"
+import bulle from "@/assets/playful/clair/bulle.webp"
+import cadeau from "@/assets/playful/clair/cadeau.webp"
+import chrono from "@/assets/playful/clair/chrono.webp"
+import fusee from "@/assets/playful/clair/fusee.webp"
+import gemme from "@/assets/playful/clair/gemme.webp"
+import micro from "@/assets/playful/clair/micro.webp"
+import anneau from "@/assets/playful/clair/planete-anneau.webp"
+import anneauGrand from "@/assets/playful/clair/planete-anneau-grand.webp"
+import corps0 from "@/assets/playful/clair/planete-corps0.webp"
+import corps1 from "@/assets/playful/clair/planete-corps1.webp"
+import corps1Grand from "@/assets/playful/clair/planete-corps1-grand.webp"
+import corps2 from "@/assets/playful/clair/planete-corps2.webp"
+import scene from "@/assets/playful/clair/scene.webp"
+import trophee from "@/assets/playful/clair/trophee.webp"
+import tv from "@/assets/playful/clair/tv.webp"
+
+poserImagesClaires({ aimant, anneaux, beans, bouclier, bulle, cadeau, chrono, fusee, gemme, micro, anneau, anneauGrand, corps0, corps1, corps1Grand, corps2, scene, trophee, tv })

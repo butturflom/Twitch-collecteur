@@ -11,10 +11,10 @@ const NAMES: Record<string, string> = {
 }
 // « uk » est le code de l'ukrainien : affiché UA pour ne pas le confondre avec le Royaume-Uni.
 const SHOW: Record<string, string> = { uk: "UA" }
-const show = (l: string) => SHOW[l] ?? l.toUpperCase()
+export const show = (l: string) => SHOW[l] ?? l.toUpperCase()
 const name = (l: string) => NAMES[l] ?? l.toUpperCase()
 
-function sentence(langs: string[]) {
+export function sentence(langs: string[]) {
   const n = langs.map(name)
   if (langs.length === 1) return langs[0] === "us" ? "Streamer américain, en anglais" : `Stream en ${n[0]}`
   return `Multilingue : stream en ${n.slice(0, -1).join(", ")} et en ${n[n.length - 1]}`

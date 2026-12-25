@@ -1,35 +1,17 @@
 // Vitrine publique (build `vitrine` seulement) : bandeau permanent « Démo : données fictives » et panneau « À propos de cette démo ».
-// Le bandeau est posé DANS la barre supérieure collante (app-header.tsx) : il reste visible sur toutes les pages, sans rien masquer.
+// Le bandeau est posé en tête de page (app-header.tsx), sur toutes les pages. Il allonge l'en-tête : AppHeader le mesure pour la Carte.
 // Le panneau est un dialogue Radix (focus gardé dedans, Échap pour fermer, focus rendu au bouton). Aucun appel à l'action ici :
 // ni lien de contact, ni formulaire, ni inscription.
-import { useEffect, useRef, useState } from "react"
+import { useState } from "react"
 import { Dialog } from "radix-ui"
 import { X } from "lucide-react"
 import { cn } from "@/lib/utils"
 
-/** Hauteur de la barre supérieure d'un tableau de bord normal (une ligne sur ordinateur, deux sous 600 px) : la Carte en retire 84 px
- *  (143 sous 600 px). Le bandeau allonge la barre ; l'écart est publié dans --bandeau-h pour que la Carte garde sa place (map.tsx). */
-const BARRE_NORMALE = (): number => (window.innerWidth < 600 ? 121 : 58)
-
 export function VitrineBandeau() {
   const [open, setOpen] = useState(false)
-  const ref = useRef<HTMLDivElement>(null)
-
-  useEffect(() => {
-    const barre = ref.current?.closest("header")
-    if (!barre) return
-    const racine = document.documentElement
-    const mesurer = () => racine.style.setProperty("--bandeau-h", `${Math.max(0, barre.offsetHeight - BARRE_NORMALE())}px`)
-    mesurer()
-    const o = new ResizeObserver(mesurer)
-    o.observe(barre)
-    window.addEventListener("resize", mesurer)
-    return () => { o.disconnect(); window.removeEventListener("resize", mesurer); racine.style.removeProperty("--bandeau-h") }
-  }, [])
 
   return (
     <div
-      ref={ref}
       role="region"
       aria-label="Information sur la démo"
       data-vitrine-bandeau

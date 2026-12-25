@@ -25,7 +25,7 @@ declare global {
 const RES = 160 // côté des images
 const HALF = 1.2 // demi-largeur de l'image, en rayons de planète
 
-const hash = (s: string) => {
+export const hash = (s: string) => {
   let h = 2166136261
   for (const ch of s) h = Math.imul(h ^ ch.charCodeAt(0), 16777619)
   return h >>> 0
@@ -60,7 +60,7 @@ function toile(): [HTMLCanvasElement, CanvasRenderingContext2D] {
 const photos = new Map<string, Promise<HTMLImageElement | null>>()
 
 /** La photo prête à lire, ou null si elle manque ou si le serveur la refuse. */
-function photo(url: string): Promise<HTMLImageElement | null> {
+export function photo(url: string): Promise<HTMLImageElement | null> {
   let p = photos.get(url)
   if (!p) {
     p = charger(url)
@@ -73,7 +73,7 @@ function photo(url: string): Promise<HTMLImageElement | null> {
 
 let sonde: CanvasRenderingContext2D | undefined
 /** N'importe quelle couleur CSS (hex, hsl…) en [r, v, b]. */
-function rgb(color: string): number[] {
+export function rgb(color: string): number[] {
   sonde ??= document.createElement("canvas").getContext("2d")!
   sonde.fillStyle = PLANETE.sonde
   sonde.fillStyle = color

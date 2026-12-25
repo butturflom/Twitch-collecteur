@@ -2,7 +2,7 @@
 // Le filtre de viewers ne s'applique qu'ici ; il passe par setOverlapFilter(), qui recalcule la page.
 // Phase 1 « Deep Space » : paires et matrice côte à côte, matrice en heatmap (intensité proportionnelle à la part, DESIGN.md §5) ;
 // définitions dans les « ⓘ » des titres, notes qui changent la lecture d'un chiffre visibles en une ligne.
-import { OverlapIcon } from "@/components/app-sidebar"
+import type { SVGProps } from "react"
 import { ChannelAvatar } from "@/components/channel-avatar"
 import { Empty, Section, heatFill, panel } from "@/components/overview/parts"
 import { LoadingState } from "@/components/ui/state"
@@ -15,6 +15,12 @@ import { cn } from "@/lib/utils"
 import type { RollPairs } from "@/lib/rollup-pairs"
 import type { MatrixData, OverlapData } from "@/legacy/bridge"
 import { Note, RankList, TwoChans } from "./parts"
+
+const OverlapIcon = (p: SVGProps<SVGSVGElement>) => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" aria-hidden="true" {...p}>
+    <circle cx="9" cy="12" r="6" /><circle cx="15" cy="12" r="6" />
+  </svg>
+)
 
 /** Filtre de viewers : contrôle segmenté, avec le nombre de viewers de chaque groupe. Quand les quatre options ne tiennent pas
  *  sur une ligne (bloc de moins de 700 px) : libellé au-dessus et deux rangées de deux, de même hauteur. Sous 352 px, le nombre
