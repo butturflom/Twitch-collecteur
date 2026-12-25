@@ -190,7 +190,6 @@
   --filtre-choix-ombre: 0 0 0 1px var(--input), 0 1px 2px rgba(0, 0, 0, 0.4);
   --filtre-choix-compte: var(--primary-soft);
   --chaleur-encre: #ffffff; /* texte d'une case soutenue */
-  --chaleur-encre-2: color-mix(in oklab, #ffffff 90%, transparent); /* le nombre sous le pourcentage */
   --hachure-vide: var(--white-5); /* case d'une chaîne avec elle-même */
   --legende-fond: transparent; /* sous le dégradé de la légende */
   --ligne-active: color-mix(in oklab, #ffffff 5%, transparent);

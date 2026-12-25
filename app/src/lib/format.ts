@@ -24,7 +24,8 @@ export function pct(x: number | null | undefined, style: PctStyle = "auto"): str
   if (x < 1 && parseFloat(text.replace(",", ".")) >= 100) return style === "max1" || style === "fixed1" ? "> 99,9 %" : "> 99 %"
   return text + " %"
 }
-export const signedPct = (x: number) => (x > 0 ? "+" : "") + pct(x)
+/** Une variation, signe toujours écrit (« +24 % », « −6,0 % ») : une hausse et une baisse de même taille ont le même nombre de décimales. */
+export const signedPct = (x: number) => (x > 0 ? "+" : x < 0 ? "−" : "") + (Math.abs(x) * 100).toFixed(Math.abs(x) < 0.1 ? 1 : 0).replace(".", ",") + " %"
 
 /** Part en doublon calculée sur des estimations HyperLogLog (1 − réunion ÷ somme) : une petite différence entre deux grands nombres,
  *  précise à ± 3 points environ. Sous 3 %, aucun chiffre. Recopié dans scripts/rapport-mensuel.mjs : les garder alignés. */

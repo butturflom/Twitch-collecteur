@@ -10,7 +10,7 @@ export function Plage({ p, children }: { p: PeriodInfo | undefined; children: st
   const jours = p?.key === "7d" ? 6 : p?.key === "30d" ? 29 : 0
   return (
     <div className="pi-sous">
-      <p>{plage && <><b>{nb(plage)}</b> · </>}{jours > 0 && <>{jours} journées terminées + aujourd’hui · </>}{nb(children)}</p>
+      <p>{plage && <><b>{nb(plage)}</b> · </>}{jours > 0 && <>{jours} journées terminées + aujourd’hui · </>}{nb(plage ? children : children[0].toUpperCase() + children.slice(1))}</p>
     </div>
   )
 }
