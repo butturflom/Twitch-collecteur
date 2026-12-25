@@ -178,9 +178,10 @@ async function audiences(base) {
   await page.getByRole("tab", { name: "Raids et parcours" }).click()
   const bandeau = page.locator('#aud-raids [role="region"][aria-label="Derniers raids"]')
   await bandeau.waitFor({ state: "visible" }).catch(() => { throw new Error(`${nom} : le bandeau « Derniers raids » n'est pas apparu en ${DELAI / 1000} s`) })
-  const lignes = await bandeau.locator("li").allInnerTexts()
+  // le dernier raid est dans la scène, les précédents dans la liste à côté (2.8.0)
+  const lignes = await bandeau.locator("[data-raid]").allInnerTexts()
   if (lignes.length !== RAIDS || !lignes.every((l) => /viewers/.test(l)))
-    echecs.push(`${nom} : bandeau des raids incomplet (${lignes.length} ligne(s) au lieu de ${RAIDS})`)
+    echecs.push(`${nom} : bandeau des raids incomplet (${lignes.length} raid(s) au lieu de ${RAIDS})`)
   await sansValeurNonFinie(page, `${nom}, onglet Raids et parcours`)
   await page.context().close()
 }

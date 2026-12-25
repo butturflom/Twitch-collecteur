@@ -1,23 +1,23 @@
-// Carte des migrations, jour par jour (chantier C, IDEES.md), dans l'onglet « Migrations » d'Audiences.
-// Les journées passées viennent de `byDay` (SQL flows_by_day), la journée en cours de `today` (calculée dans legacy.js).
+// Carte des migrations, jour par jour (chantier C, IDEES.md), le moment illustré de l'onglet « Migrations » d'Audiences (direction Playful
+// Intelligence, design/oads/REFERENCE-VISUELLE-C.md §4 bis). Les journées passées viennent de `byDay` (SQL flows_by_day), la journée en
+// cours de `today` (calculée dans legacy.js).
 //
-// Les chaînes sont rangées par total des passages (arrivées + départs), décroissant : la plus active en premier. L'épaisseur
-// suit le nombre de viewers, sur une échelle commune à toutes les journées (deux jours se comparent d'un coup d'œil). Des
-// points avancent sur chaque arc (absents avec la réduction des mouvements). Chaque arc écrit son nombre : rien ne demande de survol.
-// Deux dispositions (2.2.1), selon la largeur de la carte :
-//  - couchée (640 px et plus) : les chaînes alignées de gauche à droite, la plus active à gauche. Un arc de A vers B passe
-//    au-dessus de la ligne si B est placé plus à droite que A, en dessous s'il est plus à gauche ; la pointe marque l'arrivée.
-//    Les noms sont sous les planètes (sur deux rangs décalés quand ils ne tiennent pas côte à côte) ; les arcs du dessous
-//    partent sous les noms. Les nombres qui se gêneraient s'écartent de leur arc, reliés à lui par un trait fin.
-//  - en colonne (écran étroit, ou trop de chaînes pour la largeur) : la plus active en haut. Un arc de A vers B passe à droite
-//    si B est placé plus bas que A, à gauche s'il est plus haut (la même règle, tournée d'un quart de tour).
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react"
-import { ChevronLeft, ChevronRight, Pause, Play } from "lucide-react"
-import { ChannelAvatar } from "@/components/channel-avatar"
-import { useWidth } from "@/components/charts/frame"
+// Les chaînes sont rangées par total des passages (arrivées + départs), décroissant : la plus active en premier. L'épaisseur d'un arc
+// suit le nombre de viewers, sur une échelle commune à toutes les journées (deux jours se comparent d'un coup d'œil) ; sa couleur est
+// celle de la chaîne de départ. De petits personnages avancent sur chaque arc (absents avec la réduction des mouvements). Chaque arc
+// écrit son nombre : rien ne demande de survol. Deux dispositions, selon la largeur de la carte :
+//  - couchée (640 px et plus) : les chaînes alignées de gauche à droite, la plus active à gauche. Un arc de A vers B passe au-dessus de
+//    la ligne si B est placé plus à droite que A, en dessous s'il est plus à gauche ; la pointe marque l'arrivée. Les noms passent sur
+//    deux rangs décalés quand ils ne tiennent pas côte à côte. Un nombre qui en gênerait un autre glisse le long de son arc.
+//  - en colonne (écran étroit, ou trop de chaînes pour la largeur) : la plus active en haut. Un arc de A vers B passe à droite si B est
+//    placé plus bas que A, à gauche s'il est plus haut (la même règle, tournée d'un quart de tour).
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react"
+import { nb, Titre, useCadre } from "@/playful/briques"
+import { Ic } from "@/playful/icones"
+import { useImages } from "@/playful/images"
+import { Planete } from "@/playful/planete"
 import { fmt } from "@/lib/format"
-import { useClair, useTeinte } from "@/lib/teinte"
-import { cn } from "@/lib/utils"
+import { planetColor } from "@/lib/planet"
 import type { FlowsData, Who } from "@/legacy/bridge"
 
 /** Un passage de A vers B pendant une journée. `raid` : un raid a eu lieu sur ce trajet ce jour-là (on ne sait pas quels passages en viennent). `gap` : délai médian, connu pour la journée en cours seulement. */
@@ -53,36 +53,15 @@ export function mapOrder(days: FlowDay[]): Who[] {
   return [...tot.values()].sort((x, y) => y.t - x.t).map((o) => o.who)
 }
 
-const PLANET = 30
-const R = PLANET / 2 + 6 // départ des arcs, juste hors de l'atmosphère
-// en colonne
-const ROW = 62 // écart vertical entre deux planètes (74 avant la phase 1 : la carte tient en hauteur dans son onglet)
-const PAD_T = 28
-const PAD_B = 38 // place du nom sous la dernière planète
-const LABEL_W = 70 // largeur réservée à l'étiquette d'un arc
-// couchée
-const WIDE_MIN = 640 // largeur de carte à partir de laquelle les chaînes sont alignées de gauche à droite
-const GAP_MIN = 40 // écart minimal entre deux planètes alignées ; en dessous, la carte reste en colonne
-const GAP_MAX = 170 // écart maximal : avec peu de chaînes, la rangée reste groupée au centre
-const PAD_X = 40 // marge à gauche et à droite de la rangée (noms et arcs des chaînes du bord)
-const APEX_MAX = 170 // hauteur maximale d'un arc au-dessus ou au-dessous de la ligne
-const NAME_TOP = PLANET / 2 + 6 // haut du nom sous la planète
-const NAME_H = 16
-const NAME_LOW = NAME_H + 4 // décalage du second rang de noms
-const LAB_H = 14 // hauteur d'une étiquette (nombre, « raid »)
-const PAD_Y = 10
-/** Largeur estimée d'un nom (Inter 11,5 px) et d'une étiquette (JetBrains Mono 12 px : 0,6 em par signe). */
-const nameW = (c: string) => c.length * 6.6 + 14
-const labW = (r: DayRoute) => fmt(r.n).length * 7.2 + (r.raid ? 30 : 0) + 6
-const STEP_MS = 1400 // lecture automatique : une journée toutes les 1,4 s
-const DOT_S = 3 // un point parcourt son arc en 3 s
-const MAX_DOTS = 5 // points sur le plus gros trajet ; les autres en proportion
+const STEP_MS = 1700 // lecture automatique : une journée toutes les 1,7 s
+const MAX_PAS = 4 // petits personnages sur le plus gros trajet ; les autres en proportion
 
 const dayOf = (d: string) => new Date(d + "T12:00:00")
 export const longDay = (d: string) => dayOf(d).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" })
 const shortDay = (d: string) => dayOf(d).toLocaleDateString("fr-FR", { day: "numeric", month: "short" })
 const weekday = (d: string) => dayOf(d).toLocaleDateString("fr-FR", { weekday: "short" })
 const dayNum = (d: string) => String(dayOf(d).getDate())
+const majuscule = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 
 const totalOf = (day: FlowDay) => day.routes.reduce((s, r) => s + r.n, 0)
 
@@ -102,152 +81,137 @@ export function useReducedMotion() {
 /** Clé d'un trajet (« A>B ») : la même pour l'arc de la carte et la ligne de la liste qui l'accompagne. */
 export const routeKey = (r: { a: Who; b: Who }) => r.a.c + ">" + r.b.c
 
-/** Un arc prêt à dessiner : tracé, pointe, point au sommet, étiquette (et son trait de rattachement si elle a dû s'écarter). */
-interface Arc {
-  r: DayRoute
-  key: string
-  d: string
-  sw: number
-  dots: number
-  head: string
-  dot: [number, number]
-  /** `inline` : nombre et « raid » sur une ligne (carte couchée) ; sinon l'un sous l'autre */
-  lab: { x: number; y: number; anchor: "start" | "middle" | "end"; inline: boolean }
-  lead?: [number, number, number, number]
+/** Une couleur de chaîne en trois tons : ombre, corps, reflet, comme les planètes. */
+const tons = (w: Who) => {
+  const c = planetColor(w.c, w.color)
+  return { ombre: `color-mix(in srgb, ${c} 70%, #1a0050)`, corps: c, reflet: `color-mix(in srgb, ${c} 45%, #fff)` }
 }
-/** Une planète et son nom ; `low` : nom sur le second rang ; `maxW` : largeur maximale du nom (tronqué au-delà, entier au survol). */
-interface Node { o: Who; x: number; y: number; low?: boolean; maxW?: number }
-interface Layout { arcs: Arc[]; nodes: Node[]; H: number }
 
-const strokeOf = (r: DayRoute, maxN: number) => 1.5 + 9 * (r.n / maxN)
-const dotsOf = (r: DayRoute, maxN: number) => Math.max(1, Math.round((MAX_DOTS * r.n) / maxN))
+// ---------------------------------------------------------------- mise en place (longueurs en --u, multipliées par u)
+const WIDE_MIN = 640 // largeur de carte à partir de laquelle les chaînes sont alignées de gauche à droite
+const GAP_MIN = 40 // écart minimal, en pixels, entre deux planètes alignées ; en dessous, la carte passe en colonne
+const GAP_MAX = 14 // écart maximal : avec peu de chaînes, la rangée reste groupée au centre
+const CIEL = 16 // hauteur de la carte couchée ; plus haute seulement si les arcs d'une journée ne tiennent pas
+const SERRE = 0.74 // aplatissement au-delà duquel la carte grandit
+const MARGE = 0.95 // au-dessus et au-dessous des arcs (demi-étiquette et personnage)
+const RANG = 1.75 // décalage du second rang de noms
+const LIGNE = 5.8 // en colonne : écart entre deux planètes
+/** Hauteur d'un arc selon le nombre de places qu'il franchit : les arcs emboîtés s'écartent. */
+const RY = [3.4, 5.5, 6.7, 7.8, 8.6, 9.2, 9.6]
+const hautArc = (e: number) => RY[e - 1] ?? 9.6 + (e - 7) * 0.3
+/** Largeurs estimées : un nom (Manrope), un nombre et la mention « raid » dans leur pastille. */
+const nameW = (c: string, u: number) => c.length * Math.max(12, 0.88 * u) * 0.6 + 1.3 * u
+const labW = (r: DayRoute, u: number) => fmt(r.n).length * 0.7 * u + 1.45 * u + (r.raid ? 2.5 * u : 0)
 
-/** En colonne (écran étroit) : la disposition d'avant 2.2.1, inchangée. */
-function layoutColumn(shown: DayRoute[], rows: Who[], pos: Map<string, number>, w: number, maxN: number): Layout {
-  const N = rows.length
-  const yOf = (i: number) => PAD_T + i * ROW
-  const H = N ? PAD_T + (N - 1) * ROW + PAD_B : 120
-  const cx = w / 2
-  const base = (span: number) => 26 + 56 * span
-  const apexMax = 0.75 * base(Math.max(1, N - 1))
-  const k = Math.min(1, Math.max(0.35, (w / 2 - R - LABEL_W - 10) / apexMax))
-  const arcs: Arc[] = []
+type Pt = [number, number]
+interface Arc {
+  r: DayRoute; key: string; /** tracé, et sa version pour les personnages (posés sur le tube) */ d: string; marche: string
+  /** pointe, et la même un peu plus petite, pour son relief */ tete: string; tete2: string
+  sw: number; pas: number; /** durée du parcours, en secondes */ duree: number; versGauche: boolean; /** place du nombre */ lab: Pt
+}
+interface Pose { o: Who; x: number; y: number; bas: boolean; maxW: number }
+interface Plan { H: number; PL: number; arcs: Arc[]; poses: Pose[]; colonne: boolean }
+
+/** Les places d'une journée, et la hauteur qu'il lui faut. */
+function cadre(shown: DayRoute[], order: Who[], w: number, u: number) {
+  const active = new Set(shown.flatMap((r) => [r.a.c, r.b.c]))
+  const rows = order.filter((o) => active.has(o.c)), N = rows.length
+  const pos = new Map(rows.map((o, i) => [o.c, i]))
+  const cap = (shown.length > 5 ? 5.1 : 5.7) * u, PL = Math.max(26, Math.min(cap, (w / Math.max(1, N)) * 0.62))
+  const bord = Math.max(PL * 0.75, (w / Math.max(1, N)) * 0.46)
+  const gap = N > 1 ? Math.min(GAP_MAX * u, (w - 2 * bord) / (N - 1)) : 0
+  const colonne = N > 1 && (w < WIDE_MIN || gap < GAP_MIN)
+  // deux rangs de noms dès que deux voisins ne tiennent pas côte à côte
+  const deuxRangs = !colonne && rows.some((o, i) => i > 0 && (nameW(rows[i - 1].c, u) + nameW(o.c, u)) / 2 + 0.4 * u > gap)
+  let avant = 0, arriere = 0
   for (const r of shown) {
-    const ia = pos.get(r.a.c), ib = pos.get(r.b.c)
-    if (ia == null || ib == null || ia === ib) continue
-    const side = ib > ia ? 1 : -1
-    const bend = base(Math.abs(ib - ia)) * k
-    const sx = cx + side * R, sy = yOf(ia) + side * 4
-    const tip = cx + side * R, ex = cx + side * (R + 6), ey = yOf(ib) - side * 4
-    const px = sx + side * 0.75 * bend // sommet de l'arc
-    const ay = (sy + ey) / 2
-    arcs.push({
-      r, key: routeKey(r), sw: strokeOf(r, maxN), dots: dotsOf(r, maxN),
-      d: `M ${sx} ${sy} C ${sx + side * bend} ${sy}, ${ex + side * bend} ${ey}, ${ex} ${ey}`,
-      head: `${tip},${ey} ${tip + side * 8},${ey - 4.5} ${tip + side * 8},${ey + 4.5}`,
-      dot: [px, ay],
-      lab: { x: px + side * 8, y: ay, anchor: side > 0 ? "start" : "end", inline: false },
-    })
+    const e = pos.get(r.b.c)! - pos.get(r.a.c)!
+    if (e > 0) avant = Math.max(avant, hautArc(e))
+    else arriere = Math.max(arriere, hautArc(-e))
   }
-  return { arcs, nodes: rows.map((o, i) => ({ o, x: cx, y: yOf(i) })), H }
+  const PLc = 3.7 * u
+  // place prise par autre chose que les arcs : planète, marges, noms sous la ligne
+  const fixe = PL + (2 * MARGE + 1.7 + (deuxRangs ? RANG : 0)) * u
+  const besoin = !N ? 0 : colonne ? PLc + (N - 1) * LIGNE * u + 3.4 * u : fixe + (avant + arriere) * SERRE * u
+  return { rows, pos, N, PL: colonne ? PLc : PL, gap, colonne, deuxRangs, avant, arriere, fixe, besoin }
 }
 
 /**
- * Couchée (2.2.1) : les chaînes alignées de gauche à droite. Vers la droite, l'arc passe au-dessus de la ligne ; vers la
- * gauche, en dessous (sous les noms). La hauteur des arcs suit l'écart entre les deux chaînes, ramenée pour toute la
- * journée à APEX_MAX au plus. Les étiquettes sont posées de l'arc le plus bas au plus haut ; celle qui en toucherait une autre
- * s'éloigne de la ligne, par pas d'une hauteur d'étiquette. La hauteur de la carte suit ce qui est dessiné.
+ * La carte d'une journée. Tout est calculé le long de la rangée (`m`) et en travers (`t`), puis posé en ligne ou en colonne. Au pied des
+ * planètes, les arcs ont chacun leur place : deux arcs emboîtés ne se croisent pas. Les nombres sont posés de l'arc le plus proche de la
+ * rangée au plus éloigné ; celui qui en toucherait un autre glisse le long de son arc.
  */
-function layoutRow(shown: DayRoute[], rows: Who[], pos: Map<string, number>, w: number, maxN: number): Layout {
-  const N = rows.length
-  const gap = Math.min(GAP_MAX, (w - 2 * PAD_X) / (N - 1))
-  const x0 = w / 2 - (gap * (N - 1)) / 2
-  const xOf = (i: number) => x0 + i * gap
-  // deux rangs de noms dès que deux voisins ne tiennent pas côte à côte
-  const stagger = rows.some((o, i) => i > 0 && (nameW(rows[i - 1].c) + nameW(o.c)) / 2 + 6 > gap)
-  const nameMax = Math.min(160, stagger ? 2 * gap - 10 : gap - 6)
-  const nameBottom = NAME_TOP + NAME_H + (stagger ? NAME_LOW : 0)
-  const rBot = nameBottom + 5 // départ des arcs du dessous, sous les noms
-  const bendOf = (span: number) => 24 + 0.55 * gap * span
-  const spans = shown.map((r) => Math.abs((pos.get(r.b.c) ?? 0) - (pos.get(r.a.c) ?? 0)))
-  const k = Math.min(1, Math.max(0.3, APEX_MAX / (0.75 * bendOf(Math.max(1, ...spans)))))
-
-  // ligne des planètes en y = 0 ; tout est décalé à la fin
-  type Raw = Omit<Arc, "d" | "head"> & { s: number; lw: number; g: { sx: number; sy: number; ex: number; ey: number; ty: number; bend: number } }
-  const arcs: Raw[] = []
-  for (const r of shown) {
-    const ia = pos.get(r.a.c), ib = pos.get(r.b.c)
-    if (ia == null || ib == null || ia === ib) continue
-    const dir = ib > ia ? 1 : -1
-    const s = dir > 0 ? -1 : 1 // -1 : au-dessus de la ligne
-    const r0 = dir > 0 ? R : rBot
-    const bend = bendOf(Math.abs(ib - ia)) * k
-    const sx = xOf(ia) + dir * 4, sy = s * r0
-    const ex = xOf(ib) - dir * 4, ty = s * r0, ey = s * (r0 + 6)
-    const px = (sx + ex) / 2, py = (sy + ey) / 2 + s * 0.75 * bend // sommet de l'arc
-    arcs.push({
-      r, key: routeKey(r), sw: strokeOf(r, maxN), dots: dotsOf(r, maxN), s, lw: labW(r),
-      g: { sx, sy, ex, ey, ty, bend },
-      dot: [px, py],
-      lab: { x: px, y: py, anchor: "middle", inline: true },
-    })
+function plan(shown: DayRoute[], order: Who[], w: number, u: number, maxN: number, H: number): Plan {
+  const c = cadre(shown, order, w, u), { pos, PL, gap, colonne, N } = c
+  const m0 = colonne ? 1.2 * u + PL / 2 : w / 2 - (gap * (N - 1)) / 2, pasM = colonne ? LIGNE * u : gap
+  const M = (k: string) => m0 + pos.get(k)! * pasM
+  // aplatissement commun à la journée, et ligne des planètes
+  const libre = H - c.fixe
+  const k = colonne
+    ? Math.min(1, (w / 2 - PL / 2 - 2.6 * u) / (Math.max(c.avant, c.arriere, 1) * u))
+    : Math.min(1.12, libre / (Math.max(1, c.avant + c.arriere) * u))
+  const ligne = colonne ? w / 2 : MARGE * u + Math.max(c.avant * k, 1.1) * u + PL / 2 + Math.max(0, (libre - (c.avant + c.arriere) * k * u) / 2)
+  // vers une chaîne plus loin : au-dessus (couchée), à droite (en colonne)
+  const pt = (m: number, t: number, loin: boolean): Pt => (colonne ? [ligne + (loin ? t : -t), m] : [m, ligne + (loin ? -t : t)])
+  const infos = shown.map((r) => { const e = pos.get(r.b.c)! - pos.get(r.a.c)!; return { r, key: routeKey(r), loin: e > 0, e: Math.abs(e) } })
+  const pied = new Map<string, number>()
+  for (const o of c.rows) for (const loin of [true, false]) {
+    const L = infos.filter((a) => a.loin === loin && (a.r.a.c === o.c || a.r.b.c === o.c))
+      .map((a) => ({ a, av: pos.get(a.r.a.c === o.c ? a.r.b.c : a.r.a.c)! < pos.get(o.c)! }))
+      .sort((x, y) => (x.av !== y.av ? (x.av ? -1 : 1) : x.av ? x.a.e - y.a.e : y.a.e - x.a.e))
+    L.forEach((x, i) => pied.set(x.a.key + "|" + o.c, (i - (L.length - 1) / 2) * Math.min(1.45 * u, (PL * 0.62) / Math.max(1, L.length - 1))))
   }
-
-  // étiquettes : boîte [gauche, haut, droite, bas], du sommet le plus proche de la ligne au plus éloigné
-  const boxes: [number, number, number, number][] = []
-  const hits = (b: [number, number, number, number]) => boxes.some((o) => b[0] < o[2] + 3 && o[0] < b[2] + 3 && b[1] < o[3] + 2 && o[1] < b[3] + 2)
-  for (const a of [...arcs].sort((x, y) => Math.abs(x.dot[1]) - Math.abs(y.dot[1]))) {
-    const [px, py] = a.dot
-    const x = Math.max(a.lw / 2 + 2, Math.min(w - a.lw / 2 - 2, px))
-    let near = py + a.s * 6 // bord de l'étiquette du côté de l'arc
-    const boxAt = (n: number): [number, number, number, number] => [x - a.lw / 2, a.s < 0 ? n - LAB_H : n, x + a.lw / 2, a.s < 0 ? n : n + LAB_H]
-    for (let t = 0; t < 24 && hits(boxAt(near)); t++) near += a.s * (LAB_H + 1)
-    const b = boxAt(near)
-    boxes.push(b)
-    a.lab = { x, y: b[3] - 3, anchor: "middle", inline: true }
-    if (Math.abs(near - (py + a.s * 6)) > 0.5) a.lead = [px, py, x, near]
-  }
-
-  const tops = [-PLANET / 2, ...boxes.map((b) => b[1]), ...arcs.map((a) => a.dot[1] - a.sw / 2)]
-  const bottoms = [nameBottom, ...boxes.map((b) => b[3]), ...arcs.map((a) => a.dot[1] + a.sw / 2)]
-  const off = PAD_Y - Math.min(...tops)
-  const H = Math.ceil(Math.max(...bottoms) + off + PAD_Y)
-  const shift = ({ s, g, lw: _lw, ...a }: Raw): Arc => {
-    const sy = g.sy + off, ey = g.ey + off, ty = g.ty + off, b = s * g.bend
+  const S = (p: Pt) => p[0].toFixed(1) + " " + p[1].toFixed(1)
+  const boites: [number, number, number, number][] = []
+  const arcs = infos.sort((x, y) => x.e - y.e).map(({ r, key, loin, e }): Arc => {
+    const sw = (0.2 + 0.78 * (r.n / maxN)) * u * (colonne ? 0.8 : 1)
+    const m1 = M(r.a.c) + pied.get(key + "|" + r.a.c)!, m2 = M(r.b.c) + pied.get(key + "|" + r.b.c)!
+    const t0 = PL / 2 + (colonne || loin ? 0.2 : 1.05 + (c.deuxRangs ? RANG : 0)) * u, ry = hautArc(e) * k * u, mm = (m1 + m2) / 2, rm = (m2 - m1) / 2
+    const sur = (a: number) => pt(mm - rm * Math.cos(a), t0 + ry * Math.sin(a), loin)
+    const P: Pt[] = [pt(m1, PL * 0.3, loin)]
+    for (let i = 0; i <= 46; i++) P.push(sur((Math.PI * i) / 46))
+    // la pointe remplace la fin du trait
+    const fin = P[P.length - 1], hl = Math.max(0.92 * u, sw * 1.45), hw = Math.max(0.56 * u, sw * 0.98)
+    let n = P.length - 1
+    for (let l = 0; n > 2 && l < hl * 0.8; n--) l += Math.hypot(P[n][0] - P[n - 1][0], P[n][1] - P[n - 1][1])
+    const b = P[n], an = Math.atan2(fin[1] - b[1], fin[0] - b[0]), x = Math.cos(an), y = Math.sin(an)
+    const tri = (f: number, g: number) => `M${S([fin[0] - x * g, fin[1] - y * g])}L${S([fin[0] - x * hl - y * hw * f, fin[1] - y * hl + x * hw * f])}L${S([fin[0] - x * hl + y * hw * f, fin[1] - y * hl - x * hw * f])}Z`
+    const lw = labW(r, u) / 2, lh = 0.85 * u
+    const boite = ([bx, by]: Pt): (typeof boites)[number] => [bx - lw, by - lh, bx + lw, by + lh]
+    const gene = (q: (typeof boites)[number]) => q[0] < 1 || q[2] > w - 1 || boites.some((o) => q[0] < o[2] + 3 && o[0] < q[2] + 3 && q[1] < o[3] + 2 && o[1] < q[3] + 2)
+    const place = [0, 0.24, -0.24, 0.46, -0.46, 0.68, -0.68, 0.9, -0.9].map((x) => sur(Math.PI / 2 + x)).find((q) => !gene(boite(q))) ?? sur(Math.PI / 2)
+    boites.push(boite(place))
     return {
-      ...a,
-      d: `M ${g.sx} ${sy} C ${g.sx} ${sy + b}, ${g.ex} ${ey + b}, ${g.ex} ${ey}`,
-      head: `${g.ex},${ty} ${g.ex - 4.5},${ty + s * 8} ${g.ex + 4.5},${ty + s * 8}`,
-      dot: [a.dot[0], a.dot[1] + off],
-      lab: { ...a.lab, y: a.lab.y + off },
-      lead: a.lead && [a.lead[0], a.lead[1] + off, a.lead[2], a.lead[3] + off],
+      r, key, sw, versGauche: fin[0] < P[1][0], duree: 7 + e * 1.4, pas: Math.max(1, Math.round((MAX_PAS * r.n) / maxN)),
+      d: "M" + P.slice(0, n + 1).map(S).join("L"), marche: "M" + P.slice(1, n + 1).map((q) => S([q[0], q[1] - sw * 0.38])).join("L"),
+      tete: tri(1, 0), tete2: tri(0.92, 0.06 * u), lab: place,
     }
-  }
-  const nodes = rows.map((o, i) => {
-    const x = xOf(i)
-    // nom d'une chaîne du bord : il ne sort pas de la carte
-    return { o, x, y: off, low: stagger && i % 2 === 1, maxW: Math.max(40, Math.min(nameMax, 2 * Math.min(x, w - x) - 4)) }
   })
-  return { arcs: arcs.map(shift), nodes, H }
+  // les plus gros trajets passent devant
+  arcs.sort((a, b) => a.r.n - b.r.n)
+  const nameMax = colonne ? w * 0.42 : c.deuxRangs ? 2 * gap - 0.8 * u : N > 1 ? gap - 0.5 * u : w
+  const poses = c.rows.map((o, i) => {
+    const [x, y] = colonne ? [ligne, M(o.c)] : [M(o.c), ligne]
+    // nom d'une chaîne du bord : il ne sort pas de la carte
+    return { o, x, y, bas: c.deuxRangs && i % 2 === 1, maxW: Math.max(40, Math.min(nameMax, 2 * Math.min(x, w - x) + 1.6 * u)) }
+  })
+  return { H, PL, arcs, poses, colonne }
 }
 
-/** Seules les chaînes qui ont un arc ce jour-là sont posées (l’ordre reste celui de `order`),
- *  sans quoi la colonne serait trop haute. `onMove` reçoit une fonction de l'index courant vers le nouveau.
- *  `hot` / `onHot` (2.1, phase 1) : trajet mis en avant, synchronisé avec la liste des trajets ; les autres arcs s'effacent. */
-export function FlowsMap({ days, order, idx, onMove, maxArcs = 12, hot = null, onHot }: { days: FlowDay[]; order: Who[]; idx: number; onMove: (to: (i: number) => number) => void; maxArcs?: number; hot?: string | null; onHot?: (k: string | null) => void }) {
+/** Seules les chaînes qui ont un arc ce jour-là sont posées (l’ordre reste celui de `order`), sans quoi la rangée serait trop longue.
+ *  `onMove` reçoit une fonction de l'index courant vers le nouveau. `hot` / `onHot` : trajet mis en avant, synchronisé avec la liste des
+ *  trajets ; les autres arcs s'effacent. `note` : ce qui change la lecture des journées, sous la carte. */
+export function FlowsMap({ days, order, idx, onMove, maxArcs = 12, hot = null, onHot, info, note }: {
+  days: FlowDay[]; order: Who[]; idx: number; onMove: (to: (i: number) => number) => void; maxArcs?: number
+  hot?: string | null; onHot: (k: string | null) => void; info: ReactNode; note?: string
+}) {
   const last = days.length - 1
-  const dense = days.length > 16
   const [playing, setPlaying] = useState(false)
-  const [box, w] = useWidth()
+  const [ciel, { w, u }] = useCadre()
   const [svg, setSvg] = useState<SVGSVGElement | null>(null)
   const reduced = useReducedMotion()
-  // en clair, les couleurs des chaînes sont assombries et les arcs pleins (sur blanc, translucides, ils passent sous 3:1) ; au
-  // survol d’un trajet, seuls les autres traits s’effacent : leurs nombres resteraient illisibles
-  const clair = useClair()
-  const teinte = useTeinte()
-  const paths = useRef(new Map<string, SVGPathElement>())
-  const labels = useRef(new Map<string, SVGGElement>())
-
+  const images = useImages()
+  const dessin = useRef<HTMLDivElement>(null)
   const day = days[Math.min(idx, last)]
 
   // Lecture automatique : une journée après l'autre, arrêt sur la dernière
@@ -258,8 +222,7 @@ export function FlowsMap({ days, order, idx, onMove, maxArcs = 12, hot = null, o
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [playing, idx, last])
 
-  // Rien ne bouge quand la carte n'est pas à l'écran (page cachée ou carte hors de la fenêtre). En changeant d'onglet du
-  // tableau de bord, la page entière est démontée.
+  // Rien ne bouge quand la carte n'est pas à l'écran (page cachée, autre onglet ou carte hors de la fenêtre).
   useEffect(() => {
     if (!svg) return
     let seen = true
@@ -275,42 +238,38 @@ export function FlowsMap({ days, order, idx, onMove, maxArcs = 12, hot = null, o
   }, [svg])
 
   const maxN = useMemo(() => Math.max(1, ...days.flatMap((d) => d.routes.map((r) => r.n))), [days])
-  const dayTotals = useMemo(() => days.map(totalOf), [days])
-  const maxT = Math.max(1, ...dayTotals)
+  const totaux = useMemo(() => days.map(totalOf), [days])
+  const maxT = Math.max(1, ...totaux)
+  const gros = useMemo(() => days.map((d) => d.routes.filter((r) => r.n > 0 && r.a.c !== r.b.c).sort((x, y) => y.n - x.n).slice(0, maxArcs)), [days, maxArcs])
+  // même hauteur pour toutes les journées : la page ne saute pas pendant la lecture (en colonne, chaque journée a la sienne)
+  const H = useMemo(() => {
+    if (!w) return 0
+    const c = gros.map((r) => cadre(r, order, w, u))
+    const couchees = c.filter((x) => !x.colonne), ici = c[Math.min(idx, last)]
+    return ici.colonne ? ici.besoin : Math.max(w < WIDE_MIN ? 9 * u : CIEL * u, ...couchees.map((x) => x.besoin))
+  }, [gros, order, w, u, idx, last])
+  const shown = gros[Math.min(idx, last)]
+  const p = useMemo(() => (w && shown.length ? plan(shown, order, w, u, maxN, H) : null), [shown, order, w, u, maxN, H])
 
-  const shown = useMemo(() => (day ? day.routes.filter((r) => r.n > 0).sort((x, y) => y.n - x.n).slice(0, maxArcs) : []), [day, maxArcs])
-
-  // Les arcs se dessinent à l'arrivée d'une journée (trait qui avance), puis l'étiquette et les points apparaissent.
+  // Les arcs se dessinent à l'arrivée d'une journée (trait qui avance), puis la pointe, le nombre et les personnages apparaissent.
   // Avec la réduction des mouvements : rien ne bouge, tout s'affiche d'un coup.
-  const drawn = day ? day.d : ""
   useLayoutEffect(() => {
-    if (reduced || !w) return
-    const easing = "cubic-bezier(.32,.72,0,1)"
-    shown.forEach((r, i) => {
-      const k = routeKey(r)
-      paths.current.get(k)?.animate(
-        [{ strokeDasharray: "1 1", strokeDashoffset: 1 }, { strokeDasharray: "1 1", strokeDashoffset: 0 }],
-        { duration: 650, delay: i * 45, easing, fill: "backwards" },
-      )
-      labels.current.get(k)?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, delay: i * 45 + 420, fill: "backwards" })
-    })
+    const el = dessin.current
+    if (reduced || !w || !el) return
+    el.querySelectorAll("g[data-arc]").forEach((g, i) => g.querySelectorAll(".pi-trait").forEach((t) => t.animate(
+      [{ strokeDasharray: "1 1", strokeDashoffset: 1 }, { strokeDasharray: "1 1", strokeDashoffset: 0 }],
+      { duration: 620, delay: i * 45, easing: "cubic-bezier(.32,.72,0,1)", fill: "backwards" },
+    )))
+    el.querySelectorAll(".pi-apres").forEach((x) => x.animate([{ opacity: 0 }, {}], { duration: 220, delay: 560, fill: "backwards" }))
     // une seule fois par journée affichée (pas à chaque changement de largeur ou nouveau relevé)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [drawn, w > 0])
+  }, [day?.d, w > 0])
 
   if (!day) return null
-
-  const active = new Set(shown.flatMap((r) => [r.a.c, r.b.c]))
-  const rows = order.filter((o) => active.has(o.c))
-  const N = rows.length
-  const pos = new Map(rows.map((o, i) => [o.c, i]))
-  const wide = w >= WIDE_MIN && N > 1 && (w - 2 * PAD_X) / (N - 1) >= GAP_MIN
-  const { arcs, nodes, H } = wide ? layoutRow(shown, rows, pos, w, maxN) : layoutColumn(shown, rows, pos, w, maxN)
-  const title = day.today ? "Aujourd’hui, en cours" : longDay(day.d)
+  const titre = day.today ? "Aujourd’hui, en cours" : majuscule(longDay(day.d))
 
   // fonction de l'index courant : des touches répétées avant le rendu suivant avancent bien d'une journée chacune
   const move = (to: (i: number) => number) => { setPlaying(false); onMove(to) }
-  const pick = (i: number) => move(() => i)
   const onKey = (e: KeyboardEvent) => {
     const to = e.key === "ArrowLeft" || e.key === "ArrowDown" ? (i: number) => i - 1 : e.key === "ArrowRight" || e.key === "ArrowUp" ? (i: number) => i + 1 : e.key === "Home" ? () => 0 : e.key === "End" ? () => last : null
     if (!to) return
@@ -319,154 +278,102 @@ export function FlowsMap({ days, order, idx, onMove, maxArcs = 12, hot = null, o
   }
   const fromPointer = (e: PointerEvent<HTMLDivElement>) => {
     const b = e.currentTarget.getBoundingClientRect()
-    pick(Math.floor(((e.clientX - b.left) / Math.max(1, b.width)) * days.length))
+    move(() => Math.floor(((e.clientX - b.left) / Math.max(1, b.width)) * days.length))
   }
-  const iconBtn = "inline-grid size-8 place-items-center rounded-[10px] text-muted-foreground transition-colors hover:bg-accent/50 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50"
+  const survol = (key: string) => ({ onPointerEnter: () => onHot(key), onPointerLeave: (e: PointerEvent) => { if (e.pointerType === "mouse") onHot(null) } })
+  const etat = (key: string) => (hot == null ? undefined : hot === key ? "on" : "off")
+  // au-delà de 7 journées, le curseur prend la largeur ; trop serrées pour leurs chiffres, les colonnes ne gardent que la barre
+  const large = days.length > 7, serre = days.length > 16 || (w > 0 && (w - (large && w > 900 ? 22 * u : 0)) / days.length < Math.max(48, 3.6 * u))
 
   return (
-    <div>
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="text-[14px] font-semibold first-letter:uppercase">{title}</p>
-          <p className="mt-0.5 text-xs text-dusk">Viewers actifs qui écrivent, par jour</p>
+    <div role="region" aria-label="Carte des migrations" className="pi-carte pi-bloc pi-mig">
+      <Titre icone="trajet" info={info} fin={
+        <>
+          <b className="pi-mig-jour" aria-live={playing ? "off" : "polite"}>{titre}</b>
+          <div role="group" aria-label="Journées" className="pi-pas">
+            <button type="button" className="pi-btn pi-clair pi-rond" onClick={() => move((i) => i - 1)} disabled={idx === 0} aria-label="Journée précédente"><Ic n="gauche" /></button>
+            <button type="button" className="pi-btn pi-clair pi-rond" disabled={last === 0} aria-pressed={playing} aria-label={playing ? "Arrêter la lecture" : "Faire défiler les journées"}
+              onClick={() => { if (!playing && idx === last) onMove(() => 0); setPlaying(!playing) }}><Ic n={playing ? "pause" : "lire"} /></button>
+            <button type="button" className="pi-btn pi-clair pi-rond" onClick={() => move((i) => i + 1)} disabled={idx === last} aria-label="Journée suivante"><Ic n="chevron" /></button>
+          </div>
+        </>
+      }>Carte des migrations</Titre>
+
+      <div className="pi-ciel" style={{ height: H || undefined }}>
+        <div aria-hidden className="pi-decor" data-colonne={p?.colonne ? "" : undefined}>
+          <img src={images.nuage} alt="" /><img src={images.nuage} alt="" /><img src={images.etoile} alt="" /><img src={images.etoile} alt="" /><img src={images.etoile} alt="" />
         </div>
-        <div className="flex shrink-0 items-center gap-0.5">
-          <button type="button" className={iconBtn} onClick={() => move((i) => i - 1)} disabled={idx === 0} aria-label="Journée précédente"><ChevronLeft className="size-4" strokeWidth={1.75} /></button>
-          <button
-            type="button"
-            className={iconBtn}
-            onClick={() => { if (!playing && idx === last) onMove(() => 0); setPlaying(!playing) }}
-            disabled={last === 0}
-            aria-label={playing ? "Arrêter la lecture" : "Faire défiler les journées"}
-            aria-pressed={playing}
-          >
-            {playing ? <Pause className="size-4" strokeWidth={1.75} /> : <Play className="size-4" strokeWidth={1.75} />}
-          </button>
-          <button type="button" className={iconBtn} onClick={() => move((i) => i + 1)} disabled={idx === last} aria-label="Journée suivante"><ChevronRight className="size-4" strokeWidth={1.75} /></button>
+        {/* arcs en SVG ; planètes, noms et nombres en HTML par-dessus, sur les mêmes coordonnées */}
+        <div ref={ciel} className="pi-ciel-c">
+          {!shown.length && (
+            <p className="pi-rien">{day.today
+              ? "Aucun passage entre tes chaînes suivies aujourd’hui pour l’instant. La carte se remplit dès qu’un viewer actif écrit chez une chaîne, puis chez une autre."
+              : "Aucun passage entre tes chaînes suivies ce jour-là."}</p>
+          )}
+          {p && (
+            <div ref={dessin}>
+              <svg ref={setSvg} width={w} height={H} role="img" aria-label={`Passages entre les chaînes suivies, ${day.today ? "aujourd’hui" : longDay(day.d)} (détail dans la liste des trajets)`}>
+                {p.arcs.map((a) => {
+                  const c = tons(a.r.a), o = a.sw * 0.2, rj = 0.28 * u, t = 1.75 * u
+                  const trait = (couleur: string, l: number, dy = 0) => <path className="pi-trait" pathLength={1} d={a.d} fill="none" style={{ stroke: couleur }} strokeWidth={l} strokeLinecap="round" strokeLinejoin="round" transform={dy ? `translate(0 ${dy})` : undefined} />
+                  const pointe = (couleur: string, d: string, l: number, dy = 0) => <path d={d} style={{ fill: couleur, stroke: couleur }} strokeWidth={l} strokeLinejoin="round" transform={dy ? `translate(0 ${dy})` : undefined} />
+                  return (
+                    <g key={a.key} data-arc="" data-etat={etat(a.key)}>
+                      <g opacity=".85">{trait("var(--pi-contour)", a.sw + 0.34 * u)}<g className="pi-apres">{pointe("var(--pi-contour)", a.tete, rj + 0.34 * u)}</g></g>
+                      {trait(c.ombre, a.sw, o * 0.7)}{trait(c.corps, a.sw * 0.88)}{trait(c.reflet, Math.max(1.6, a.sw * 0.24), -o)}
+                      <g className="pi-apres">{pointe(c.ombre, a.tete, rj, o * 0.6)}{pointe(c.corps, a.tete2, rj * 0.8)}</g>
+                      {!reduced && Array.from({ length: a.pas }, (_, j) => (
+                        <g key={`${a.pas}-${j}`} className="pi-apres" pointerEvents="none"><g>
+                          {/* départ négatif : ils sont déjà répartis le long de l'arc quand ils apparaissent */}
+                          <animateMotion path={a.marche} dur={`${a.duree}s`} begin={`${(-((j + 0.35) * a.duree) / a.pas).toFixed(2)}s`} repeatCount="indefinite" />
+                          <image href={images.marcheur} width={t} height={t} x={-t / 2} y={-t * 0.95} transform={a.versGauche ? "scale(-1 1)" : undefined} />
+                        </g></g>
+                      ))}
+                      {/* zone de survol plus large que le trait (un arc fin reste facile à viser) ; la liste des trajets suit */}
+                      <path d={a.d} fill="none" stroke="transparent" strokeWidth={Math.max(a.sw + 12, 22)} pointerEvents="stroke" {...survol(a.key)} />
+                    </g>
+                  )
+                })}
+              </svg>
+              {p.poses.map((n) => (
+                <div key={n.o.c} className="pi-corps" data-colonne={p.colonne ? "" : undefined} style={{ left: n.x, top: n.y, width: p.PL, height: p.PL }}>
+                  <Planete {...n.o} grande={p.PL > 60} />
+                  <span data-bas={n.bas ? "" : undefined} style={{ maxWidth: n.maxW }} title={n.o.c}>{n.o.c}</span>
+                </div>
+              ))}
+              {p.arcs.map((a) => (
+                <span key={a.key} aria-hidden className="pi-nbr pi-apres" data-etat={etat(a.key)} style={{ left: a.lab[0], top: a.lab[1], boxShadow: `0 calc(.12 * var(--u)) calc(.35 * var(--u)) var(--pi-ombre-objet), inset 0 0 0 calc(.13 * var(--u)) ${tons(a.r.a).corps}` }} {...survol(a.key)}>
+                  {nb(fmt(a.r.n))}{a.r.raid && <small>raid</small>}
+                </span>
+              ))}
+            </div>
+          )}
         </div>
       </div>
 
-      {/* La carte : SVG pour les arcs, planètes en HTML par-dessus (ChannelAvatar), sur les mêmes coordonnées */}
-      <div ref={box} className="relative mt-2" style={{ height: H }}>
-        {w > 0 && !N && (
-          <p className="flex h-full items-center justify-center px-4 text-center text-[12.5px] text-muted-foreground">
-            {day.today
-              ? "Aucun passage entre tes chaînes suivies aujourd’hui pour l’instant. La carte se remplit dès qu’un viewer actif écrit chez une chaîne, puis chez une autre."
-              : "Aucun passage entre tes chaînes suivies ce jour-là."}
-          </p>
-        )}
-        {w > 0 && N > 0 && (
-          <>
-            <svg ref={setSvg} width={w} height={H} className="absolute inset-0 block" role="img" aria-label={`Passages entre les chaînes suivies, ${day.today ? "aujourd’hui" : longDay(day.d)} (détail dans la liste des trajets)`}>
-              {[...arcs].reverse().map((a) => {
-                const { r, key, sw } = a
-                const on = hot === key
-                const off = hot != null && !on
-                const color = teinte(r.a.color)
-                return (
-                  <g key={key} style={{ opacity: off && !clair ? 0.22 : 1 }} className="transition-opacity duration-150 motion-reduce:transition-none">
-                    <path
-                      ref={(el) => { if (el) paths.current.set(key, el); else paths.current.delete(key) }}
-                      d={a.d}
-                      pathLength={1}
-                      fill="none"
-                      stroke={color}
-                      strokeOpacity={clair ? (off ? 0.22 : 1) : on ? 0.9 : 0.62}
-                      strokeWidth={sw}
-                      strokeLinecap="round"
-                    />
-                    {/* zone de survol plus large que le trait (un arc fin reste facile à viser) ; la liste des trajets suit */}
-                    {onHot && (
-                      <path d={a.d} fill="none" stroke="transparent" strokeWidth={sw + 12} pointerEvents="stroke"
-                        onPointerEnter={() => onHot(key)} onPointerLeave={(e) => { if (e.pointerType === "mouse") onHot(null) }} />
-                    )}
-                    <polygon points={a.head} fill={color} fillOpacity={clair ? (off ? 0.22 : 1) : 0.9} />
-                    <g ref={(el) => { if (el) labels.current.set(key, el); else labels.current.delete(key) }}>
-                      {!reduced && Array.from({ length: a.dots }, (_, j) => (
-                        <circle key={`${a.dots}-${j}`} className="flow-dot" r={2 + sw * 0.12} style={{ fill: `color-mix(in srgb, ${color} 70%, var(--foreground))` }}>
-                          {/* départ négatif : les points sont déjà répartis le long de l'arc quand ils apparaissent */}
-                          <animateMotion path={a.d} dur={`${DOT_S}s`} begin={`${(-(j * DOT_S) / a.dots).toFixed(2)}s`} repeatCount="indefinite" />
-                        </circle>
-                      ))}
-                      {/* étiquette écartée de son arc (elle en gênait une autre) : un trait fin l'y rattache */}
-                      {a.lead && <line x1={a.lead[0]} y1={a.lead[1]} x2={a.lead[2]} y2={a.lead[3]} stroke={color} strokeOpacity={clair ? 1 : 0.7} strokeWidth={1} />}
-                      <g textAnchor={a.lab.anchor} stroke="var(--carte-halo)" strokeWidth={3} strokeLinejoin="round" style={{ paintOrder: "stroke" }}>
-                        {/* point au sommet de l'arc : rattache l'étiquette à son arc quand des arcs s'emboîtent */}
-                        <circle cx={a.dot[0]} cy={a.dot[1]} r={3.5} fill={color} strokeWidth={2} />
-                        {a.lab.inline ? (
-                          <text x={a.lab.x} y={a.lab.y} fontFamily="var(--font-mono)" fontSize={12} fontWeight={600} fill="var(--foreground)" style={{ fontVariantNumeric: "tabular-nums" }}>
-                            {fmt(r.n)}
-                            {r.raid && <tspan dx={5} fontFamily="var(--font-sans)" fontSize={10.5} fontWeight={400} fill="var(--primary-soft)">raid</tspan>}
-                          </text>
-                        ) : (
-                          <>
-                            <text x={a.lab.x} y={r.raid ? a.lab.y - 2 : a.lab.y + 4} fontFamily="var(--font-mono)" fontSize={12} fontWeight={600} fill="var(--foreground)" style={{ fontVariantNumeric: "tabular-nums" }}>{fmt(r.n)}</text>
-                            {r.raid && <text x={a.lab.x} y={a.lab.y + 11} fontFamily="var(--font-sans)" fontSize={10.5} fill="var(--primary-soft)">raid</text>}
-                          </>
-                        )}
-                      </g>
-                    </g>
-                  </g>
-                )
-              })}
-            </svg>
-            {nodes.map((n) => (
-              <div key={n.o.c} className="absolute flex flex-col items-center" style={{ left: n.x, top: n.y - PLANET / 2, transform: "translateX(-50%)" }}>
-                <ChannelAvatar {...n.o} size={PLANET} />
-                {/* second rang de noms : un trait les rattache à leur planète */}
-                {n.low && <span aria-hidden className="mt-[3px] h-[20px] w-px bg-(--carte-tige)" />}
-                <span
-                  className={cn("rounded-full bg-(--carte-nom) px-1.5 text-[11.5px] leading-4 whitespace-nowrap text-muted-foreground", n.low ? "mt-[3px]" : "mt-1.5", n.maxW && "truncate")}
-                  style={n.maxW ? { maxWidth: n.maxW } : undefined}
-                  title={n.maxW ? n.o.c : undefined}
-                >
-                  {n.o.c}
-                </span>
+      <div className="pi-mig-bas" data-large={large ? "" : undefined}>
+        {note ? <p className="pi-mig-note">{nb(note)}</p> : !large && <span />}
+        <div className="pi-jours-c">
+          {/* curseur de date : une colonne par journée (total des passages), la journée en cours hachurée */}
+          <div role="slider" tabIndex={0} aria-label="Journée affichée" aria-valuemin={0} aria-valuemax={last} aria-valuenow={idx} aria-valuetext={day.today ? "aujourd’hui, en cours" : longDay(day.d)}
+            className="pi-jours" data-serre={serre ? "" : undefined} onKeyDown={onKey}
+            onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); fromPointer(e) }} onPointerMove={(e) => { if (e.buttons & 1) fromPointer(e) }}>
+            {days.map((j, i) => (
+              <div key={j.d} data-on={i === idx ? "" : undefined} title={serre ? `${j.today ? "Aujourd’hui, en cours" : majuscule(longDay(j.d))} : ${fmt(totaux[i])}` : undefined}>
+                {!serre && <b>{nb(fmt(totaux[i]))}</b>}
+                <i data-auj={j.today ? "" : undefined} style={{ height: `calc(${Math.max(totaux[i] ? 0.35 : 0.12, (totaux[i] / maxT) * (serre ? 3 : 2.3)).toFixed(2)} * var(--u))` }} />
+                {!serre && <span>{j.today ? <>auj.{!large && <em>, en cours</em>}</> : `${weekday(j.d)} ${dayNum(j.d)}`}</span>}
               </div>
             ))}
-          </>
-        )}
+          </div>
+          {/* colonnes serrées : les deux bornes seulement ; le jour choisi est écrit en tête */}
+          {serre && <p className="pi-bornes"><span>{shortDay(days[0].d)}</span><span>{days[last].today ? "aujourd’hui, en cours" : shortDay(days[last].d)}</span></p>}
+        </div>
+        <ul className="pi-sens">
+          <li><svg viewBox="0 0 44 20" aria-hidden="true"><path d="M4 17C6 2 34 2 37 12" fill="none" strokeWidth="4" strokeLinecap="round" /><path d="m32 11 5.5 6 5-6.5Z" strokeWidth="2" strokeLinejoin="round" /></svg>{p?.colonne ? "à droite : vers une chaîne plus bas" : "au-dessus : vers une chaîne plus à droite"}</li>
+          <li><svg viewBox="0 0 44 20" aria-hidden="true"><path d="M40 3C38 18 10 18 7 8" fill="none" strokeWidth="4" strokeLinecap="round" /><path d="m12 9-5.5-6-5 6.5Z" strokeWidth="2" strokeLinejoin="round" /></svg>{p?.colonne ? "à gauche : vers une chaîne plus haut" : "en dessous : vers une chaîne plus à gauche"}</li>
+        </ul>
       </div>
-
-      {/* Curseur de date : une colonne par journée (total des passages), la journée en cours hachurée. */}
-      <div
-        role="slider"
-        tabIndex={0}
-        aria-label="Journée affichée"
-        aria-valuemin={0}
-        aria-valuemax={last}
-        aria-valuenow={idx}
-        aria-valuetext={day.today ? "aujourd’hui, en cours" : longDay(day.d)}
-        onKeyDown={onKey}
-        onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); fromPointer(e) }}
-        onPointerMove={(e) => { if (e.buttons & 1) fromPointer(e) }}
-        className={cn("mt-3.5 grid cursor-pointer touch-none rounded-[10px] outline-none select-none focus-visible:ring-[3px] focus-visible:ring-ring/50", dense ? "gap-px" : "gap-1")}
-        // au moins 7 emplacements : avec un ou deux jours, les colonnes ne s'étirent pas sur toute la largeur
-        style={{ gridTemplateColumns: `repeat(${days.length}, minmax(0, ${days.length < 7 ? "84px" : "1fr"}))`, justifyContent: "center" }}
-      >
-        {days.map((dd, i) => {
-          const tt = dayTotals[i]
-          return (
-            <div key={dd.d} className={cn("flex min-w-0 flex-col items-center gap-1 rounded-[8px] border pt-1.5 pb-1 transition-colors", dense ? "px-0" : "px-0.5", i === idx ? "border-(--jour-choisi-bord) bg-(--jour-choisi)" : "border-transparent hover:bg-(--jour-survol)")}>
-              {!dense && <span className="font-mono text-[10.5px] text-foreground tabular-nums">{fmt(tt)}</span>}
-              <span className="flex h-11 w-full max-w-5 flex-col-reverse overflow-hidden rounded-[3px] bg-(--jour-piste)">
-                <span
-                  className={dd.today ? "bg-[repeating-linear-gradient(135deg,var(--data-neutral)_0_3px,color-mix(in_srgb,var(--data-neutral)_35%,transparent)_3px_6px)]" : "bg-(--data-neutral)"}
-                  style={{ height: `${(tt / maxT) * 100}%` }}
-                />
-              </span>
-              {!dense && (
-                // sur la colonne choisie, son voile clair fait tomber text-dusk sous 4,5:1
-                <span className={cn("text-center text-[10.5px] leading-tight", i === idx ? "text-muted-foreground" : "text-dusk")}>
-                  {dd.today ? "auj." : weekday(dd.d)}<br /><span className="text-muted-foreground">{dd.today ? "en cours" : dayNum(dd.d)}</span>
-                </span>
-              )}
-            </div>
-          )
-        })}
-      </div>
-      {/* Au-delà de 16 journées, les colonnes sont trop étroites pour leurs chiffres : on garde les deux bornes et le jour choisi (en tête). */}
-      {dense && <p className="mt-1 flex justify-between px-0.5 text-[10.5px] text-dusk"><span>{shortDay(days[0].d)}</span><span>{days[last].today ? "aujourd’hui, en cours" : shortDay(days[last].d)}</span></p>}
     </div>
   )
 }

@@ -1,129 +1,90 @@
 // Onglet « En commun » d'Audiences : ce que les chaînes partagent, sans ordre ni sens. Données : legacy:overlap.
-// Le filtre de viewers ne s'applique qu'ici ; il passe par setOverlapFilter(), qui recalcule la page.
-// Phase 1 « Deep Space » : paires et matrice côte à côte, matrice en heatmap (intensité proportionnelle à la part, DESIGN.md §5) ;
-// définitions dans les « ⓘ » des titres, notes qui changent la lecture d'un chiffre visibles en une ligne.
-import type { SVGProps } from "react"
-import { ChannelAvatar } from "@/components/channel-avatar"
-import { Empty, Section, heatFill, panel } from "@/components/overview/parts"
-import { LoadingState } from "@/components/ui/state"
+// Le filtre de viewers ne s'applique qu'ici ; il passe par setOverlapFilter(), qui recalcule la page. Paires et grille côte à côte ;
+// définitions dans les « ⓘ » des titres, notes qui changent la lecture d'un chiffre visibles.
+import { useRef, useState, type KeyboardEvent } from "react"
 import { fmt, pct } from "@/lib/format"
 import { pairKey, SHARED_CHAT_FIXED_FROM, sharedChatText } from "@/lib/overlap-days"
-import { useSharedChatPairs } from "@/lib/use-shared-chat"
-import { useScrollCue } from "@/lib/scroll-cue"
 import { useClair } from "@/lib/teinte"
-import { cn } from "@/lib/utils"
+import { useSharedChatPairs } from "@/lib/use-shared-chat"
+import { Info, nb, Titre } from "@/playful/briques"
+import { Planete } from "@/playful/planete"
 import type { RollPairs } from "@/lib/rollup-pairs"
 import type { MatrixData, OverlapData } from "@/legacy/bridge"
-import { Note, RankList, TwoChans } from "./parts"
+import { ListeBarres, Note } from "./parts"
 
-const OverlapIcon = (p: SVGProps<SVGSVGElement>) => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" aria-hidden="true" {...p}>
-    <circle cx="9" cy="12" r="6" /><circle cx="15" cy="12" r="6" />
-  </svg>
-)
+const f = (n: number) => nb(fmt(n)), p = (x: number | null) => nb(pct(x))
 
-/** Filtre de viewers : contrôle segmenté, avec le nombre de viewers de chaque groupe. Quand les quatre options ne tiennent pas
- *  sur une ligne (bloc de moins de 700 px) : libellé au-dessus et deux rangées de deux, de même hauteur. Sous 352 px, le nombre
- *  passe sous son libellé, qui reste entier. */
-function FilterBar({ d }: { d: OverlapData }) {
+/** Filtre de viewers : contrôle segmenté, avec le nombre de viewers de chaque groupe. Un seul arrêt de tabulation, flèches pour choisir. */
+function Filtre({ d }: { d: OverlapData }) {
+  const groupe = useRef<HTMLDivElement>(null)
+  const onKey = (e: KeyboardEvent) => {
+    const pas = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]
+    if (!pas) return
+    e.preventDefault()
+    const n = d.filters.length, i = (d.filters.findIndex((x) => x.key === d.filter) + pas + n) % n
+    groupe.current?.querySelectorAll("button")[i]?.focus()
+    window.setOverlapFilter?.(d.filters[i].key)
+  }
   return (
-    <div className="@container mb-5">
-      <div className="flex flex-wrap items-center gap-3 @max-[700px]:gap-y-2">
-        <span className="text-xs font-medium text-dusk @max-[700px]:w-full">Viewers</span>
-        <div role="radiogroup" aria-label="Viewers pris en compte" className="inline-flex flex-wrap gap-0.5 rounded-[11px] border border-border bg-(--filtre-gouttiere) p-[3px] shadow-field-well @max-[700px]:grid @max-[700px]:w-full @max-[700px]:auto-rows-fr @max-[700px]:grid-cols-2">
-          {d.filters.map((f) => {
-            const on = f.key === d.filter
-            return (
-              <button
-                key={f.key}
-                type="button"
-                role="radio"
-                aria-checked={on}
-                title={f.tip}
-                onClick={() => window.setOverlapFilter?.(f.key)}
-                className={cn(
-                  "inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[12.5px] font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
-                  "@max-[700px]:min-w-0 @max-[700px]:flex-wrap @max-[700px]:justify-center @max-[700px]:gap-y-0 @max-[700px]:px-1 @max-[700px]:text-center",
-                  "@max-[352px]:flex-col @max-[352px]:flex-nowrap @max-[352px]:text-[11.5px]",
-                  on ? "bg-(--bascule-choix-fond) text-(--bascule-choix-encre) shadow-(--filtre-choix-ombre)" : "text-muted-foreground hover:text-foreground",
-                )}
-              >
-                {f.label}
-                <span className={cn("font-mono text-[11px]", on ? "text-(--filtre-choix-compte)" : "text-dusk")}>{fmt(f.count)}</span>
-              </button>
-            )
-          })}
+    <>
+      <div className="pi-filtre">
+        <span aria-hidden>Viewers</span>
+        <div ref={groupe} role="radiogroup" aria-label="Viewers pris en compte" className="pi-seg pi-relief pi-quatre-choix" onKeyDown={onKey}>
+          {d.filters.map((x) => (
+            <button key={x.key} type="button" role="radio" aria-checked={x.key === d.filter} tabIndex={x.key === d.filter ? 0 : -1} title={x.tip || undefined} onClick={() => window.setOverlapFilter?.(x.key)}>
+              {x.label}<i>{f(x.count)}</i>
+            </button>
+          ))}
         </div>
-        <span className="text-xs text-dusk">Ce filtre ne change que cet onglet.</span>
+        <span>Ce filtre ne change que cet onglet.</span>
       </div>
       {d.filterNote && (
-        <p className="mt-2.5 max-w-[72ch] text-xs leading-relaxed text-muted-foreground">
-          « En commun » est calculé sur les <b className="font-semibold text-foreground">{fmt(d.filterNote.count)}</b> viewers actifs qui {d.filterNote.desc}, soit {pct(d.filterNote.share)} des {fmt(d.filterNote.total)}.
-        </p>
+        <p className="pi-hors">« En commun » est calculé sur les <b>{f(d.filterNote.count)}</b> viewers actifs qui {d.filterNote.desc}, soit {p(d.filterNote.share)} des {f(d.filterNote.total)}.</p>
       )}
-    </div>
+    </>
   )
 }
 
-/** Matrice resserrée : les colonnes ne portent que la planète de la chaîne, dans l'ordre des lignes (nom au survol et pour les lecteurs d'écran). */
-function Matrix({ data, flagged }: { data: MatrixData; flagged: Map<string, number> }) {
-  const cue = useScrollCue<HTMLDivElement>("Matrice des viewers actifs en commun entre chaînes")
+/** Grille des parts entre chaînes : les colonnes ne portent que la planète de la chaîne, dans l'ordre des lignes (nom au survol et pour
+ *  les lecteurs d'écran). Teinte relative à la plus forte case : les parts entre chaînes sont souvent de quelques pour cent. */
+function Grille({ data, flagged }: { data: MatrixData; flagged: Map<string, number> }) {
   const nuance = useClair() ? "foncée" : "claire"
-  // teinte relative à la plus forte case : les parts entre chaînes sont souvent de quelques pour cent
+  const [vise, setVise] = useState<[number, number] | null>(null) // ligne et colonne de la case survolée
   const max = Math.max(0, ...data.rows.flatMap((r) => r.cells.map((c) => c?.r ?? 0))) || 1
   return (
     <>
-    {/* heatmap (DESIGN.md §5) : cases séparées, fond dense (pas de flou sous des chiffres), intensité proportionnelle à la part */}
-    <div ref={cue} className={cn(panel, "surface-dense scroll-cue relative overflow-x-auto p-1.5")}>
-      <table className="w-full border-separate border-spacing-[3px] font-mono text-[12px] tabular-nums">
-        <thead>
-          <tr>
-            <th className="py-1.5 pr-1 pl-2 text-left align-middle font-sans text-[11px] font-medium text-dusk">Viewers actifs de</th>
-            {data.rows.map((c) => (
-              <th key={c.k} title={c.k} className="px-0.5 py-2 text-center">
-                {c.who && <ChannelAvatar {...c.who} size={20} />}
-                <span className="sr-only">{c.k}</span>
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {data.rows.map((row) => (
-            <tr key={row.k}>
-              <th className="py-1.5 pr-1 pl-2 text-left font-sans text-[12.5px] font-medium whitespace-nowrap">
-                <span className="inline-flex items-center gap-2">
-                  {row.who && <ChannelAvatar {...row.who} />}
-                  <span className="max-w-[12ch] truncate" title={row.k}>{row.k}</span>
-                </span>
-              </th>
-              {row.cells.map((cell, i) => {
-                if (!cell) return <td key={i} aria-label="même chaîne" className="rounded-md bg-[repeating-linear-gradient(135deg,var(--hachure-vide)_0_2px,transparent_2px_6px)]" />
-                const t = (cell.r ?? 0) / max
-                const style = cell.n ? heatFill(t * 0.5) : undefined
-                // sur un fond soutenu, la brume passe sous 4,5:1 : le nombre du dessous devient clair
-                const strong = t > 0.4
-                // 2.5.1 : chat partagé probable, signalé par un astérisque (pas par la couleur seule) et dans l'infobulle
-                const sc = cell.n > 0 && flagged.has(pairKey(row.k, data.rows[i].k))
-                return (
-                  <td key={i} title={`${row.k} vers la colonne ${data.rows[i].k} : ${fmt(cell.n)} en commun${sc ? ` · ${sharedChatText.pair}` : ""}`} style={style} className="min-w-12 rounded-md bg-white/[.025] px-1 py-1.5 text-center leading-tight whitespace-nowrap">
-                    {cell.n ? pct(cell.r) : <span className="text-dusk">—</span>}
-                    {sc && <><span aria-hidden>*</span><span className="sr-only"> ({sharedChatText.pair})</span></>}
-                    {cell.n > 0 && <span className={cn("block text-[10.5px]", strong ? "text-(--chaleur-encre-2)" : "text-muted-foreground")}>{fmt(cell.n)}</span>}
-                  </td>
-                )
-              })}
+      <div className="pi-large" tabIndex={0} role="group" aria-label="Viewers actifs en commun entre chaînes">
+        <table className="pi-mat" onPointerLeave={() => setVise(null)}>
+          <thead>
+            <tr>
+              <th scope="col">Viewers actifs de</th>
+              {data.rows.map((c, j) => <th key={c.k} scope="col" title={c.k} data-vise={vise?.[1] === j ? "" : undefined}>{c.who && <Planete {...c.who} />}<span className="pi-lu">{c.k}</span></th>)}
             </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-    {/* légende de l'intensité : de la plus faible à la plus forte case affichée */}
-    <p className="mt-2 flex items-center gap-2 px-0.5 text-[11.5px] text-dusk tabular-nums">
-      <span>0 %</span>
-      <span aria-hidden className="h-2 w-28 rounded-full" style={{ backgroundImage: "linear-gradient(90deg, rgba(var(--data-seq-rgb),.05), rgba(var(--data-seq-rgb),.5))", backgroundColor: "var(--legende-fond)" }} />
-      <span>{pct(max)}</span>
-      <span className="sr-only">: plus la case est {nuance}, plus la part en commun est forte</span>
-    </p>
+          </thead>
+          <tbody>
+            {data.rows.map((row, i) => (
+              <tr key={row.k}>
+                <th scope="row" data-vise={vise?.[0] === i ? "" : undefined}><span className="pi-qui">{row.who && <Planete {...row.who} />}<span title={row.k}>{row.k}</span></span></th>
+                {row.cells.map((cell, j) => {
+                  if (!cell) return <td key={j} aria-label="même chaîne" data-meme="" onPointerEnter={() => setVise(null)} />
+                  // 2.5.1 : chat partagé probable, signalé par un astérisque (pas par la couleur seule) et dans l'infobulle
+                  const sc = cell.n > 0 && flagged.has(pairKey(row.k, data.rows[j].k))
+                  return (
+                    <td key={j} data-vide={cell.n ? undefined : ""} title={`${row.k} vers la colonne ${data.rows[j].k} : ${fmt(cell.n)} en commun${sc ? ` · ${sharedChatText.pair}` : ""}`}
+                      style={cell.n ? { background: `color-mix(in srgb, var(--pi-mat-fort) ${(((cell.r ?? 0) / max) * 100).toFixed(1)}%, var(--pi-mat-faible))` } : undefined} onPointerEnter={() => setVise([i, j])}>
+                      {cell.n ? p(cell.r) : "—"}
+                      {sc && <><span aria-hidden>*</span><span className="pi-lu"> ({sharedChatText.pair})</span></>}
+                      {cell.n > 0 && <small>{f(cell.n)}</small>}
+                    </td>
+                  )
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {/* légende de l'intensité : de la plus faible à la plus forte case affichée */}
+      <p className="pi-ech"><span>0{"\u00a0"}%</span><i aria-hidden /><span>{p(max)}</span><span>plus la case est {nuance}, plus la part en commun est forte</span></p>
     </>
   )
 }
@@ -162,106 +123,100 @@ export interface RollPairsInfo {
 function RolledPairs({ info }: { info: RollPairsInfo }) {
   const { roll, pairMin, pairMax, detail } = info
   return (
-    <Section
-      title="Paires les plus proches, en personnes-jours"
-      className="mb-9"
-      hint={
-        <>
-          <b>Personne-jour</b> : une personne commune à deux chaînes le même jour compte 1 ; commune 3 jours différents, elle compte 3. Ce n’est pas un nombre de personnes.
-          {" "}Pourcentage : personnes-jours communs ÷ personnes-jours de viewers actifs de la première chaîne (la plus petite des deux), sur les journées où les deux en ont. Classement : communs ÷ les deux réunies, avec au moins une journée à {pairMin} personnes en commun
-          {roll && roll.channels > pairMax && <>, parmi les {pairMax} chaînes affichées qui ont le plus de personnes-jours (sur {roll.channels})</>}. Les trajets, les raids et les paires du bloc suivant viennent des relevés détaillés. Plage de ces relevés : {inline(detail)}.
-        </>
-      }
-    >
+    <div role="region" aria-label="Paires les plus proches, en personnes-jours" className="pi-carte pi-bloc pi-section">
+      <Titre icone="cercles" info={
+        <Info titre="Personnes-jours" label="Définition : personnes-jours">
+          <p><b>Personne-jour</b> : une personne commune à deux chaînes le même jour compte 1 ; commune 3 jours différents, elle compte 3. Ce n’est pas un nombre de personnes.</p>
+          <p>Pourcentage : personnes-jours communs ÷ personnes-jours de viewers actifs de la première chaîne (la plus petite des deux), sur les journées où les deux en ont.</p>
+          <p>Classement : communs ÷ les deux réunies, avec au moins une journée à {pairMin} personnes en commun{roll && roll.channels > pairMax && <>, parmi les {pairMax} chaînes affichées qui ont le plus de personnes-jours (sur {roll.channels})</>}.</p>
+          <p>Les trajets, les raids et les paires du bloc suivant viennent des relevés détaillés. Plage de ces relevés : {inline(detail)}.</p>
+        </Info>
+      }>Paires les plus proches, en personnes-jours</Titre>
       {roll === undefined ? (
-        <LoadingState compact title="Lecture des résumés quotidiens…" />
+        <p className="pi-expl" role="status">Lecture des résumés quotidiens…</p>
       ) : roll && roll.pairs.length ? (
         <>
-          <RankList
-            rows={roll.pairs.map((p) => ({
-              key: p.a.c + "+" + p.b.c,
-              v: p.share,
-              right: <><b className="font-medium text-foreground">{pct(p.share)}</b> · {fmt(p.n)} {personDays(p.n)}</>,
-              label: (
-                <>
-                  <TwoChans a={p.a} b={p.b} sign={<span role="img" aria-label="et" className="inline-flex shrink-0 text-dusk"><OverlapIcon className="size-3.5" /></span>} />
-                  {p.days < roll.days && <span className="mt-0.5 block text-xs text-dusk">sur {p.days} des {roll.days} journées résumées</span>}
-                  {p.sharedChat > 0 && <span className="mt-0.5 block text-xs text-dusk">{sharedChatText.days(p.sharedChat)}</span>}
-                </>
+          <ListeBarres
+            paire
+            className="pi-trois"
+            max={1}
+            rows={roll.pairs.map((x) => ({
+              key: x.a.c + "+" + x.b.c, a: x.a, b: x.b, v: x.share,
+              right: <><b>{p(x.share)}</b> · {f(x.n)}<span className="pi-lu"> {personDays(x.n)}</span></>,
+              sous: (x.days < roll.days || x.sharedChat > 0) && (
+                <>{x.days < roll.days && <>sur {x.days} des {roll.days} journées résumées</>}{x.days < roll.days && x.sharedChat > 0 && " · "}{x.sharedChat > 0 && sharedChatText.days(x.sharedChat)}</>
               ),
             }))}
           />
           {/* change la lecture : plage couverte et unité, visibles */}
-          <Note>{coverage(roll)} En personnes-jours, pas en personnes.</Note>
-          {roll.from < SHARED_CHAT_FIXED_FROM && <Note>{sharedChatText.note}</Note>}
+          <Note>{nb(coverage(roll))} En personnes-jours, pas en personnes.{roll.from < SHARED_CHAT_FIXED_FROM && <> {sharedChatText.note}</>}</Note>
         </>
       ) : (
-        <Empty>Aucune paire avec une journée résumée à au moins {pairMin} personnes en commun.</Empty>
+        <p className="pi-expl">Aucune paire avec une journée résumée à au moins {pairMin} personnes en commun.</p>
       )}
-    </Section>
+    </div>
   )
 }
 
-/** Onglet « En commun » : filtre de viewers, paires en personnes-jours (7 jours, 30 jours, Tout), puis paires et matrice côte à côte. */
+/** Onglet « En commun » : filtre de viewers, paires en personnes-jours (7 jours, 30 jours, Tout), puis paires et grille côte à côte. */
 export function Commun({ d, rp }: { d: OverlapData; rp: RollPairsInfo }) {
   const nuance = useClair() ? "foncée" : "claire"
   // 2.5.1 : paires au chat partagé probable sur les journées du détail brut (rien à partir du 12/12/2026)
   const flagged = useSharedChatPairs(d.ctx.since || undefined)
   const marked = (a: string, b: string) => flagged.has(pairKey(a, b))
-  const rawMarked = d.pairs.some((p) => marked(p.a.c, p.b.c)) || d.matrix.rows.some((r, i) => d.matrix.rows.some((o, j) => j > i && marked(r.k, o.k)))
+  const rawMarked = d.pairs.some((x) => marked(x.a.c, x.b.c)) || d.matrix.rows.some((r, i) => d.matrix.rows.some((o, j) => j > i && marked(r.k, o.k)))
+  const longue = rp.rolled && rp.roll !== null
   return (
-    <div>
-      <FilterBar d={d} />
-      {rp.rolled && rp.roll !== null && <RolledPairs info={rp} />}
-      <div className="grid items-start gap-x-4 gap-y-9 lg:grid-cols-2">
-        <Section
-          className="mt-0 min-w-0"
-          title={rp.rolled && rp.roll !== null ? "Paires les plus proches, relevés détaillés" : "Paires les plus proches"}
-          hint="Part des viewers actifs de la première chaîne (la plus petite des deux) qu’on voit aussi écrire chez la seconde, puis le nombre de personnes en commun. Les paires qui se ressemblent le plus (communs ÷ viewers des deux réunies), rangées sur ce pourcentage. Le signe entre les deux noms n’a pas de sens de lecture : une paire n’est pas un trajet."
-        >
+    <>
+      <Filtre d={d} />
+      {longue && <RolledPairs info={rp} />}
+      <div className="pi-r2 pi-commun">
+        <div role="region" aria-label="Paires les plus proches" className="pi-carte pi-bloc">
+          <Titre icone="cercles" info={
+            <Info titre={longue ? "Paires les plus proches, relevés détaillés" : "Paires les plus proches"} label="Comment lire ces paires">
+              <p>Part des viewers actifs de la première chaîne (la plus petite des deux) qu’on voit aussi écrire chez la seconde, puis le nombre de personnes en commun. Les paires qui se ressemblent le plus (communs ÷ viewers des deux réunies), rangées sur ce pourcentage.</p>
+              <p>Le signe entre les deux noms n’a pas de sens de lecture : une paire n’est pas un trajet.</p>
+            </Info>
+          }>{longue ? "Paires proches, relevés détaillés" : "Paires les plus proches"}</Titre>
           {d.pairs.length ? (
+            <ListeBarres
+              paire
+              className="pi-etire"
+              rows={d.pairs.map((x) => ({
+                key: x.a.c + "+" + x.b.c, a: x.a, b: x.b, v: x.share,
+                right: <><b>{p(x.share)}</b> · {f(x.n)} pers.</>,
+                sous: marked(x.a.c, x.b.c) && sharedChatText.pair,
+              }))}
+            />
+          ) : (
+            <p className="pi-expl">Aucune paire : il faut au moins un viewer actif en commun entre deux chaînes sur cette période.</p>
+          )}
+          {d.pairs.length > 0 && rp.detailOnly && (
+            <Note>Faute de résumé quotidien, ces chiffres viennent des relevés détaillés, gardés quelques jours : ils peuvent ne pas couvrir toute la période ({inline(rp.detail)}).</Note>
+          )}
+        </div>
+        <div role="region" aria-label="Entre chaînes" className="pi-carte pi-bloc">
+          <Titre icone="damier" info={
+            <Info titre="Entre chaînes" label="Comment lire cette grille">
+              <p>Chaque case = % des viewers actifs de la <b>ligne</b> qu’on a aussi vus écrire dans la <b>colonne</b>. Le chiffre en dessous est le nombre de personnes. Les colonnes suivent l’ordre des lignes. Plus la case est {nuance}, plus la part est forte (relative à la plus forte case affichée).</p>
+            </Info>
+          }>Entre chaînes</Titre>
+          {d.matrix.rows.length >= 2 ? (
             <>
-              <RankList
-                rows={d.pairs.map((p) => ({
-                  key: p.a.c + "+" + p.b.c,
-                  v: p.share,
-                  right: <><b className="font-medium text-foreground">{pct(p.share)}</b> · {fmt(p.n)} pers.</>,
-                  // deux cercles et pas une flèche : une paire n'a pas de sens, ce n'est pas un trajet
-                  label: (
-                    <>
-                      <TwoChans a={p.a} b={p.b} sign={<span role="img" aria-label="et" className="inline-flex shrink-0 text-dusk"><OverlapIcon className="size-3.5" /></span>} />
-                      {marked(p.a.c, p.b.c) && <span className="mt-0.5 block text-xs text-dusk">{sharedChatText.pair}</span>}
-                    </>
-                  ),
-                }))}
-              />
-              {rp.detailOnly && (
+              <Grille data={d.matrix} flagged={flagged} />
+              {(d.chans > d.matrix.rows.length || rawMarked) && (
                 <Note>
-                  Faute de résumé quotidien, ces chiffres viennent des relevés détaillés, gardés quelques jours : ils peuvent ne pas couvrir toute la période ({inline(rp.detail)}).
+                  {d.chans > d.matrix.rows.length && <>Les {d.matrix.rows.length} chaînes qui ont le plus de viewers actifs, sur {f(d.chans)}. </>}
+                  {/* la note datée n'est pas répétée si le bloc des personnes-jours la donne déjà */}
+                  {rawMarked && <>* {sharedChatText.pair}.{rp.rolled && rp.roll && rp.roll.from < SHARED_CHAT_FIXED_FROM ? "" : ` ${sharedChatText.note}`}</>}
                 </Note>
               )}
             </>
           ) : (
-            <Empty>Aucune paire : il faut au moins un viewer actif en commun entre deux chaînes sur cette période.</Empty>
+            <p className="pi-expl">Il faut au moins deux chaînes avec des viewers actifs sur cette période.</p>
           )}
-        </Section>
-        <Section
-          className="mt-0 min-w-0"
-          title="Entre chaînes"
-          hint={<>Chaque case = % des viewers actifs de la <b>ligne</b> qu’on a aussi vus écrire dans la <b>colonne</b>. Le chiffre en dessous est le nombre de personnes. Les colonnes suivent l’ordre des lignes. Plus la case est {nuance}, plus la part est forte (relative à la plus forte case affichée).</>}
-        >
-          {d.matrix.rows.length >= 2 ? (
-            <>
-              <Matrix data={d.matrix} flagged={flagged} />
-              {d.chans > d.matrix.rows.length && <Note>Les {d.matrix.rows.length} chaînes qui ont le plus de viewers actifs, sur {fmt(d.chans)}.</Note>}
-              {/* la note datée n'est pas répétée si le bloc des personnes-jours la donne déjà */}
-              {rawMarked && <Note>* {sharedChatText.pair}.{rp.rolled && rp.roll && rp.roll.from < SHARED_CHAT_FIXED_FROM ? "" : ` ${sharedChatText.note}`}</Note>}
-            </>
-          ) : (
-            <Empty>Il faut au moins deux chaînes avec des viewers actifs sur cette période.</Empty>
-          )}
-        </Section>
+        </div>
       </div>
-    </div>
+    </>
   )
 }

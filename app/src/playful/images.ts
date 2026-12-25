@@ -10,20 +10,28 @@ import bouclier from "@/assets/playful/nuit/bouclier.webp"
 import bulle from "@/assets/playful/nuit/bulle.webp"
 import cadeau from "@/assets/playful/nuit/cadeau.webp"
 import chrono from "@/assets/playful/nuit/chrono.webp"
+import etoile from "@/assets/playful/nuit/etoile.webp"
 import fusee from "@/assets/playful/nuit/fusee.webp"
 import gemme from "@/assets/playful/nuit/gemme.webp"
+import marcheur from "@/assets/playful/nuit/marcheur.webp"
+import megaphone from "@/assets/playful/nuit/megaphone.webp"
 import micro from "@/assets/playful/nuit/micro.webp"
+import nuage from "@/assets/playful/nuit/nuage.webp"
 import anneau from "@/assets/playful/nuit/planete-anneau.webp"
 import anneauGrand from "@/assets/playful/nuit/planete-anneau-grand.webp"
 import corps0 from "@/assets/playful/nuit/planete-corps0.webp"
 import corps1 from "@/assets/playful/nuit/planete-corps1.webp"
 import corps1Grand from "@/assets/playful/nuit/planete-corps1-grand.webp"
 import corps2 from "@/assets/playful/nuit/planete-corps2.webp"
+import raid from "@/assets/playful/nuit/raid.webp"
+import saut from "@/assets/playful/nuit/saut.webp"
 import scene from "@/assets/playful/nuit/scene.webp"
+import seule from "@/assets/playful/nuit/seule.webp"
+import souvent from "@/assets/playful/nuit/souvent.webp"
 import trophee from "@/assets/playful/nuit/trophee.webp"
 import tv from "@/assets/playful/nuit/tv.webp"
 
-const NUIT = { aimant, anneaux, beans, bouclier, bulle, cadeau, chrono, fusee, gemme, micro, anneau, anneauGrand, corps0, corps1, corps1Grand, corps2, scene, trophee, tv }
+const NUIT = { aimant, anneaux, beans, bouclier, bulle, cadeau, chrono, fusee, gemme, micro, anneau, anneauGrand, corps0, corps1, corps1Grand, corps2, scene, trophee, tv, etoile, marcheur, megaphone, nuage, raid, saut, seule, souvent }
 
 export type Images = typeof NUIT
 export type NomObjet = keyof Images

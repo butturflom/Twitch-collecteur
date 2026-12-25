@@ -1161,3 +1161,17 @@ Le menu, l'en-tête et la Vue d'ensemble prennent le nouvel habillage « Playful
 - **Lisibilité** : aucun texte sous 12 px, zones cliquables d'au moins 36 px, contrastes d'au moins 4,5:1 (3:1 pour les grands textes), de 320 à 2560 px de large.
 - **Thème clair** : le menu, l'en-tête et la Vue d'ensemble existent aussi en clair d'après C, avec un choix Clair, Sombre ou Système en bas du menu. **Toujours désactivé en production** : le choix n'y apparaît pas, et ni les valeurs ni les images claires ne sont dans `twitch-overlap.html`. En démo : `?demo&theme=clair`.
 - **Poids** : `twitch-overlap.html` passe de 1,37 à 1,89 Mo (images et polices Bricolage Grotesque et Manrope, sous licence OFL, embarquées dans le fichier).
+
+## Tableau de bord 2.8.0 (25/12/2026)
+
+La page Audiences prend le nouvel habillage « Playful Intelligence », d'après sa maquette validée (`design/oads/REFERENCE-VISUELLE-C.md`, §4 bis). Mêmes trois onglets (Migrations, En commun, Raids et parcours), mêmes chiffres : aucune requête ni donnée modifiée, aucun calcul changé. **`schema.sql` n'est pas à rejouer** ; collecteur inchangé.
+
+- **En tête, sur les trois onglets** : la part des viewers actifs qui n'écrivent que sur une chaîne et sa répartition, ceux qui ont changé de stream, ceux qui changent souvent, le délai médian ; à part, les raids reçus et les viewers apportés, qui sont des nombres annoncés par Twitch.
+- **Migrations** : la carte devient le moment illustré de l'onglet (planètes des chaînes, arcs à la couleur de la chaîne de départ, petits marcheurs). Le nombre de personnes est écrit sur chaque arc. Le curseur des journées est sous la carte ; survoler un arc met son trajet en avant dans la liste, et inversement. Les soldes de « Chaîne par chaîne » ont une barre : à droite si la chaîne gagne des viewers, à gauche si elle en perd.
+- **En commun** : le filtre se parcourt aussi aux flèches du clavier ; dans la grille, la case survolée désigne ses deux chaînes ; une échelle explique les teintes.
+- **Raids et parcours** : le dernier raid est en scène, les quatre précédents à côté ; dessous, tous les raids de la période et les parcours les plus nomades. Les longues listes sont repliées.
+- **Méthodes** : elles passent dans les fenêtres « ⓘ » de chaque bloc. Ce qui change la lecture d'un chiffre (journées manquantes, chat partagé, personnes-jours) reste écrit dessous.
+- **Lisibilité** : aucun texte sous 12 px, zones cliquables d'au moins 36 px, contrastes d'au moins 4,5:1 (3:1 pour les grands textes), de 320 à 2560 px de large ; sur téléphone, la carte passe en colonne. Aucune animation si le système demande moins de mouvement.
+- **Thème clair** : repris d'après C, toujours désactivé en production. En démo : `?demo=audiences&theme=clair`.
+- **Poids** : `twitch-overlap.html` passe de 1,89 à 2,05 Mo (huit images de plus).
+- **Contrôle de la vitrine** : `scripts/verifier-vitrine.mjs` ne cherche plus les mots interdits dans le contenu encodé des images intégrées, où « jtvnw » pouvait apparaître par hasard.

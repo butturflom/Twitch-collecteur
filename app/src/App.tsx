@@ -37,19 +37,14 @@ const firstTab = (): TabId => {
   return q.has("ensemble") ? "overview" : q.has("profil") ? "channel" : q.has("audiences") ? "audiences" : q.has("chat") ? "chat" : q.has("clip") ? "clip" : q.has("jeu") ? "game" : q.has("rosters") ? "rosters" : q.has("reglages") ? "settings" : "map"
 }
 
-/** Onglets qui montrent le ciel étoilé (la Carte a le sien). La Vue d'ensemble a le fond de la direction Playful Intelligence
- *  (playful/playful.css) ; les autres pages y passeront une à une. */
-const SKY_TABS: TabId[] = ["channel", "game", "chat", "clip", "audiences", "settings", "rosters"]
+/** Pages passées à la direction Playful Intelligence (playful/playful.css) : son fond, sa largeur, et leur plage à côté de leurs onglets.
+ *  Les autres y passeront une à une. */
+const PI_TABS: TabId[] = ["overview", "audiences"]
+/** Onglets qui montrent le ciel étoilé (la Carte a le sien). */
+const SKY_TABS: TabId[] = ["channel", "game", "chat", "clip", "settings", "rosters"]
 
-/** La ligne de période sous le titre : la plage des relevés détaillés. La Vue d'ensemble a la sienne (overview/activite.tsx). */
-function periodLine(p: PeriodInfo, tab: TabId) {
-  if (p.key === "today") return p.range
-  const range = p.range[0].toLowerCase() + p.range.slice(1)
-  // « 7 jours » et « 30 jours » comptent ici le jour en cours : 6 (ou 29) journées terminées + aujourd'hui. Les Rosters et la Comparaison
-  // comptent 7, 30 ou 90 journées terminées (voir leurs notes).
-  const fenetre = tab === "audiences" && (p.key === "7d" || p.key === "30d") ? ` · ${p.label} = ${p.key === "7d" ? 6 : 29} journées terminées + aujourd'hui` : ""
-  return `${p.label} : ${range}${fenetre}`
-}
+/** La ligne de période sous le titre : la plage des relevés détaillés. La Vue d'ensemble et Audiences ont la leur (chiffres.tsx). */
+const periodLine = (p: PeriodInfo) => (p.key === "today" ? p.range : `${p.label} : ${p.range[0].toLowerCase()}${p.range.slice(1)}`)
 
 // Zones gérées par l'ancien code : rendues une seule fois, React n'y touche plus jamais. Ses filtres (#period, #langSeg) restent dans
 // la page mais cachés : l'ancien code y tient l'état ; l'en-tête les montre en contrôles segmentés (global-filters.tsx).
@@ -106,7 +101,7 @@ export default function App() {
     setLanding(false)
     if (t) go(t)
   }
-  const [title, sub] = PAGES[tab]
+  const [title, sub] = PAGES[tab], pi = PI_TABS.includes(tab)
 
   return (
     <>
@@ -122,7 +117,7 @@ export default function App() {
       >
         Aller au contenu
       </a>
-      {tab === "overview" ? <div aria-hidden className="pi-fond" /> : SKY_TABS.includes(tab) && <div aria-hidden className="to2-sky" />}
+      {pi ? <div aria-hidden className="pi-fond" /> : SKY_TABS.includes(tab) && <div aria-hidden className="to2-sky" />}
       <AppSidebar
         active={tab}
         open={navOpen}
@@ -131,16 +126,16 @@ export default function App() {
         onAdd={() => { setNavOpen(false); window.openAddStreamer?.() }}
       />
       <div className="pi-page">
-        <AppHeader title={title} page={tab === "map" ? "carte" : tab === "overview" ? undefined : "autre"} onMenu={() => setNavOpen(true)} />
-        <main id="contenu" data-surface={tab === "overview" ? undefined : "fond"} tabIndex={-1} className={tab === "overview" ? "pi pi-main" : cn("mx-auto px-4 pb-16 outline-none sm:px-7", tab === "map" ? "max-w-none pt-3.5 pb-0" : "max-w-[1320px]")}>
+        <AppHeader title={title} page={tab === "map" ? "carte" : pi ? undefined : "autre"} onMenu={() => setNavOpen(true)} />
+        <main id="contenu" data-surface={pi ? undefined : "fond"} tabIndex={-1} className={pi ? "pi pi-main" : cn("mx-auto px-4 pb-16 outline-none sm:px-7", tab === "map" ? "max-w-none pt-3.5 pb-0" : "max-w-[1320px]")}>
           {/* tête de page : le titre est dans l'en-tête ; ici, ce que montre la page et la plage de la période. Sous 1024 px, les filtres
-              globaux viennent ici (l'en-tête n'a plus la place). Rien sur la Carte, qui a ses filtres dans son menu ; la Vue d'ensemble
-              dit elle-même sa plage, à côté de ses onglets. */}
-          {tab === "overview" && <GlobalFilters contenu />}
-          {tab !== "map" && tab !== "overview" && (
+              globaux viennent ici (l'en-tête n'a plus la place). Rien sur la Carte, qui a ses filtres dans son menu ; les pages
+              de la direction Playful Intelligence disent elles-mêmes leur plage, à côté de leurs onglets. */}
+          {pi && <GlobalFilters contenu />}
+          {tab !== "map" && !pi && (
             <div className="pt-4 pb-5 sm:pt-5">
               {sub && <p className="max-w-[72ch] text-[13px] text-muted-foreground">{sub}</p>}
-              {period?.show && <p className="mt-1 max-w-[72ch] text-[13px] text-dusk tabular-nums">{periodLine(period, tab)}</p>}
+              {period?.show && <p className="mt-1 max-w-[72ch] text-[13px] text-dusk tabular-nums">{periodLine(period)}</p>}
               <GlobalFilters contenu className="mt-3" />
             </div>
           )}

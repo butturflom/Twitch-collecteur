@@ -149,13 +149,15 @@ async function controlerPage(page, nom) {
   const r = await page.evaluate(() => {
     const visible = (e) => e.checkVisibility?.() ?? true
     const texte = [document.body.innerText, ...[...document.querySelectorAll("svg text")].map((x) => x.textContent)].join("\n")
+    // une image intégrée à la page n'est pas une adresse : le hasard de son base64 peut contenir « jtvnw » (2.8.0)
+    const adresse = (v) => v?.replace(/^(data:image\/[\w+.-]+;base64,).*$/s, "$1…")
     const attrs = []
     for (const e of document.querySelectorAll("[href],[src],[title],[aria-label],[alt],[placeholder],[data-open],[data-chat],[data-clip],[data-goto]")) {
       if (!visible(e)) continue
-      for (const n of ["href", "src", "title", "aria-label", "alt", "placeholder", "data-open", "data-chat", "data-clip", "data-goto"]) { const v = e.getAttribute(n); if (v) attrs.push(n + "=" + v) }
+      for (const n of ["href", "src", "title", "aria-label", "alt", "placeholder", "data-open", "data-chat", "data-clip", "data-goto"]) { const v = adresse(e.getAttribute(n)); if (v) attrs.push(n + "=" + v) }
     }
     // tout lien ou image du DOM (même caché) vers Twitch ou son CDN
-    const liens = [...document.querySelectorAll("[href],[src]")].map((e) => e.getAttribute("href") ?? e.getAttribute("src")).filter((v) => /twitch|jtvnw|ttvnw/i.test(v ?? ""))
+    const liens = [...document.querySelectorAll("[href],[src]")].map((e) => adresse(e.getAttribute("href") ?? e.getAttribute("src"))).filter((v) => /twitch|jtvnw|ttvnw/i.test(v ?? ""))
     const ban = document.querySelector("[data-vitrine-bandeau]")
     const b = ban?.getBoundingClientRect()
     const main = document.querySelector("main").innerText + "\n" + (document.querySelector("aside[aria-label='Navigation']")?.innerText ?? "")
