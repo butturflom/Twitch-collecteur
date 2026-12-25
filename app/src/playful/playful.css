@@ -1,6 +1,7 @@
-/* Direction Playful Intelligence dans l'application : menu, en-tête, Vue d'ensemble, Audiences, Rosters et Par chaîne. Référence :
+/* Direction Playful Intelligence dans l'application : menu, en-tête, Vue d'ensemble, Audiences, Rosters, Par chaîne et Par
+   jeu. Référence :
    design/oads/REFERENCE-VISUELLE-C.md (§3 valeurs communes, §3.14 thème sombre, §4 Vue d'ensemble, §4 bis Audiences, §4 ter Rosters,
-   §4 quater Par chaîne, §4 septies Trafic et Hall of Fame).
+   §4 quater Par chaîne, §4 quinquies Par jeu, §4 septies Trafic et Hall of Fame).
 
    - Tout est préfixé « pi- » : les autres pages gardent leurs styles (index.css) tant qu'elles ne sont pas reprises.
    - Les jetons --pi-* ci-dessous sont le thème sombre, le seul rendu en production. Le clair ne redéfinit que ces jetons, dans
@@ -1127,6 +1128,83 @@ a.pi-nm svg { flex: none; width: calc(0.86 * var(--u)); height: calc(0.86 * var(
 .pi-avis:has(.pi-reessayer) { align-items: center; }
 .pi-reessayer { margin: calc(0.15 * var(--u)) 0 calc(0.15 * var(--u)) calc(0.9 * var(--u)); vertical-align: middle; }
 
+/* ---------- Par jeu ---------- */
+.pi-jeu-id { grid-template-columns: minmax(0, 1.72fr) minmax(0, 1fr); margin-bottom: calc(0.8 * var(--u)); }
+/* petites planètes qui se touchent : les chaînes d'un jeu */
+.pi-tas { display: inline-flex; align-items: center; flex: none; }
+.pi-tas .pi-pla { width: calc(1.95 * var(--u)); margin: calc(-0.3 * var(--u)) calc(-0.62 * var(--u)) calc(-0.3 * var(--u)) 0; }
+.pi-tas i { margin-left: calc(0.75 * var(--u)); font: 800 12px/1 var(--pi-texte); padding: calc(0.24 * var(--u)) calc(0.4 * var(--u)); border-radius: var(--u); background: var(--pi-pastille); color: var(--pi-pastille-encre); }
+/* le podium : le moment illustré de la page */
+.pi-jeu { min-height: calc(21 * var(--u)); }
+.pi-jeu .pi-scene-t { width: min(calc(21 * var(--u)), calc(100% - calc(31 * var(--u)))); max-width: none; min-height: calc(18.8 * var(--u)); margin: calc(1.1 * var(--u)) 0 calc(1.1 * var(--u)) calc(1.4 * var(--u)); }
+.pi-jeu-s { position: absolute; right: 0; bottom: 0; width: calc(29.4 * var(--u)); }
+.pi-jeu-s > img { display: block; width: 100%; height: auto; pointer-events: none; -webkit-mask-image: radial-gradient(calc(12 * var(--u)) calc(10 * var(--u)) at 0 100%, transparent 46%, #000 100%); mask-image: radial-gradient(calc(12 * var(--u)) calc(10 * var(--u)) at 0 100%, transparent 46%, #000 100%); }
+.pi-jeu-s:not(:has(ol)) { width: calc(27 * var(--u)); right: calc(-1 * var(--u)); }
+.pi-jeu-s li { position: absolute; left: 50%; bottom: calc(0.75 * var(--u)); width: 25.9%; min-height: calc(4.5 * var(--u)); transform: translateX(-50%); display: flex; flex-direction: column; justify-content: space-between; gap: calc(0.25 * var(--u)); padding: calc(0.5 * var(--u)) calc(0.65 * var(--u)) calc(0.5 * var(--u)) calc(0.75 * var(--u)); border-radius: calc(1.05 * var(--u)); background: linear-gradient(var(--pi-c1), var(--pi-c2)); box-shadow: 0 calc(0.1 * var(--u)) calc(0.25 * var(--u)) var(--pi-ombre-objet), 0 calc(0.5 * var(--u)) calc(0.9 * var(--u)) calc(-0.35 * var(--u)) var(--pi-ombre-objet), inset 0 0 0 1px var(--pi-trait); }
+.pi-jeu-s li:nth-child(2) { left: 23.6%; }
+.pi-jeu-s li:nth-child(3) { left: 76.4%; }
+.pi-jeu-s li > b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; font: 800 max(12px, calc(0.93 * var(--u)))/1.14 var(--pi-titre); letter-spacing: -.01em; }
+.pi-jeu-s li > span { display: flex; align-items: center; justify-content: space-between; }
+.pi-jeu-s strong { font: 800 max(14px, calc(1.02 * var(--u)))/1 var(--pi-titre); letter-spacing: -.01em; font-variant-numeric: tabular-nums; color: var(--pi-vio); }
+.pi-jeu-s .pi-tas { padding-right: calc(0.5 * var(--u)); }
+.pi-jeu-s .pi-tas .pi-pla { width: calc(1.24 * var(--u)); margin-right: calc(-0.56 * var(--u)); }
+.pi-tit { display: inline-flex; align-items: center; gap: calc(0.45 * var(--u)); min-height: calc(1.95 * var(--u)); padding: 0 calc(0.95 * var(--u)) 0 calc(0.75 * var(--u)); border-radius: var(--u); background: var(--pi-pastille); color: var(--pi-pastille-encre); font-weight: 800; font-size: max(12px, calc(0.9 * var(--u))); }
+.pi-tit svg { width: calc(1.15 * var(--u)); height: calc(1.15 * var(--u)); --pi-ic: #ffc414; }
+.pi-jeu h2 { margin: calc(0.75 * var(--u)) 0 0; overflow-wrap: anywhere; }
+.pi-jeu h2[data-long="oui"] { font-size: calc(2.2 * var(--u)); }
+.pi-jeu h2[data-long="tres"] { font-size: calc(1.6 * var(--u)); line-height: 1.08; }
+.pi-jeu .pi-net { margin-top: calc(0.5 * var(--u)); flex-wrap: wrap; gap: calc(0.3 * var(--u)) calc(0.85 * var(--u)); }
+.pi-jeu .pi-net > span { flex: 1 1 calc(7.6 * var(--u)); max-width: calc(8.4 * var(--u)); }
+.pi-jeu .pi-scene-t > p { margin-top: calc(0.75 * var(--u)); font-weight: 650; line-height: 1.45; }
+.pi-jeu .pi-scene-t > .pi-gros { font-size: max(12px, calc(1.06 * var(--u))); max-width: calc(20 * var(--u)); }
+.pi-jeu p b { color: var(--pi-ink); }
+.pi-jeu .pi-actions { flex-direction: row; align-items: center; gap: calc(1.5 * var(--u)); padding-top: calc(0.6 * var(--u)); font-weight: 700; color: var(--pi-ink2); font-size: max(12px, calc(0.95 * var(--u))); }
+.pi-jeu .pi-actions .pi-tas .pi-pla { width: calc(2.7 * var(--u)); margin-right: calc(-0.75 * var(--u)); }
+.pi-jeu .pi-actions .pi-tas i { margin-left: var(--u); }
+.pi-jeu .pi-actions > span { white-space: nowrap; }
+.pi-jeu-api .pi-scene-t { width: calc(29 * var(--u)); justify-content: center; }
+.pi-jeu-api .pi-jeu-s { width: calc(32 * var(--u)); right: 0; bottom: calc(-1.6 * var(--u)); }
+.pi-jeu-api .pi-scene-t > p { margin-top: calc(0.8 * var(--u)); max-width: calc(26 * var(--u)); }
+.pi-jeu-api .pi-actions { margin-top: 0; padding-top: calc(1.2 * var(--u)); }
+/* les deux autres indicateurs */
+.pi-jeu-k { display: grid; grid-template-rows: 1fr 1fr; gap: calc(0.8 * var(--u)); }
+.pi-jeu-k > .pi-bac { display: flex; flex-direction: column; }
+.pi-jeu-k .pi-couche { flex: 1; min-height: calc(7.6 * var(--u)); }
+.pi-jeu-k .pi-couche .pi-mot { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin: calc(0.14 * var(--u)) 0 calc(0.2 * var(--u)); padding-bottom: .06em; font-size: calc(1.95 * var(--u)); line-height: 1.04; white-space: normal; text-wrap: balance; overflow-wrap: anywhere; }
+.pi-jeu-k .pi-couche .pi-mot[data-long="oui"] { font-size: calc(1.5 * var(--u)); }
+.pi-jeu-k .pi-couche .pi-mot[data-long="tres"] { font-size: calc(1.22 * var(--u)); }
+.pi-couche .pi-hint b { color: var(--pi-ink); }
+/* classement et changements */
+.pi-cla .pi-champ { width: calc(16 * var(--u)); }
+.pi-cla .pi-champ input::-webkit-search-cancel-button { display: none; }
+.pi-jeu-n { display: flex; align-items: center; gap: calc(0.8 * var(--u)); }
+.pi-jeu-n i { flex: none; width: calc(1.4 * var(--u)); text-align: right; font: 800 calc(0.98 * var(--u)) var(--pi-titre); color: var(--pi-vio); }
+.pi-jeu-n b { max-width: calc(18 * var(--u)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 750; }
+.pi-chg .pi-jeu-n b { max-width: calc(24 * var(--u)); }
+.pi-jeu-c { display: inline-flex; align-items: center; gap: calc(1.1 * var(--u)); vertical-align: middle; }
+.pi-cla td, .pi-chg td { white-space: nowrap; }
+.pi-chg .pi-solde { grid-template-columns: calc(13 * var(--u)) calc(3.4 * var(--u)); }
+.pi-solde[data-faible] b { color: inherit; }
+.pi-solde[data-faible] .pi-axe i { background: var(--pi-neutre); }
+.pi-chg .pi-note { margin-top: calc(0.7 * var(--u)); }
+/* chevauchement */
+.pi-mat-jeux { width: min(100%, calc(calc(17 * var(--u)) + var(--n) * calc(11 * var(--u)))); }
+.pi-mat-jeux thead th { height: auto; vertical-align: bottom; padding: 0 calc(0.3 * var(--u)) calc(0.35 * var(--u)); color: var(--pi-ink); font-weight: 750; }
+.pi-mat-jeux thead th > span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; line-height: 1.2; text-wrap: balance; }
+.pi-mat-jeux th:first-child { width: calc(15.5 * var(--u)); padding-left: calc(0.1 * var(--u)); }
+.pi-mat-jeux thead th:first-child { color: var(--pi-ink2); font-weight: 650; }
+.pi-mat-n { display: flex; align-items: center; gap: calc(0.6 * var(--u)); padding-right: calc(0.8 * var(--u)); }
+.pi-mat-n b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 800; }
+.pi-mat-n small { margin-left: auto; font-weight: 650; font-size: max(12px, calc(0.84 * var(--u))); color: var(--pi-ink2); }
+.pi-mat-jeux th[data-vise], .pi-mat-jeux th[data-vise] small { color: var(--pi-vio); }
+.pi-mat-jeux td { height: calc(2.95 * var(--u)); }
+.pi-mat-jeux td:focus-visible { outline: 3px solid var(--pi-focus); outline-offset: 1px; }
+.pi-lire { display: flex; flex-wrap: wrap; align-items: center; gap: calc(0.4 * var(--u)) calc(1.8 * var(--u)); margin-top: calc(0.55 * var(--u)); }
+.pi-lire .pi-ech { flex: none; margin: 0 !important; }
+.pi-lire .pi-ech span:last-child { font-weight: 700; color: inherit; }
+.pi-lire > p:last-child { flex: 1; min-width: calc(16 * var(--u)); min-height: 1.45em; font-weight: 650; font-size: max(12px, calc(0.92 * var(--u))); line-height: 1.45; color: var(--pi-ink2); text-wrap: pretty; }
+.pi-lire > p b { color: var(--pi-ink); }
+
 /* ---------- fenêtres ---------- */
 .pi-voile { position: fixed; inset: 0; z-index: 50; background: var(--pi-voile); }
 .pi-fenetre { position: fixed; top: 50%; left: 50%; z-index: 51; transform: translate(-50%, -50%); width: min(calc(46 * var(--u)), calc(100vw - 24px)); max-height: calc(100dvh - 24px); display: flex; flex-direction: column; border-radius: calc(1.8 * var(--u)); padding: calc(1.4 * var(--u)) calc(1.6 * var(--u)) calc(1.6 * var(--u)); background: linear-gradient(176deg, var(--pi-c1), var(--pi-c2)); box-shadow: var(--pi-fenetre-relief); outline: none; }
@@ -1468,6 +1546,71 @@ a.pi-nm svg { flex: none; width: calc(0.86 * var(--u)); height: calc(0.86 * var(
   .pi-retour { width: calc(100% - 32px); text-align: center; }
   .pi-retour p { white-space: normal; }
 }
+/* Par jeu */
+@media (max-width: 1500px) {
+  .pi-jeu-k .pi-couche > img { width: calc(5.9 * var(--u)); }
+  .pi-cla .pi-part { grid-template-columns: calc(5 * var(--u)) calc(3.9 * var(--u)); }
+  .pi-jeu-n b { max-width: calc(16 * var(--u)); }
+  .pi-chg .pi-solde { grid-template-columns: calc(11 * var(--u)) calc(3.4 * var(--u)); }
+}
+@media (max-width: 1420px) {
+  .pi-cla th { white-space: normal; text-wrap: balance; }
+  .pi-cla th:last-child { width: calc(9.5 * var(--u)); }
+  .pi-cla .pi-part { grid-template-columns: calc(4 * var(--u)) calc(3.9 * var(--u)); }
+  .pi-cla :is(th, td) { padding-inline: calc(0.6 * var(--u)); }
+}
+@media (max-width: 1340px) {
+  .pi-jeu-id { grid-template-columns: minmax(0, 1fr); }
+  .pi-jeu-k { grid-template: auto / 1fr 1fr; }
+  .pi-jeu-n b { max-width: calc(14 * var(--u)); }
+  .pi-mat-jeux th:first-child { width: calc(12 * var(--u)); }
+  .pi-mat-n b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; white-space: normal; line-height: 1.15; }
+}
+@media (max-width: 1040px) {
+  .pi-cla .pi-part { grid-template-columns: auto; }
+  .pi-cla .pi-part .pi-jauge { display: none; }
+  .pi-chg th { white-space: normal; }
+  .pi-cla th { min-width: calc(5.6 * var(--u)); }
+  :is(.pi-cla, .pi-chg) :is(th, td) { padding-inline: calc(0.5 * var(--u)); }
+  .pi-jeu-n b, .pi-chg .pi-jeu-n b { max-width: calc(11 * var(--u)); white-space: normal; line-height: 1.2; }
+  .pi-chg .pi-solde { grid-template-columns: calc(6 * var(--u)) calc(3.2 * var(--u)); }
+  .pi-mat-jeux { width: 100%; min-width: calc(calc(12 * var(--u)) + var(--n) * calc(5.8 * var(--u))); }
+}
+@media (max-width: 860px) {
+  .pi-mat-jeux th:first-child { position: sticky; left: 0; z-index: 1; background: var(--pi-c1); }
+}
+@media (max-width: 739.98px) {
+  .pi-jeu { display: flex; flex-direction: column; }
+  .pi-jeu .pi-scene-t { width: auto; min-height: 0; margin: calc(1.1 * var(--u)) calc(1.4 * var(--u)) 0; }
+  .pi-jeu-s, .pi-jeu-s:not(:has(ol)), .pi-jeu-api .pi-jeu-s { position: relative; order: 2; align-self: flex-end; right: 0; bottom: 0; width: min(calc(29.4 * var(--u)), 100%); }
+  .pi-jeu .pi-actions { padding-top: calc(0.8 * var(--u)); }
+  .pi-jeu-k { grid-template: auto / minmax(0, 1fr); }
+}
+@media (max-width: 639.98px) {
+  .pi-jeu h2 { max-width: none; }
+  .pi-jeu .pi-actions { flex-wrap: wrap; gap: calc(0.6 * var(--u)) calc(1.2 * var(--u)); }
+  .pi-jeu-s, .pi-jeu-s:not(:has(ol)) { width: 100%; margin-top: calc(0.4 * var(--u)); }
+  /* les étiquettes descendent sous le podium : ses chiffres restent lisibles */
+  .pi-jeu-s:has(ol) { padding-bottom: calc(2.2 * var(--u)); }
+  .pi-jeu-s:has(ol) > img { -webkit-mask-image: linear-gradient(#000 82%, transparent); mask-image: linear-gradient(#000 82%, transparent); }
+  .pi-jeu-s li { width: 29%; padding: calc(0.45 * var(--u)) calc(0.4 * var(--u)) calc(0.45 * var(--u)) calc(0.5 * var(--u)); }
+  .pi-jeu-s li:nth-child(2) { left: 19.4%; }
+  .pi-jeu-s li:nth-child(3) { left: 80.6%; }
+  .pi-jeu-s li > b { font-size: max(12px, calc(0.8 * var(--u))); overflow-wrap: break-word; }
+  .pi-jeu-s .pi-tas { display: none; }
+  .pi-cla .pi-bt > .pi-fin, .pi-cla .pi-champ { width: 100%; }
+  :is(.pi-cla, .pi-chg) .pi-bt h2 { max-width: calc(100% - calc(4.8 * var(--u))); white-space: normal; }
+  :is(.pi-cla, .pi-chg) .pi-g:first-child { position: sticky; left: 0; z-index: 1; background: var(--pi-c1); }
+  :is(.pi-cla, .pi-chg) th.pi-g:first-child { background: var(--pi-th); }
+  .pi-jeu-n b, .pi-chg .pi-jeu-n b { max-width: calc(8.6 * var(--u)); }
+  .pi-jeu-n { gap: calc(0.5 * var(--u)); }
+  .pi-mat-jeux { min-width: calc(calc(8 * var(--u)) + var(--n) * calc(5.2 * var(--u))); }
+  .pi-mat-jeux th:first-child { width: calc(8 * var(--u)); }
+  .pi-mat-n { flex-direction: column; align-items: flex-start; gap: 0; padding-right: calc(0.3 * var(--u)); }
+  .pi-mat-n b { max-width: 100%; }
+  .pi-mat-n small { margin: 0; }
+}
+@media (max-width: 360px) { .pi-jeu-o .pi-ti .pi-seg button { padding: 0 2px; font-size: 12px; } }
 @media (prefers-reduced-motion: reduce) { .pi, .pi *, .pi *::after { transition: none !important; animation: none !important; } }
 @media (max-width: 360px) {
   .pi-tete h1, .pi-tete[data-page="carte"] h1 { font-size: 19px; line-height: 1.02; white-space: normal; }

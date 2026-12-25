@@ -7,6 +7,7 @@ import { PageTabs } from "@/components/ui/page-tabs"
 import { Attente, Forme } from "@/playful/attente"
 import { Ic } from "@/playful/icones"
 import { useImages } from "@/playful/images"
+import { Plage } from "@/playful/plage"
 import { Chiffres } from "./chiffres"
 import { CourbesPeriode, VoirAussi } from "./courbes"
 import { History, HistoryRoutes, useHistory } from "./history"
@@ -17,13 +18,14 @@ import { RaidBilanBlock } from "./raid-bilan"
 import { RaidExchangesBlock } from "./raids"
 import { CHANNEL_TABS } from "./tabs-param"
 import { Croissance, useTailles, Voisines } from "./universe"
-import { useChannelData, type ChannelData, type HistoryDay } from "@/legacy/bridge"
+import { useChannelData, usePeriodInfo, type ChannelData, type HistoryDay } from "@/legacy/bridge"
 
 /** Durée de l'historique (30 ou 90 jours), la même pour les deux onglets qui le lisent ; gardée d'une chaîne à l'autre. */
 let lastDays: Days = 30
 
 /** Le contenu, à part : ses hooks ne suivent jamais les « return » anticipés de Channel. */
 function ChannelPage({ d }: { d: ChannelData }) {
+  const period = usePeriodInfo()
   const [days, setDaysState] = useState<Days>(lastDays)
   const setDays = (n: Days) => { lastDays = n; setDaysState(n) }
   const hist = useHistory(d.ch.c, days), tailles = useTailles(d.list)
@@ -33,7 +35,7 @@ function ChannelPage({ d }: { d: ChannelData }) {
 
   return (
     <>
-      <div className="pi-ti"><div className="pi-sous"><p>Le détail d’une chaîne : audience, chat, jeux et chaînes voisines</p></div></div>
+      <div className="pi-ti"><Plage p={period}>le détail d’une chaîne : audience, chat, jeux et chaînes voisines</Plage></div>
       <div className="pi-r2 pi-cha-id"><Identite d={d} />{d.more.length > 0 && <Autres more={d.more} />}</div>
       <Chiffres d={d} jours={lues.current} />
 

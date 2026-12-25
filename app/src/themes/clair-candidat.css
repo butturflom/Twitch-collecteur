@@ -153,7 +153,6 @@
   --filtre-choix-ombre: none;
   --filtre-choix-compte: #ffffff;
   --chaleur-encre: var(--clair-texte); /* les cases restent claires à moyennes : texte sombre partout */
-  --chaleur-encre-2: var(--clair-texte);
   --hachure-vide: rgba(33, 27, 53, 0.14);
   --legende-fond: var(--clair-carte); /* la légende est posée sur le fond violet : même dégradé que sur une carte */
   --ligne-active: var(--clair-second);

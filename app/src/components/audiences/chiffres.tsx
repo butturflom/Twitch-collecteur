@@ -2,7 +2,7 @@
 // les raids annoncent. La plage couverte, à côté des onglets, est dans playful/plage.tsx.
 import type { ReactNode } from "react"
 import { fmt, pct } from "@/lib/format"
-import { Info, nb, pluriel } from "@/playful/briques"
+import { avecInfo, Info, nb, pluriel } from "@/playful/briques"
 import { useImages, type NomObjet } from "@/playful/images"
 import type { FlowsData, OverlapData } from "@/legacy/bridge"
 import { switchNote } from "./trajets"
@@ -11,12 +11,6 @@ const f = (n: number) => nb(fmt(n))
 // un seul formateur (lib/format.ts) ; ici : une décimale dans la répartition, aucune pour le chiffre mis en avant
 const pct1 = (x: number) => nb(pct(x, "fixed1"))
 const pctBig = (x: number) => nb(pct(x, "round0"))
-
-/** Le « ⓘ » reste collé au dernier mot du titre. */
-const avecInfo = (titre: string, info: ReactNode) => {
-  const i = titre.lastIndexOf(" ") + 1
-  return <>{titre.slice(0, i)}<span className="pi-insec">{titre.slice(i)} {info}</span></>
-}
 
 const PARTS = [
   { k: "one", nom: "1 seule chaîne", point: "var(--pi-serie1)", fond: "linear-gradient(var(--pi-barre-haut), var(--pi-barre-bas))" },

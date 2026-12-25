@@ -1204,3 +1204,16 @@ La page Par chaîne prend le nouvel habillage « Playful Intelligence », d'apr�
 - **Lisibilité** : aucun texte sous 12 px, zones cliquables d'au moins 36 px, contrastes d'au moins 4,5:1 (3:1 pour les grands textes), de 320 à 2560 px de large.
 - **Thème clair** : repris d'après C, toujours désactivé en production. En démo : `?demo=channel&theme=clair`.
 - **Poids** : `twitch-overlap.html` passe de 2,25 à 2,41 Mo (trois images de plus).
+
+## Tableau de bord 2.11.0 (25/12/2026)
+
+La page Par jeu prend le nouvel habillage « Playful Intelligence », d'après sa maquette validée (`design/oads/REFERENCE-VISUELLE-C.md`, §4 quinquies). Mêmes trois onglets (Classement, Changements, Chevauchement), mêmes chiffres : aucune requête ni donnée modifiée, aucun calcul changé. **`schema.sql` n'est pas à rejouer** ; collecteur inchangé.
+
+- **En tête** : le podium des trois premières catégories, jusqu'ici dans le Classement, reste visible dans les trois onglets et porte le « N° 1 en audience ». À côté, le n° 1 en engagement du chat et le meilleur gain de viewers, chacun sous sa source.
+- **Classement** : les chaînes d'un jeu sont de petites planètes, avec leurs noms au survol. La recherche et « Afficher les N autres catégories » n'ont pas changé.
+- **Changements** : chaque effet médian est une barre qui part du milieu, à droite pour une hausse, à gauche pour une baisse, à la même échelle dans les deux colonnes. Le chiffre reste écrit.
+- **Chevauchement** : une case survolée, touchée ou atteinte avec les flèches du clavier est lue en toutes lettres sous la grille. Sur téléphone, la grille défile avec le nom du jeu fixe, à la place de l'ancienne liste.
+- **Corrections** : une baisse s'écrit comme une hausse (« −21 % » et non « -21,0 % »). Dans **Par chaîne**, les dates de la période (« 7 jours : du … au … »), disparues sous le titre avec la 2.10.0, sont remises.
+- **Lisibilité** : aucun texte sous 12 px, zones cliquables d'au moins 36 px, contrastes d'au moins 4,5:1 (3:1 pour les grands textes), de 320 à 2560 px de large.
+- **Thème clair** : repris d'après C, toujours désactivé en production. En démo : `?demo=game&theme=clair`.
+- **Poids** : `twitch-overlap.html` passe de 2,41 à 2,61 Mo (cinq images de plus).

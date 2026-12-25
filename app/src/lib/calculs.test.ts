@@ -264,6 +264,8 @@ describe("format (pourcentages et estimations)", () => {
     assert.equal(pct(0.042), "4,2 %")
     assert.equal(pct(0.254), "25 %")
     assert.equal(signedPct(0.15), "+15 %")
+    assert.equal(signedPct(-0.21), "−21 %")
+    assert.equal(signedPct(-0.06), "−6,0 %")
     assert.equal(estimatedDup(0.025), "moins de 3 %")
     assert.match(estimatedDup(0.123), /^≈ 12,3 %$/)
   })

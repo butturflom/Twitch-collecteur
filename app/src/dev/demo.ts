@@ -534,23 +534,43 @@ function chatDemo(sel: string): ChatData {
   }
 }
 
+// Onglet Par jeu (?demo=game) : dix-sept catégories, quinze changements, grille des huit premières.
+// &categories=vide : aucune donnée ; deux : deux jeux, aucun changement ; muet : des jeux relevés, personne n'a écrit ; longs : noms à
+// rallonge et 30 chaînes ; sansapi : API Twitch non configurée.
+/** [jeu, chaînes (indices du catalogue), temps de stream, viewers moyens, viewers actifs, messages] */
+const JEUX: [string, number[], string, number, number, number][] = [
+  ["Discussion", [0, 4, 2, 1, 7, 11, 6], "31 h", 10643, 34013, 401784], ["Arène Stellaire", [4, 2, 7, 5, 10, 8, 9], "30 h 06", 4474, 18734, 96215],
+  ["Astro Tactique", [0, 1, 3, 6], "24 h 54", 7306, 18572, 285775], ["Ligue des Comètes", [0, 5], "4 h 24", 10032, 5697, 53720], ["Odyssée Perdue", [2], "3 h 24", 11200, 5693, 22341],
+  ["Rallye Lunaire", [4], "2 h 42", 21300, 5324, 22158], ["Survie sur Callisto", [3, 8], "6 h 18", 2376, 4486, 28183], ["Cuisine des étoiles", [11], "3 h 54", 2700, 3906, 25668],
+  ["Musique et ambiance", [7, 6], "5 h 48", 4400, 3477, 11089], ["Donjon d’Andromède", [2, 10], "2 h 06", 5371, 2983, 13713], ["Puzzle Quantique", [1], "1 h 42", 4900, 2204, 14980],
+  ["Les Chroniques de la Nébuleuse Oubliée", [10], "4 h 24", 3500, 1962, 9614], ["Échecs en orbite", [1], "1 h 06", 5200, 1548, 13105], ["Atelier dessin", [11], "1 h 30", 2300, 1310, 7204],
+  ["Rétro Cosmos", [7, 9], "2 h 06", 3258, 1207, 4980], ["Fermes de Titan", [8, 9], "3 h 48", 749, 1021, 5310], ["Station Fantôme", [9], "6 min", 210, 0, 0],
+]
+/** Personnes en commun entre les huit premiers jeux (indices de JEUX). */
+const COMMUNS: [number, number, number][] = [[0, 1, 8282], [0, 2, 7793], [0, 3, 1916], [0, 4, 3476], [0, 5, 4188], [0, 6, 869], [0, 7, 1900], [1, 2, 1740], [1, 3, 1141], [1, 4, 2746], [1, 5, 1357], [1, 6, 1592], [1, 7, 325],
+  [2, 3, 3763], [2, 4, 631], [2, 5, 318], [2, 6, 2391], [3, 4, 42], [3, 5, 130], [3, 6, 281], [4, 6, 346], [6, 7, 250]]
+/** [jeu, passages, effet médian sur les viewers, sur le chat] */
+const PASSAGES: [number, number, number | null, number | null][] = [[0, 18, 0.04, 0.22], [1, 12, -0.06, -0.09], [2, 8, 0.11, 0.06], [3, 5, 0.18, 0.09], [8, 4, -0.21, -0.31], [6, 4, -0.12, -0.04], [4, 3, 0.24, 0.12], [11, 3, -0.08, -0.15],
+  [15, 3, -0.17, 0.05], [9, 3, -0.14, -0.22], [5, 2, 0.16, 0.03], [14, 2, 0.09, -0.03], [10, 2, 0.02, 0], [12, 1, -0.03, 0.14], [13, 1, null, null]]
+
 function gameDemo(): GameData {
-  const who = (x: string, col: string) => ({ c: x, color: col, img: "" })
-  const W = CAT.map((x) => who(x.c, x.color))
-  const G = ["Astro Tactique", "Discussion", "Arène Stellaire", "Tir Orbital"]
+  const m = new URLSearchParams(location.search).get("categories")
+  if (m === "sansapi") return { hasApi: false, games: [], switchGames: [], matrix: null }
+  if (m === "vide") return { hasApi: true, games: [], switchGames: [], matrix: null }
+  const nom = (i: number) => (m === "longs" ? ["Tom et les Gardiens de la Très Grande Station Orbitale : édition définitive", "Simulateur de conducteur de navette 2026", "Astrotactiquehyperstratégique"][i % 3] + (i > 2 ? ` ${i}` : "") : JEUX[i][0])
+  const qui = (i: number) => ({ c: CAT[i % 12].c + (i > 11 ? `_${i}` : ""), color: CAT[i % 12].color, img: "" })
+  const garde = m === "deux" ? [2, 0] : JEUX.map((_, i) => i)
+  const taille = (i: number) => (m === "muet" ? 0 : m === "deux" ? (i ? 2547 : 185) : JEUX[i][4])
+  const top = garde.filter((i) => taille(i)).slice(0, 8)
+  const n = (a: number, b: number) => (m === "deux" ? 167 : COMMUNS.find(([x, y]) => (x === a && y === b) || (x === b && y === a))?.[2] ?? 0)
   return {
     hasApi: true,
-    games: [
-      { g: G[0], chans: [W[0], W[6]], air: "21 h 30", avgV: 13900, users: 9120, msgs: 141020, perUser: 15.5 },
-      { g: G[1], chans: [W[4], W[1], W[7], W[8]], air: "14 h 05", avgV: 7400, users: 8410, msgs: 120400, perUser: 14.3 },
-      { g: G[2], chans: [W[5], W[9], W[10]], air: "6 h 10", avgV: 9800, users: 3120, msgs: 31002, perUser: 9.9 },
-      { g: G[3], chans: [W[2], W[3], W[11]], air: "3 h 20", avgV: 2100, users: 980, msgs: 8210, perUser: 8.4 },
-      // petites catégories : de quoi dépasser le Top 10 de Par jeu (bouton « Afficher les N autres » et recherche)
-      ...["Cité de verre", "Créatures Lunaires", "Bataille Polaire", "Escouade Zéro", "Taverne Cosmique", "Atelier", "Musique", "Tour des Étoiles", "Gouffre Rouge", "Échecs galactiques"]
-        .map((g, i) => ({ g, chans: [W[i % 12]], air: `${50 - i * 4} min`, avgV: 400 - i * 30, users: 320 - i * 28, msgs: 2400 - i * 210, perUser: 7.5 - i * 0.3 })),
-    ],
-    switchGames: [{ g: G[1], n: 14, dv: -0.12, dm: 0.21 }, { g: G[0], n: 9, dv: 0.06, dm: -0.04 }, { g: G[3], n: 2, dv: null, dm: 0.1 }],
-    matrix: { rows: G.map((k, i) => ({ k, size: [9120, 8410, 3120, 980][i], who: null, cells: G.map((_, j) => (i === j ? null : { r: [[0, 0.31, 0.12, 0.03], [0.34, 0, 0.09, 0.05], [0.36, 0.25, 0, 0.08], [0.28, 0.41, 0.26, 0]][i][j], n: Math.round([9120, 8410, 3120, 980][i] * [[0, 0.31, 0.12, 0.03], [0.34, 0, 0.09, 0.05], [0.36, 0.25, 0, 0.08], [0.28, 0.41, 0.26, 0]][i][j]) })) })) },
+    games: garde.map((i) => {
+      const [, chans, air, avgV, , total] = JEUX[i], users = taille(i), msgs = users ? (m === "deux" ? Math.round(users * 11.8) : total) : 0
+      return { g: nom(i), chans: (m === "longs" && !i ? Array.from({ length: 30 }, (_, k) => k) : m === "deux" ? (i ? [6, 3] : [6]) : chans).map(qui), air, avgV, users, msgs, perUser: users ? msgs / users : null }
+    }),
+    switchGames: m === "deux" || m === "muet" ? [] : PASSAGES.map(([i, k, dv, dm]) => ({ g: nom(i), n: k, dv, dm })),
+    matrix: top.length < 2 ? null : { rows: top.map((a) => ({ k: nom(a), size: taille(a), who: null, cells: top.map((b) => (a === b ? null : { r: n(a, b) / taille(a), n: n(a, b) })) })) },
   }
 }
 

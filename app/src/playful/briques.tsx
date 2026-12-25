@@ -66,6 +66,12 @@ export const Info = ({ titre, label, children }: { titre: string; label: string;
   <Fenetre titre={titre} bouton={<button type="button" className="pi-info" aria-label={label}><Ic n="info" /></button>}>{children}</Fenetre>
 )
 
+/** Le « ⓘ » reste collé au dernier mot du titre d'un indicateur. */
+export const avecInfo = (titre: string, info: ReactNode) => {
+  const i = titre.lastIndexOf(" ") + 1
+  return <>{titre.slice(0, i)}<span className="pi-insec">{titre.slice(i)} {info}</span></>
+}
+
 /** Titre d'un bloc : icône, titre, « ⓘ » éventuel, commandes à droite. */
 export const Titre = ({ icone, children, info, fin }: { icone: NomIcone; children: ReactNode; info?: ReactNode; fin?: ReactNode }) => (
   <div className="pi-bt"><Ic n={icone} vif /><h2>{children}</h2>{info}{fin && <div className="pi-fin">{fin}</div>}</div>
