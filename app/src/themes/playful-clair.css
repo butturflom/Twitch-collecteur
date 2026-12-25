@@ -97,4 +97,26 @@
   --pi-direct-point: #1fae62;
   --pi-option: #e6d6ff;
   --pi-reserve: #8a4600;
+  --pi-ambre-ombre: #a86a00;
+  --pi-ambre: #e29a00;
+  --pi-ambre-reflet: #ffd873;
+  --pi-ambre-doux: #f8d272;
+  --pi-rose-ombre: #b81f57;
+  --pi-rose: #f0407f;
+  --pi-rose-reflet: #ffa9c7;
+  --pi-canard-ombre: #0a6b80;
+  --pi-canard: #0f9bb5;
+  --pi-canard-reflet: #86dfee;
+  --pi-violet-ombre: #4f12ac;
+  --pi-violet: #7a27ea;
+  --pi-violet-reflet: #c39bff;
+  --pi-violet-doux: #bb92f8;
+  --pi-courts: #c0b2de;
+  --pi-commandes: #8d7db6;
+  --pi-limite: #ffe9b0;
+  --pi-limite-encre: #6b4300;
+  --pi-recul: #ffdce8;
+  --pi-recul-encre: #8e0f42;
+  --pi-marche: linear-gradient(#e9dcff, #d5c0fb);
+  --pi-case-encre: #1d0f55;
 }

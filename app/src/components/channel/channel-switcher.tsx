@@ -2,8 +2,7 @@
 // parmi 100). Champ de recherche en combobox ARIA : flèches haut et bas, Début et Fin, Entrée pour ouvrir, Échap pour fermer.
 // Le choix passe par l'attribut data-open, lu par l'ancien code (clic délégué sur le body) : le clavier déclenche le même clic.
 // Repris par Chat (attr « data-chat », option « Toutes les chaînes » de valeur « * ») et Clip (attr « data-clip », même option) ;
-// Par chaîne garde les valeurs par défaut, avec l'habillage Playful Intelligence (« pi », styles : playful/playful.css) ; Chat et Clip y
-// passeront avec leur page.
+// Par chaîne et Chat ont l'habillage Playful Intelligence (« pi », styles : playful/playful.css) ; Clip y passera avec sa page.
 import { useEffect, useId, useMemo, useRef, useState, type ChangeEvent, type KeyboardEvent } from "react"
 import { Check, ChevronDown, Search } from "lucide-react"
 import { Popover } from "radix-ui"
@@ -79,19 +78,19 @@ export function ChannelSwitcher({ list, current, className, attr = "data-open", 
     }
   }
 
-  const nom = `Changer de chaîne (${current === ALL ? "toutes les chaînes affichées" : `chaîne affichée : ${current}`})`
+  const nom = `${pi && current === ALL ? "Choisir une chaîne" : "Changer de chaîne"} (${current === ALL ? "toutes les chaînes affichées" : `chaîne affichée : ${current}`})`
   const champ = {
     type: "text", role: "combobox", "aria-label": "Chercher une chaîne suivie", "aria-expanded": true, "aria-controls": `${base}-list`, "aria-autocomplete": "list",
     "aria-activedescendant": rows.length ? optId(Math.min(active, rows.length - 1)) : undefined, placeholder: "Chercher une chaîne…", value: q,
     onChange: (e: ChangeEvent<HTMLInputElement>) => { setQ(e.target.value); setActive(0) }, onKeyDown: onKey, autoComplete: "off", spellCheck: false,
   } as const
   const compte = q ? `${fmt(rows.length)} sur ${fmt(list.length)}` : `${fmt(list.length)} chaîne${list.length > 1 ? "s" : ""} suivie${list.length > 1 ? "s" : ""}${live ? ` · ${fmt(live)} en direct` : ""}`
-  const option = (x: (typeof rows)[number], i: number) => ({ id: optId(i), role: "option", "aria-selected": i === active, [attr]: x.c, onMouseMove: () => { if (i !== active) setActive(i) }, onClick: () => { setOpen(false); reprendre = !!pi && x.c !== current } })
+  const option = (x: (typeof rows)[number], i: number) => ({ id: optId(i), role: "option", "aria-selected": i === active, [attr]: x.c, onMouseMove: () => { if (i !== active) setActive(i) }, onClick: () => { setOpen(false); reprendre = attr === "data-open" && !!pi && x.c !== current } })
   const ajouter = () => { setOpen(false); window.openAddStreamer?.() }
 
   if (pi) return (
     <Popover.Root open={open} onOpenChange={onOpen}>
-      <Popover.Trigger ref={bouton} type="button" aria-label={nom} className={cn("pi-btn pi-vif pi-choisir", className)}><Ic n="loupe" />Changer de chaîne<i>{fmt(list.length)}</i><Ic n="bas" /></Popover.Trigger>
+      <Popover.Trigger ref={bouton} type="button" aria-label={nom} className={cn("pi-btn pi-vif pi-choisir", className)}><Ic n="loupe" />{current === ALL ? "Choisir une chaîne" : "Changer de chaîne"}<i>{fmt(list.length)}</i><Ic n="bas" /></Popover.Trigger>
       <Popover.Portal>
         <Popover.Content align="start" sideOffset={8} collisionPadding={12} className="pi pi-choix-ch">
           <div className="pi-champ"><Ic n="loupe" /><input {...champ} /></div>
@@ -100,7 +99,7 @@ export function ChannelSwitcher({ list, current, className, attr = "data-open", 
             <ul id={`${base}-list`} role="listbox" aria-label="Chaînes suivies">
               {rows.map((x, i) => (
                 <li key={x.c} {...option(x, i)}>
-                  <Planete {...x} /><b>{x.c}</b>{x.live && <span className="pi-dir"><i />en direct</span>}
+                  {x.c === ALL ? <><span className="pi-toutes"><Ic n="planete" vif /></span><b>Toutes les chaînes</b></> : <><Planete {...x} /><b>{x.c}</b></>}{x.live && <span className="pi-dir"><i />en direct</span>}
                   {x.c === current && <span className="pi-ici"><Ic n="coche" /><span className="pi-lu">chaîne affichée</span></span>}
                 </li>
               ))}

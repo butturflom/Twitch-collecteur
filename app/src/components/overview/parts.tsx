@@ -7,8 +7,6 @@ import { EmptyState, ErrorState, LoadingState } from "@/components/ui/state"
 import { Table, TableLabel, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { ChannelAvatar } from "@/components/channel-avatar"
 import { cn } from "@/lib/utils"
-import { pct } from "@/lib/format"
-import { useTeinte } from "@/lib/teinte"
 import { useNarrow, usePhone } from "@/lib/use-phone"
 import type { Who } from "@/legacy/bridge"
 
@@ -306,84 +304,6 @@ export function DataTable<R>({ cols, rows, rowKey, bare, limit, noun = ["chaîne
         </TableBody>
       </Table>
       {more}
-    </div>
-  )
-}
-
-export const muted = (s: string) => <span className="font-sans text-xs text-muted-foreground">{s}</span>
-
-/** Écart relatif après / avant, en vert ou rouge (deltaHtml dans l'ancien code). « en cours » si l'après n'est pas encore connu. */
-export function Delta({ after, before }: { after: number | null; before: number | null }) {
-  if (before == null || !isFinite(before) || before <= 0) return muted("—")
-  if (after == null || !isFinite(after)) return muted("en cours")
-  const r = after / before - 1
-  return <span className={r > 0.02 ? "text-signal-green" : r < -0.02 ? "text-destructive" : undefined}>{(r > 0 ? "+" : "") + pct(r)}</span>
-}
-
-/** Liste de barres horizontales (meterRows dans l'ancien code) : libellé, barre relative au maximum, valeur. */
-/** wide : colonne des libellés plus large (libellés à deux chaînes, par exemple). */
-/** ranked : liste classée (lot D3, « Par chaîne ») : numéro de rang, barre de 6 px ; sur téléphone, la valeur passe sous la barre.
- *  start : premier numéro (la suite d'un podium). byWidth : la valeur passe sous la barre selon la largeur du bloc (moins de 440 px)
- *  et non de la fenêtre, pour une liste posée dans une colonne étroite. */
-export function MeterList({ rows, wide, max, thick, ranked, start = 1, byWidth }: { rows: { key: string; label: ReactNode; v: number; right: ReactNode; color?: string; sub?: ReactNode }[]; wide?: boolean; max?: number; thick?: boolean; ranked?: boolean; start?: number; byWidth?: boolean }) {
-  // max : valeur de la barre pleine (échelle fixe, avec un repère au bout) ; sans elle, la plus grande valeur remplit la barre
-  const teinte = useTeinte()
-  const mx = max ?? (Math.max(0, ...rows.map((r) => r.v)) || 1)
-  // thick : barres progressivement plus épaisses selon la valeur (comme les traits de la carte)
-  // 4 paliers : ≤10% = 1.5px (traits fins), ≤30% = 2.5px, ≤50% = 3.5px, >50% = 4.5px
-  const barHeight = thick
-    ? rows.map((r) => {
-        const pct = mx > 0 ? r.v / mx : 0
-        if (pct <= 0.1) return 1.5
-        if (pct <= 0.3) return 2.5
-        if (pct <= 0.5) return 3.5
-        return 4.5
-      })
-    : rows.map(() => 1.5)
-  const fill = (r: (typeof rows)[number]) => ({ width: `${Math.min(Math.max((r.v / mx) * 100, 1), 100).toFixed(1)}%`, background: r.color ? teinte(r.color) : `linear-gradient(90deg,rgba(${ACCENT},.45),rgb(${ACCENT}))` })
-  const end = max != null && "after:absolute after:inset-y-0 after:right-0 after:w-px after:bg-(--piste-repere)"
-  if (ranked) {
-    // classes écrites en entier : Tailwind ne les devine pas à partir d'un préfixe
-    const cls = byWidth
-      ? { grid: "@min-[440px]:grid-cols-[20px_minmax(90px,1.4fr)_3fr_auto]", bar: "@max-[439px]:col-start-2", val: "@max-[439px]:col-start-2 @min-[440px]:text-right" }
-      : { grid: "sm:grid-cols-[20px_minmax(140px,1.4fr)_3fr_auto]", bar: "max-sm:col-start-2", val: "max-sm:col-start-2 sm:text-right" }
-    const list = (
-      <ol start={start} className={cn("grid grid-cols-[20px_minmax(0,1fr)] gap-x-3 text-[13px]", cls.grid)}>
-        {rows.map((r, i) => (
-          <li key={r.key} className={cn("col-span-full grid grid-cols-subgrid items-center gap-y-1.5 py-2.5", i > 0 && "border-t border-nebula-border")}>
-            {/* la liste ordonnée donne déjà le rang aux lecteurs d'écran */}
-            <span aria-hidden className="text-right font-mono text-xs text-dusk tabular-nums">{start + i}</span>
-            <div className="min-w-0 truncate">{r.label}</div>
-            <div className={cn("relative h-1.5 overflow-hidden rounded-full bg-(--piste)", cls.bar, end)}>
-              <div className="h-full min-w-1 rounded-full" style={fill(r)} />
-            </div>
-            <div className={cn("font-mono text-xs text-muted-foreground tabular-nums", cls.val)}>{r.right}</div>
-            {r.sub ? <div className="col-start-2 -col-end-1 text-[11px] text-dusk">{r.sub}</div> : null}
-          </li>
-        ))}
-      </ol>
-    )
-    return byWidth ? <div className="@container">{list}</div> : list
-  }
-  // une seule grille pour toutes les lignes (subgrid) : les barres commencent et finissent au même endroit
-  return (
-    // sur téléphone : le libellé sur toute la largeur, puis la barre et la valeur en dessous ; la barre garde au moins 80 px,
-    // une valeur longue passe à la ligne
-    <div className={cn("grid gap-x-3 text-[13px] max-sm:grid-cols-[minmax(80px,1fr)_minmax(0,auto)]", wide ? "sm:grid-cols-[minmax(0,2.2fr)_minmax(60px,1.6fr)_auto]" : "sm:grid-cols-[minmax(120px,1.4fr)_3fr_auto]")}>
-      {rows.map((r, i) => (
-        <div key={r.key} className={cn("col-span-full grid grid-cols-subgrid items-center py-2 max-sm:gap-y-1.5", i > 0 && "border-t border-nebula-border")}>
-          <div className="min-w-0 truncate max-sm:col-span-2">{r.label}</div>
-          <div className={cn("relative h-[1.5px] overflow-hidden rounded-full bg-(--piste-fine)", end, thick && "h-auto")}>
-            <div
-              className="rounded-full"
-              style={{ height: thick ? `${barHeight[i]}px` : "100%", ...fill(r) }}
-            />
-          </div>
-          <div className="text-right font-mono text-xs text-muted-foreground tabular-nums">{r.right}</div>
-          {/* précision sur toute la largeur, sous la ligne (sans élargir la colonne des valeurs) */}
-          {r.sub ? <div className="col-span-full mt-1 text-[11px] text-dusk">{r.sub}</div> : null}
-        </div>
-      ))}
     </div>
   )
 }

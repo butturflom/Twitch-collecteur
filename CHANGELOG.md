@@ -1217,3 +1217,16 @@ La page Par jeu prend le nouvel habillage « Playful Intelligence », d'après s
 - **Lisibilité** : aucun texte sous 12 px, zones cliquables d'au moins 36 px, contrastes d'au moins 4,5:1 (3:1 pour les grands textes), de 320 à 2560 px de large.
 - **Thème clair** : repris d'après C, toujours désactivé en production. En démo : `?demo=game&theme=clair`.
 - **Poids** : `twitch-overlap.html` passe de 2,41 à 2,61 Mo (cinq images de plus).
+
+## Tableau de bord 2.12.0 (25/12/2026)
+
+La page Chat prend le nouvel habillage « Playful Intelligence », d'après sa maquette validée (`design/oads/REFERENCE-VISUELLE-C.md`, §4 sexies). Mêmes trois onglets (Ambiance, Comparaison, Participation), mêmes chiffres : aucune requête ni donnée modifiée, aucun calcul changé. **`schema.sql` n'est pas à rejouer** ; collecteur inchangé.
+
+- **En tête** : trois personnages qui discutent, avec la planète de la chaîne derrière eux quand une seule est choisie, le nombre de messages analysés et le choix de la chaîne. À côté, les types de messages en une barre et trois familles, puis les quatre tonalités (rire, hype, négatif, questions). Ces blocs restent visibles dans les trois onglets.
+- **Une couleur par famille**, la même dans la barre et les courbes : ambre pour les réactions et le rire, rose pour la hype, bleu canard pour les commentaires et le négatif, violet pour les interactions et les questions. Le nom et le chiffre restent toujours écrits.
+- **Ambiance** : les deux courbes gardent leur lecture au clavier et leur tableau ; les trois premières emotes sont sur un podium, en texte.
+- **Comparaison et Participation** : plus une case est soutenue, plus le chiffre pèse dans sa colonne. Sur téléphone, les tableaux défilent avec le nom de la chaîne fixe. « Chat limité » ouvre une fenêtre qui dit quel réglage était actif, au clavier et au toucher aussi.
+- **Lisibilité** : aucun texte sous 12 px, zones cliquables d'au moins 36 px, contrastes d'au moins 4,5:1 (3:1 pour les grands textes), de 320 à 1672 px de large.
+- **Ménage** : l'ancien graphique en courbes, l'ancien podium et quelques blocs que Chat était la dernière à utiliser sont retirés du code.
+- **Thème clair** : repris d'après C, toujours désactivé en production. En démo : `?demo=chat&theme=clair`.
+- **Poids** : `twitch-overlap.html` passe de 2,61 à 2,78 Mo (six images de plus).
