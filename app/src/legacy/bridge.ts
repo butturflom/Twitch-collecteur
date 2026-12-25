@@ -346,11 +346,21 @@ export interface FlowsData {
 export interface SettingsData {
   mode: "local" | "cloud"; modeNote: string
   sbUrl: string; sbKey: string; sbCode: string; sbMsg: string
-  chans: Who[]; chanLimit: number | null; chansMsg: string
+  /** état réel de la liaison ; local : mode « Ce navigateur » ; vide : adresse ou clé manquante ; attente : pas encore de réponse.
+   *  sbVu : dernière synchro et dernier signal du collecteur, en mots */
+  sbEtat: "local" | "vide" | "attente" | "erreur" | "ok"; sbVu: string
+  /** live : en direct d'après le dernier relevé ; faux si le relevé est arrêté */
+  chans: (Who & { live: boolean })[]; chanLimit: number | null; chansMsg: string
   addSearch: { msg: string; items: { login: string; name: string; img: string; live: boolean; viewers: number | null; lang: string; game: string; unchecked: boolean; followed: boolean }[] } | null
   apiReady: boolean; pendingLocal: string[]
   clientId: string; token: string; apiMsg: string
+  /** API Twitch de ce navigateur ; attente : jeton enregistré, pas encore essayé depuis l'ouverture de la page */
+  apiEtat: "vide" | "attente" | "erreur" | "ok"
+  /** dbMsg : message ponctuel (restauration), vide sinon ; dbLignes : lignes de la copie de ce navigateur ; garde : jours gardés dans la
+   *  base (null en mode local) */
   dbNote: string; dbMsg: string
+  dbLignes: { presence: number; minutes: number; releves: number; evenements: number }
+  garde: { minutes: number; presence: number; releves: number; evenements: number } | null
 }
 
 /** Chaînes non suivies qui ont raidé des chaînes suivies (raidSuggestions dans legacy.js). since : plus ancien raid lu (ms). */

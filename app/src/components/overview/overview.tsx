@@ -148,7 +148,7 @@ export function Overview() {
   const communs = { a: d.activity, period, hasApi: d.hasApi, rolled }
   return (
     // trois onglets internes (DESIGN.md §5), lien direct ?ensemble=… ; toutes les sections restent montées
-    <PageTabs pi param={OVERVIEW_TABS} aliases={OVERVIEW_ALIASES} label="Sections de la Vue d'ensemble"
+    <PageTabs param={OVERVIEW_TABS} aliases={OVERVIEW_ALIASES} label="Sections de la Vue d'ensemble"
       aCote={<Plage {...communs} />}
       entete={<><Chiffres {...communs} kpis={kpis} jours={jours} />{!d.hasApi && <SansApi />}</>}
       tabs={[

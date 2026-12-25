@@ -12,20 +12,19 @@ import { Settings } from "@/components/settings/settings"
 import { MapView } from "@/components/map/map"
 import { Rosters } from "@/components/rosters/rosters"
 import { Landing, markLandingSeen, shouldShowLanding } from "@/components/landing/landing"
-import { cn } from "@/lib/utils"
 import { GlobalFilters } from "@/components/global-filters"
-import { filtersHtml, loadLegacy, sectionsHtml, usePeriodInfo, type PeriodInfo, type TabId } from "@/legacy/bridge"
+import { filtersHtml, loadLegacy, sectionsHtml, type TabId } from "@/legacy/bridge"
 
-const PAGES: Record<TabId, [string, string]> = {
-  overview: ["Vue d'ensemble", "L'activité de tes chaînes suivies, le direct, puis le détail."],
-  channel: ["Par chaîne", "Le détail d'une chaîne : audience, chat, jeux et chaînes voisines."],
-  game: ["Par jeu", "Les catégories streamées, leur audience et l'effet d'un changement de jeu."],
-  chat: ["Chat", "Ambiance, types de messages, emotes et mots du chat ; participation et modération."],
-  clip: ["Clip", "Les moments forts du chat à clipper, et les clips déjà faits."],
-  audiences: ["Audiences", "Migrations, audience en commun et raids reçus. Viewers actifs seulement : ceux qui écrivent."],
-  map: ["Carte", ""],
-  settings: ["Réglages", "Source des données, chaînes suivies, API Twitch et sauvegardes."],
-  rosters: ["Rosters", "Regroupe des chaînes pour mesurer leur audience cumulée sans doublons (Net Reach)."],
+const PAGES: Record<TabId, string> = {
+  overview: "Vue d'ensemble",
+  channel: "Par chaîne",
+  game: "Par jeu",
+  chat: "Chat",
+  clip: "Clip",
+  audiences: "Audiences",
+  map: "Carte",
+  settings: "Réglages",
+  rosters: "Rosters",
 }
 
 /** Onglet d'ouverture : la Carte, sauf lien direct vers un onglet interne de la Vue d'ensemble (?ensemble=…), de Par chaîne
@@ -36,15 +35,6 @@ const firstTab = (): TabId => {
   const q = new URLSearchParams(location.search)
   return q.has("ensemble") ? "overview" : q.has("profil") ? "channel" : q.has("audiences") ? "audiences" : q.has("chat") ? "chat" : q.has("clip") ? "clip" : q.has("jeu") ? "game" : q.has("rosters") ? "rosters" : q.has("reglages") ? "settings" : "map"
 }
-
-/** Pages passées à la direction Playful Intelligence (playful/playful.css) : son fond, sa largeur, et leur plage à côté de leurs onglets.
- *  Les autres y passeront une à une. */
-const PI_TABS: TabId[] = ["overview", "audiences", "rosters", "channel", "game", "chat", "clip"]
-/** Onglets qui montrent le ciel étoilé (la Carte a le sien). */
-const SKY_TABS: TabId[] = ["settings"]
-
-/** La ligne de période sous le titre : la plage des relevés détaillés. Les pages de la direction Playful Intelligence ont la leur. */
-const periodLine = (p: PeriodInfo) => (p.key === "today" ? p.range : `${p.label} : ${p.range[0].toLowerCase()}${p.range.slice(1)}`)
 
 // Zones gérées par l'ancien code : rendues une seule fois, React n'y touche plus jamais. Ses filtres (#period, #langSeg) restent dans
 // la page mais cachés : l'ancien code y tient l'état ; l'en-tête les montre en contrôles segmentés (global-filters.tsx).
@@ -57,7 +47,6 @@ export default function App() {
   const [tab, setTab] = useState<TabId>(firstTab)
   const [navOpen, setNavOpen] = useState(false)
   const [landing, setLanding] = useState(shouldShowLanding) // page d'accueil, une seule fois (drapeau dans le localStorage)
-  const period = usePeriodInfo()
 
   useEffect(() => {
     // flushSync : la mise en page doit être à jour avant que l'ancien code dessine l'onglet
@@ -69,7 +58,7 @@ export default function App() {
   }, [])
 
   useEffect(() => {
-    document.title = PAGES[tab][0] + " · Overlap"
+    document.title = PAGES[tab] + " · Overlap"
   }, [tab])
 
   // Un écran vide (« Les données n'arrivent pas ») peut rouvrir la page d'accueil, sans toucher au drapeau « déjà vue »
@@ -101,7 +90,8 @@ export default function App() {
     setLanding(false)
     if (t) go(t)
   }
-  const [title, sub] = PAGES[tab], pi = PI_TABS.includes(tab)
+  // toutes les pages suivent la direction Playful Intelligence (playful/playful.css), sauf la Carte, qui a encore son propre habillage
+  const carte = tab === "map"
 
   return (
     <>
@@ -117,7 +107,7 @@ export default function App() {
       >
         Aller au contenu
       </a>
-      {pi ? <div aria-hidden className="pi-fond" /> : SKY_TABS.includes(tab) && <div aria-hidden className="to2-sky" />}
+      {!carte && <div aria-hidden className="pi-fond" />}
       <AppSidebar
         active={tab}
         open={navOpen}
@@ -126,19 +116,10 @@ export default function App() {
         onAdd={() => { setNavOpen(false); window.openAddStreamer?.() }}
       />
       <div className="pi-page">
-        <AppHeader title={title} page={tab === "map" ? "carte" : pi ? undefined : "autre"} onMenu={() => setNavOpen(true)} />
-        <main id="contenu" data-surface={pi ? undefined : "fond"} tabIndex={-1} className={pi ? "pi pi-main" : cn("mx-auto px-4 pb-16 outline-none sm:px-7", tab === "map" ? "max-w-none pt-3.5 pb-0" : "max-w-[1320px]")}>
-          {/* tête de page : le titre est dans l'en-tête ; ici, ce que montre la page et la plage de la période. Sous 1024 px, les filtres
-              globaux viennent ici (l'en-tête n'a plus la place). Rien sur la Carte, qui a ses filtres dans son menu ; les pages
-              de la direction Playful Intelligence disent elles-mêmes leur plage, à côté de leurs onglets. */}
-          {pi && <GlobalFilters contenu />}
-          {tab !== "map" && !pi && (
-            <div className="pt-4 pb-5 sm:pt-5">
-              {sub && <p className="max-w-[72ch] text-[13px] text-muted-foreground">{sub}</p>}
-              {period?.show && <p className="mt-1 max-w-[72ch] text-[13px] text-dusk tabular-nums">{periodLine(period)}</p>}
-              <GlobalFilters contenu className="mt-3" />
-            </div>
-          )}
+        <AppHeader title={PAGES[tab]} carte={carte} onMenu={() => setNavOpen(true)} />
+        <main id="contenu" data-surface={carte ? "fond" : undefined} tabIndex={-1} className={carte ? "mx-auto max-w-none px-4 pt-3.5 pb-0 outline-none sm:px-7" : "pi pi-main"}>
+          {/* sous 1024 px, les filtres globaux viennent ici (l'en-tête n'a plus la place) ; la Carte a les siens dans son menu */}
+          {!carte && <GlobalFilters contenu />}
           <LegacyFilters />
           {tab === "overview" && <Overview />}
           {tab === "channel" && <Channel />}

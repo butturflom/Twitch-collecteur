@@ -36,10 +36,10 @@ Pour créer l'icône « Overlap » sur le Bureau et dans le menu Démarrer, lanc
 
 ## 2. Le tableau de bord
 
-Ouvre `twitch-overlap.html` → **Réglages** → **Source des données** → **Collecteur 24h/24** → colle l'URL du projet, la clé **publique** et le **code du tableau** → **Connecter**.
+Ouvre `twitch-overlap.html` → **Réglages** → **Source et API** → **Source des données** → colle l'URL du projet, la clé **publique** et le **code du tableau de bord** → **Se connecter**.
 
 - **Code du tableau** : créé par le collecteur à son premier démarrage, à la ligne `codeTableau` de `config.json`. La clé publique n'est pas un secret ; c'est ce code qui empêche quelqu'un d'autre de modifier ta liste de chaînes. Il fait 16 caractères. Un code plus court (anciennes installations) n'est jamais changé tout seul : le collecteur l'écrit dans `collecteur.log` et envoie chaque jour une notification Windows pour te demander de le remplacer. Pour en changer, efface la ligne `codeTableau`, relance le collecteur, puis colle le nouveau code dans la page.
-- **Ajouter un streamer** : bouton **Ajouter un streamer** (barre latérale), ou **Réglages** → **Chaînes suivies**. Tape un pseudo ou colle un lien `twitch.tv/…`, puis **Ajouter**. Avec l'API Twitch renseignée dans les Réglages (Client ID + secret → **Générer un jeton**, valable environ 60 jours), la recherche trouve aussi par nom et indique qui est en direct, avec combien de viewers. **Ajouter plusieurs** prend une liste collée ; la liste des chaînes suivies, en dessous, se filtre et permet d'en retirer. Le bloc **Elles ont raidé tes chaînes** propose des chaînes non suivies d'après les raids reçus.
+- **Ajouter un streamer** : bouton **Ajouter un streamer** (barre latérale), ou **Réglages** → **Chaînes**. Tape un pseudo ou colle un lien `twitch.tv/…`, puis **Ajouter**. Avec l'API Twitch renseignée dans les Réglages (Client ID + secret → **Générer un jeton**, valable environ 60 jours), la recherche trouve aussi par nom et indique qui est en direct, avec combien de viewers. **Ajouter plusieurs** prend une liste collée ; la liste des chaînes suivies, en dessous, se filtre et permet d'en retirer. Le bloc **Suggestions d'après les raids** propose des chaînes non suivies d'après les raids reçus.
 - **Retirer** : clique sur **×**, puis sur **retirer ?**. Le collecteur suit 100 chaînes au maximum. Les changements sont pris en compte dans la minute.
 - **Mode « Ce navigateur »** : sans collecteur, les données sont relevées par la page elle-même, tant qu'elle reste ouverte. Les pseudos y sont aussi remplacés par une empreinte.
 
@@ -65,7 +65,7 @@ Chaque entrée de [CHANGELOG.md](CHANGELOG.md) indique si `schema.sql` doit êtr
 
 ## 5. Stockage et conservation
 
-Supabase gratuit s'arrête à **500 Mo**. Le collecteur avertit dans son journal et sur le tableau de bord dès **400 Mo**. La taille actuelle s'affiche dans **Réglages** → **Source des données**.
+Supabase gratuit s'arrête à **500 Mo**. Le collecteur avertit dans son journal et sur le tableau de bord dès **400 Mo**. La taille actuelle s'affiche dans **Réglages** → **Source et API** → **Source des données**.
 
 Les durées se règlent dans `config.json` :
 
@@ -87,7 +87,7 @@ Les résumés quotidiens, jamais purgés, nourrissent l'historique et les pério
 
 Les durées par défaut sont déjà courtes, et `joursPresence` est à son minimum. Les leviers restants :
 
-- **Suivre moins de chaînes** (**Réglages** → **Chaînes suivies**).
+- **Suivre moins de chaînes** (**Réglages** → **Chaînes** → **Chaînes suivies**).
 - **Reconstruire les index gonflés**. Le ménage ne reconstruit tout seul que les index des colonnes `rev`. Pour les autres (surtout ceux de `presence`, la plus grosse table), suis `scripts/reindex-index-gonfles.sql` dans le **SQL Editor**, une instruction à la fois : jamais le fichier entier. La reconstruction prend de la place le temps de l'opération, et les index peuvent regonfler ensuite.
 - **Passer à une offre payante** de Supabase.
 

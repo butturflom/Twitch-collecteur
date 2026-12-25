@@ -39,7 +39,7 @@ function ChannelPage({ d }: { d: ChannelData }) {
       <div className="pi-r2 pi-cha-id"><Identite d={d} />{d.more.length > 0 && <Autres more={d.more} />}</div>
       <Chiffres d={d} jours={lues.current} />
 
-      <PageTabs pi param={CHANNEL_TABS} label={`Sections de la chaîne ${d.ch.c}`} tabs={[
+      <PageTabs param={CHANNEL_TABS} label={`Sections de la chaîne ${d.ch.c}`} tabs={[
         { id: "voisinage", label: "Voisinage", note: "avec qui elle partage son public, et où vont ses viewers", content: (
           <>
             <Voisines d={d} sizes={tailles.sizes} />

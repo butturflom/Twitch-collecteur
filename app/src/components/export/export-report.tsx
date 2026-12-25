@@ -1,8 +1,8 @@
 // Réglages → Rapports : rapport général en PDF (impression du navigateur) et flux en CSV.
 // Les données sont recalculées au clic pour la période choisie : pas besoin d'avoir ouvert la Vue d'ensemble ou Audiences avant.
 import { useState } from "react"
-import { Button } from "@/components/ui/button"
-import { Download, FileDown } from "lucide-react"
+import { nb } from "@/playful/briques"
+import { Ic } from "@/playful/icones"
 import { usePeriodInfo } from "@/legacy/bridge"
 import { currentData, flowsCsv, printGeneralReport } from "@/lib/export-utils"
 
@@ -25,25 +25,13 @@ export function ExportReportButton() {
   }
 
   return (
-    <div className="grid gap-2">
-      <div className="flex flex-wrap gap-2">
-        <Button size="sm" variant="outline" className="h-8 border-input" onClick={pdf} title="Ouvre l'impression : choisis « Enregistrer en PDF »">
-          <FileDown className="mr-1.5 size-4" />
-          Rapport PDF
-        </Button>
-        <Button size="sm" variant="outline" className="h-8 border-input" onClick={csv} title="Tableur (séparateur ;)">
-          <Download className="mr-1.5 size-4" />
-          Flux en CSV
-        </Button>
+    <>
+      <div className="pi-bts">
+        <button type="button" className="pi-btn pi-vif" onClick={pdf} title="Ouvre l'impression : choisis « Enregistrer en PDF »"><Ic n="doc" />Rapport PDF</button>
+        <button type="button" className="pi-btn pi-clair" onClick={csv} title="Tableur (séparateur ;)"><Ic n="telecharger" />Flux en CSV</button>
       </div>
-      <p className="text-xs text-dusk">
-        Période : {label}. Le PDF s'ouvre dans la fenêtre d'impression : choisis « Enregistrer en PDF ». Le rapport d'un roster s'exporte depuis l'onglet Rosters.
-      </p>
-      {msg && (
-        <p role="status" className="text-xs text-muted-foreground">
-          {msg}
-        </p>
-      )}
-    </div>
+      <p className="pi-note">{nb(`Période : ${label.replace(/\.$/, "")}. Le PDF s'ouvre dans la fenêtre d'impression : choisis « Enregistrer en PDF ». Le rapport d'un roster s'exporte depuis l'onglet Rosters.`)}</p>
+      <p role="status" className="pi-note">{msg}</p>
+    </>
   )
 }

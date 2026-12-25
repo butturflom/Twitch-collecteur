@@ -59,7 +59,7 @@ export function Audiences() {
 
   return (
     <div id="aud-onglets">
-      <PageTabs pi param={AUDIENCES_TABS} label="Sections d’Audiences" aCote={<Plage p={info}>viewers actifs seulement : ceux qui écrivent</Plage>} entete={<Indicateurs o={o} f={f} period={period} />} tabs={[
+      <PageTabs param={AUDIENCES_TABS} label="Sections d’Audiences" aCote={<Plage p={info}>viewers actifs seulement : ceux qui écrivent</Plage>} entete={<Indicateurs o={o} f={f} period={period} />} tabs={[
         { id: "migrations", label: "Migrations", content: <Trajets d={f} period={period} /> },
         { id: "commun", label: "En commun", content: (
           <Commun

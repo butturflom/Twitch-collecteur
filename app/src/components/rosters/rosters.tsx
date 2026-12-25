@@ -192,7 +192,7 @@ export function Rosters() {
 
   return (
     <>
-      <PageTabs pi param={ROSTERS_TABS} label="Sections de Rosters" aCote={<Plage p={period}>audience cumulée de tes groupes de chaînes, sans doublons</Plage>} tabs={[
+      <PageTabs param={ROSTERS_TABS} label="Sections de Rosters" aCote={<Plage p={period}>audience cumulée de tes groupes de chaînes, sans doublons</Plage>} tabs={[
         { id: "mes-rosters", label: "Mes rosters", content: mine },
         { id: "comparateur", label: "Comparateur", content: <Compare chans={chans} ready={ready} /> },
       ]} />

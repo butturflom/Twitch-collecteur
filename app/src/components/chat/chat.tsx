@@ -27,7 +27,7 @@ export function Chat() {
       <div className="pi-ti"><Plage p={period}>ambiance, types de messages, emotes et mots du chat ; participation et modération</Plage></div>
       <div className="pi-r2 pi-chat-id"><Scene d={d} /><Types k={d.kinds} /></div>
       <Tonalites moods={d.moods} />
-      <PageTabs pi param={CHAT_TABS} label="Sections du chat" className="pi-chat-o" tabs={[
+      <PageTabs param={CHAT_TABS} label="Sections du chat" className="pi-chat-o" tabs={[
         { id: "ambiance", label: "Ambiance", note: "ce qui s’écrit, heure par heure, puis les emotes et les mots", content: <Ambiance d={d} /> },
         { id: "comparaison", label: "Comparaison", note: "les chaînes côte à côte", content: <Comparaison d={d} /> },
         { id: "participation", label: "Participation", note: "qui écrit, l’effet de la pub déclarée et la modération", content: <Participation d={d} /> },
