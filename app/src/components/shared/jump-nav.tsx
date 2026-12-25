@@ -8,10 +8,9 @@ export const regionOf = (title: string) => {
   return all.find((e) => e.dataset.jump === title) ?? all.find((e) => e.getAttribute("aria-label") === title) ?? null
 }
 export const behavior = (): ScrollBehavior => (matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth")
-/** Défile jusqu'à la région, placée sous l'en-tête collant, qui cacherait sinon son titre. smooth = false : saut direct. */
+/** Défile jusqu'à la région, à 8 px du haut (l'en-tête défile avec la page depuis la 2.7.0). smooth = false : saut direct. */
 export function scrollUnderHeader(region: Element, smooth = true) {
-  const bar = document.querySelector<HTMLElement>("header.sticky")?.offsetHeight ?? 0
-  window.scrollTo({ top: region.getBoundingClientRect().top + window.scrollY - bar - 8, behavior: smooth ? behavior() : "auto" })
+  window.scrollTo({ top: region.getBoundingClientRect().top + window.scrollY - 8, behavior: smooth ? behavior() : "auto" })
 }
 
 export function JumpPills({ jumps, onJump, className }: { jumps: [string, string][]; onJump: (title: string) => void; className?: string }) {

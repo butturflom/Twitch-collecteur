@@ -23,7 +23,7 @@ export function selectPageTab(param: string, id: string) {
   window.dispatchEvent(new CustomEvent(EVENT, { detail: { param, id } }))
 }
 
-export function PageTabs({ param, label, tabs, aliases = {}, className, vertical }: {
+export function PageTabs({ param, label, tabs, aliases = {}, className, vertical, pi, aCote, entete }: {
   /** Nom du paramètre d'adresse qui porte l'onglet ouvert. */
   param: string
   /** Anciennes valeurs du paramètre → onglet actuel (liens d'avant un renommage). */
@@ -35,6 +35,11 @@ export function PageTabs({ param, label, tabs, aliases = {}, className, vertical
   /** Facultatif (Réglages) : à partir de 1024 px, la liste passe en colonne à gauche du contenu (navigation latérale, flèches Haut et
    *  Bas) ; en dessous, onglets en ligne comme partout. Sans cette prop, rien ne change. */
   vertical?: boolean
+  /** Style de la direction Playful Intelligence (playful/playful.css). Les pages y passent une à une. */
+  pi?: boolean
+  /** Avec « pi » : ce qui suit la liste d'onglets sur sa ligne (la plage couverte), et ce qui reste affiché au-dessus des trois panneaux. */
+  aCote?: ReactNode
+  entete?: ReactNode
 }) {
   const ids = tabs.map((t) => t.id)
   const side = useWide() && !!vertical
@@ -60,6 +65,20 @@ export function PageTabs({ param, label, tabs, aliases = {}, className, vertical
     return () => window.removeEventListener(EVENT, on)
   })
 
+  if (pi) {
+    return (
+      <Tabs.Root value={value} onValueChange={choose} className={className}>
+        <div className="pi-ti">
+          <Tabs.List aria-label={label} className="pi-seg">
+            {tabs.map((t) => <Tabs.Trigger key={t.id} value={t.id}>{t.label}</Tabs.Trigger>)}
+          </Tabs.List>
+          {aCote}
+        </div>
+        {entete}
+        {tabs.map((t) => <Tabs.Content key={t.id} value={t.id} forceMount className="pi-panneau">{t.content}</Tabs.Content>)}
+      </Tabs.Root>
+    )
+  }
   return (
     <Tabs.Root value={value} onValueChange={choose} orientation={side ? "vertical" : "horizontal"} className={cn(side && "grid grid-cols-[13rem_minmax(0,1fr)] items-start gap-8", className)}>
       <Tabs.List aria-label={label} className={cn("flex max-w-full gap-1 overflow-x-auto rounded-xl border border-glass-edge bg-(--glass) p-1 [scrollbar-width:none] sm:inline-flex", side && "sticky top-20 flex-col sm:flex")}>

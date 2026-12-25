@@ -3,7 +3,7 @@ import { Share2, Check } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { usePeriodInfo } from "@/legacy/bridge"
 
-export function ShareButton({ title, kpis }: { title: string; kpis?: { label: string; value: string }[] }) {
+export function ShareButton({ title, kpis, className }: { title: string; kpis?: { label: string; value: string }[]; /** remplace le style par défaut */ className?: string }) {
   const [copied, setCopied] = useState(false)
   const period = usePeriodInfo()
 
@@ -38,7 +38,7 @@ export function ShareButton({ title, kpis }: { title: string; kpis?: { label: st
     <button
       type="button"
       onClick={handleShare}
-      className={cn(
+      className={className ?? cn(
         "ml-auto inline-flex items-center gap-1.5 rounded-md bg-muted/30 px-2.5 py-1.5 text-[12px] font-medium text-muted-foreground transition-colors hover:bg-muted/50 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
       )}
       title="Partager cette analyse"

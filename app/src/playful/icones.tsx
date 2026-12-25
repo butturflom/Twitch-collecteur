@@ -1,0 +1,50 @@
+// Icônes de la direction Playful Intelligence (référence visuelle C, §3.8) : trait rond de 2, une seule forme remplie d'une teinte
+// (--pi-ic, posée par playful.css selon l'endroit). Dessinées pour le projet ; décoratives, le libellé est porté par le bouton.
+import type { ReactNode } from "react"
+
+const TRACES = {
+  grille: <><rect x="3" y="3" width="8" height="9" rx="2.6" className="pi-ic-a"/><rect x="13" y="3" width="8" height="5.5" rx="2.4" className="pi-ic-b"/><rect x="13" y="11" width="8" height="10" rx="2.6" className="pi-ic-a"/><rect x="3" y="15" width="8" height="6" rx="2.4" className="pi-ic-b"/></>,
+  planete: <><circle fill="var(--pi-ic)" cx="12" cy="12" r="6.2"/><path d="M6.3 14.4c-2.7 2-4.2 3.7-3.7 4.6.8 1.3 5.7-.6 11-3.9s8.9-6.9 8.1-8.2c-.5-.8-2.5-.5-5.3.6"/></>,
+  cercles: <><circle fill="var(--pi-ic)" cx="8.7" cy="12" r="6"/><circle fill="var(--pi-ic)" cx="15.3" cy="12" r="6"/></>,
+  gens: <><circle fill="var(--pi-ic)" cx="9" cy="8" r="3.6"/><path fill="var(--pi-ic)" d="M2.5 19.5c0-3.7 2.8-5.7 6.5-5.7s6.5 2 6.5 5.7c0 .6-.4 1-1 1h-11c-.6 0-1-.4-1-1Z"/><path d="M15.8 4.7a3.5 3.5 0 0 1 0 6.6M18.2 14.3c2.1.8 3.4 2.5 3.4 5"/></>,
+  manette: <><path fill="var(--pi-ic)" d="M7.4 7h9.2c2.7 0 4.3 1.8 4.8 4.6l.8 4.2c.4 2.3-2.4 3.6-4 1.9L16 15.4H8l-2.2 2.3c-1.6 1.7-4.4.4-4-1.9l.8-4.2C3.1 8.8 4.7 7 7.4 7Z"/><path d="M8.3 9.6v3.2M6.7 11.2h3.2M15.4 10.2h.01M17.3 12.3h.01"/></>,
+  tele: <><rect fill="var(--pi-ic)" x="2.8" y="7" width="18.4" height="13" rx="3.6"/><path d="m8 2.8 4 4 4-4"/></>,
+  bulle: <><path fill="var(--pi-ic)" d="M6.5 4h11A3.5 3.5 0 0 1 21 7.5v6a3.5 3.5 0 0 1-3.5 3.5H11l-4.6 3.6c-.5.4-1.2 0-1.2-.6V17A3.5 3.5 0 0 1 3 13.5v-6A3.5 3.5 0 0 1 6.5 4Z"/><path d="M8.3 10.5h.01M12 10.5h.01M15.7 10.5h.01" strokeWidth="2.6"/></>,
+  ciseaux: <><circle fill="var(--pi-ic)" cx="6" cy="6.2" r="3"/><circle fill="var(--pi-ic)" cx="6" cy="17.8" r="3"/><path d="M8.6 7.9 20.5 17M8.6 16.1 20.5 7"/></>,
+  reglages: <><path d="M3 7h8M17 7h4M3 17h4M13 17h8"/><circle fill="var(--pi-ic)" cx="14" cy="7" r="3"/><circle fill="var(--pi-ic)" cx="10" cy="17" r="3"/></>,
+  plus: <><path d="M12 5v14M5 12h14" strokeWidth="2.8"/></>,
+  chevron: <><path d="m9 5 7 7-7 7" strokeWidth="3"/></>,
+  bas: <><path d="m6 9 6 6 6-6" strokeWidth="2.6"/></>,
+  haut: <><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5" strokeWidth="3"/></>,
+  menu: <><path d="M4 7h16M4 12h16M4 17h11" strokeWidth="2.6"/></>,
+  lire: <><path d="M7 4.8v14.4c0 .9 1 1.4 1.7.9l10.3-7.2c.6-.4.6-1.4 0-1.8L8.7 3.9C8 3.4 7 3.9 7 4.8Z" fill="currentColor"/></>,
+  stop: <><rect x="6" y="6" width="12" height="12" rx="3" fill="currentColor"/></>,
+  barres: <><rect x="3" y="12" width="4.6" height="9" rx="1.8" fill="var(--pi-ic)"/><rect x="9.7" y="7.5" width="4.6" height="13.5" rx="1.8" fill="var(--pi-ic)"/><rect x="16.4" y="3" width="4.6" height="18" rx="1.8" fill="var(--pi-ic)"/></>,
+  info: <><circle cx="12" cy="12" r="9"/><path d="M12 11.5V16M12 8h.01" strokeWidth="2.4"/></>,
+  courbe: <><path d="m3.5 16 5-5.5 4.5 3.5L20.5 6" strokeWidth="2.6"/></>,
+  table: <><rect x="3.5" y="4.5" width="17" height="15" rx="3"/><path d="M3.5 10h17M10 10v9.5"/></>,
+  fleche: <><path d="M5 12h13M12.5 6l6 6-6 6" strokeWidth="2.6"/></>,
+  monte: <><circle cx="12" cy="12" r="9.3" fill="var(--pi-ic)"/><path d="m7 14.5 3.5-3.5 2.5 2.3L17 9M13.6 8.8H17v3.4"/></>,
+  cible: <><circle cx="12" cy="12" r="9.3" fill="var(--pi-ic)"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1" fill="currentColor"/></>,
+  croix: <><path d="M6 6l12 12M18 6 6 18" strokeWidth="2.8"/></>,
+  trophee: <><path fill="var(--pi-ic)" d="M7 4h10v6.2a5 5 0 0 1-10 0V4Z"/><path d="M7 5.8H3.8c0 3.2 1.2 5 3.6 5.3M17 5.8h3.2c0 3.2-1.2 5-3.6 5.3M12 15.2v3.3M8.2 20.5h7.6"/></>,
+  montee: <><path d="M3.5 17.5 9.5 11l4 4 7-8.5M15.5 6.5h5v5"/></>,
+  baisse: <><path d="M3.5 6.5 9.5 13l4-4 7 8.5M15.5 17.5h5v-5"/></>,
+  partage: <><circle cx="6" cy="12" r="2.8"/><circle cx="17.5" cy="5.8" r="2.8"/><circle cx="17.5" cy="18.2" r="2.8"/><path d="m8.5 10.7 6.5-3.5M8.5 13.3l6.5 3.5"/></>,
+  alerte: <><path d="M12 4 21 19.5H3L12 4ZM12 10v4.2M12 17h.01"/></>,
+  coche: <><path d="m5 12.5 4.5 4.5L19 7.5" strokeWidth="3"/></>,
+  soleil: <><circle cx="12" cy="12" r="4.2" fill="var(--pi-ic)"/><path d="M12 2.8v2M12 19.2v2M2.8 12h2M19.2 12h2M5.5 5.5l1.4 1.4M17.1 17.1l1.4 1.4M5.5 18.5l1.4-1.4M17.1 6.9l1.4-1.4"/></>,
+  lune: <><path fill="var(--pi-ic)" d="M20 14.2A8.3 8.3 0 1 1 9.8 4a6.7 6.7 0 0 0 10.2 10.2Z"/></>,
+  ecran: <><rect fill="var(--pi-ic)" x="3" y="4.5" width="18" height="12" rx="2.6"/><path d="M8.5 20h7M12 16.5V20"/></>,
+} satisfies Record<string, ReactNode>
+
+export type NomIcone = keyof typeof TRACES
+
+/** vif : violet d'accent et remplissage clair, pour les titres de bloc. */
+export function Ic({ n, vif, className }: { n: NomIcone; vif?: boolean; className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={[vif && "pi-ic-vif", className].filter(Boolean).join(" ") || undefined}>
+      {TRACES[n]}
+    </svg>
+  )
+}

@@ -1,4 +1,4 @@
-# Prototype OPT-T5 : page « Par chaîne » en clair et en sombre
+# Prototype des thèmes : les pages en clair et en sombre (OPT-T5, puis D24-4)
 
 Prototype isolé, jetable (SUIVI.md D22-2). Il réutilise les vrais composants du tableau de bord avec les données fictives de la démo.
 Rien de ce dossier n'entre dans `twitch-overlap.html`.
@@ -10,8 +10,8 @@ cd app
 npx vite build --config src/dev/t5-par-chaine/vite.config.ts
 ```
 
-Sortie : `src/dev/t5-par-chaine/dist/index.html` (non versionnée), à ouvrir en double-clic. Sélecteur de thème en bas de page
-(Clair, Sombre, Système ; système par défaut, rien n'est enregistré). `?theme=clair|sombre|systeme` force le choix au chargement.
+Sortie : `src/dev/t5-par-chaine/dist/index.html` (non versionnée), à ouvrir en double-clic. Sélecteur de thème en bas du menu
+depuis la 2.7.0, celui de l'application (Clair, Sombre, Système ; système par défaut, rien n'est enregistré). `?theme=clair|sombre|systeme` force le choix au chargement.
 
 ## Critères go / no-go (écrits avant la construction, le 22/12)
 
@@ -175,3 +175,9 @@ en sombre : à 320 px l'infobulle d'une courbe peut dépasser le bord du graphiq
 de l'application montre là de vrais noms de chaînes (anomalie OPT-A1) ; le prototype garde sa liste fictive (orbitale, perseide, cassiope,
 novae). Rien n'est enregistré : stockage en mémoire, réseau coupé ; « Générer un jeton » échoue donc volontairement, sans requête. Ne saisis
 pas de vraie clé. Mêmes mesures et mêmes résultats qu'au lot précédent ; à 320 px les trois onglets défilent de 10 px (identique en sombre).
+
+## Menu, en-tête et Vue d'ensemble d'après la version C (2.7.0, D24-4, 25/12)
+
+Le prototype montre le menu, l'en-tête et la **Vue d'ensemble** Playful Intelligence, en clair et en sombre ; les autres pages gardent leur
+contenu actuel dans ce cadre, et la **Carte** reste grisée. L'ancienne barre du bas est retirée : le choix du thème est celui du menu.
+Mesures de ce lot, faites en démo dans les deux thèmes : `CHANGELOG.md`, « Tableau de bord 2.7.0 ».

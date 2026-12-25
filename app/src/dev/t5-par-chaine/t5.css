@@ -1,35 +1,19 @@
-/* Prototype OPT-T5. Ici seulement la barre du sélecteur (classes t5-, écrites à la main) ; le thème clair est dans
-   themes/clair-candidat.css et les composants (OPT-T6). Aucune règle ne change le thème sombre. */
+/* Prototype des thèmes. Les styles viennent de l'application ; ici, seulement le message du prototype et les entrées grisées. */
 @import "../../index.css";
+@import "../../playful/playful.css";
 @import "../../themes/clair-candidat.css";
+@import "../../themes/playful-clair.css";
 @source "../..";
 
-/* ---------- barre du prototype ---------- */
-body { padding-bottom: 72px; }
-.t5-barre {
-  position: fixed; bottom: 0; left: 0; right: 0; z-index: 25; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 16px;
-  min-height: 60px; padding: 8px 12px; background: var(--surface-raised); border-top: 1px solid var(--border-field); color: var(--text-primary);
-  font: 500 13px/1.3 var(--font-sans, Inter, sans-serif);
+.t5-note {
+  position: fixed; bottom: 16px; left: 50%; z-index: 60; margin: 0; padding: 12px 20px; transform: translateX(-50%); border-radius: 22px;
+  background: #1c0f55; color: #fff; font: 700 14px/1.3 var(--pi-texte); box-shadow: 0 8px 24px rgba(10, 2, 50, .45);
 }
-@media (min-width: 1024px) { .t5-barre { left: 248px; justify-content: space-between; padding-inline: 28px; } }
-.t5-titre { margin: 0; font-size: 12px; color: var(--text-secondary); }
-@media (max-width: 599px) { .t5-titre { display: none; } }
-.t5-choix { display: flex; align-items: center; gap: 4px; margin: 0; padding: 0; border: 0; min-width: 0; }
-.t5-cache { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-.t5-legende { margin-right: 6px; }
-.t5-choix label { position: relative; cursor: pointer; }
-.t5-choix input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
-.t5-choix label span { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border: 1px solid var(--border-field); border-radius: 10px; }
-.t5-choix input:checked + span { border: 2px solid var(--action-primary); padding: 0 13px; font-weight: 700; }
-.t5-choix input:focus-visible + span { outline: 2px solid var(--ring, var(--action-primary)); outline-offset: 2px; }
-.t5-note { margin: 0; width: 100%; text-align: center; font-size: 12px; color: var(--text-secondary); }
 .t5-note:empty { display: none; }
 
 /* pages pas encore reprises : grisées dans la navigation, sans effet */
 aside nav button[aria-disabled="true"] { opacity: 0.4; cursor: default; }
 aside nav button[aria-disabled="true"]:hover { background: transparent; }
 
-/* ---------- thème clair : la barre du prototype est une surface du cadre (data-surface="chrome"), le reste vient de la feuille ---------- */
-:root[data-theme="clair"] .t5-barre { --text-secondary: var(--clair-lat-texte); --border-field: var(--clair-lat-bord); --surface-raised: var(--clair-lat); }
-[data-theme="clair"] .t5-choix input:checked + span { background: var(--clair-action); border-color: #fff; }
-[data-theme="clair"] .t5-choix input:focus-visible + span { outline: 2px solid #fff; outline-offset: 2px; }
+/* La démo n'écoute rien : l'ancien code laisserait gris le point de « Collecteur en ligne ». */
+.pi-etat #dot { background: var(--pi-en-ligne); }
