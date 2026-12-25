@@ -14,9 +14,9 @@ const demande = new URLSearchParams(location.search)
 /** Les pages déjà reprises en clair, avec le paramètre d'adresse de leurs onglets. Les autres restent grisées dans la navigation. */
 const PAGES = { overview: ["ensemble", "Vue d'ensemble"], game: ["jeu", "Par jeu"], clip: ["clip", "Clip"], chat: ["chat", "Chat"], audiences: ["audiences", "Audiences"], rosters: ["rosters", "Rosters"], channel: ["profil", "Par chaîne"], settings: ["reglages", "Réglages"] } as const
 type Page = keyof typeof PAGES
-// ?page=… ou le paramètre d'un onglet choisit la page ; sans rien, Chat
+// ?page=… ou le paramètre d'un onglet choisit la page ; sans rien, Clip
 const page: Page = (Object.keys(PAGES) as Page[]).find((p) => demande.get("page") === p)
-  ?? (Object.keys(PAGES) as Page[]).find((p) => demande.has(PAGES[p][0])) ?? "chat"
+  ?? (Object.keys(PAGES) as Page[]).find((p) => demande.has(PAGES[p][0])) ?? "clip"
 
 // même préparation que la vitrine : aucun réglage lu par l'ancien code, réseau externe coupé ; puis adresse sur la page d'ouverture
 installVitrine()

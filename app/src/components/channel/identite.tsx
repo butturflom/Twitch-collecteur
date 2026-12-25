@@ -49,7 +49,7 @@ export function Identite({ d }: { d: ChannelData }) {
         <h2 data-long={ch.c.length > 14 ? "" : undefined}>{ch.c}</h2>
         <Etat d={d} />
         <div className="pi-actions">
-          <ChannelSwitcher pi list={d.list} current={ch.c} />
+          <ChannelSwitcher list={d.list} current={ch.c} />
           {/* vitrine : aucun lien vers Twitch (un nom fictif pourrait coïncider avec un vrai compte) */}
           {!VITRINE && <a href={`https://www.twitch.tv/${encodeURIComponent(ch.c)}`} target="_blank" rel="noopener" className="pi-btn pi-clair">Ouvrir sur Twitch<Ic n="sortir" /></a>}
         </div>
