@@ -1243,6 +1243,17 @@ La page Clip prend le nouvel habillage « Playful Intelligence », d'après sa m
 - **Thème clair** : repris d'après C, toujours désactivé en production. En démo : `?demo=clip&theme=clair`.
 - **Poids** : `twitch-overlap.html` passe de 2,78 à 2,93 Mo (quatre images de plus).
 
+## Tableau de bord 2.16.0 (26/12/2026)
+
+Le thème clair est disponible, à la demande de l'utilisateur (D25-10). Rien d'autre ne change : aucun calcul ni requête modifié. **`schema.sql` n'est pas à rejouer** ; collecteur inchangé.
+
+- **Choix du thème** : Clair, Sombre ou Système, en bas du menu, sur ordinateur et sur téléphone. Le choix est gardé dans ce navigateur.
+- **Sombre au départ** : tant qu'on n'a rien choisi, le tableau de bord reste sombre, même sur un ordinateur réglé en clair (avant, il était prévu de suivre le système).
+- **Ce qui reste sombre dans les deux thèmes** : le ciel de la Carte, les images de « Partager cette vue » et les rapports.
+- **Contrôlé dans le fichier publié** : huit pages en sombre, sans données, identiques au pixel près à la 2.15.0, hors du menu ; toutes les pages ouvertes en clair sans erreur ; le thème choisi est posé avant le premier affichage du contenu, donc sans éclair sombre.
+- **Outil** : `verifier:vitrine` cherchait un nom de démonstration disparu depuis la 2.14.0 et échouait à tort ; il cherche maintenant celui qui le remplace.
+- **Poids** : `twitch-overlap.html` passe de 3,18 à 4,65 Mo (les illustrations du thème clair).
+
 ## Tableau de bord 2.15.0 (25/12/2026)
 
 La Carte prend le nouvel habillage « Playful Intelligence », d'après sa maquette validée (`design/oads/REFERENCE-VISUELLE-C.md`, §4 octies). C'est la dernière page. Mêmes données, même disposition, même moteur : aucun calcul ni requête modifié. **`schema.sql` n'est pas à rejouer** ; collecteur inchangé.

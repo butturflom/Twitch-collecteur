@@ -1,6 +1,6 @@
 // Couleurs des chaînes selon le thème (OPT-T6). Les couleurs viennent de l'ancien code (palette PAL) et sont faites pour un fond
-// sombre ; en clair on les assombrit à la source, à l'affichage, sans toucher aux calculs ni aux données. En sombre (seul rendu en
-// production) la couleur est rendue telle quelle, sans aucune transformation. Les planètes (images) gardent leur couleur.
+// sombre ; en clair on les assombrit à la source, à l'affichage, sans toucher aux calculs ni aux données. En sombre
+// la couleur est rendue telle quelle, sans aucune transformation. Les planètes (images) gardent leur couleur.
 import { useSyncExternalStore } from "react"
 import { CHAINE_CLAIR } from "./jetons.ts"
 

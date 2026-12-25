@@ -4,7 +4,7 @@
    §4 quater Par chaîne, §4 quinquies Par jeu, §4 sexies Chat, §4 septies Trafic, Hall of Fame, Clip et Réglages).
 
    - Tout est préfixé « pi- » : l'accueil sans données (components/landing/), pas repris, garde ses styles (index.css).
-   - Les jetons --pi-* ci-dessous sont le thème sombre, le seul rendu en production. Le clair ne redéfinit que ces jetons, dans
+   - Les jetons --pi-* ci-dessous sont le thème sombre, celui de départ. Le clair ne redéfinit que ces jetons, dans
      themes/playful-clair.css (chargée avec le thème clair, voir main.tsx) ; aucune autre règle n'y est.
    - Unité : --u remplace le rem de la maquette (tout grandit avec la fenêtre), sans toucher au rem des autres pages.
    - Aucun texte sous 12 px, aucune zone cliquable sous 36 px (D22-11).

@@ -1,6 +1,5 @@
-/* Thème clair CANDIDAT, force « Vif » (OPT-T6 ; choix de l'utilisateur, SUIVI.md D22-3 et D22-4). Statut T : rien n'est validé à
-   l'écran (réserve R3) ni mis en production. Chargé seulement selon lib/theme.ts : absent du build tant que
-   THEME_CLAIR_EN_PRODUCTION vaut false. Base : l'OADS (FND-02 et FND-03 F03) ; « Vif » s'en écarte à la demande de l'utilisateur
+/* Thème clair, force « Vif » (OPT-T6 ; SUIVI.md D22-3 et D22-4), remplacée par la version C pour les pages (D22-9, playful-clair.css).
+   Le fichier garde son nom d'origine. En production depuis D25-10, avec playful-clair.css. Base : l'OADS (FND-02 et FND-03 F03) ; « Vif » s'en écarte à la demande de l'utilisateur
    (fond violet soutenu, au lieu du violet désaturé F03). « Par chaîne » (OPT-T6), « Audiences », « Par jeu », « Clip », « Chat », « Rosters », « Vue d'ensemble » et « Réglages » (OPT-T7) et le cadre
    (barre latérale, haut de page) sont repris.
 

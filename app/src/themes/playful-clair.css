@@ -1,6 +1,6 @@
 /* Thème clair de la direction Playful Intelligence (référence visuelle C, validée : D22-9). Seulement des jetons --pi-*, dont les
-   valeurs sombres et l'usage sont dans playful/playful.css. Importée avec clair-candidat.css par main.tsx : hors du fichier publié
-   tant que THEME_CLAIR_EN_PRODUCTION vaut false. */
+   valeurs sombres et l'usage sont dans playful/playful.css. Importée avec clair-candidat.css par main.tsx, et choisie en bas
+   du menu (lib/theme.ts, D25-10). */
 :root[data-theme="clair"] {
   --pi-ink: #0f0545;
   --pi-ink2: #46376f;

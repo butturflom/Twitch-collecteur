@@ -21,7 +21,7 @@ const NORMAL = path.join(RACINE, "dist")
 const DELAI = 30_000
 const DELAI_TOTAL = 180_000
 // Chaînes propres à src/dev/demo.ts : si l'une d'elles est dans le build normal, la démo y est entrée.
-const MARQUEURS_DEMO = ["voisine_demo_", "Roster de démo", "chaine_demo_", "pulsar_fm"]
+const MARQUEURS_DEMO = ["voisine_demo_", "Roster de démo", "planete_", "pulsar_fm"]
 
 // Liste noire (f) : rien de tout cela ne doit être visible dans la vitrine. Noms de vrais streamers (y compris ceux qu'on a retirés « par
 // prudence »), jeux et emotes réels, liens et marques de Twitch, outil de base de données. Le mot « Twitch » seul n'y est pas : le bandeau
