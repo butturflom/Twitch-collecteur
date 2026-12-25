@@ -7,7 +7,7 @@ import { Tabs } from "radix-ui"
 import { cn } from "@/lib/utils"
 import { useWide } from "@/lib/use-phone"
 
-export interface PageTab { id: string; label: string; content: ReactNode }
+export interface PageTab { id: string; label: string; content: ReactNode; /** avec « pi » : ce que montre l'onglet, à côté de la liste quand il est ouvert */ note?: string }
 
 const EVENT = "to2:page-tab"
 
@@ -66,6 +66,7 @@ export function PageTabs({ param, label, tabs, aliases = {}, className, vertical
   })
 
   if (pi) {
+    const note = tabs.find((t) => t.id === value)?.note
     return (
       <Tabs.Root value={value} onValueChange={choose} className={className}>
         <div className="pi-ti">
@@ -73,6 +74,7 @@ export function PageTabs({ param, label, tabs, aliases = {}, className, vertical
             {tabs.map((t) => <Tabs.Trigger key={t.id} value={t.id}>{t.label}</Tabs.Trigger>)}
           </Tabs.List>
           {aCote}
+          {note && <p className="pi-ti-note">{note}</p>}
         </div>
         {entete}
         {tabs.map((t) => <Tabs.Content key={t.id} value={t.id} forceMount className="pi-panneau">{t.content}</Tabs.Content>)}

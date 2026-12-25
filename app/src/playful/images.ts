@@ -5,11 +5,13 @@ import { useClair } from "@/lib/teinte"
 import logo from "@/assets/playful/logo.webp"
 import aimant from "@/assets/playful/nuit/aimant.webp"
 import anneaux from "@/assets/playful/nuit/anneaux.webp"
+import antenne from "@/assets/playful/nuit/antenne.webp"
 import beans from "@/assets/playful/nuit/beans.webp"
 import bouclier from "@/assets/playful/nuit/bouclier.webp"
 import bulle from "@/assets/playful/nuit/bulle.webp"
 import cadeau from "@/assets/playful/nuit/cadeau.webp"
 import chrono from "@/assets/playful/nuit/chrono.webp"
+import coeur from "@/assets/playful/nuit/coeur.webp"
 import double from "@/assets/playful/nuit/double.webp"
 import equipage from "@/assets/playful/nuit/equipage.webp"
 import etoile from "@/assets/playful/nuit/etoile.webp"
@@ -34,8 +36,9 @@ import soucoupe from "@/assets/playful/nuit/soucoupe.webp"
 import souvent from "@/assets/playful/nuit/souvent.webp"
 import trophee from "@/assets/playful/nuit/trophee.webp"
 import tv from "@/assets/playful/nuit/tv.webp"
+import veille from "@/assets/playful/nuit/veille.webp"
 
-const NUIT = { aimant, anneaux, beans, bouclier, bulle, cadeau, chrono, fusee, gemme, micro, anneau, anneauGrand, corps0, corps1, corps1Grand, corps2, scene, trophee, tv, etoile, marcheur, megaphone, nuage, raid, saut, seule, souvent, double, equipage, somme, soucoupe }
+const NUIT = { aimant, anneaux, beans, bouclier, bulle, cadeau, chrono, fusee, gemme, micro, anneau, anneauGrand, corps0, corps1, corps1Grand, corps2, scene, trophee, tv, etoile, marcheur, megaphone, nuage, raid, saut, seule, souvent, double, equipage, somme, soucoupe, antenne, coeur, veille }
 
 export type Images = typeof NUIT
 export type NomObjet = keyof Images

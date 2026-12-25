@@ -137,14 +137,14 @@ export function useCadre<T extends HTMLElement = HTMLDivElement>() {
   return [ref, t] as const
 }
 
-/** Courbe « tube » : trait foncé dessous, trait vif, reflet. */
-export function Tube({ d, l }: { d: string; l: number }) {
+/** Courbe « tube » : trait foncé dessous, trait vif, reflet. or : la seconde série d'un graphique, en jaune. */
+export function Tube({ d, l, or }: { d: string; l: number; or?: boolean }) {
   const t = { d, fill: "none", strokeLinejoin: "round", strokeLinecap: "round" } as const
   return (
     <>
-      <path {...t} stroke="var(--pi-tube-ombre)" strokeWidth={l} transform={`translate(0 ${l * 0.22})`} />
-      <path {...t} stroke="var(--pi-tube)" strokeWidth={l * 0.86} />
-      <path {...t} stroke="var(--pi-tube-reflet)" strokeWidth={l * 0.24} transform={`translate(0 ${-l * 0.2})`} />
+      <path {...t} stroke={or ? "#b97a00" : "var(--pi-tube-ombre)"} strokeWidth={l} transform={`translate(0 ${l * 0.22})`} />
+      <path {...t} stroke={or ? "#ffb905" : "var(--pi-tube)"} strokeWidth={l * 0.86} />
+      <path {...t} stroke={or ? "#ffe48a" : "var(--pi-tube-reflet)"} strokeWidth={l * 0.24} transform={`translate(0 ${-l * 0.2})`} />
     </>
   )
 }
@@ -153,7 +153,8 @@ type Point = [number, number]
 export const doux = (P: Point[], k = 0.12) => P.map((p, i) => {
   if (!i) return `M${p[0]} ${p[1]}`
   const a = P[i - 2] ?? P[i - 1], b = P[i - 1], n = P[i + 1] ?? p
-  return `C${b[0] + (p[0] - a[0]) * k} ${b[1] + (p[1] - a[1]) * k} ${p[0] - (n[0] - b[0]) * k} ${p[1] - (n[1] - b[1]) * k} ${p[0]} ${p[1]}`
+  const entre = (y: number) => Math.min(Math.max(y, Math.min(b[1], p[1])), Math.max(b[1], p[1])) // la courbe ne dépasse jamais les deux valeurs qu'elle relie
+  return `C${b[0] + (p[0] - a[0]) * k} ${entre(b[1] + (p[1] - a[1]) * k)} ${p[0] - (n[0] - b[0]) * k} ${entre(p[1] - (n[1] - b[1]) * k)} ${p[0]} ${p[1]}`
 }).join("")
 
 /** Haut d'axe « rond », juste au-dessus du maximum : les quatre graduations tombent sur des valeurs lisibles. */

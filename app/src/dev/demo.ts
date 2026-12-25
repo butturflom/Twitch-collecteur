@@ -295,9 +295,22 @@ function livesDemo(c: string): LiveRun[] | null {
   return [...same, ...past]
 }
 
+/** Par chaîne : une série par minute pendant les lives donnés, coupée entre deux lives et pendant « sourd » (écoute arrêtée). */
+function serieLives(lives: LiveRun[], base: number, bruit: number, sourd: [number, number][] = []): [number, number | null][] {
+  const pts: [number, number | null][] = []
+  for (const l of [...lives].sort((a, b) => a.s - b.s)) {
+    for (let t = l.s, i = 0; t <= l.e; t += MIN, i++) {
+      if (sourd.some(([a, b]) => t >= a && t < b)) { pts.push([t, null]); continue }
+      const entree = Math.min(1, 0.35 + i / 24), vague = 1 + 0.09 * Math.sin(i / 41) + bruit * (0.3 * Math.sin(i / 7) * Math.sin(i / 2.3) + (i % 37 === 20 ? 0.8 : 0))
+      pts.push([t, Math.max(0, Math.round(base * entree * vague))])
+    }
+    pts.push([l.e + MIN, null])
+  }
+  return pts
+}
+
 function channelDemo(c: string): ChannelData {
   const cat = catOf(c), color = cat.color
-  const i = Math.max(0, CAT.indexOf(cat))
   const f = echelle = cat.avg / 13900 // échelle de la chaîne par rapport à orbitale, dont les chiffres ci-dessous sont la référence
   const now = Date.now()
   const day = liveDayDemo(liveParam() ?? (cat.v != null ? "encours" : "termine"))
@@ -306,25 +319,28 @@ function channelDemo(c: string): ChannelData {
   const who = (x: string, col: string) => ({ c: x, color: col, img: "" })
   // voisines : les chaînes du même groupe de la Carte d'abord
   const near = CAT.filter((x) => x.c !== c).sort((a, b) => Number(b.grp === cat.grp) - Number(a.grp === cat.grp))
-  const hours = Array.from({ length: 24 }, (_, h) => ({ k: h + "h", lbl: `${h}h – ${h + 1}h`, v: Math.round(400 + 2600 * Math.max(0, Math.sin((h - 12) / 4))) }))
+  const hours = Array.from({ length: 24 }, (_, h) => ({ k: h + "h", lbl: `${h}h – ${h + 1}h`, v: inLive ? (h >= new Date(day.today[0]?.s ?? now).getHours() && h <= new Date().getHours() ? Math.round(14500 * f * (1 + 0.25 * Math.sin(h * 1.7))) : 0) : Math.round(21000 * f * Math.max(0, Math.sin((h - 13) / 3.6))) }))
   // « Recommandations de raid » : &reco=peu (en direct, pas assez de données), =vide (aucune cible), =sansapi (bloc seul, sans API)
   const reco = new URLSearchParams(location.search).get("reco")
   // rang dans « Communautés investies » : &rang=non (chaîne non classée), =filtre (filtre de langue actif)
   const rang = new URLSearchParams(location.search).get("rang")
   const rank = rang === "non" ? "non classée : moins de 10 minutes de live, moins de 50 viewers en moyenne" : rang === "filtre" ? "1re sur 12 chaînes classées (filtre Francophones)" : "3e sur 42 chaînes classées"
+  // courbes : pendant les lives du jour, ou ceux des derniers jours sur une période plus longue ; 12 minutes d'écoute manquées
+  const passes = inLive ? [] : [1, 2].map((k) => runDemo(new Date().setHours(18, 6 + 9 * k, 0, 0) - k * 86400000, 190 + 20 * k))
+  const lives = [...day.today, ...passes], sourd: [number, number][] = lives[0]?.dur ? [[lives[0].s + 70 * MIN, lives[0].s + 82 * MIN]] : []
   return {
     ch: { ...who(c, color), langs: ["fr"], live, game: live ? cat.game : "", title: live ? `${cat.game} avec la commu, on vise le sommet` : "", viewers: live ? cat.v : null, since: live ? "18h02" : "" },
     list: CAT.map((x) => ({ ...who(x.c, x.color), live: x.v != null })),
     live: day, gamesInLive: inLive,
     main: [
       { label: "Viewers actifs uniques", value: fmt(6210 * f) },
-      { label: "Messages", value: fmt(98432 * f), hint: "61,3 msg/min sur les minutes avec message", trendLabel: "courbe par heure", trend: [8, 12, 9, 14, 22, 31, 27, 35, 41, 38, 46, 52] },
+      { label: "Messages", value: fmt(98432 * f), hint: (245.5 * f).toFixed(1).replace(".", ",") + " msg/min sur les minutes avec message", trendLabel: "courbe par heure", trend: [8, 12, 9, 14, 22, 31, 27, 35, 41, 38, 46, 52] },
       ...(inLive ? [] : [{ label: "Viewers max", value: fmt(16204 * f), hint: "moyenne : " + fmt(cat.avg) }]),
-      { label: "Écrivent chaque minute", value: "3,1 %", hint: "29,6 msg/min pour 1\u00a0000 viewers · " + rank },
+      { label: "Écrivent chaque minute", value: "3,1 %", hint: "17,7 msg/min pour 1\u00a0000 viewers · " + rank },
       { label: "Followers", value: fmt(cat.fol), hint: "1,3 % en moyenne devant le live" },
     ],
     more: [
-      { label: "Interactions", value: "12 %", hint: "55 % de réactions · détail plus bas" },
+      { label: "Interactions", value: "12 %", hint: "55 % de réactions · détail dans Chat" },
       { label: "Viewers actifs fidèles", value: "38 %", hint: "revenus sur 2 jours ou plus" },
       { label: "Messages du top 10 %", value: "47 %", hint: "concentration du chat" },
       { label: "Premiers messages", value: "812", hint: "nouveaux venus dans le chat" },
@@ -344,7 +360,7 @@ function channelDemo(c: string): ChannelData {
     // &also=petit : petite chaîne (6 viewers actifs), un viewer sur 6 = 17 % : le pourcentage ne doit pas s'afficher
     ...(new URLSearchParams(location.search).get("also") === "petit"
       ? { alsoBase: 6, also: near.slice(0, 3).map((x, k) => ({ ...who(x.c, x.color), share: [2 / 6, 1 / 6, 1 / 6][k], n: [2, 1, 1][k] })) }
-      : { alsoBase: Math.round(6210 * f), also: near.slice(0, 3).map((x, k) => ({ ...who(x.c, x.color), share: [0.21, 0.12, 0.05][k], n: [1304 * f, 745 * f, 310 * f].map(Math.round)[k] })) }),
+      : { alsoBase: Math.round(6210 * f), also: near.slice(0, 8).map((x, k) => { const share = [0.21, 0.13, 0.12, 0.102, 0.064, 0.05, 0.031, 0.012][k]; return { ...who(x.c, x.color), share, n: Math.round(6210 * f * share) } }) }),
     games: [{ g: "Astro Tactique", hours: 21.5 }, { g: "Discussion", hours: 8.2 }, { g: "Arène Stellaire", hours: 3.1 }],
     raids: reco === "vide" ? [] : live && reco !== "peu" && reco !== "sansapi" ? [
       { to: who(near[0].c, near[0].color), name: near[0].c, live: near[0].v != null, score: 87, viewers: Math.round(1304 * f), share: 21, organicAB: Math.round(612 * f) },
@@ -352,8 +368,8 @@ function channelDemo(c: string): ChannelData {
       { to: who(near[2].c, near[2].color), name: near[2].c, live: near[2].v != null, score: 42, viewers: Math.round(310 * f), share: 5, organicAB: Math.round(92 * f) },
     ] : null,
     raidsKey: "demo",
-    msgChart: spec([{ name: c, c, color, pts: series(i, 60 * f, now) }], { unit: " msg/min" }),
-    viewerChart: spec([{ name: c, c, color, pts: series(i, 6000 * f, now) }], { unit: " viewers" }),
+    msgChart: spec([{ name: c, c, color, pts: serieLives(lives, 240 * f, 1, sourd) }].filter((x) => x.pts.length), { unit: " msg/min", gaps: sourd }),
+    viewerChart: spec([{ name: c, c, color, pts: serieLives(lives, 12600 * f, 0.08) }].filter((x) => x.pts.length), { unit: " viewers" }),
     hourChart: { items: hours, color, unit: " messages" },
   }
 }
@@ -744,13 +760,16 @@ function historyDemo(c: string, n: number): ChannelHistory {
   const k = Math.max(0.35, catOf(c).avg / 6000)
   const days = Array.from({ length: n }, (_, i) => {
     const t = new Date(Date.now() - (n - i) * 86400000), wk = [0, 6].includes(t.getDay()) ? 1.35 : 1
-    const base = (3000 + 900 * k) * (0.8 + (i / n) * 0.5) * wk
-    const avg = Math.round(base), chatters = Math.round(base * 0.32)
-    return { d: t.toLocaleDateString("sv-SE"), chatters, msgs: chatters * 14, mins: 240 + ((i * 37) % 200), peak: Math.round(avg * 1.6), avg, out: Math.round(chatters * 0.08), in: Math.round(chatters * 0.07) }
+    const base = catOf(c).avg * (0.62 + (i / n) * 0.24) * wk
+    const avg = Math.round(base), chatters = Math.round(base * 0.44)
+    return { d: t.toLocaleDateString("sv-SE"), chatters, msgs: chatters * 14, mins: 240 + ((i * 37) % 200), peak: Math.round(avg * (1.14 + ((i * 7) % 5) / 40)), avg, out: Math.round(chatters * 0.08), in: Math.round(chatters * 0.07) }
   })
   const who = (x: string, col: string, n2: number, raid: number) => ({ c: x, color: col, img: "", n: n2, raid })
   const o = CAT.filter((x) => x.c !== c).sort((a, b) => Number(b.grp === catOf(c).grp) - Number(a.grp === catOf(c).grp))
-  return { days, out: [who(o[0].c, o[0].color, Math.round(612 * k), 0), who(o[1].c, o[1].color, Math.round(310 * k), 48), who(o[2].c, o[2].color, Math.round(120 * k), 0)], in: [who(o[1].c, o[1].color, Math.round(540 * k), 0), who(o[3].c, o[3].color, Math.round(204 * k), 120)] }
+  // une journée absente des résumés, et deux sans aucun viewer relevé : les courbes par jour doivent le dire, pas tomber à zéro
+  if (n > 12) { for (const x of [days[n - 6], days[n - 7]]) { x.peak = 0; x.avg = 0; x.chatters = Math.round(x.chatters / 7) } days.splice(n - 14, 1) }
+  const vers = (ns: number[], de: number, raids: number[]) => ns.map((v, i) => who(o[(i + de) % o.length].c, o[(i + de) % o.length].color, Math.max(1, Math.round(v * k)), raids.includes(i) ? 48 : 0))
+  return { days, out: vers([612, 540, 310, 204, 120, 43], 0, [1]), in: vers([540, 320, 204, 160, 90], 1, [0, 3]) }
 }
 
 // Viewers uniques sur 7, 30 ou 90 jours (esquisses HyperLogLog) : valeurs fictives, la réunion est plus petite que la somme (chevauchement)
@@ -836,9 +855,15 @@ export function installDemo() {
     if (!window.renderOverview) return
     clearInterval(id)
     window.renderOverview = () => window.dispatchEvent(new CustomEvent("legacy:overview", { detail: many(chatZero(demo())) }))
+    // la liste de l'ancien code ne connaît pas toutes les chaînes fictives : celle qu'on vient d'ouvrir (data-open) passe devant
+    let ouverte = ""
+    document.addEventListener("click", (e) => {
+      const c = (e.target as Element).closest?.<HTMLElement>("[data-open]")?.dataset.open
+      if (c) ouverte = CAT.some((x) => x.c === c) ? c : ""
+    }, true)
     window.renderChannel = () => {
       const sel = document.getElementById("chanSel") as HTMLSelectElement | null
-      window.dispatchEvent(new CustomEvent("legacy:channel", { detail: channelDemo(sel?.value || CAT[0].c) }))
+      window.dispatchEvent(new CustomEvent("legacy:channel", { detail: channelDemo(ouverte || sel?.value || CAT[0].c) }))
     }
     window.renderChat = () => {
       const sel = document.getElementById("chanSel") as HTMLSelectElement | null
