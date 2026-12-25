@@ -8,8 +8,8 @@ import { Planete } from "./planete"
 import type { Who } from "@/legacy/bridge"
 
 /** Les polices embarquées n'ont pas l'espace fine insécable que pose toLocaleString : on met l'insécable normale. « : », « ; », « · »
- *  et « ± » ne se détachent pas non plus en fin ou en début de ligne. */
-export const nb = (s: string) => s.replace(/\u202f/g, "\u00a0").replace(/ (?=[:;!?·»])/g, "\u00a0").replace(/([±≈«]) /g, "$1\u00a0")
+ *  et « ± » ne se détachent pas non plus en fin ou en début de ligne, ni les milliers d'un nombre écrit dans la phrase. */
+export const nb = (s: string) => s.replace(/\u202f/g, "\u00a0").replace(/ (?=[:;!?·»])/g, "\u00a0").replace(/([±≈«]) /g, "$1\u00a0").replace(/(\d) (?=\d{3}(?!\d))/g, "$1\u00a0")
 export const pluriel = (n: number, un: string, plusieurs = un + "s") => (n > 1 ? plusieurs : un)
 
 export interface Choix<K extends string> { k: K; label: ReactNode; /** nom lu quand le bouton n'a qu'une icône */ nom?: string }
@@ -29,19 +29,34 @@ export const SegAffichage = ({ value, onChange, label }: { value: Affichage; onC
   <Seg className="pi-petit" label={label} value={value} onChange={onChange} choix={[{ k: "graphique", label: <Ic n="courbe" />, nom: "Graphique" }, { k: "tableau", label: <Ic n="table" />, nom: "Tableau" }]} />
 )
 
+/** Le cadre d'une fenêtre : titre, contenu qui défile, bouton de fermeture. */
+const Cadre = ({ titre, children, onCloseAutoFocus }: { titre: string; children: ReactNode; onCloseAutoFocus?: (e: Event) => void }) => (
+  <Dialog.Portal>
+    <Dialog.Overlay className="pi-voile" />
+    <Dialog.Content className="pi pi-fenetre" aria-describedby={undefined} onCloseAutoFocus={onCloseAutoFocus}>
+      <Dialog.Title asChild><h2>{titre}</h2></Dialog.Title>
+      <div className="pi-fenetre-c" tabIndex={-1}>{children}</div>
+      <Dialog.Close className="pi-btn pi-clair pi-rond pi-x" aria-label="Fermer"><Ic n="croix" /></Dialog.Close>
+    </Dialog.Content>
+  </Dialog.Portal>
+)
+
 /** Fenêtre ouverte par son bouton : focus gardé dedans, Échap pour fermer, focus rendu au bouton (Radix). */
-export function Fenetre({ titre, bouton, children }: { titre: string; bouton: ReactNode; children: ReactNode }) {
+export const Fenetre = ({ titre, bouton, children }: { titre: string; bouton: ReactNode; children: ReactNode }) => (
+  <Dialog.Root><Dialog.Trigger asChild>{bouton}</Dialog.Trigger><Cadre titre={titre}>{children}</Cadre></Dialog.Root>
+)
+
+/** Fenêtre pilotée par la page (son contenu peut changer sans la fermer). À la fermeture, le focus revient à l'élément qui l'avait à
+ *  l'ouverture ; s'il a disparu, ou si la page veut l'envoyer ailleurs, à celui que rend retour(). */
+export function FenetrePilotee({ ouverte, onFermer, titre, retour, children }: { ouverte: boolean; onFermer: () => void; titre: string; retour: (avant: HTMLElement | null) => HTMLElement | null; children: ReactNode }) {
+  const avant = useRef<HTMLElement | null>(null)
+  // lu pendant le rendu qui ouvre : après lui, le focus est déjà dans la fenêtre
+  const etait = useRef(false)
+  if (ouverte && !etait.current) avant.current = document.activeElement as HTMLElement | null
+  etait.current = ouverte
   return (
-    <Dialog.Root>
-      <Dialog.Trigger asChild>{bouton}</Dialog.Trigger>
-      <Dialog.Portal>
-        <Dialog.Overlay className="pi-voile" />
-        <Dialog.Content className="pi pi-fenetre" aria-describedby={undefined}>
-          <Dialog.Title asChild><h2>{titre}</h2></Dialog.Title>
-          <div className="pi-fenetre-c" tabIndex={-1}>{children}</div>
-          <Dialog.Close className="pi-btn pi-clair pi-rond pi-x" aria-label="Fermer"><Ic n="croix" /></Dialog.Close>
-        </Dialog.Content>
-      </Dialog.Portal>
+    <Dialog.Root open={ouverte} onOpenChange={(o) => { if (!o) onFermer() }}>
+      <Cadre titre={titre} onCloseAutoFocus={(e) => { e.preventDefault(); retour(avant.current?.isConnected ? avant.current : null)?.focus() }}>{children}</Cadre>
     </Dialog.Root>
   )
 }

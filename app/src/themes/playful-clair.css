@@ -88,4 +88,6 @@
   --pi-mat-rien: #f5effe;
   --pi-mat-meme: repeating-linear-gradient(135deg, #e6dbfa 0 calc(0.16 * var(--u)), #f8f4ff calc(0.16 * var(--u)) calc(0.5 * var(--u)));
   --pi-mat-vise: #5a14cf;
+  --pi-mieux: #eadbff;
+  --pi-mieux-encre: #4a10ad;
 }

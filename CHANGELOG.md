@@ -1175,3 +1175,18 @@ La page Audiences prend le nouvel habillage « Playful Intelligence », d'après
 - **Thème clair** : repris d'après C, toujours désactivé en production. En démo : `?demo=audiences&theme=clair`.
 - **Poids** : `twitch-overlap.html` passe de 1,89 à 2,05 Mo (huit images de plus).
 - **Contrôle de la vitrine** : `scripts/verifier-vitrine.mjs` ne cherche plus les mots interdits dans le contenu encodé des images intégrées, où « jtvnw » pouvait apparaître par hasard.
+
+## Tableau de bord 2.9.0 (25/12/2026)
+
+La page Rosters prend le nouvel habillage « Playful Intelligence », d'après sa maquette validée (`design/oads/REFERENCE-VISUELLE-C.md`, §4 ter). Mêmes deux onglets (Mes rosters, Comparateur), mêmes chiffres : aucune requête ni donnée modifiée, aucun calcul changé. Les rosters déjà créés sont repris tels quels. **`schema.sql` n'est pas à rejouer** ; collecteur inchangé.
+
+- **Mes rosters** : la liste des rosters est à gauche, avec les planètes de leurs chaînes et leur nombre de viewers uniques ; le roster choisi est en scène à droite, avec son Net Reach en grand et ses commandes (choisir les chaînes, PDF, CSV, partager, modifier, supprimer). Il reste choisi quand on change de page et qu'on revient.
+- **Détail de la portée** : l'audience brute, avec la part comptée en double sur une barre, la cannibalisation et les viewers présents sur deux chaînes ou plus. « Chaîne par chaîne » et « Chevauchement sur la durée » restent ouverts sous le roster choisi, au lieu d'être à déplier carte par carte.
+- **Comparateur** : les chaînes choisies sont de grandes planètes, retirées d'une croix ; les places libres mènent au champ de recherche. Dans « Face à face », la meilleure valeur de chaque ligne est en gras sur fond violet. Les viewers en commun deux à deux passent sur trois colonnes.
+- **Aucun roster** : une page d'accueil propre, avec les trois suggestions quand les chaînes suivies le permettent.
+- **Fenêtres** : créer, modifier, choisir les chaînes, supprimer et partager prennent le même habillage. Après chaque action, le clavier revient au bon endroit. La fenêtre « Partager » de la Carte ne change pas.
+- **Exports** : PDF, CSV et images de partage sont identiques à ceux de la 2.8.0 (comparés à l'octet près sur les données de démo).
+- **Méthodes** : elles passent dans les fenêtres « ⓘ ». Ce qui change la lecture d'un chiffre (estimation, plage exacte, chiffre fragile, chat partagé, chaînes plus suivies) reste écrit.
+- **Lisibilité** : aucun texte sous 12 px, zones cliquables d'au moins 36 px, contrastes d'au moins 4,5:1 (3:1 pour les grands textes), de 320 à 2560 px de large.
+- **Thème clair** : repris d'après C, toujours désactivé en production. En démo : `?demo=rosters&theme=clair`.
+- **Poids** : `twitch-overlap.html` passe de 2,05 à 2,25 Mo (quatre images de plus).

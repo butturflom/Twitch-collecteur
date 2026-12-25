@@ -184,5 +184,10 @@ Mesures de ce lot, faites en démo dans les deux thèmes : `CHANGELOG.md`, « Ta
 
 ## Audiences d'après la version C (2.8.0, D25-1, 25/12)
 
-Le prototype s'ouvre sur **Audiences** (`?page=audiences`, onglets `?audiences=migrations|commun|raids`), en clair et en sombre. Mesures de ce
+Le prototype montre **Audiences** (`?page=audiences`, onglets `?audiences=migrations|commun|raids`), en clair et en sombre. Mesures de ce
 lot, faites en démo dans les deux thèmes : `CHANGELOG.md`, « Tableau de bord 2.8.0 ».
+
+## Rosters d'après la version C (2.9.0, D25-2, 25/12)
+
+Le prototype s'ouvre sur **Rosters** (`?page=rosters`, onglets `?rosters=mes-rosters|comparateur`), en clair et en sombre. Mesures de ce lot,
+faites en démo dans les deux thèmes : `CHANGELOG.md`, « Tableau de bord 2.9.0 ».

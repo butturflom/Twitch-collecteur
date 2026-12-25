@@ -1,28 +1,16 @@
 // Audiences → les indicateurs, au-dessus des trois onglets, groupés par source comme sur la Vue d'ensemble : ce que le chat compte, ce que
-// les raids annoncent. Et, à côté des onglets, la plage couverte.
+// les raids annoncent. La plage couverte, à côté des onglets, est dans playful/plage.tsx.
 import type { ReactNode } from "react"
 import { fmt, pct } from "@/lib/format"
 import { Info, nb, pluriel } from "@/playful/briques"
 import { useImages, type NomObjet } from "@/playful/images"
-import type { FlowsData, OverlapData, PeriodInfo } from "@/legacy/bridge"
+import type { FlowsData, OverlapData } from "@/legacy/bridge"
 import { switchNote } from "./trajets"
 
 const f = (n: number) => nb(fmt(n))
 // un seul formateur (lib/format.ts) ; ici : une décimale dans la répartition, aucune pour le chiffre mis en avant
 const pct1 = (x: number) => nb(pct(x, "fixed1"))
 const pctBig = (x: number) => nb(pct(x, "round0"))
-
-/** « Aujourd’hui, 22 déc. · viewers actifs seulement : ceux qui écrivent ». « 7 jours » et « 30 jours » comptent ici le jour en cours :
- *  6 (ou 29) journées terminées + aujourd'hui. Les Rosters et la Comparaison comptent 7, 30 ou 90 journées terminées (voir leurs notes). */
-export function Plage({ p }: { p: PeriodInfo | undefined }) {
-  const plage = !p ? "" : p.key === "today" ? p.range : `${p.label} : ${p.range[0].toLowerCase()}${p.range.slice(1)}`
-  const jours = p?.key === "7d" ? 6 : p?.key === "30d" ? 29 : 0
-  return (
-    <div className="pi-sous">
-      <p>{plage && <><b>{nb(plage)}</b> · </>}{jours > 0 && <>{jours} journées terminées + aujourd’hui · </>}{nb("viewers actifs seulement : ceux qui écrivent")}</p>
-    </div>
-  )
-}
 
 /** Le « ⓘ » reste collé au dernier mot du titre. */
 const avecInfo = (titre: string, info: ReactNode) => {

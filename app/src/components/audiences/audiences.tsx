@@ -9,7 +9,8 @@ import { ROLLUP_SPAN } from "@/lib/rollup-memo"
 import { useRollupPairs } from "@/lib/rollup-pairs"
 import { onGotoPart, useFlowsData, useOverlapData, usePeriodInfo } from "@/legacy/bridge"
 import { Attente, Forme } from "@/playful/attente"
-import { Indicateurs, Plage } from "./chiffres"
+import { Plage } from "@/playful/plage"
+import { Indicateurs } from "./chiffres"
 import { Commun } from "./commun"
 import { DerniersRaids, Nomads, Raids } from "./raids"
 import { AUDIENCES_PARTS, AUDIENCES_TABS } from "./tabs-param"
@@ -58,7 +59,7 @@ export function Audiences() {
 
   return (
     <div id="aud-onglets">
-      <PageTabs pi param={AUDIENCES_TABS} label="Sections d’Audiences" aCote={<Plage p={info} />} entete={<Indicateurs o={o} f={f} period={period} />} tabs={[
+      <PageTabs pi param={AUDIENCES_TABS} label="Sections d’Audiences" aCote={<Plage p={info}>viewers actifs seulement : ceux qui écrivent</Plage>} entete={<Indicateurs o={o} f={f} period={period} />} tabs={[
         { id: "migrations", label: "Migrations", content: <Trajets d={f} period={period} /> },
         { id: "commun", label: "En commun", content: (
           <Commun

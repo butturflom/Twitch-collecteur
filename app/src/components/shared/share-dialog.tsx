@@ -5,9 +5,9 @@
 // pure (garde-fous, textes) est dans lib/share-image.ts et lib/share-cards.ts.
 import { useEffect, useRef, useState } from "react"
 import { Dialog } from "radix-ui"
-import { Check, Copy, Download, Share2, X } from "lucide-react"
-import { Button } from "@/components/ui/button"
+import { Check, Copy, Download, X } from "lucide-react"
 import { cn } from "@/lib/utils"
+import { Ic } from "@/playful/icones"
 import { CIEL, ROLES } from "@/lib/jetons"
 import { cleanPng, SHARE_SCALE, SHARE_SIZES, type ShareFormat } from "@/lib/share-image"
 
@@ -159,7 +159,9 @@ const canCopy = () => typeof ClipboardItem !== "undefined" && !!navigator.clipbo
  * Fenêtre « Partager cette vue » : take() prend la vue au moment de l'ouverture (la page peut changer derrière), compose() fabrique
  * l'image, montrée avant tout téléchargement ; format paysage (1600 × 900) ou carré (1080 × 1080), dessinés en 2×.
  */
-export function ShareDialog<T>({ open, onOpenChange, take, compose, takeError }: {
+export function ShareDialog<T>({ open, onOpenChange, take, compose, takeError, pi }: {
+  /** Habillage de la direction Playful Intelligence (playful/playful.css) ; la Carte garde le sien. */
+  pi?: boolean
   open: boolean
   onOpenChange: (v: boolean) => void
   take: () => T | null
@@ -208,6 +210,34 @@ export function ShareDialog<T>({ open, onOpenChange, take, compose, takeError }:
     catch { setSaid("Copie refusée par le navigateur : télécharge l’image.") }
   }
   const { w, h } = SHARE_SIZES[format]
+  const formats = [["paysage", "Paysage 1600 × 900"], ["carre", "Carré 1080 × 1080"]] as const
+  const apercu = !made ? <p role="status">Fabrication de l’image…</p>
+    : "error" in made ? <p role="alert">{made.error}</p>
+    : <img src={made.url} alt={`Aperçu de l’image : ${made.title}`} />
+  if (pi) return (
+    <Dialog.Root open={open} onOpenChange={onOpenChange}>
+      <Dialog.Portal>
+        <Dialog.Overlay className="pi-voile" />
+        <Dialog.Content data-share-dialog className="pi pi-fenetre pi-partage" onCloseAutoFocus={(e) => { if (back.current?.isConnected) { e.preventDefault(); back.current.focus() } }}>
+          <Dialog.Title asChild><h2>Partager cette vue</h2></Dialog.Title>
+          <div className="pi-fenetre-c">
+            <Dialog.Description asChild><p>Une image fabriquée dans cette page, sans lien vers la base ni photo de profil. Relis-la avant de la publier.</p></Dialog.Description>
+            <div role="radiogroup" aria-label="Format de l’image" className="pi-seg">
+              {formats.map(([k, nom]) => <button key={k} type="button" role="radio" aria-checked={format === k} onClick={() => setFormat(k)}>{nom}</button>)}
+            </div>
+            <div className="pi-apercu" style={{ aspectRatio: `${w} / ${h}` }}>{apercu}</div>
+            {ok && <ul className="pi-note">{ok.notes.map((n) => <li key={n}>{n}</li>)}</ul>}
+          </div>
+          <div className="pi-form-b">
+            <p role="status" className="pi-note">{said}</p>
+            {canCopy() && <button type="button" className="pi-btn pi-clair" disabled={!ok} onClick={copy}><Ic n="copier" />Copier l’image</button>}
+            <button type="button" className="pi-btn pi-vif" disabled={!ok} onClick={download}><Ic n="telecharger" />Télécharger l’image</button>
+          </div>
+          <Dialog.Close className="pi-btn pi-clair pi-rond pi-x" aria-label="Fermer"><Ic n="croix" /></Dialog.Close>
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
+  )
   const seg = "flex h-9 items-center rounded-lg px-3 text-[13px] font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-(--dream-cyan) focus-visible:outline-none max-[600px]:h-11 max-[600px]:flex-1 max-[600px]:justify-center"
   const btn = "inline-flex h-10 items-center justify-center gap-2 rounded-xl px-4 text-[13px] font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-(--dream-cyan) focus-visible:outline-none disabled:opacity-50 max-[600px]:h-12 max-[600px]:w-full"
   return (
@@ -265,15 +295,5 @@ export function ShareDialog<T>({ open, onOpenChange, take, compose, takeError }:
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>
-  )
-}
-
-/** Bouton « Partager cette vue » des pages (Rosters, Comparateur) : ouvre la fenêtre d'aperçu. */
-export function ShareButton({ onClick, disabled, label, className }: { onClick: () => void; disabled?: boolean; label: string; className?: string }) {
-  return (
-    <Button variant="ghost" size="sm" onClick={onClick} disabled={disabled} aria-haspopup="dialog" aria-label={label} title={label} className={className}>
-      <Share2 aria-hidden className="h-4 w-4 mr-1.5" />
-      Partager
-    </Button>
   )
 }
