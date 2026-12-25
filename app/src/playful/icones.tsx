@@ -51,6 +51,9 @@ const TRACES = {
   choisir: <><path d="M10 6h11M10 12h11M10 18h11"/><path d="m2.8 6 1.4 1.4L6.8 4.8M2.8 17.8l1.4 1.4 2.6-2.6" strokeWidth="1.8"/><circle cx="4.8" cy="12" r="1.2" fill="currentColor"/></>,
   doc: <><path d="M6.5 3h7l5 5v11.5c0 .8-.7 1.5-1.5 1.5H6.5c-.8 0-1.5-.7-1.5-1.5v-15C5 3.7 5.7 3 6.5 3ZM13.5 3v5h5M8.5 13h7M8.5 16.5h5"/></>,
   telecharger: <><path d="M12 3.5v11M7.5 10.5l4.5 4.5 4.5-4.5M4 17.5V19c0 .9.7 1.5 1.5 1.5h13c.8 0 1.5-.6 1.5-1.5v-1.5"/></>,
+  sortir: <><path d="M13.5 4.5h6v6M19 5l-8.5 8.5M10 5.5H6.5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V14"/></>,
+  horloge: <><circle fill="var(--pi-ic)" cx="12" cy="12" r="8.8"/><path d="M12 7v5.3l3.4 2"/></>,
+  echange: <><path d="M4 8.5h14.5M15 4.8l3.7 3.7-3.7 3.7M20 15.5H5.5M9 11.8l-3.7 3.7L9 19.2"/></>,
   copier: <><rect x="8.5" y="8.5" width="12" height="12" rx="3"/><path d="M15.5 5.5v-.2a2 2 0 0 0-2-2h-8a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h.2"/></>,
 } satisfies Record<string, ReactNode>
 

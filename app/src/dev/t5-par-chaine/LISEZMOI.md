@@ -189,5 +189,10 @@ lot, faites en démo dans les deux thèmes : `CHANGELOG.md`, « Tableau de bord 
 
 ## Rosters d'après la version C (2.9.0, D25-2, 25/12)
 
-Le prototype s'ouvre sur **Rosters** (`?page=rosters`, onglets `?rosters=mes-rosters|comparateur`), en clair et en sombre. Mesures de ce lot,
+Le prototype montre **Rosters** (`?page=rosters`, onglets `?rosters=mes-rosters|comparateur`), en clair et en sombre. Mesures de ce lot,
 faites en démo dans les deux thèmes : `CHANGELOG.md`, « Tableau de bord 2.9.0 ».
+
+## Par chaîne d'après la version C (2.10.0, D25-3, 25/12)
+
+Le prototype s'ouvre sur **Par chaîne** (`?page=channel`, onglets `?profil=voisinage|courbes|lives`), en clair et en sombre. Mesures de ce
+lot, faites en démo dans les deux thèmes : `CHANGELOG.md`, « Tableau de bord 2.10.0 ».

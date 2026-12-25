@@ -3,14 +3,14 @@
 // juste après (moins de 3 h), lue dans les rollups quotidiens (fonction SQL channel_stickiness, voir schema.sql). Les seuils fixes du plan (vert au-dessus de 70, rouge sous 40) donneraient vert à toutes les chaînes : le 24/11, le
 // minimum observé sur 60 chaînes était 72. La chaîne est donc comparée à d'autres chaînes : de préférence les chaînes suivies de taille
 // voisine (une petite chaîne n'a pas à se mesurer aux géants), sinon le quart haut et bas de tout le réseau suivi.
-import { useEffect, useState } from "react"
-import { Hint } from "@/components/ui/hint"
-import { StatCard, StatCardGroup } from "@/components/ui/stat-card"
-import { ErrorState } from "@/components/ui/state"
+import { useEffect, useState, type ReactNode } from "react"
 import { fmt } from "@/lib/format"
 import { chanSizes } from "@/lib/reach"
 import { bySize, peersOf, quartiles } from "@/lib/universe"
-import { cn } from "@/lib/utils"
+import { Info, LienReglages, nb } from "@/playful/briques"
+import { useImages } from "@/playful/images"
+import { MiniCourbe } from "@/playful/mini"
+import { Echec, Lecture } from "./listes"
 import type { ChannelSticky, StickyNet } from "@/legacy/bridge"
 
 /** Personnes-jours de viewers actifs sur la période en dessous desquels le score n'est pas affiché : une poignée de personnes suffit à le
@@ -36,16 +36,8 @@ export function stickyTier(score: number, net: StickyNet): Tier | null {
   return score >= net.q3 ? "good" : score < net.q1 ? "warn" : "mid"
 }
 
-const tierText = (t: Tier, scope: string) =>
-  t === "good" ? `Parmi le quart des ${scope} où le chat est le plus fidèle.` : t === "warn" ? `Parmi le quart des ${scope} où le chat est le moins fidèle.` : `Dans la moyenne des ${scope}.`
-// La couleur dit un état (DESIGN.md : vert et ambre signal) ; la phrase le dit aussi, la couleur ne porte rien seule.
-const TIER_TONE: Record<Tier, string> = {
-  good: "[&_[data-slot=stat-card-value]]:text-signal-green",
-  mid: "",
-  warn: "[&_[data-slot=stat-card-value]]:text-signal-amber",
-}
-
-const note = "mt-3 mb-4 text-xs leading-relaxed text-dusk"
+// La couleur dit un état (vert et ambre, dans playful.css) ; la phrase le dit aussi, la couleur ne porte rien seule.
+const TIER: Record<Tier, string> = { good: "Parmi le quart le plus fidèle", mid: "Dans la moyenne", warn: "Parmi le quart le moins fidèle" }
 const personDays = (n: number) => (n > 1 ? "personnes-jours" : "personne-jour")
 
 /** Fidélité des chaînes suivies de taille voisine, lue chaîne par chaîne (même fonction SQL). null : pas assez de voisines mesurées.
@@ -85,14 +77,14 @@ export function Sticky({ ch, days, chans }: { ch: string; days: 30 | 90; chans?:
   }, [ch, days, key])
 
   // tous les hooks sont appelés plus haut : ces retours ne changent pas leur ordre
-  if (st.s === "loading") return null
-  if (st.s === "none") return <p className={note}>La fidélité du chat demande la base Supabase à jour (schema.sql à rejouer dans le SQL Editor).</p>
-  if (st.s === "error") return <ErrorState className="mt-3 mb-4" title="La fidélité du chat n'a pas pu être lue">{st.msg}</ErrorState>
+  if (st.s === "loading") return <Carte><Lecture>Lecture de la fidélité du chat…</Lecture></Carte>
+  if (st.s === "none") return <Carte><p className="pi-expl">Demande une base Supabase à jour : relie la base dans <LienReglages />, ou rejoue schema.sql dans le SQL Editor.</p></Carte>
+  if (st.s === "error") return <Carte><Echec titre="La fidélité du chat n’a pas pu être lue." msg={st.msg} /></Carte>
 
   const { r } = st
   const score = stickyScore(r.leavers, r.actives)
   if (score == null || r.actives < STICKY_MIN) {
-    return <p className={note}>Fidélité du chat : échantillon trop petit ({fmt(r.actives)} {personDays(r.actives)} de viewers actifs, {fmt(STICKY_MIN)} personnes-jours minimum).</p>
+    return <Carte indice="échantillon trop petit" valeur="—"><p className="pi-fid-t">{nb(`${fmt(r.actives)} ${personDays(r.actives)} de viewers actifs, ${fmt(STICKY_MIN)} personnes-jours minimum.`)}</p></Carte>
   }
   // référence : les chaînes de taille voisine si on les a mesurées, sinon tout le réseau suivi
   const ref = peers ? { net: peers.net, scope: "chaînes suivies de taille voisine" } : { net: r.net, scope: "chaînes suivies" }
@@ -100,31 +92,35 @@ export function Sticky({ ch, days, chans }: { ch: string; days: 30 | 90; chans?:
   const trend = r.days.filter((d) => d.actives >= DAY_MIN).map((d) => stickyScore(d.leavers, d.actives) ?? 0)
 
   return (
-    <div className="mt-3 mb-4">
-      <StatCardGroup>
-        <StatCard
-          variant="plain"
-          className={cn("px-[18px] py-4", tier && TIER_TONE[tier])}
-          label="Fidélité du chat"
-          value={Math.round(score)}
-          unit="sur 100"
-          hint={`${Math.round(100 - score)} % des personnes-jours de viewers actifs ont écrit chez une autre chaîne suivie juste après (moins de 3 h).`}
-          trend={trend}
-          trendLabel="courbe par jour"
-        />
-      </StatCardGroup>
+    <Carte valeur={String(Math.round(score))} indice={nb(`${Math.round(100 - score)} % écrivent chez une autre chaîne suivie moins de 3 h après`)} tier={tier} info={
+      <Info titre="Fidélité du chat" label="Définition : fidélité du chat">
+        <p>Sur 100, la part des personnes-jours de viewers actifs qui n’ont écrit chez aucune autre chaîne suivie juste après (moins de 3 h). Ici, {Math.round(100 - score)} % l’ont fait.</p>
+        <p>Le score se compte en personnes-jours : quelqu’un qui écrit 3 jours compte 3 fois. Un départ qui suit un raid compte aussi.{r.old === 0 ? "" : r.old == null ? " Un viewer parti vers deux chaînes compte deux fois (base pas à jour)." : ` Sur ${r.old} journée${r.old > 1 ? "s" : ""} plus ancienne${r.old > 1 ? "s" : ""}, un viewer parti vers deux chaînes compte deux fois.`}</p>
+        {trend.length > 1 && <p>La courbe montre le score de chaque journée d’au moins {DAY_MIN} viewers actifs ; son échelle ne part pas de zéro.</p>}
+      </Info>
+    }>
+      {trend.length > 1 && <MiniCourbe nom="Fidélité du chat" label="courbe par jour" pts={trend} bas={Math.max(0, Math.min(...trend) - 3)} />}
       {/* la comparaison change la lecture du score : visible ; la façon de compter va dans le « ⓘ » */}
-      <p className="mt-2 flex max-w-[72ch] flex-wrap items-center gap-x-1.5 px-0.5 text-xs leading-relaxed text-dusk">
-        <span>
-          {tier ? tierText(tier, ref.scope) : "Pas assez de chaînes suivies pour se comparer."}
-          {tier && ref.net.med != null ? ` Médiane : ${fmt(Math.round(ref.net.med))}${peers ? `, sur ${peers.n} chaînes comparées` : ""}.` : ""}
-          {peersFailed ? " La comparaison aux chaînes de taille voisine n'a pas pu être lue." : ""}
-        </span>
-        <Hint label="Fidélité du chat">
-          Le score se compte en personnes-jours : quelqu'un qui écrit 3 jours compte 3 fois. Un départ qui suit un raid compte aussi.
-          {r.old === 0 ? "" : r.old == null ? " Un viewer parti vers deux chaînes compte deux fois (base pas à jour)." : ` Sur ${r.old} journée${r.old > 1 ? "s" : ""} plus ancienne${r.old > 1 ? "s" : ""}, un viewer parti vers deux chaînes compte deux fois.`}
-        </Hint>
+      <p className="pi-fid-t">
+        {tier ? <><b>{TIER[tier]}</b> des {ref.scope}.</> : "Pas assez de chaînes suivies pour se comparer."}
+        {tier && ref.net.med != null ? ` Médiane : ${fmt(Math.round(ref.net.med))}${peers ? `, sur ${peers.n} chaînes` : ""}.` : ""}
+        {peersFailed ? " La comparaison aux chaînes de taille voisine n’a pas pu être lue." : ""}
       </p>
-    </div>
+    </Carte>
+  )
+}
+
+/** Le cadre du score, le même dans tous ses états. */
+function Carte({ indice, valeur, tier, info, children }: { indice?: string; valeur?: string; tier?: Tier | null; info?: ReactNode; children: ReactNode }) {
+  const images = useImages()
+  return (
+    <article className="pi-kpi pi-fid" data-tier={tier ?? undefined}>
+      <div className="pi-l1">
+        <span className="pi-obj"><img src={images.aimant} alt="" /></span>
+        <div><h3>Fidélité du chat {info}</h3>{indice && <p className="pi-hint">{indice}</p>}</div>
+      </div>
+      {valeur && <div className="pi-l2"><span className="pi-val" data-vide={valeur === "—" ? "" : undefined}>{valeur}</span>{valeur !== "—" && <span className="pi-pastille">sur 100</span>}</div>}
+      {children}
+    </article>
   )
 }

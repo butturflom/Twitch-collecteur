@@ -2,34 +2,22 @@
 // Quatre chaînes en couleur au plus au départ, les autres en gris violet : huit couleurs ne se distinguent pas toutes, surtout pour un
 // œil daltonien. Le nom et la planète sont au bout de chaque courbe ; une pastille met une chaîne en couleur dans les deux graphiques.
 import { useId, useMemo, useState, type KeyboardEvent } from "react"
-import { fmt, fmt1 } from "@/lib/format"
 import { useTeinte } from "@/lib/teinte"
 import { dayKey, dayLbl, dayNum, hhmm, when } from "@/lib/time"
-import { hautAxe, Info, nb, pluriel, SegAffichage, Tableau, Titre, useCadre, type Affichage, type Colonne } from "@/playful/briques"
+import { hautAxe, Info, nb, pluriel, SegAffichage, Titre, useCadre, type Affichage } from "@/playful/briques"
+import { grad, heures, val, Valeurs } from "@/playful/courbes"
 import type { NomIcone } from "@/playful/icones"
 import { Planete, usePlanete } from "@/playful/planete"
 import type { LineSpec, OverviewData } from "@/legacy/bridge"
 
-const DAY = 86400000, HEURE = 3600000
+const DAY = 86400000
 type Serie = LineSpec["series"][number]
 type Choix = Set<string>
-const val = (v: number) => nb(v < 10 ? fmt1(v) : fmt(v))
-const grad = (v: number, max: number) => (v === 0 ? "0" : max >= 10000 ? `${nb(fmt1(v / 1000))}\u00a0k` : val(v))
 
 /** Une planète dans un graphique (l'image composée, posée en <image>). */
 function Astre({ s, x, y, t, titre }: { s: Serie; x: number; y: number; t: number; titre?: string }) {
   const src = usePlanete(s)
   return src ? <image href={src} x={x - t / 2} y={y - t / 2} width={t} height={t}>{titre && <title>{titre}</title>}</image> : null
-}
-
-/** Graduations de l'axe des heures : toutes les 1, 2, 3, 6, 12 ou 24 h, à l'heure de Paris, selon la place. */
-function heures(x0: number, x1: number, place: number) {
-  const pas = [1, 2, 3, 6, 12, 24, 48, 96, 168, 336, 720, 1440].map((h) => h * HEURE).find((p) => (x1 - x0) / p <= place) ?? 60 * DAY
-  // décalage de Paris au début de l'axe : les graduations tombent sur des heures rondes locales
-  const [hh, mm] = hhmm(x0).split("h").map(Number), minuit = x0 - (x0 % 60000) - (hh * 60 + mm) * 60000
-  const T: number[] = []
-  for (let t = minuit + Math.ceil((x0 - minuit) / pas) * pas; t <= x1; t += pas) T.push(t)
-  return { T, pas }
 }
 
 function Courbes({ spec, label, coul, vise }: { spec: LineSpec; label: string; coul: Choix; /** chaîne survolée dans les pastilles */ vise: string | null }) {
@@ -159,30 +147,6 @@ function Courbes({ spec, label, coul, vise }: { spec: LineSpec; label: string; c
           )}
         </>
       )}
-    </div>
-  )
-}
-
-/** Vue tableau : les séries regroupées en 150 tranches au plus (moyenne de chaque tranche). */
-function Valeurs({ spec, label }: { spec: LineSpec; label: string }) {
-  type R = [number, (number | null)[]]
-  const rows = useMemo<R[]>(() => {
-    const all = spec.series.flatMap((s) => s.pts.filter((p) => p[1] != null).map((p) => p[0]))
-    if (!all.length) return []
-    const t0 = all.reduce((a, b) => Math.min(a, b)), t1 = all.reduce((a, b) => Math.max(a, b))
-    const pas = [600000, 1800000, HEURE, 3 * HEURE, 6 * HEURE, DAY, 7 * DAY].find((s) => (t1 - t0) / s <= 150) ?? 7 * DAY
-    const map = new Map<number, (number | null)[]>()
-    spec.series.forEach((s, i) => {
-      const acc = new Map<number, [number, number]>()
-      for (const [t, v] of s.pts) { if (v == null) continue; const b = Math.floor(t / pas) * pas, a = acc.get(b) ?? [0, 0]; a[0] += v; a[1]++; acc.set(b, a) }
-      for (const [b, [somme, n]] of acc) { const r = map.get(b) ?? spec.series.map(() => null); r[i] = somme / n; map.set(b, r) }
-    })
-    return [...map].sort((a, b) => b[0] - a[0])
-  }, [spec])
-  const cols: Colonne<R>[] = [{ tete: "Quand", gauche: true, cell: (r) => nb(when(r[0])) }, ...spec.series.map((s, i): Colonne<R> => ({ tete: s.name, cell: (r) => (r[1][i] == null ? "—" : val(r[1][i]!)) }))]
-  return (
-    <div className="pi-graph">
-      {rows.length ? <div className="pi-defile" role="region" tabIndex={0} aria-label={`${label}, tableau`}><Tableau serre cols={cols} rows={rows} cle={(r) => String(r[0])} /></div> : <p className="pi-rien">Pas encore de données sur cette période.</p>}
     </div>
   )
 }

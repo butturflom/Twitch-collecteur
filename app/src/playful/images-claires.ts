@@ -2,11 +2,13 @@
 import { poserImagesClaires } from "./images"
 import aimant from "@/assets/playful/clair/aimant.webp"
 import anneaux from "@/assets/playful/clair/anneaux.webp"
+import antenne from "@/assets/playful/clair/antenne.webp"
 import beans from "@/assets/playful/clair/beans.webp"
 import bouclier from "@/assets/playful/clair/bouclier.webp"
 import bulle from "@/assets/playful/clair/bulle.webp"
 import cadeau from "@/assets/playful/clair/cadeau.webp"
 import chrono from "@/assets/playful/clair/chrono.webp"
+import coeur from "@/assets/playful/clair/coeur.webp"
 import double from "@/assets/playful/clair/double.webp"
 import equipage from "@/assets/playful/clair/equipage.webp"
 import etoile from "@/assets/playful/clair/etoile.webp"
@@ -31,5 +33,6 @@ import soucoupe from "@/assets/playful/clair/soucoupe.webp"
 import souvent from "@/assets/playful/clair/souvent.webp"
 import trophee from "@/assets/playful/clair/trophee.webp"
 import tv from "@/assets/playful/clair/tv.webp"
+import veille from "@/assets/playful/clair/veille.webp"
 
-poserImagesClaires({ aimant, anneaux, beans, bouclier, bulle, cadeau, chrono, fusee, gemme, micro, anneau, anneauGrand, corps0, corps1, corps1Grand, corps2, scene, trophee, tv, etoile, marcheur, megaphone, nuage, raid, saut, seule, souvent, double, equipage, somme, soucoupe })
+poserImagesClaires({ aimant, anneaux, beans, bouclier, bulle, cadeau, chrono, fusee, gemme, micro, anneau, anneauGrand, corps0, corps1, corps1Grand, corps2, scene, trophee, tv, etoile, marcheur, megaphone, nuage, raid, saut, seule, souvent, double, equipage, somme, soucoupe, antenne, coeur, veille })

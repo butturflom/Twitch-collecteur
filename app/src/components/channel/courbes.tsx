@@ -1,0 +1,91 @@
+// « Par chaîne » → Courbes, première partie : la période choisie (messages par minute, viewers, activité selon l'heure, jeux streamés) ;
+// l'historique jour par jour suit (history.tsx), puis ce qui se lit sur d'autres pages. Séries : renderChannel dans legacy.js.
+import { useMemo, useState, type ReactNode } from "react"
+import { API_NOTE } from "@/components/shared/blocks"
+import { fmt1 } from "@/lib/format"
+import { Info, Jauge, nb, SegAffichage, Suite, Titre, type Affichage } from "@/playful/briques"
+import { Barres, Courbe, domaine, Valeurs, ValeursBarres, zones } from "@/playful/courbes"
+import { Ic, type NomIcone } from "@/playful/icones"
+import type { ChannelData, LineSpec } from "@/legacy/bridge"
+
+/** Un graphique et sa vue tableau. tableau absent : rien à mettre en tableau, pas de bascule. */
+export function Graphe({ titre, icone, info, tableau, children }: { titre: string; icone: NomIcone; /** à côté du titre */ info?: ReactNode; tableau?: ReactNode; children: ReactNode }) {
+  const [vue, setVue] = useState<Affichage>("graphique")
+  return (
+    <div role="region" aria-label={titre} className="pi-carte pi-bloc">
+      <Titre icone={icone} info={info} fin={tableau && <SegAffichage label={`${titre} : affichage`} value={vue} onChange={setVue} />}>{titre}</Titre>
+      {tableau && vue === "tableau" ? tableau : children}
+    </div>
+  )
+}
+
+const VIDE = "Pas encore de données sur cette période."
+
+function Minutes({ titre, icone, spec, axe, trou }: { titre: string; icone: NomIcone; spec: LineSpec; axe: [number, number] | undefined; /** ce que veut dire une coupure de la courbe */ trou: string }) {
+  const traces = useMemo(() => spec.series.slice(0, 1).map((s) => ({ nom: s.name, pts: s.pts })), [spec])
+  const Z = useMemo(() => (axe ? zones(spec, axe, trou) : []), [spec, axe, trou])
+  const plein = spec.series[0]?.pts.some((p) => p[1] != null)
+  return (
+    <Graphe titre={titre} icone={icone} tableau={plein && <Valeurs spec={spec} label={titre} />}>
+      <Courbe label={titre} traces={traces} zones={Z} domaine={axe} vide={VIDE} />
+    </Graphe>
+  )
+}
+
+const JEUX = 5
+
+function Jeux({ games }: { games: ChannelData["games"] }) {
+  const [tout, setTout] = useState(false)
+  const coupe = !!games && games.length > JEUX + 1, vus = coupe && !tout ? games.slice(0, JEUX) : games ?? []
+  return (
+    <div role="region" aria-label="Jeux streamés" className="pi-carte pi-bloc">
+      <Titre icone="manette">Jeux streamés</Titre>
+      {!games ? <p className="pi-expl">{API_NOTE} pour savoir quels jeux sont streamés.</p>
+        : !games.length ? <p className="pi-expl">Pas encore de live relevé sur cette période.</p>
+        : (
+          <ul className="pi-lch">
+            {vus.map((g) => <li key={g.g}><div><p><b title={g.g}>{g.g}</b><span><strong>{nb(fmt1(g.hours))}&nbsp;h</strong></span></p><Jauge part={g.hours / Math.max(games[0].hours, 0.0001)} /></div></li>)}
+          </ul>
+        )}
+      {coupe && <Suite ouvert={tout} onToggle={() => setTout((o) => !o)} reste={games.length - JEUX} noun={["jeu", "jeux"]} />}
+    </div>
+  )
+}
+
+export function CourbesPeriode({ d }: { d: ChannelData }) {
+  // le même axe pour les deux courbes : une pointe de messages se lit en face de ses viewers
+  const axe = useMemo(() => domaine(d.msgChart, d.viewerChart), [d.msgChart, d.viewerChart])
+  const heures = d.hourChart, vide = "Aucun message sur la période."
+  return (
+    <>
+      <div className="pi-r2 pi-egal">
+        <Minutes titre="Messages par minute" icone="bulle" spec={d.msgChart} axe={axe} trou="aucun message" />
+        {d.viewerChart ? <Minutes titre="Viewers" icone="tele" spec={d.viewerChart} axe={axe} trou="pas de live relevé" />
+          : <div role="region" aria-label="Viewers" className="pi-carte pi-bloc"><Titre icone="tele">Viewers</Titre><p className="pi-expl">{API_NOTE} pour suivre les viewers.</p></div>}
+      </div>
+      {/* sur « Aujourd'hui », les jeux sont dans le live du jour (onglet Lives et raids) : l'activité prend toute la largeur */}
+      <div className="pi-r2 pi-heures" data-seul={d.gamesInLive ? "" : undefined}>
+        <Graphe titre="Activité selon l’heure" icone="horloge"
+          info={<Info titre="Activité selon l’heure" label="Comment lire ce graphique"><p>Messages par heure de la journée, cumulés sur la période, à l’heure de Paris.</p></Info>}
+          tableau={heures.items.some((x) => x.v > 0) && <ValeursBarres spec={heures} label="Activité selon l’heure" tete="Messages" vide={vide} />}>
+          <Barres spec={heures} label="Activité selon l’heure" vide={vide} />
+        </Graphe>
+        {!d.gamesInLive && <Jeux games={d.games} />}
+      </div>
+    </>
+  )
+}
+
+/** Ce qui n'est pas détaillé ici : types de messages et ambiance (Chat), changements de jeu (Par jeu), clips (Clip). Clics : pont legacy. */
+export function VoirAussi({ ch }: { ch: string }) {
+  const carte = (icone: NomIcone, titre: string, texte: string, data: Record<string, string>) => (
+    <button type="button" className="pi-carte" {...data}><Ic n={icone} vif /><span><b>{titre}</b><small>{texte}</small></span><Ic n="fleche" /></button>
+  )
+  return (
+    <div role="group" aria-label="Voir aussi" className="pi-voir">
+      {carte("bulle", "Types de messages et ambiance", `page Chat, sur ${ch}`, { "data-chat": ch })}
+      {carte("manette", "Changements de jeu", "page Par jeu, toutes chaînes confondues", { "data-goto": "game", "data-part": "switches" })}
+      {carte("ciseaux", "Ses moments à clipper et ses clips", `page Clip, sur ${ch}`, { "data-clip": ch })}
+    </div>
+  )
+}

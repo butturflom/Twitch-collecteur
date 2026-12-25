@@ -1190,3 +1190,17 @@ La page Rosters prend le nouvel habillage « Playful Intelligence », d'après s
 - **Lisibilité** : aucun texte sous 12 px, zones cliquables d'au moins 36 px, contrastes d'au moins 4,5:1 (3:1 pour les grands textes), de 320 à 2560 px de large.
 - **Thème clair** : repris d'après C, toujours désactivé en production. En démo : `?demo=rosters&theme=clair`.
 - **Poids** : `twitch-overlap.html` passe de 2,05 à 2,25 Mo (quatre images de plus).
+
+## Tableau de bord 2.10.0 (25/12/2026)
+
+La page Par chaîne prend le nouvel habillage « Playful Intelligence », d'après sa maquette validée (`design/oads/REFERENCE-VISUELLE-C.md`, §4 quater). Mêmes trois onglets (Voisinage, Courbes, Lives et raids), mêmes chiffres : aucune requête ni donnée modifiée, aucun calcul changé. **`schema.sql` n'est pas à rejouer** ; collecteur inchangé.
+
+- **En tête** : la chaîne affichée est une grande planète, à ses couleurs, avec ses viewers du moment, son jeu et le titre du live ; hors ligne, la scène passe au repos et rappelle le dernier live. « Changer de chaîne » garde sa recherche, et le clavier revient sur ce bouton après un choix. Les autres indicateurs, repliés jusqu'ici, sont visibles à côté.
+- **Chiffres clés** : rangés par source (Sur Twitch, Dans le chat), avec les sept dernières journées en mini-barres sous les viewers et les viewers actifs.
+- **Voisinage** : les voisines tournent autour de la chaîne, plus près quand elles partagent plus de viewers actifs ; la liste à côté donne les parts et les nombres. « Chemin de croissance » et « Arrivées et départs » restent dans l'onglet.
+- **Courbes** : messages et viewers partagent la même échelle de temps, avec les moments sans live ou sans écoute hachurés et nommés. Dans l'historique, une journée absente ou sans relevé laisse un trou au lieu d'un zéro. Chaque graphique a sa vue tableau et se parcourt au clavier.
+- **Lives et raids** : le live du jour, les recommandations avec leur bouton « /raid », les lives précédents, les échanges et le bilan des raids sont tous ouverts. Le bilan des raids reçus passe en tableau, avec sa lecture en toutes lettres.
+- **Courbes lissées** : une courbe ne dépasse plus les valeurs qu'elle relie (Par chaîne et Vue d'ensemble).
+- **Lisibilité** : aucun texte sous 12 px, zones cliquables d'au moins 36 px, contrastes d'au moins 4,5:1 (3:1 pour les grands textes), de 320 à 2560 px de large.
+- **Thème clair** : repris d'après C, toujours désactivé en production. En démo : `?demo=channel&theme=clair`.
+- **Poids** : `twitch-overlap.html` passe de 2,25 à 2,41 Mo (trois images de plus).
