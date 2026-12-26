@@ -31,7 +31,7 @@ function etapes(d: FlowsData, period: string, late: boolean): Etapes {
     const { pas, etapes } = d.carte
     return etapes.length ? { days: etapes, unite: pas, passees: etapes.reduce((s, e) => s + (e.jours ?? 0), 0) } : seule(0)
   }
-  // la carte du jour ne s'affiche pas à la place de la période le temps d'une lecture
+  // au-delà de 7 jours, la carte du jour ne s'affiche pas à la place de la période le temps d'une lecture
   if (d.carte === null && !late) return { days: [{ d: "", nom: "lecture en cours", routes: [], lecture: true }], unite: "periode", passees: null }
   if (!d.byDay) return seule(null)
   const connues = new Map(daysFromByDay(d.byDay).filter((x) => x.d < d.today.d).map((x) => [x.d, x])), premiere = [...connues.keys()][0]
@@ -152,7 +152,7 @@ function Channels({ rows, jours }: { rows: Row[]; jours: FlowsData["jours"] }) {
     <div role="region" aria-label="Chaîne par chaîne" className="pi-carte pi-bloc">
       <Titre couvert="pres" depuis={jours?.label} icone="tele" fin={<span className="pi-unite">{jours ? "viewers actifs" : "viewers actifs, sur la période"}</span>} info={
         <Info titre="Chaîne par chaîne" label="Comment lire ce tableau">
-          <p>Un <b>solde</b> positif = la chaîne reçoit plus de viewers actifs des autres qu’elle ne leur en envoie, sur la période. Arrivées et départs : {jours ? "les personnes de chaque journée, additionnées (une même personne revenue un autre jour compte à nouveau)" : "personnes distinctes"}, une fois par trajet ; quelqu’un parti vers deux chaînes compte dans les deux. Où ils vont se lit sur la carte au-dessus, jour par jour.</p>
+          <p>Un <b>solde</b> positif = la chaîne reçoit plus de viewers actifs des autres qu’elle ne leur en envoie, sur la période. Arrivées et départs : {jours ? "les personnes de chaque journée, additionnées (une même personne revenue un autre jour compte à nouveau)" : "personnes distinctes"}, une fois par trajet ; quelqu’un parti vers deux chaînes compte dans les deux. Où ils vont se lit sur la carte au-dessus.</p>
           {jours ? <>
             <p><b>Viewers actifs par jour</b> : en moyenne par journée terminée.</p>
             <p><b>Ont changé de stream</b> : part de ses viewers actifs qui ont changé de stream le jour même, journées additionnées. Non calculée sous 20 viewers actifs.</p>
