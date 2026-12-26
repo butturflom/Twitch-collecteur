@@ -26,7 +26,7 @@ function AuPas({ titre, icone, spec, depuis, trou, info }: { titre: string; icon
   const traces = useMemo(() => spec.series.slice(0, 1).map((s) => ({ nom: s.name, pts: s.pts, notes: s.notes })), [spec])
   return (
     <Graphe titre={titre} icone={icone} depuis={depuis} info={<Info titre={titre} label="Comment lire ce graphique"><p>{info}</p></Info>} tableau={spec.series.length > 0 && <Valeurs spec={spec} label={titre} />}>
-      <Courbe label={titre} traces={traces} pas={spec.pas} trou={trou} vide={VIDE} />
+      {spec.pas && <Courbe label={titre} traces={traces} pas={spec.pas} trou={trou} vide={VIDE} />}
     </Graphe>
   )
 }

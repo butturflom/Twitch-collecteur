@@ -54,7 +54,6 @@ function auPas(S: { name: string; c?: string; color: string; heure: number; jour
     unit: "", pct: false, yFloor: 0, gaps: [], height: 190, pas: { unite, T: T.map((t) => ({ court: t.court, long: t.long, vide: "" })) }, ...o,
   }
 }
-const spec = (series: LineSpec["series"], o: Partial<LineSpec> = {}): LineSpec => ({ series, unit: "", pct: false, yFloor: 0, gaps: [], height: 190, ...o })
 
 // bandeau des raids ; ?demo&raidsbande=2 : deux raids (pas de défilement), =0 : aucun (pas de bandeau), =anciens : aucun aujourd'hui
 function tickerDemo(): OverviewData["raids"] {
@@ -157,7 +156,7 @@ function heuresDemo(): OverviewData["heures"] {
 }
 
 function demo(): OverviewData {
-  const now = Date.now(), key = clePeriode(), auj = key === "today", pas = axeDemo().unite
+  const key = clePeriode(), auj = key === "today", pas = axeDemo().unite
   const who = (c: string, color: string) => ({ c, color, img: "" })
   // les graphiques de Trafic, au pas de la période (volumeCharts, legacy.js)
   const chart = (heure: number, jour: number, note: (v: number, n: number) => string) =>

@@ -2,13 +2,11 @@
 // avec curseur (souris, flèches), barres selon l'heure, vue tableau. Une zone sans valeur est hachurée et dit pourquoi, jamais à zéro.
 import { useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react"
 import { fmt, fmt1 } from "@/lib/format"
-import { dayKey, dayLbl, dayNum, hhmm, when } from "@/lib/time"
+import { hhmm, when } from "@/lib/time"
 import { doux, hautAxe, nb, Tableau, Tube, useCadre, type Colonne } from "./briques"
 import type { BarSpec, LineSpec } from "@/legacy/bridge"
 
 const DAY = 86400000, HEURE = 3600000, MIN = 60000
-/** Marge de l'axe avant la première journée et après la dernière, et demi-largeur d'une journée sans valeur. */
-const BORD = 0.4 * DAY
 /** Découpage d'un graphique au pas de la période (LineSpec.pas) : ses points sont à 0, 1, 2…, un par tranche. */
 export type Decoupe = NonNullable<LineSpec["pas"]>
 /** Titre d'une courbe de messages, selon le pas. */
@@ -140,53 +138,30 @@ export function zones(spec: LineSpec, [x0, x1]: [number, number], texte: string)
   return out.sort((a, b) => a.de - b.de)
 }
 
-/** Les mêmes, jour par jour : dit(t) donne la raison d'une journée sans valeur, null si elle en a une. Les journées voisines se suivent. */
-export function zonesJours(jours: number[], dit: (t: number) => string | null): Zone[] {
-  const out: Zone[] = []
-  jours.forEach((t, i) => {
-    const texte = dit(t), z = out[out.length - 1]
-    if (texte && z?.texte === texte && i > 0 && z.a > jours[i - 1]) z.a = t + BORD
-    else if (texte) out.push({ de: t - BORD, a: t + BORD, texte })
-  })
-  return out
-}
-
-/** Courbe d'une chaîne. domaine : l'axe, quand il est partagé. jours : une valeur par journée, points marqués et dates sur l'axe.
- *  pas : une valeur par tranche de la période (LineSpec.pas) ; trou : ce que dit une tranche sans valeur. */
-export function Courbe({ label, traces, zones: Z0, domaine: D0, jours: parJour, pas: decoupe, trou = "aucune donnée", incomplets, plancher = 1, vide = "Pas encore de données sur cette période." }: { label: string; traces: Trace[]; zones?: Zone[]; domaine?: [number, number]; jours?: boolean; pas?: Decoupe; trou?: string; /** journées mal écoutées, soulignées sur l'axe : ce qu'en dit l'étiquette (« écoute 44 % ») */ incomplets?: ReadonlyMap<number, string>; plancher?: number; vide?: string }) {
+/** Courbe d'une chaîne, une valeur par tranche de la période. pas : les tranches (LineSpec.pas) ; trou : ce que dit une tranche sans valeur. */
+export function Courbe({ label, traces, pas: decoupe, trou = "aucune donnée", incomplets, plancher = 1, vide = "Pas encore de données sur cette période." }: { label: string; traces: Trace[]; pas: Decoupe; trou?: string; /** journées mal écoutées, soulignées sur l'axe : ce qu'en dit l'étiquette (« écoute 44 % ») */ incomplets?: ReadonlyMap<number, string>; plancher?: number; vide?: string }) {
   const id = useId()
   const [ref, { w, h, u }] = useCadre()
   const [n, setN] = useState<number | null>(null)
-  const jours = parJour || !!decoupe, nT = decoupe?.T.length ?? 0
+  const nT = decoupe.T.length
   const geo = useMemo(() => {
     const P = traces.flatMap((s) => s.pts.filter((p) => p[1] != null)) as [number, number][]
     if (!P.length) return null
     const xs = [...new Set(P.map((p) => p[0]))].sort((a, b) => a - b)
     const max = hautAxe(P.reduce((m, p) => Math.max(m, p[1]), plancher || 1))
-    if (nT) return { xs, x0: -0.5, x1: nT - 0.5, max }
-    let x0 = D0?.[0] ?? xs[0], x1 = D0?.[1] ?? xs[xs.length - 1]
-    if (jours) { x0 -= BORD; x1 += BORD }
-    return { xs, x0, x1: Math.max(x1, x0 + MIN), max }
-  }, [traces, D0, jours, nT, plancher])
-  const zones = useMemo((): Zone[] => (!decoupe ? Z0 ?? [] : trousDe(decoupe.T, (i) => traces.every((s) => s.pts[i]?.[1] == null), trou).map(([a, b, texte]) => ({ de: a - 0.42, a: b + 0.42, texte }))), [decoupe, traces, trou, Z0])
+    return { xs, x0: -0.5, x1: nT - 0.5, max }
+  }, [traces, nT, plancher])
+  const zones = useMemo(() => trousDe(decoupe.T, (i) => traces.every((s) => s.pts[i]?.[1] == null), trou).map(([a, b, texte]): Zone => ({ de: a - 0.42, a: b + 0.42, texte })), [decoupe, traces, trou])
   if (!geo) return <div className="pi-graph" ref={ref}><p className="pi-rien">{vide}</p></div>
 
   const { xs, x0, x1, max } = geo
   const G = 3.3 * u, D = 0.9 * u, H = 0.95 * u, B = 1.7 * u
   const X = (t: number) => G + ((t - x0) / (x1 - x0)) * (w - G - D), Y = (v: number) => h - B - (v / max) * (h - H - B)
 
-  // graduations : dates une journée sur « chaque » en partant de la dernière, ou heures rondes de Paris
-  const plusieurs = !decoupe && dayKey(x0) !== dayKey(x1), place = (w - G - D) / (5.2 * u)
-  const ax = jours ? null : heures(x0, x1, Math.max(2, Math.floor(place)))
-  const dates: number[] = []
-  if (decoupe) for (let i = nT - 1, chaque = uneSur(decoupe.T, (w - G - D) / u); i >= 0; i -= chaque) dates.push(i)
-  else if (jours) {
-    const total = Math.round((x1 - x0) / DAY), chaque = Math.max(1, Math.ceil(total / Math.max(2, Math.floor(place))))
-    for (let t = x1 - BORD; t > x0; t -= chaque * DAY) dates.push(t)
-  }
-  const court = (t: number) => decoupe ? nb(decoupe.T[t].court) : ((x1 - x0) / DAY <= 8 ? nb(dayLbl(t).replace(/ [^ ]+$/, "")) : dayNum(t))
-  const axe = (t: number) => (ax!.pas >= DAY || (plusieurs && hhmm(t) === "00h00") ? (ax!.pas >= 2 * DAY ? dayNum(t) : nb(dayLbl(t).replace(/ [^ ]+$/, ""))) : `${Number(hhmm(t).slice(0, 2))}h`)
-  const quand = (t: number) => nb(decoupe ? decoupe.T[t].long : jours ? dayLbl(t) : plusieurs ? when(t) : hhmm(t))
+  // graduations : une tranche sur « chaque » en partant de la dernière
+  const reperes: number[] = []
+  for (let i = nT - 1, chaque = uneSur(decoupe.T, (w - G - D) / u); i >= 0; i -= chaque) reperes.push(i)
+  const quand = (t: number) => nb(decoupe.T[t].long)
 
   // les tronçons de chaque série, coupés aux valeurs manquantes
   const troncons = traces.map((s) => {
@@ -200,8 +175,7 @@ export function Courbe({ label, traces, zones: Z0, domaine: D0, jours: parJour, 
     }
     return T
   })
-  const trait = (P: [number, number][]) => (jours ? doux(P) : "M" + P.map((p) => `${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join("L"))
-  const marque = jours && xs.length <= 31, l = (jours ? (marque ? 0.28 : 0.22) : xs.length > 300 ? 0.17 : 0.2) * u
+  const marque = xs.length <= 31, l = (marque ? 0.28 : 0.22) * u
 
   // valeurs sous le curseur
   const i = Math.min(n ?? xs.length - 1, xs.length - 1), t = xs[i], px = X(t)
@@ -213,7 +187,7 @@ export function Courbe({ label, traces, zones: Z0, domaine: D0, jours: parJour, 
         <>
           <svg viewBox={`0 0 ${w} ${h}`} role="slider" tabIndex={0} aria-label={`${label}, valeur sous le curseur`} aria-valuemin={0} aria-valuemax={xs.length - 1} aria-valuenow={i}
             aria-valuetext={`${quand(t)} : ${lues.map((x) => (traces.length > 1 ? `${x.s.nom} ${val(x.v)}` : val(x.v)) + (x.note ? `, ${x.note}` : "")).join(", ")}${incomplets?.has(t) ? `, ${incomplets.get(t)}` : ""}`}
-            onKeyDown={(e) => { if (e.key === "Escape") return setN(null); const k = versPoint(e, i, xs.length, jours ? 1 : Math.max(1, Math.round(xs.length / 60))); if (k != null) setN(k) }}
+            onKeyDown={(e) => { if (e.key === "Escape") return setN(null); const k = versPoint(e, i, xs.length, 1); if (k != null) setN(k) }}
             onFocus={(e) => { if (e.currentTarget.matches(":focus-visible")) setN(i) }} onBlur={() => setN(null)} onPointerLeave={() => setN(null)}
             onPointerMove={(e) => { const r = e.currentTarget.getBoundingClientRect(); setN(proche(x0 + ((((e.clientX - r.left) * w) / r.width - G) / (w - G - D)) * (x1 - x0))) }}>
             <defs>
@@ -222,27 +196,25 @@ export function Courbe({ label, traces, zones: Z0, domaine: D0, jours: parJour, 
             </defs>
             <Grille max={max} Y={Y} G={G} w={w} u={u} />
             {zones.map((z) => {
-              const a = Math.max(G, X(z.de)), b = Math.min(w - 0.3 * u, X(z.a)), dit = jours ? z.texte : `${z.texte}, de ${plusieurs ? when(z.de) : hhmm(z.de)} à ${plusieurs ? when(z.a) : hhmm(z.a)}`
+              const a = Math.max(G, X(z.de)), b = Math.min(w - 0.3 * u, X(z.a))
               return b > a && (
                 <g key={z.de + z.texte}>
-                  <rect x={a} y={H} width={Math.max(4, b - a)} height={h - B - H} rx={Math.min(0.6 * u, (b - a) / 3)} fill={`url(#${id}h)`} opacity=".8"><title>{dit}</title></rect>
+                  <rect x={a} y={H} width={Math.max(4, b - a)} height={h - B - H} rx={Math.min(0.6 * u, (b - a) / 3)} fill={`url(#${id}h)`} opacity=".8"><title>{z.texte}</title></rect>
                   {b - a > z.texte.length * 0.52 * u + u && <text className="pi-trou" x={(a + b) / 2} y={(H + h - B) / 2 + 0.3 * u} textAnchor="middle">{z.texte}</text>}
                 </g>
               )
             })}
-            {jours
-              ? dates.map((d) => <text key={d} x={Math.min(X(d), w - (decoupe ? Math.min(3.6, decoupe.T[d].court.length * 0.27) : 1.6) * u)} y={h - 0.35 * u} textAnchor="middle">{court(d)}</text>)
-              : ax!.T.map((d) => <text key={d} className={plusieurs && hhmm(d) === "00h00" && ax!.pas < DAY ? "pi-fort" : undefined} x={Math.min(Math.max(X(d), G + 0.4 * u), w - 1.2 * u)} y={h - 0.35 * u} textAnchor="middle">{axe(d)}</text>)}
-            {incomplets && [...incomplets].map(([t, dit]) => { const l = Math.min(0.4 * (X(x0 + DAY) - X(x0)), 0.9 * u); return <line key={t} className="pi-incomplet" x1={X(t) - l} x2={X(t) + l} y1={h - B} y2={h - B} strokeWidth={0.28 * u}><title>{dit}</title></line> })}
+            {reperes.map((d) => <text key={d} x={Math.min(X(d), w - Math.min(3.6, decoupe.T[d].court.length * 0.27) * u)} y={h - 0.35 * u} textAnchor="middle">{nb(decoupe.T[d].court)}</text>)}
+            {incomplets && [...incomplets].map(([t, dit]) => { const l = Math.min(0.4 * (X(1) - X(0)), 0.9 * u); return <line key={t} className="pi-incomplet" x1={X(t) - l} x2={X(t) + l} y1={h - B} y2={h - B} strokeWidth={0.28 * u}><title>{dit}</title></line> })}
             {traces.map((s, k) => troncons[k].map((P, j) => {
               // l'heure ou la journée en cours : le dernier morceau en pointillé, sa valeur n'est pas finie
-              const enCours = P.length > 1 && !!decoupe?.T[nT - 1].encours && j === troncons[k].length - 1 && s.pts[nT - 1]?.[1] != null, F = enCours ? P.slice(0, -1) : P
+              const enCours = P.length > 1 && !!decoupe.T[nT - 1].encours && j === troncons[k].length - 1 && s.pts[nT - 1]?.[1] != null, F = enCours ? P.slice(0, -1) : P
               return (
               <g key={`${s.nom}${j}`}>
-                {k === 0 && P.length > 1 && <path d={`${trait(P)}L${P[P.length - 1][0]} ${h - B}L${P[0][0]} ${h - B}Z`} fill={`url(#${id}a)`} />}
-                {F.length > 1 && <Tube d={trait(F)} l={l} or={s.or} />}
-                {enCours && <path d={trait(P.slice(-2))} fill="none" stroke={s.or ? "#ffb905" : "var(--pi-tube)"} strokeWidth={l * 0.7} strokeLinecap="round" strokeDasharray={`${0.1 * u} ${0.55 * u}`} />}
-                {(marque || P.length === 1) && P.map(([x, y]) => <circle key={x} className="pi-point" data-or={s.or ? "" : undefined} cx={x} cy={y} r={(jours ? 0.3 : 0.2) * u} strokeWidth={0.17 * u} />)}
+                {k === 0 && P.length > 1 && <path d={`${doux(P)}L${P[P.length - 1][0]} ${h - B}L${P[0][0]} ${h - B}Z`} fill={`url(#${id}a)`} />}
+                {F.length > 1 && <Tube d={doux(F)} l={l} or={s.or} />}
+                {enCours && <path d={doux(P.slice(-2))} fill="none" stroke={s.or ? "#ffb905" : "var(--pi-tube)"} strokeWidth={l * 0.7} strokeLinecap="round" strokeDasharray={`${0.1 * u} ${0.55 * u}`} />}
+                {(marque || P.length === 1) && P.map(([x, y]) => <circle key={x} className="pi-point" data-or={s.or ? "" : undefined} cx={x} cy={y} r={0.3 * u} strokeWidth={0.17 * u} />)}
               </g>
               )
             }))}
@@ -309,11 +281,4 @@ export function ValeursBarres({ spec, label, tete, vide }: { spec: BarSpec; labe
   if (!rows.length) return <Rien>{vide}</Rien>
   const cols: Colonne<BarSpec["items"][number]>[] = [{ tete: "Heure", gauche: true, cell: (r) => nb(r.lbl) }, { tete, cell: (r) => nb(fmt(r.v)) }]
   return <div className="pi-graph"><div className="pi-defile" role="region" tabIndex={0} aria-label={`${label}, tableau`}><Tableau serre cols={cols} rows={rows} cle={(r) => r.k} /></div></div>
-}
-
-/** Vue tableau d'un graphique jour par jour, de la dernière journée à la première. */
-export function ValeursJours({ traces, label, incomplets }: { traces: Trace[]; label: string; incomplets?: ReadonlyMap<number, string> }) {
-  const jours = [...new Set(traces.flatMap((s) => s.pts.map((p) => p[0])))].sort((a, b) => b - a)
-  const cols: Colonne<number>[] = [{ tete: "Jour", gauche: true, cell: (t) => <>{nb(dayLbl(t))}{incomplets?.has(t) && <small>{incomplets.get(t)}</small>}</> }, ...traces.map((s): Colonne<number> => ({ tete: s.nom, cell: (t) => { const v = s.pts.find((p) => p[0] === t)?.[1]; return v == null ? "—" : val(v) } }))]
-  return <div className="pi-graph"><div className="pi-defile" role="region" tabIndex={0} aria-label={`${label}, tableau`}><Tableau serre cols={cols} rows={jours} cle={String} /></div></div>
 }

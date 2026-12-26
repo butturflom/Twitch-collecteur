@@ -108,7 +108,7 @@ function deuxChats(deux: OverviewData["deux"]): Kpi {
   const label = "Actifs dans 2 chats ou plus"
   if (!deux) return { label, value: "—", hint: "détail gardé quelques jours seulement" }
   if (deux.n == null || !deux.base) return { label, value: "—", hint: "pas encore de résumé pour ce chiffre" }
-  return { label, value: fmt(deux.n), part: deux.n / deux.base, base: fmt(deux.base), hint: ["le même jour · journées terminées, aujourd’hui exclu · ± 2,3 %", deux.label].filter(Boolean).join(" · ") }
+  return { label, value: fmt(deux.n), part: deux.n / deux.base, base: fmt(deux.base), hint: ["le même jour · aujourd’hui exclu · ±\u00a02,3\u00a0%", deux.label].filter(Boolean).join(" · ") }
 }
 
 /** Les quatre chiffres « dans le chat » sur une fenêtre rollup. « 2 chats ou plus » et les subs viennent de legacy.js : pour les subs, du
