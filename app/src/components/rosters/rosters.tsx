@@ -4,7 +4,7 @@
 // « Comparateur » : 2 à 4 chaînes côte à côte (components/compare). Les calculs sont dans donnees.ts ; le PDF et le CSV d'un roster dans
 // roster-report.ts, son image dans share-roster.ts.
 import { useEffect, useMemo, useRef, useState } from "react"
-import { useRostersData, usePeriodInfo, type RosterChannel } from "@/legacy/bridge"
+import { useRostersData, usePeriodInfo, type RosterChannel, type RostersProches } from "@/legacy/bridge"
 import { Compare } from "@/components/compare/compare"
 import { ShareDialog } from "@/components/shared/share-dialog"
 import { PageTabs } from "@/components/ui/page-tabs"
@@ -23,10 +23,10 @@ import { composeRoster } from "./share-roster"
 import { ROSTERS_TABS } from "./tabs-param"
 
 /** Aucun roster : ce qu'est un roster, le bouton de création et des suggestions en un clic. */
-function Aucun({ chans, ready, period, onNeuf, onCreate }: { chans: RosterChannel[]; ready: boolean; period: string; onNeuf: () => void; onCreate: (s: Suggestion) => void }) {
+function Aucun({ chans, proches, ready, period, onNeuf, onCreate }: { chans: RosterChannel[]; proches: RostersProches | null; ready: boolean; period: string; onNeuf: () => void; onCreate: (s: Suggestion) => void }) {
   const images = useImages()
   // le calcul des duos parcourt toutes les paires : une fois par lecture des chaînes, et seulement quand aucun roster n'existe
-  const list = useMemo(() => suggestionsOf(chans, period), [chans, period])
+  const list = useMemo(() => suggestionsOf(chans, period, proches), [chans, period, proches])
   const by = new Map(chans.map((c) => [c.c, c]))
   return (
     <>
@@ -39,8 +39,8 @@ function Aucun({ chans, ready, period, onNeuf, onCreate }: { chans: RosterChanne
         </div>
       </div>
       <h2 className="pi-st pi-sug-t">Ou pars d’une suggestion <Info titre="Suggestions" label="D’où viennent ces suggestions">
-        <p>Tirées de tes chaînes suivies et de leurs viewers actifs d’après les relevés détaillés de la période choisie en haut de page. Tu pourras changer les chaînes ensuite.</p>
-      </Info> <Couvert source="pres" /></h2>
+        <p>Tirées de tes chaînes suivies et de leurs viewers actifs sur la période choisie en haut de page{proches && " ; en commun : ceux qui écrivent sur les deux chaînes le même jour, en moyenne par jour"}. Tu pourras changer les chaînes ensuite.</p>
+      </Info> <Couvert source="pres" depuis={proches?.label} /></h2>
       {list.length ? (
         <ul className="pi-sug">
           {list.map((s) => (
@@ -171,7 +171,7 @@ export function Rosters() {
         )}
       </div>
       <p role="status" className="pi-lu">{dit}</p>
-      {!v ? <Aucun chans={chans} ready={ready} period={detail} onNeuf={() => setFen({ k: "neuf" })} onCreate={suggerer} /> : (
+      {!v ? <Aucun chans={chans} proches={data?.proches ?? null} ready={ready} period={data?.proches ? period?.asked ?? range : detail} onNeuf={() => setFen({ k: "neuf" })} onCreate={suggerer} /> : (
         <>
           <div className="pi-r2 pi-mes">
             <Liste vues={vues} choisi={v.roster.id} onChoisir={choisir} byChan={byChan} />

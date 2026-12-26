@@ -1,6 +1,6 @@
 // « Par chaîne » → Voisinage : la chaîne au centre, ses voisines autour (plus près = plus de viewers actifs en commun) ; à côté, les mêmes
 // recoupements en chiffres ; dessous, les chaînes juste au-dessus d'elle en taille : le chemin de croissance. Les tailles sont les viewers
-// actifs uniques sur 30 jours (rollups, fonction SQL period_reach, lue par lots de 30 : lib/reach.ts). Sans elles, le dessin garde les
+// actifs uniques de la période (journées terminées ; rollups, fonction SQL period_reach, lue par lots de 30 : lib/reach.ts). Sans elles, le dessin garde les
 // voisines, toutes de la même taille, et le classement est remplacé par une phrase.
 import { useEffect, useMemo, useState } from "react"
 import { fmt, fmt1, pct } from "@/lib/format"
@@ -81,8 +81,9 @@ function Aussi({ d }: { d: ChannelData }) {
 /* ---------- chemin de croissance ---------- */
 type Tailles = { s: "loading" } | { s: "error" } | { s: "ok"; r: ChanSizes | null }
 
-/** Tailles des chaînes suivies sur 30 jours, relues quand la liste change. plage : ce que ces 30 jours couvrent vraiment. */
-export function useTailles(list: ChannelData["list"]) {
+/** Tailles des chaînes suivies sur les `n` dernières journées terminées, relues quand la liste ou la période change. plage : ce qu'elles
+ *  couvrent vraiment. */
+export function useTailles(list: ChannelData["list"], n: number) {
   const [st, setSt] = useState<Tailles>({ s: "loading" })
   const key = list.map((x) => x.c).sort().join(",") // l'ordre suit le direct : seul un changement de liste relance la lecture
   useEffect(() => {
@@ -90,13 +91,13 @@ export function useTailles(list: ChannelData["list"]) {
     const lire = window.periodReach
     if (!lire) return setSt({ s: "ok", r: null })
     setSt({ s: "loading" })
-    chanSizes(lire, list.map((x) => x.c), 30).then((r) => live && setSt({ s: "ok", r }), () => live && setSt({ s: "error" }))
+    chanSizes(lire, list.map((x) => x.c), n).then((r) => live && setSt({ s: "ok", r }), () => live && setSt({ s: "error" }))
     return () => { live = false }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `key` résume `list`
-  }, [key])
+  }, [key, n])
   const reach = st.s === "ok" ? st.r : null
   const sized = useMemo(() => bySize(reach, list.map((x) => x.c)), [reach, list])
-  const jours = reach?.days ?? 0, plage = jours > 0 && jours < 30 ? `sur les ${jours} ${pluriel(jours, "journée connue", "journées connues")} des 30 derniers jours` : "sur les 30 derniers jours"
+  const jours = reach?.days ?? 0, plage = jours === 1 ? "sur la dernière journée terminée" : `sur les ${jours || n} dernières journées terminées`
   return { st, sized, plage, sizes: useMemo(() => (sized.length ? new Map(sized.map((x) => [x.c, x.n])) : null), [sized]) }
 }
 
@@ -115,7 +116,7 @@ export function Croissance({ d, t }: { d: ChannelData; t: ReturnType<typeof useT
     <div role="region" aria-label="Chemin de croissance" className="pi-carte pi-bloc">
       <Titre icone="monte" info={
         <Info titre="Chemin de croissance" label="Comment lire ce classement">
-          <p>Les chaînes suivies juste au-dessus en taille : la distance à franchir. Les tailles sont des estimations de viewers actifs uniques {plage}, à ± 2,3 % en général ; elles ne suivent pas la période choisie.</p>
+          <p>Les chaînes suivies juste au-dessus en taille : la distance à franchir. Les tailles sont des estimations de viewers actifs uniques {plage}, à ± 2,3 % en général.</p>
           <p>Le classement apparaît quand des journées sont agrégées dans la base, chaque nuit.</p>
         </Info>
       }>Chemin de croissance</Titre>
@@ -157,7 +158,7 @@ export function Voisines({ d, sizes, plage }: { d: ChannelData; sizes: Map<strin
         <div role="region" aria-label="Ses voisines" className="pi-carte pi-bloc">
           <Titre couvert="pres" depuis={d.alsoLabel} icone="planete" info={
             <Info titre="Ses voisines" label="Comment lire ce dessin">
-              <p>Plus une voisine est proche du centre, plus elle a de <b>viewers actifs en commun</b> avec cette chaîne{d.alsoDays != null ? " le même jour, sur la période choisie" : ""}. {sizes ? `La taille des planètes suit les viewers actifs uniques ${plage}.` : "Les planètes ont toutes la même taille : les viewers actifs uniques sur 30 jours ne sont pas encore connus."}</p>
+              <p>Plus une voisine est proche du centre, plus elle a de <b>viewers actifs en commun</b> avec cette chaîne{d.alsoDays != null ? " le même jour, sur la période choisie" : ""}. {sizes ? `La taille des planètes suit les viewers actifs uniques ${plage}.` : "Les planètes ont toutes la même taille : les viewers actifs uniques de la période ne sont pas encore connus."}</p>
               <p>Six voisines au plus sont dessinées ; la liste à côté donne les mêmes recoupements en chiffres.</p>
             </Info>
           } fin={<span className="pi-unite">plus près, plus de viewers en commun</span>}>Ses voisines</Titre>

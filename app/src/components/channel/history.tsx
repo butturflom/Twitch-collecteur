@@ -134,7 +134,7 @@ function Courbes({ jours, hist, ecoute }: { jours: Jour[]; hist: ChannelHist; /*
       </>
     )
   }
-  const titreV = `Viewers par ${UNITE[pas]}`, titreA = pas === "jour" ? "Viewers actifs par jour" : "Viewers actifs par jour, en moyenne"
+  const titreV = `Viewers par ${UNITE[pas]}`, titreA = "Viewers actifs par jour"
   return (
     <>
       <CourbeDe titre={titreV} icone="barres" pas={pas} T={T} series={viewers} vide={videV}
@@ -143,7 +143,10 @@ function Courbes({ jours, hist, ecoute }: { jours: Jour[]; hist: ChannelHist; /*
           {jours.length > 1 && <ul className="pi-lgr"><li><i className="pi-pt" />pic</li><li><i className="pi-pt" data-or="" />moyenne</li></ul>}
         </>} />
       <CourbeDe titre={titreA} icone="gens" pas={pas} T={T} series={actifs} vide={videA} incomplets={incomplets}
-        info={<Info titre={titreA} label="Définition : viewers actifs"><p>{pas === "jour" ? "Personnes différentes qui ont écrit au moins un message ce jour-là." : `Personnes différentes qui ont écrit au moins un message un jour donné, en moyenne par journée terminée de ${par}.`}</p></Info>} />
+        info={<>
+          <Info titre={titreA} label="Définition : viewers actifs"><p>{pas === "jour" ? "Personnes différentes qui ont écrit au moins un message ce jour-là." : `Personnes différentes qui ont écrit au moins un message un jour donné, en moyenne par journée terminée de ${par}.`}</p></Info>
+          {pas !== "jour" && <ul className="pi-lgr"><li><i className="pi-pt" />moyenne de {par}</li></ul>}
+        </>} />
     </>
   )
 }

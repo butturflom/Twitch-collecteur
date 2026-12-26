@@ -3,9 +3,9 @@
 // (rosters.tsx), le comparateur (components/compare) et les exports (roster-report.ts) : l'écran, le PDF, le CSV et l'image ont les
 // mêmes chiffres.
 import { useEffect, useRef, useState } from "react"
-import { fmt } from "@/lib/format"
+import { fmt, fmt1 } from "@/lib/format"
 import { REACH_MAX } from "@/lib/reach"
-import type { PeriodReach, RosterChannel } from "@/legacy/bridge"
+import type { PeriodReach, RosterChannel, RostersProches } from "@/legacy/bridge"
 import { OVERLAP_MIN_DAYS, overlapDays, type OverlapDays } from "@/lib/overlap-days"
 
 /** Types pour les rosters */
@@ -243,26 +243,28 @@ export type Suggestion = { id: string; name: string; desc: string; channels: str
 const TOP_N = 5
 const DUOS = 2
 
-/** Suggestions tirées des seules données déjà là (legacy:rosters : viewers actifs de la période). Rien n'est
- *  proposé sans viewer actif. Duos : les paires qui ont le plus de viewers actifs en commun (même calcul que les paires d'un roster). */
-export function suggestionsOf(chans: RosterChannel[], period: string): Suggestion[] {
+/** Suggestions tirées des seules données déjà là (legacy:rosters). Rien n'est proposé sans viewer actif. Duos : les paires qui ont le plus
+ *  de viewers actifs en commun. proches : les résumés de la période (communs du même jour, par jour en moyenne) ; sinon le détail. */
+export function suggestionsOf(chans: RosterChannel[], period: string, proches: RostersProches | null): Suggestion[] {
   // la description reste dans le roster : elle date la suggestion, qui ne se met pas à jour avec la période
   const on = `${period.replace(/\.$/, "")}, au moment de la suggestion`
-  const active = chans.filter((c) => c.users.size > 0).sort((a, b) => b.users.size - a.users.size)
+  const suivies = new Set(chans.map((c) => c.c)), detail = proches ? [] : chans.filter((c) => c.users.size > 0).sort((a, b) => b.users.size - a.users.size)
+  const active = proches ? proches.top.filter((c) => suivies.has(c)) : detail.map((c) => c.c)
+  const duos = proches ? proches.duos.filter((p) => suivies.has(p.a) && suivies.has(p.b)) : pairsOf(detail).map((p) => ({ a: p.a.c, b: p.b.c, n: p.shared }))
   const out: Suggestion[] = []
   if (active.length >= 3) {
     const top = active.slice(0, TOP_N)
     out.push({
-      id: "top", name: `Top ${top.length} de la période`, channels: top.map((c) => c.c),
+      id: "top", name: `Top ${top.length} de la période`, channels: top,
       desc: `Les ${top.length} chaînes suivies qui avaient le plus de viewers actifs (${on}).`,
       why: `${top.length} chaînes qui ont le plus de viewers actifs`,
     })
   }
-  for (const p of pairsOf(active).slice(0, DUOS))
+  for (const p of duos.slice(0, DUOS))
     out.push({
-      id: `duo-${p.a.c}-${p.b.c}`, name: `Duo ${p.a.c} · ${p.b.c}`, channels: [p.a.c, p.b.c],
+      id: `duo-${p.a}-${p.b}`, name: `Duo ${p.a} · ${p.b}`, channels: [p.a, p.b],
       desc: `Les deux chaînes suivies qui partageaient le plus de viewers actifs (${on}).`,
-      why: `${fmt(p.shared)} viewers actifs en commun`,
+      why: proches ? `${p.n < 10 ? fmt1(p.n) : fmt(p.n)} viewers actifs en commun par jour` : `${fmt(p.n)} viewers actifs en commun`,
     })
   return out
 }

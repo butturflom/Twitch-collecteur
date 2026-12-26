@@ -14,11 +14,12 @@ import type { ActivityData, Kpi, PeriodInfo } from "@/legacy/bridge"
 /** Les jours que couvre le détail : « vendredi 27 novembre » ou « du 23 au 27 novembre ». */
 const detailDays = (from: number, to: number) => (dayOnly(from) === dayOnly(to) ? longDay(to) : `du ${span(from, to)}`)
 
-/** « Aujourd’hui · vendredi 27 novembre, jusqu’à 21 h 40 » ou « Tout · du 23 au 27 novembre ». rolled : une partie des chiffres vient
- *  des résumés quotidiens, le texte ne peut donc pas porter une seule plage. */
+/** « Aujourd’hui · vendredi 27 novembre, jusqu’à 21 h 40 » ou « Tout · du 23 au 27 novembre ». rolled : les chiffres viennent des
+ *  résumés quotidiens et suivent la période demandée ; celui qui commence plus tard l'écrit sous sa valeur. */
 function titre(a: ActivityData, p: PeriodInfo | undefined, rolled: boolean) {
   if (!p) return "Activité sur la période"
-  if (rolled) return `${p.label} · la plage dépend du chiffre`
+  const plage = p.asked ?? p.range
+  if (rolled) return `${p.label} · ${plage[0].toLowerCase()}${plage.slice(1)}`
   if (a.from == null || a.to == null) return `${p.label} · pas encore de relevé`
   if (p.key === "today") return `Aujourd’hui · ${longDay(a.to)}, ${a.partial ? `de ${atTime(a.from)} à` : "jusqu’à"} ${atTime(a.to)}`
   return `${p.label} · ${detailDays(a.from, a.to)}`
@@ -35,8 +36,8 @@ function Sources({ a }: { a: ActivityData }) {
 
 /** À côté des onglets : la plage couverte, le badge « Données incomplètes » et le détail des sources. */
 export function Plage({ a, period, hasApi, rolled }: { a: ActivityData; period: PeriodInfo | undefined; hasApi: boolean; rolled: boolean }) {
-  const terminees = period ? { "7d": 6, "30d": 29, "90d": 89 }[period.key] : undefined
-  const jours = terminees ? `${period!.label} : ${terminees} journées terminées + aujourd’hui.` : ""
+  const terminees = period && period.key !== "today" ? (period.days ?? 0) - 1 : 0
+  const jours = terminees > 0 ? `${period!.label} : ${terminees} ${terminees > 1 ? "journées terminées" : "journée terminée"} + aujourd’hui.` : ""
   return (
     <div className="pi-sous">
       <p>{nb(titre(a, period, rolled))}</p>

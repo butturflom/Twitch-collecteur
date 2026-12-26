@@ -1,10 +1,11 @@
 // Onglet « Migrations » d'Audiences : les passages d'une chaîne à une autre, où le sens compte. Données : legacy:flows. La carte des
-// migrations en grand (flows/flows-map.tsx), les trajets de la journée dessous, en largeur (synchronisés au survol, au toucher et au
+// migrations en grand (flows/flows-map.tsx), les trajets de la journée (ou de la semaine, du mois, sur 30 jours et plus) dessous, en largeur (synchronisés au survol, au toucher et au
 // clavier), puis le tableau chaîne par chaîne. Les définitions sont dans les « ⓘ » des titres ; les notes qui changent la lecture d'un
 // chiffre restent visibles.
 import { useEffect, useMemo, useState } from "react"
-import { daysFromByDay, FlowsMap, longDay, mapOrder, routeKey, useReducedMotion, type FlowDay } from "@/components/flows/flows-map"
+import { daysFromByDay, FlowsMap, mapOrder, nombre, nomDe, parTranches, routeKey, useReducedMotion, type FlowDay, type Unite } from "@/components/flows/flows-map"
 import { fmt, fmt1, pct } from "@/lib/format"
+import { PAS_DE } from "@/lib/periodes"
 import { Info, Jauge, nb, Qui, Suite, Tableau, Titre, type Colonne } from "@/playful/briques"
 import type { FlowsData } from "@/legacy/bridge"
 import { ListeBarres, Note } from "./parts"
@@ -17,15 +18,20 @@ const moyenne = (n: number) => (n > 0 && n < 10 && !Number.isInteger(n) ? nb(fmt
 /** En dessous de ce nombre de journées passées, la page dit que la lecture jour par jour est encore courte. */
 const ENOUGH_DAYS = 14
 
-/** La carte des migrations et, dessous, les trajets de la journée choisie en chiffres. */
+const DE_LA = { jour: "de la journée", semaine: "de la semaine", mois: "du mois" }
+
+/** La carte des migrations et, dessous, les trajets de la journée choisie en chiffres. Au pas de la période : une semaine ou un mois
+ *  montre des moyennes par journée terminée ; sans les résumés, il ne reste que la journée en cours. */
 function Migrations({ d, period }: { d: FlowsData; period: string }) {
   const reduced = useReducedMotion()
-  // journée choisie : sa date, ou null pour suivre la dernière (la journée en cours)
+  // journée, semaine ou mois choisi : sa première date, ou null pour suivre le dernier (la journée en cours)
   const [sel, setSel] = useState<string | null>(null)
-  const days = useMemo<FlowDay[]>(() => {
-    const past = d.byDay ? daysFromByDay(d.byDay).filter((x) => x.d < d.today.d) : []
-    return [...past, { d: d.today.d, today: true, routes: d.today.routes }]
-  }, [d.byDay, d.today])
+  const { days, unite, passees } = useMemo((): { days: FlowDay[]; unite: Unite; passees: number } => {
+    const past = d.byDay ? daysFromByDay(d.byDay).filter((x) => x.d < d.today.d) : [], pas = PAS_DE[period]
+    if (past.length && (pas === "semaine" || pas === "mois")) return { days: parTranches(past, pas, d.today.d), unite: pas, passees: past.length }
+    return { days: [...past, { d: d.today.d, today: true, routes: d.today.routes }], unite: "jour", passees: past.length }
+  }, [d.byDay, d.today, period])
+  const parJour = unite !== "jour"
   const order = useMemo(() => mapOrder(days), [days])
   const last = days.length - 1
   const found = sel ? days.findIndex((x) => x.d === sel) : -1
@@ -48,12 +54,12 @@ function Migrations({ d, period }: { d: FlowsData; period: string }) {
     return () => clearTimeout(id)
   }, [has])
 
-  const past = last
-  const wide = period === "today" || period === "90d" || period === "all"
+  const past = passees
   const few = !has
     ? late ? "Journées passées indisponibles (base non reliée ou pas à jour) : seule la journée en cours est affichée." : ""
     : past === 0 ? "Aucune journée passée résumée pour l’instant : il s’en ajoute une chaque nuit."
-    : wide && past < ENOUGH_DAYS ? `${past} journée${past > 1 ? "s" : ""} passée${past > 1 ? "s" : ""} résumée${past > 1 ? "s" : ""} pour l’instant, une de plus chaque nuit : la lecture jour par jour prend son sens à ${ENOUGH_DAYS} journées.`
+    : (parJour || period === "today") && past < ENOUGH_DAYS ? `${past} journée${past > 1 ? "s" : ""} passée${past > 1 ? "s" : ""} résumée${past > 1 ? "s" : ""} pour l’instant, une de plus chaque nuit : la lecture dans le temps prend son sens à ${ENOUGH_DAYS} journées.`
+    : parJour ? "Nombres en moyenne par jour, sur les journées terminées."
     : ""
 
   const routes = [...day.routes].sort((a, b) => b.n - a.n).slice(0, 12)
@@ -63,33 +69,34 @@ function Migrations({ d, period }: { d: FlowsData; period: string }) {
 
   return (
     <>
-      <FlowsMap days={days} order={order} idx={idx} onMove={onMove} hot={hot} onHot={setHot} note={few} info={
+      <FlowsMap days={days} unite={unite} order={order} idx={idx} onMove={onMove} hot={hot} onHot={setHot} note={few} info={
         <Info titre="Carte des migrations, comment lire" label="Comment lire cette carte">
           <p>Une flèche = des viewers actifs qui écrivent chez A, puis chez B moins de 3 h après, <b>le même jour</b>, comptés une fois par trajet. Les chaînes sont rangées de gauche à droite, la plus active à gauche : au-dessus de la ligne, vers une chaîne placée plus à droite ; en dessous, vers une chaîne placée plus à gauche ; la pointe marque l’arrivée. Sur un écran étroit, elles sont rangées de haut en bas : à droite, vers une chaîne placée plus bas ; à gauche, vers une chaîne placée plus haut.</p>
-          <p>La flèche a la couleur de la chaîne de départ. Son épaisseur suit le nombre de personnes, à la même échelle pour toutes les journées.</p>
+          <p>La flèche a la couleur de la chaîne de départ. Son épaisseur suit le nombre de personnes, à la même échelle {unite === "mois" ? "pour tous les mois" : unite === "semaine" ? "pour toutes les semaines" : "pour toutes les journées"}.</p>
+          {parJour && <p>Les nombres sont des <b>moyennes par jour</b>, sur les journées terminées : aujourd’hui n’y est pas encore.</p>}
           {!reduced && <p>Les petits personnages qui avancent sur une flèche figurent ce passage : leur nombre suit le nombre de personnes, ce ne sont pas des personnes réelles.</p>}
-          <p>« raid » : un raid a eu lieu sur ce trajet ce jour-là ; on ne sait pas quels passages en viennent, aucune part due aux raids n’est calculée.</p>
-          <p>Chaque colonne du bas additionne les trajets dessinés de sa journée (quelqu’un sur deux trajets y compte deux fois). Survoler ou toucher une flèche met en avant son trajet dans la liste, et inversement.</p>
+          <p>« raid » : un raid a eu lieu sur ce trajet {parJour ? "au moins un de ces jours" : "ce jour-là"} ; on ne sait pas quels passages en viennent, aucune part due aux raids n’est calculée.</p>
+          <p>Chaque colonne du bas additionne les trajets {unite === "jour" ? "dessinés de sa journée" : unite === "semaine" ? "de sa semaine" : "de son mois"} (quelqu’un sur deux trajets y compte deux fois). Survoler ou toucher une flèche met en avant son trajet dans la liste, et inversement.</p>
         </Info>
       } />
-      <div role="region" aria-label="Trajets de la journée" className="pi-carte pi-bloc pi-section">
-        <Titre icone="liste" fin={<span className="pi-unite">personnes{day.today ? " · délai médian" : ""}</span>}>Trajets de la journée</Titre>
+      <div role="region" aria-label={`Trajets ${DE_LA[unite]}`} className="pi-carte pi-bloc pi-section">
+        <Titre icone="liste" fin={<span className="pi-unite">personnes{day.today ? " · délai médian" : parJour ? " par jour, en moyenne" : ""}</span>}>Trajets {DE_LA[unite]}</Titre>
         {routes.length ? (
           <ListeBarres
             className="pi-trois"
-            label="Trajets de la journée choisie"
+            label={`Trajets ${DE_LA[unite]}, ${nomDe(day)}`}
             hot={hot}
             onHot={setHot}
             rows={routes.map((r) => ({
               key: routeKey(r), a: r.a, b: r.b, v: r.n, couleur: r.a,
-              right: <><b>{f(r.n)}</b>{r.gap && <> · {nb(r.gap)}</>}{r.raid && <> · <strong>raid</strong></>}</>,
+              right: <><b>{nombre(r.n)}</b>{r.gap && <> · {nb(r.gap)}</>}{r.raid && <> · <strong>raid</strong></>}</>,
             }))}
           />
         ) : (
-          <p className="pi-expl">{day.today ? "Aucun trajet aujourd’hui pour l’instant." : `Aucun trajet le ${longDay(day.d)}.`}</p>
+          <p className="pi-expl">{day.today ? "Aucun trajet aujourd’hui pour l’instant." : `Aucun trajet : ${nomDe(day)}.`}</p>
         )}
         {/* change la lecture : reste visible */}
-        {!day.today && routes.length > 0 && <Note>Délai médian connu pour la journée en cours seulement.</Note>}
+        {!day.today && !parJour && routes.length > 0 && <Note>Délai médian connu pour la journée en cours seulement.</Note>}
       </div>
     </>
   )

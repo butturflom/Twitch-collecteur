@@ -2874,6 +2874,7 @@ function chanHist(c,R){
   const now=Date.now(),auj=period==='today',days=auj?6:spanDays();
   const rows=auj||!R.full||!isCloud()?detailRows(yesterdayStart(now)):R.rows;
   return {pas:auj?'jour':window.periodes.PAS_DE[period],days,d0:dayBefore(dayKey(now),days),auj,
+    dit:auj?'les 7 derniers jours':period==='all'?'depuis le début du suivi':'les '+(days+1)+' derniers jours',
     jours:rows.filter(r=>r.c===c).map(r=>({d:r.d,chatters:r.unique_chatters,msgs:r.total_messages,peak:r.peak_viewers||0,snaps:r.live_snaps,vsum:r.live_vsum})),
     passes:chanPasses(c,days)}}
 function renderChannel(q){
@@ -3547,13 +3548,19 @@ function render(){
 // Même périmètre que les Recoupements : toute personne qui a écrit au moins un message sur la période.
 // 2.21.0 : span, journées terminées à lire avec period_reach (7 jours et plus, avec la base ; 0 : les ensembles du détail font foi) ;
 // msgsLong, les messages de ces mêmes journées (dayRows), null tant qu'ils ne sont pas lus. « Aujourd'hui » : avg et peak en plus,
-// pour le Comparateur.
+// pour le Comparateur. proches : de quoi suggérer des rosters sur la période (chaînes par viewers actifs, duos par communs « le même
+// jour », en moyenne par journée terminée) ; null : les ensembles du détail servent.
+function rostersProches(){
+  const P=period==='today'||!isCloud()?null:pairDays();if(!P||!P.days)return null;
+  const auj=dayCrowd(dayKey(Date.now())).pairs;
+  return {top:[...P.act].filter(x=>x[1].uniq>0).sort((a,b)=>b[1].uniq-a[1].uniq).map(x=>x[0]),
+    duos:P.pairs.map(p=>{const t=auj.get(p.a+'|'+p.b);return {a:p.a,b:p.b,n:(p.n-(t?t.n:0))/P.days}}).filter(p=>p.n>0).sort((x,y)=>y.n-x.n).slice(0,5),label:P.label}}
 function renderRosters(q){
   const by=usersBy(q.pres,p=>p.c),msgs=new Map();for(const p of q.pres)msgs.set(p.c,(msgs.get(p.c)||0)+p.n);
   const auj=period==='today',span=isCloud()&&!auj?spanDays():0;
   let long=null;if(span){const R=dayRows(),t=dayKey(Date.now());if(R.full){long=new Map();for(const r of R.rows)if(r.d<t)long.set(r.c,(long.get(r.c)||0)+(+r.total_messages||0))}}
   const releves=c=>{const v=q.snaps.filter(s=>s.c===c&&s.live).map(s=>s.v);return {avg:v.length?Math.round(v.reduce((a,x)=>a+x,0)/v.length):null,peak:v.length?maxOf(v):0}};
-  window.dispatchEvent(new CustomEvent('legacy:rosters',{detail:{span,today:auj,
+  window.dispatchEvent(new CustomEvent('legacy:rosters',{detail:{span,today:auj,proches:rostersProches(),
     chans:cfg.chans.map(c=>({...who(c),users:by.get(c)||new Set(),msgs:msgs.get(c)||0,msgsLong:long?long.get(c)||0:null,...(auj?releves(c):{})})),
   }}))}
 window.renderRosters = renderRosters
@@ -3701,15 +3708,15 @@ async function dailyCoverage(days,c){
     return {rows,chans:chans.map(x=>({c:x.c,added:+x.added}))}}
   catch(e){if(/PGRST205|42P01|Supabase 404/.test(e.message))return null;throw e}}
 window.dailyCoverage = dailyCoverage
-// Chaînes non suivies qui ont raidé des chaînes suivies, sur 30 jours (table raid_events). Une même paire à moins d'une minute
+// Raids depuis la journée d0 (table raid_events, jamais purgée), et les chaînes non suivies qui en ont envoyé sur 30 jours. Une même paire à moins d'une minute
 // d'écart compte pour un seul raid : la table contient des doublons (23 au 25/11). Retenues : au moins 2 raids ou 20 viewers envoyés.
 // null : pas de base Supabase ou base sans la table. La réponse de la base est gardée 10 minutes.
 let raidCache={key:'',at:0,rows:null};
-async function raidRows(){
-  const key=sbBase()+'|'+(cfg.sbCode||'');
+async function raidRows(d0){
+  const key=sbBase()+'|'+(cfg.sbCode||'')+'|'+d0;
   if(raidCache.key===key&&Date.now()-raidCache.at<600000)return raidCache.rows;
-  const since=Date.now()-30*86400000,rows=[];
-  for(let page=0;page<20;page++){
+  const since=parisMidnight(Date.parse(d0+'T12:00:00Z')),rows=[];
+  for(let page=0;page<50;page++){
     const r=await sbReq('raid_events?select=ts,from_channel,to_channel,viewers&ts=gte.'+since+'&order=ts.asc,id.asc&limit=1000&offset='+rows.length);
     if(!r||!r.length)break;rows.push(...r)}
   raidCache={key,at:Date.now(),rows};return rows}
@@ -3724,7 +3731,7 @@ function distinctRaids(rows){
 const validLogin=c=>/^[a-z0-9_]{2,25}$/.test(c);
 async function raidSuggestions(){
   if(!isCloud())return null;
-  let rows;try{rows=await raidRows()}catch(e){if(/PGRST205|PGRST202|42P01|404/.test(e.message))return null;throw e}
+  let rows;try{rows=await raidRows(dayBefore(dayKey(Date.now()),29))}catch(e){if(/PGRST205|PGRST202|42P01|404/.test(e.message))return null;throw e}
   const followed=new Set(cfg.chans),by=new Map();
   for(const r of distinctRaids(rows)){
     const c=r.from,to=r.to;
@@ -3740,9 +3747,9 @@ window.raidSuggestions = raidSuggestions
 // Seuls les raids REÇUS par une chaîne suivie sont dans la table : « sent » ne peut contenir que des cibles suivies.
 // since : plus ancien raid lu, toutes chaînes (0 : aucun). followed : chaîne suivie, la fiche du partenaire peut s'ouvrir.
 // null : pas de base Supabase ou base sans la table.
-async function raidExchanges(c){
+async function raidExchanges(c,d0){ // d0 : première journée de la période (ChannelHist)
   if(!isCloud())return null;
-  let rows;try{rows=await raidRows()}catch(e){if(/PGRST205|PGRST202|42P01|404/.test(e.message))return null;throw e}
+  let rows;try{rows=await raidRows(d0)}catch(e){if(/PGRST205|PGRST202|42P01|404/.test(e.message))return null;throw e}
   const followed=new Set(cfg.chans),received=new Map(),sent=new Map();
   const add=(M,x,r)=>{const o=M.get(x)||{c:x,raids:0,viewers:0,last:0};o.raids++;o.viewers+=r.viewers;o.last=Math.max(o.last,r.ts);M.set(x,o)};
   for(const r of distinctRaids(rows)){
@@ -3755,17 +3762,17 @@ async function raidExchanges(c){
 }
 window.raidExchanges = raidExchanges
 // « Bilan des viewers » des raids REÇUS par la chaîne c (table raid_bilan, calculée chaque nuit par build_raid_bilan) : les 200 plus
-// récents, lus à la demande et non synchronisés. Sans la période. Même paire à moins d'une minute : un seul raid,
+// récents depuis la journée d0, lus à la demande et non synchronisés. Même paire à moins d'une minute : un seul raid,
 // comme au-dessus. Table absente (schema.sql pas rejoué) : retenue 10 minutes, pour ne pas la redemander à chaque chaîne.
 // state : 'local' (pas de base), 'absent', 'denied' (clé refusée ; un mauvais code, lui, rend simplement zéro ligne) ou 'ok'.
 const RAID_BILAN_MAX=200;
 let bilanAbsent={key:'',at:0};
-async function raidBilans(c){
+async function raidBilans(c,d0){
   if(!isCloud())return {state:'local'};
   const key=sbBase()+'|'+(cfg.sbCode||'');
   if(bilanAbsent.key===key&&Date.now()-bilanAbsent.at<600000)return {state:'absent'};
   let rows;
-  try{rows=await sbReq('raid_bilan?select=ts,from_channel,viewers,etat,avant,pic10,v30,msg_min_avant,msg_min_apres,autres_raids,seuil,lisible&to_channel=eq.'+encodeURIComponent(c)+'&order=ts.desc,from_channel.asc&limit='+RAID_BILAN_MAX)||[]}
+  try{rows=await sbReq('raid_bilan?select=ts,from_channel,viewers,etat,avant,pic10,v30,msg_min_avant,msg_min_apres,autres_raids,seuil,lisible&to_channel=eq.'+encodeURIComponent(c)+'&ts=gte.'+parisMidnight(Date.parse(d0+'T12:00:00Z'))+'&order=ts.desc,from_channel.asc&limit='+RAID_BILAN_MAX)||[]}
   catch(e){
     if(/PGRST205|42P01|Supabase 404/.test(e.message)){bilanAbsent={key,at:Date.now()};return {state:'absent'}}
     if(/Supabase 40[13]|42501/.test(e.message))return {state:'denied'};

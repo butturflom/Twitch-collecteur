@@ -1,6 +1,6 @@
 // « Par chaîne » → Lives et raids, première partie. Live du jour : les lives qui touchent aujourd'hui (début, fin, viewers max, moyenne,
 // minimum, jeux), calculés par l'ancien code sur les relevés gardés (liveRuns dans legacy.js) ; dessous, les lives précédents lus dans la
-// base (fonction SQL channel_lives, voir schema.sql). Jamais filtré par la période. Formules et limites : CALCULS.md.
+// base (fonction SQL channel_lives, voir schema.sql) sur la période choisie. Formules et limites : CALCULS.md.
 import { useEffect, useState, type ReactNode } from "react"
 import { API_NOTE } from "@/components/shared/blocks"
 import { fmt, fmt1 } from "@/lib/format"
@@ -9,7 +9,6 @@ import { BaseAJour, Echec, Lecture } from "./listes"
 import { RaidRecos } from "./raid-reco"
 import type { ChannelData, LiveRun } from "@/legacy/bridge"
 
-const DAYS = 30
 type Hist = { s: "off" } | { s: "loading" } | { s: "none" } | { s: "error"; msg: string } | { s: "ok"; lives: LiveRun[] }
 
 const num = (n: number | null) => (n == null ? "—" : nb(fmt(n)))
@@ -59,16 +58,16 @@ const COLS: Colonne<LiveRun>[] = [
   { tete: "Jeux", gauche: true, classe: "pi-tab-jx", cell: (l) => l.games.map((g) => g.g).join(", ") || "—" },
 ]
 
-/** Les autres lives des 30 derniers jours, cinq puis la suite. */
-function Precedents({ h, rows, seul }: { h: Hist; rows: LiveRun[]; /** aucun live affiché au-dessus */ seul: boolean }) {
+/** Les autres lives de la période, cinq puis la suite. */
+function Precedents({ h, rows, seul, dit }: { h: Hist; rows: LiveRun[]; /** aucun live affiché au-dessus */ seul: boolean; dit: string }) {
   if (h.s === "off") return null // mode local : pas d'historique
   return (
     <div role="region" aria-label="Lives précédents" className="pi-carte pi-bloc pi-section">
-      <Titre icone="liste" fin={rows.length > 0 && <span className="pi-unite">{fmt(rows.length)} {pluriel(rows.length, "live")} sur {DAYS} jours</span>}>Lives précédents</Titre>
+      <Titre icone="liste" fin={rows.length > 0 && <span className="pi-unite">{fmt(rows.length)} {pluriel(rows.length, "live")} · {dit}</span>}>Lives précédents</Titre>
       {h.s === "loading" ? <Lecture>Lecture des lives précédents…</Lecture>
         : h.s === "none" ? <BaseAJour>L’historique des lives demande</BaseAJour>
         : h.s === "error" ? <Echec titre="L’historique des lives n’a pas pu être lu." msg={h.msg} />
-        : !rows.length ? <p className="pi-expl">{seul ? "Aucun live" : "Pas d’autre live"} dans l’historique des {DAYS} derniers jours.</p>
+        : !rows.length ? <p className="pi-expl">{seul ? "Aucun live" : "Pas d’autre live"} dans l’historique ({dit}).</p>
         : (
           <>
             <Tableau cols={COLS} rows={rows} cle={(l) => String(l.s)} limite={5} noun={["live", "lives"]} label="Lives précédents" />
@@ -80,7 +79,7 @@ function Precedents({ h, rows, seul }: { h: Hist; rows: LiveRun[]; /** aucun liv
 }
 
 export function Lives({ d }: { d: ChannelData }) {
-  const { live } = d, ch = d.ch.c, cloud = !!live?.cloud
+  const { live } = d, ch = d.ch.c, cloud = !!live?.cloud, jours = d.hist.days
   const [h, setH] = useState<Hist>({ s: "loading" })
 
   useEffect(() => {
@@ -88,12 +87,12 @@ export function Lives({ d }: { d: ChannelData }) {
     const f = window.channelLives
     if (!cloud || !f) return setH({ s: "off" })
     setH({ s: "loading" })
-    f(ch, DAYS).then(
+    f(ch, jours).then(
       (lives) => on && setH(lives ? { s: "ok", lives } : { s: "none" }),
       (e) => on && setH({ s: "error", msg: String(e?.message ?? e) })
     )
     return () => { on = false }
-  }, [ch, cloud])
+  }, [ch, cloud, jours])
 
   const past = h.s === "ok" ? h.lives : [], today = live?.today ?? [], n = today.length
   // aucun live aujourd'hui : le plus récent connu, dans les relevés gardés ou dans l'historique de la base
@@ -125,7 +124,7 @@ export function Lives({ d }: { d: ChannelData }) {
         </div>
         <RaidRecos d={d} />
       </div>
-      <Precedents h={h} rows={past.filter((p) => !shown.some((x) => overlaps(p, x)))} seul={!shown.length} />
+      <Precedents dit={d.hist.dit} h={h} rows={past.filter((p) => !shown.some((x) => overlaps(p, x)))} seul={!shown.length} />
     </>
   )
 }

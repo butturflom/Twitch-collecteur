@@ -280,7 +280,7 @@ export interface ChannelData {
   hourChart: BarSpec
 }
 export interface ChannelBar { d: string; nom: string; v: number | null; today: boolean }
-/** « Historique », « Arrivées et départs », « Fidélité du chat » : ils suivent la période choisie (« Aujourd'hui » : 7 jours). */
+/** « Historique », « Arrivées et départs », « Fidélité du chat », « Chemin de croissance », lives et raids passés : ils suivent la période choisie (« Aujourd'hui » : 7 jours). */
 export interface ChannelHist {
   pas: periodes.Pas
   /** journées terminées à demander à channel_history et channel_stickiness */
@@ -289,6 +289,8 @@ export interface ChannelHist {
   d0: string
   /** période « Aujourd'hui » : les 7 derniers jours, jour par jour */
   auj: boolean
+  /** la même fenêtre, en mots : « les 7 derniers jours », « depuis le début du suivi » */
+  dit: string
   /** ce que la page sait déjà de chaque journée : celle en cours, et les relevés en live pour pondérer la moyenne des viewers */
   jours: { d: string; chatters: number; msgs: number; peak: number; snaps: number | null; vsum: number | null }[]
   /** passages sur la période, journée en cours comprise ; null : pas (encore) lus, channel_history les donne */
@@ -606,8 +608,8 @@ declare global {
     channelsRhythm?: (days: number) => Promise<RhythmRow[] | null>
     raidSuggestions?: () => Promise<RaidSuggestions | null>
     /** null : pas de base Supabase (mode local) ou base sans la table raid_events */
-    raidExchanges?: (c: string) => Promise<RaidExchanges | null>
-    raidBilans?: (c: string) => Promise<RaidBilans>
+    raidExchanges?: (c: string, d0: string) => Promise<RaidExchanges | null>
+    raidBilans?: (c: string, d0: string) => Promise<RaidBilans>
     raidFactRows?: () => Promise<RaidFactRows>
     showTab?: (t: TabId) => void
     openAddStreamer?: () => void
@@ -725,7 +727,10 @@ export interface RosterChannel extends Who {
   avg?: number | null; peak?: number
 }
 /** span : journées terminées à lire avec period_reach (7 jours et plus, avec la base ; 0 : les ensembles « users » font foi) */
-export interface RostersData { chans: RosterChannel[]; span: number; today: boolean }
+export interface RostersData { chans: RosterChannel[]; span: number; today: boolean; proches: RostersProches | null }
+/** Ce qui sert aux suggestions sur la période (résumés) : chaînes par viewers actifs, duos par communs du même jour (n : par journée
+ *  terminée, en moyenne). null : les ensembles « users » servent. */
+export interface RostersProches { top: string[]; duos: { a: string; b: string; n: number }[]; label: string }
 export const useRostersData = legacyStore<RostersData>("legacy:rosters")
 
 /** Type pour les données de requête du legacy.js (retour de la fonction Q()) */

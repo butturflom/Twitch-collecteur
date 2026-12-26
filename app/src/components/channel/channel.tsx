@@ -23,7 +23,7 @@ import { useChannelData, usePeriodInfo, type ChannelData, type HistoryDay } from
 function ChannelPage({ d }: { d: ChannelData }) {
   const period = usePeriodInfo()
   // l'historique suit la période choisie (« Aujourd'hui » : les 7 derniers jours)
-  const hist = useHistory(d.ch.c, d.hist.days), tailles = useTailles(d.list)
+  const hist = useHistory(d.ch.c, d.hist.days), tailles = useTailles(d.list, d.hist.days)
   // les mini-barres gardent les dernières journées lues pendant qu'on change de période
   const lues = useRef<HistoryDay[] | undefined>(undefined)
   if (hist.st.s === "ok") lues.current = hist.st.h.days
@@ -48,11 +48,11 @@ function ChannelPage({ d }: { d: ChannelData }) {
             <VoirAussi ch={d.ch.c} />
           </>
         ) },
-        { id: "lives", label: "Lives et raids", note: "ce qui se passe aujourd’hui, puis les raids des 30 derniers jours", content: (
+        { id: "lives", label: "Lives et raids", note: `ce qui se passe aujourd’hui, puis les lives et les raids passés : ${d.hist.dit}`, content: (
           <>
             <Lives d={d} />
-            <RaidExchangesBlock ch={d.ch.c} refresh={d.raidsKey} />
-            <RaidBilanBlock ch={d.ch.c} refresh={d.raidsKey} />
+            <RaidExchangesBlock ch={d.ch.c} refresh={d.raidsKey} hist={d.hist} />
+            <RaidBilanBlock ch={d.ch.c} refresh={d.raidsKey} hist={d.hist} />
           </>
         ) },
       ]} />

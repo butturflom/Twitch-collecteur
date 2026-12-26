@@ -360,6 +360,7 @@ function channelDemo(c: string): ChannelData {
     bars: barsDemo(f, cat.avg, inLive ? new Date().getHours() + 1 : 0),
     hist: {
       pas: inLive ? "jour" : PAS_DE[key] ?? "jour", days: inLive ? 6 : (JOURS_DE[key] ?? 7) - 1, d0: dayStr(inLive ? 6 : (JOURS_DE[key] ?? 7) - 1), auj: inLive,
+      dit: inLive || key === "7d" ? "les 7 derniers jours" : key === "all" ? "depuis le début du suivi" : `les ${JOURS_DE[key] ?? 7} derniers jours`,
       jours: [{ d: dayStr(0), chatters: Math.round(2900 * f), msgs: Math.round(30000 * f), peak: Math.round(15800 * f), snaps: 120, vsum: Math.round(cat.avg * 120) }],
       passes: null,
     },
@@ -874,8 +875,13 @@ function rostersDemo(): RostersData {
   const U = [range(0, 4000), range(3000, 7000), range(6500, 10000), [...range(0, 500), ...range(9500, 11000)],
     range(20000, 21500), [...range(21000, 21300), ...range(22000, 22020)], [...range(30000, 30600), ...range(0, 6)]]
   const key = clePeriode(), auj = key === "today", span = demoRollups(key) ? (key === "all" ? 366 : (JOURS_DE[key] ?? 7) - 1) : 0
+  const noms = ROSTER_CHANS, communs = (i: number, j: number) => { const s = new Set(U[i]); return U[j].filter((u) => s.has(u)).length }
   return {
     span, today: auj,
+    proches: span ? {
+      top: noms.map((c, i) => ({ c, n: U[i].length })).sort((a, b) => b.n - a.n).map((x) => x.c), label: "",
+      duos: noms.flatMap((a, i) => noms.slice(i + 1).map((b, k) => ({ a, b, n: communs(i, i + 1 + k) / 8 }))).filter((p) => p.n > 0).sort((x, y) => y.n - x.n).slice(0, 5),
+    } : null,
     chans: ROSTER_CHANS.map((c, i) => {
       const msgs = U[i].length * (3 + (i % 4))
       return { c, color: catOf(c).color, img: "", users: new Set(U[i]), msgs, msgsLong: span ? msgs * Math.min(span, HISTO) : null, ...(auj ? { avg: catOf(c).avg, peak: Math.round(catOf(c).avg * 1.2) } : {}) }
