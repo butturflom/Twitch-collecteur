@@ -3,7 +3,7 @@
 // actifs uniques sur 30 jours (rollups, fonction SQL period_reach, lue par lots de 30 : lib/reach.ts). Sans elles, le dessin garde les
 // voisines, toutes de la même taille, et le classement est remplacé par une phrase.
 import { useEffect, useMemo, useState } from "react"
-import { fmt, pct } from "@/lib/format"
+import { fmt, fmt1, pct } from "@/lib/format"
 import { chanSizes, type ChanSizes } from "@/lib/reach"
 import { bySize, rankOf } from "@/lib/universe"
 import { Avis, Info, Jauge, nb, pluriel, Titre, useCadre } from "@/playful/briques"
@@ -16,6 +16,8 @@ const MAX_NEAR = 6
  *  Sous ce seuil on montre seulement le nombre de viewers. */
 export const ALSO_BASE_MIN = 30
 const f = (n: number) => nb(fmt(n))
+/** Une moyenne par jour : une décimale sous 10. */
+const parJour = (n: number) => nb(n < 10 ? fmt1(n) : fmt(n))
 
 /* ---------- le dessin ---------- */
 /** Directions des six voisines, de la plus proche à la plus lointaine : en alternance autour du centre, pour que les noms ne se touchent pas. */
@@ -53,17 +55,23 @@ function Orbites({ ch, near, sizes, showShare }: { ch: ChannelData["ch"]; near: 
 
 /* ---------- les mêmes recoupements, en chiffres ---------- */
 function Aussi({ d }: { d: ChannelData }) {
-  const n = d.also.length, peu = d.alsoBase < ALSO_BASE_MIN
+  // periode : communs « le même jour », additionnés jour par jour ; on montre la part et le nombre moyen par jour
+  const n = d.also.length, peu = d.alsoBase < ALSO_BASE_MIN, periode = d.alsoDays != null
   const actifs = `${f(d.alsoBase)} ${pluriel(d.alsoBase, "viewer actif", "viewers actifs")}`
   const max = Math.max(...d.also.map((a) => (peu ? a.n : a.share)), 0.0001)
   return (
     <div role="region" aria-label="Ses viewers actifs écrivent aussi chez" className="pi-carte pi-bloc">
-      <Titre couvert="pres" icone="bulle" fin={n > 0 && <span className="pi-unite">{fmt(n)} {pluriel(n, "chaîne")}</span>}>Ses viewers actifs écrivent aussi chez</Titre>
+      <Titre couvert="pres" depuis={d.alsoLabel} icone="bulle" fin={n > 0 && <span className="pi-unite">{fmt(n)} {pluriel(n, "chaîne")}</span>}>Ses viewers actifs écrivent aussi chez</Titre>
       {n ? (
         <>
-          <Rangs label="Chaînes où ses viewers actifs écrivent aussi" peu={n < 5} rows={d.also.map((a) => ({ who: a, part: (peu ? a.n : a.share) / max, valeur: peu ? <><b>{f(a.n)}</b> {pluriel(a.n, "viewer")}</> : <><b>{nb(pct(a.share))}</b> · {f(a.n)}</> }))} />
+          <Rangs label="Chaînes où ses viewers actifs écrivent aussi" peu={n < 5} rows={d.also.map((a) => {
+            const nombre = periode ? <>{parJour(a.perDay ?? 0)} par jour</> : <>{f(a.n)}</>
+            return { who: a, part: (peu ? a.n : a.share) / max, valeur: peu ? <><b>{periode ? parJour(a.perDay ?? 0) : f(a.n)}</b> {periode ? "par jour" : pluriel(a.n, "viewer")}</> : <><b>{nb(pct(a.share))}</b> · {nombre}</> }
+          })} />
           {/* change la lecture des chiffres : reste visible */}
-          <p className="pi-note">{peu ? <>Échantillon trop petit ({actifs}, {ALSO_BASE_MIN} minimum) : nombres seulement, sans pourcentage.</> : <>Part de ses {actifs} qui écrivent aussi dans l’autre chat, puis leur nombre.</>}</p>
+          <p className="pi-note">{peu ? <>Échantillon trop petit ({periode ? <>{f(d.alsoBase)} viewers actifs comptés jour par jour</> : actifs}, {ALSO_BASE_MIN} minimum) : nombres seulement{periode ? ", en moyenne par jour" : ""}, sans pourcentage.</>
+            : periode ? <>Part de ses viewers actifs d’une journée qui écrivent aussi dans l’autre chat le même jour, en moyenne, puis leur nombre par jour.</>
+            : <>Part de ses {actifs} qui écrivent aussi dans l’autre chat, puis leur nombre.</>}</p>
         </>
       ) : <p className="pi-expl">Aucun viewer actif en commun pour l’instant. Ça apparaît en cumulant plusieurs jours d’écoute.</p>}
     </div>
@@ -73,7 +81,7 @@ function Aussi({ d }: { d: ChannelData }) {
 /* ---------- chemin de croissance ---------- */
 type Tailles = { s: "loading" } | { s: "error" } | { s: "ok"; r: ChanSizes | null }
 
-/** Tailles des chaînes suivies sur 30 jours, relues quand la liste change. */
+/** Tailles des chaînes suivies sur 30 jours, relues quand la liste change. plage : ce que ces 30 jours couvrent vraiment. */
 export function useTailles(list: ChannelData["list"]) {
   const [st, setSt] = useState<Tailles>({ s: "loading" })
   const key = list.map((x) => x.c).sort().join(",") // l'ordre suit le direct : seul un changement de liste relance la lecture
@@ -88,23 +96,26 @@ export function useTailles(list: ChannelData["list"]) {
   }, [key])
   const reach = st.s === "ok" ? st.r : null
   const sized = useMemo(() => bySize(reach, list.map((x) => x.c)), [reach, list])
-  return { st, sized, sizes: useMemo(() => (sized.length ? new Map(sized.map((x) => [x.c, x.n])) : null), [sized]) }
+  const jours = reach?.days ?? 0, plage = jours > 0 && jours < 30 ? `sur les ${jours} ${pluriel(jours, "journée connue", "journées connues")} des 30 derniers jours` : "sur les 30 derniers jours"
+  return { st, sized, plage, sizes: useMemo(() => (sized.length ? new Map(sized.map((x) => [x.c, x.n])) : null), [sized]) }
 }
 
 export function Croissance({ d, t }: { d: ChannelData; t: ReturnType<typeof useTailles> }) {
-  const { st, sized } = t, { ch, also, alsoBase } = d
+  const { st, sized, plage } = t, { ch, also, alsoBase } = d, periode = d.alsoDays != null
   const rank = rankOf(sized, ch.c), mine = rank < 0 ? 0 : sized[rank].n
   const above = rank > 0 ? sized.slice(Math.max(0, rank - 3), rank) : []
   const byC = new Map<string, Who>([...d.list, ...also].map((x) => [x.c, x])), haut = above[0]?.n ?? mine
   const commun = (c: string) => {
     const a = also.find((x) => x.c === c)
-    return !a ? "aucun recoupement mesuré" : alsoBase >= ALSO_BASE_MIN ? `${pct(a.share)} de ses viewers actifs y écrivent aussi` : `${fmt(a.n)} ${pluriel(a.n, "viewer y écrit", "viewers y écrivent")} aussi`
+    const memeJour = periode ? " le même jour" : ""
+    return !a ? "aucun recoupement mesuré" : alsoBase >= ALSO_BASE_MIN ? `${pct(a.share)} de ses viewers actifs y écrivent aussi${memeJour}`
+      : periode ? `${parJour(a.perDay ?? 0)} par jour y écrivent aussi` : `${fmt(a.n)} ${pluriel(a.n, "viewer y écrit", "viewers y écrivent")} aussi`
   }
   return (
     <div role="region" aria-label="Chemin de croissance" className="pi-carte pi-bloc">
       <Titre icone="monte" info={
         <Info titre="Chemin de croissance" label="Comment lire ce classement">
-          <p>Les chaînes suivies juste au-dessus en taille : la distance à franchir. Les tailles sont des estimations de viewers actifs uniques sur 30 jours, à ± 2,3 % en général.</p>
+          <p>Les chaînes suivies juste au-dessus en taille : la distance à franchir. Les tailles sont des estimations de viewers actifs uniques {plage}, à ± 2,3 % en général ; elles ne suivent pas la période choisie.</p>
           <p>Le classement apparaît quand des journées sont agrégées dans la base, chaque nuit.</p>
         </Info>
       }>Chemin de croissance</Titre>
@@ -113,7 +124,7 @@ export function Croissance({ d, t }: { d: ChannelData; t: ReturnType<typeof useT
         : rank < 0 ? <p className="pi-expl">Le classement apparaît quand des journées sont agrégées dans la base (les agrégats se calculent chaque nuit).</p>
         : (
           <>
-            <p className="pi-rang-n"><b>n°&nbsp;{rank + 1}</b><span>sur {fmt(sized.length)} chaînes suivies, avec ≈&nbsp;<strong>{f(mine)}</strong> viewers actifs uniques sur 30 jours</span></p>
+            <p className="pi-rang-n"><b>n°&nbsp;{rank + 1}</b><span>sur {fmt(sized.length)} chaînes suivies, avec ≈&nbsp;<strong>{f(mine)}</strong> viewers actifs uniques {plage}</span></p>
             {above.length ? (
               <ul className="pi-cro" data-peu={above.length < 3 ? "" : undefined}>
                 {[...above, sized[rank]].map((x) => {
@@ -138,15 +149,15 @@ export function Croissance({ d, t }: { d: ChannelData; t: ReturnType<typeof useT
 }
 
 /** Ses voisines, en dessin et en chiffres. Sans voisine, la liste seule : elle dit déjà qu'il n'y a rien à montrer. */
-export function Voisines({ d, sizes }: { d: ChannelData; sizes: Map<string, number> | null }) {
+export function Voisines({ d, sizes, plage }: { d: ChannelData; sizes: Map<string, number> | null; plage: string }) {
   const near = d.also.slice(0, MAX_NEAR)
   return (
     <div className="pi-r2 pi-uni" data-seul={near.length ? undefined : ""}>
       {near.length > 0 && (
         <div role="region" aria-label="Ses voisines" className="pi-carte pi-bloc">
-          <Titre couvert="pres" icone="planete" info={
+          <Titre couvert="pres" depuis={d.alsoLabel} icone="planete" info={
             <Info titre="Ses voisines" label="Comment lire ce dessin">
-              <p>Plus une voisine est proche du centre, plus elle a de <b>viewers actifs en commun</b> avec cette chaîne. {sizes ? "La taille des planètes suit les viewers actifs uniques sur 30 jours." : "Les planètes ont toutes la même taille : les viewers actifs uniques sur 30 jours ne sont pas encore connus."}</p>
+              <p>Plus une voisine est proche du centre, plus elle a de <b>viewers actifs en commun</b> avec cette chaîne{d.alsoDays != null ? " le même jour, sur la période choisie" : ""}. {sizes ? `La taille des planètes suit les viewers actifs uniques ${plage}.` : "Les planètes ont toutes la même taille : les viewers actifs uniques sur 30 jours ne sont pas encore connus."}</p>
               <p>Six voisines au plus sont dessinées ; la liste à côté donne les mêmes recoupements en chiffres.</p>
             </Info>
           } fin={<span className="pi-unite">plus près, plus de viewers en commun</span>}>Ses voisines</Titre>

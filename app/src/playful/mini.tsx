@@ -4,19 +4,20 @@ import { fmt } from "@/lib/format"
 import { dayLbl } from "@/lib/time"
 import { doux, Tube, useCadre } from "./briques"
 
-/** Une journée (« 2026-12-25 ») et sa valeur ; null : pas de chiffre ce jour-là. */
-export interface Journee { d: string; v: number | null; today?: boolean }
+/** Une journée (« 2026-12-25 ») et sa valeur ; null : pas de chiffre ce jour-là. nom : la barre n'est pas une journée mais une tranche
+ *  de la période (heure, semaine, mois), dite par ces mots. */
+export interface Journee { d: string; v: number | null; today?: boolean; nom?: string }
 
 /** Mini-barres des dernières journées (30 au plus). Aujourd'hui, pas fini, est hachuré ; une journée sans chiffre garde un socle. */
 export function MiniBarres({ cols, label }: { cols: Journee[]; label: string }) {
   const id = useId()
   const [ref, { w, h, u }] = useCadre()
   const vues = cols.slice(-30), n = vues.length, max = Math.max(0, ...vues.map((c) => c.v ?? 0))
-  const pas = w / n, l = Math.min(pas * 0.62, 1.7 * u), dit = (c: Journee) => `${c.today ? "aujourd’hui" : dayLbl(Date.parse(c.d + "T12:00:00Z"))} : ${c.v == null ? "pas de chiffre" : fmt(c.v)}`
+  const pas = w / n, l = Math.min(pas * 0.62, 1.7 * u), dit = (c: Journee) => `${c.nom ?? (c.today ? "aujourd’hui" : dayLbl(Date.parse(c.d + "T12:00:00Z")))} : ${c.v == null ? "pas de chiffre" : fmt(c.v)}`
   return (
     <div className="pi-viz" ref={ref}>
       {w > 0 && max > 0 && (
-        <svg viewBox={`0 0 ${w} ${h}`} role="img" aria-label={`${label}, ${n > 1 ? `${n} dernières journées` : vues[0].today ? "aujourd’hui" : "une journée"}`}>
+        <svg viewBox={`0 0 ${w} ${h}`} role="img" aria-label={`${label}, ${vues[0].nom ? "au fil de la période" : n > 1 ? `${n} dernières journées` : vues[0].today ? "aujourd’hui" : "une journée"}`}>
           <defs>
             <linearGradient id={id + "b"} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="var(--pi-barre-haut)" /><stop offset="1" stopColor="var(--pi-barre-bas)" /></linearGradient>
             <pattern id={id + "h"} width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="7" height="7" fill="var(--pi-hachure-fond)" /><rect width="3.4" height="7" fill="var(--pi-hachure-trait)" /></pattern>

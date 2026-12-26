@@ -1,6 +1,6 @@
 // Les indicateurs de tête de « Par chaîne ». Ce que Twitch annonce et ce que le chat montre restent dans deux plateaux séparés, comme
-// dans la Vue d'ensemble (CALCULS.md). Chiffres : renderChannel dans legacy.js. Les mini-barres reprennent l'historique déjà lu pour la
-// page (useHistory) et la journée en cours ; aucun calcul nouveau.
+// dans la Vue d'ensemble (CALCULS.md). Chiffres et mini-barres (au pas de la période) : renderChannel dans legacy.js. Tant que les résumés
+// ne sont pas lus, les barres reprennent les dernières journées de l'historique (useHistory) et la journée en cours.
 import { fmt } from "@/lib/format"
 import { addDays } from "@/lib/rollup-memo"
 import { dayKey } from "@/lib/time"
@@ -19,7 +19,7 @@ function Mini({ objet, k, titre }: { objet: NomObjet; k: Kpi | undefined; titre:
       <span className="pi-val" data-vide={v === "—" ? "" : undefined} data-long={v.length > 8 ? "" : undefined}>{v}</span>
       <h3>{titre}</h3>
       {k?.hint && <p className="pi-hint">{k.hint.split(" · ").map((x, i) => <span key={i}>{nb(x)}</span>)}</p>}
-      <Couvert source={k?.src} />
+      <Couvert source={k?.src} depuis={k?.depuis} />
     </article>
   )
 }
@@ -45,8 +45,8 @@ export function Chiffres({ d, jours }: { d: ChannelData; /** les journées pass�
     const cols: Journee[] = Array.from({ length: d.gamesInLive ? 6 : 7 }, (_, i) => addDays(auj, i - (d.gamesInLive ? 6 : 7))).map((x) => ({ d: x, v: par.get(x) ?? null }))
     return d.gamesInLive ? [...cols, { d: auj, v: jour, today: true }] : cols
   }
-  const pics = barres((x) => x.peak || null, d.live?.total?.peak ?? d.live?.today[0]?.peak ?? null)
-  const actifs = barres((x) => x.chatters, d.alsoBase || null)
+  const pics = d.bars?.pics ?? barres((x) => x.peak || null, d.live?.total?.peak ?? d.live?.today[0]?.peak ?? null)
+  const actifs = d.bars?.actifs ?? barres((x) => x.chatters, d.alsoDays == null ? d.alsoBase || null : null)
   return (
     <div className="pi-kpis pi-cha-k" role="region" aria-label="Indicateurs de la chaîne">
       <div className="pi-bac" role="group" aria-label="Sur Twitch, nombre annoncé">

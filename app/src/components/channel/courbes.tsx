@@ -3,7 +3,7 @@
 import { useMemo, useState, type ReactNode } from "react"
 import { API_NOTE } from "@/components/shared/blocks"
 import { fmt1 } from "@/lib/format"
-import { Info, Jauge, nb, SegAffichage, Suite, Titre, type Affichage } from "@/playful/briques"
+import { Info, Jauge, nb, pluriel, SegAffichage, Suite, Titre, type Affichage } from "@/playful/briques"
 import { Barres, Courbe, TITRE_MESSAGES, Valeurs, ValeursBarres } from "@/playful/courbes"
 import { Ic, type NomIcone } from "@/playful/icones"
 import type { ChannelData, DetailSource, LineSpec } from "@/legacy/bridge"
@@ -33,12 +33,12 @@ function AuPas({ titre, icone, spec, depuis, trou, info }: { titre: string; icon
 
 const JEUX = 5
 
-function Jeux({ games }: { games: ChannelData["games"] }) {
+function Jeux({ games, depuis }: { games: ChannelData["games"]; depuis?: string }) {
   const [tout, setTout] = useState(false)
   const coupe = !!games && games.length > JEUX + 1, vus = coupe && !tout ? games.slice(0, JEUX) : games ?? []
   return (
     <div role="region" aria-label="Jeux streamés" className="pi-carte pi-bloc">
-      <Titre icone="manette" couvert="snaps">Jeux streamés</Titre>
+      <Titre icone="manette" couvert="snaps" depuis={depuis}>Jeux streamés</Titre>
       {!games ? <p className="pi-expl">{API_NOTE} pour savoir quels jeux sont streamés.</p>
         : !games.length ? <p className="pi-expl">Pas encore de live relevé sur cette période.</p>
         : (
@@ -54,8 +54,8 @@ function Jeux({ games }: { games: ChannelData["games"] }) {
 export function CourbesPeriode({ d }: { d: ChannelData }) {
   const unite = d.msgChart.pas?.unite ?? "jour", moyenne = unite === "semaine" || unite === "mois"
   const heures = d.hourChart, vide = "Aucun message sur la période."
-  // hors « Aujourd’hui » : des moyennes par jour (hourlyAverage, lib/periodes.ts), pas des cumuls
-  const moy = !!d.hourDays, titreH = moy ? "Activité selon l’heure, en moyenne par jour" : "Activité selon l’heure"
+  // hors « Aujourd’hui » : des moyennes par jour, pas des cumuls (chanHours, legacy.js ; sans résumés, hourlyAverage)
+  const n = d.hourDays ?? 0, moy = n > 0, resume = d.hourLabel !== undefined, titreH = moy ? "Activité selon l’heure, en moyenne par jour" : "Activité selon l’heure"
   return (
     <>
       <div className="pi-r2 pi-egal">
@@ -67,14 +67,17 @@ export function CourbesPeriode({ d }: { d: ChannelData }) {
       </div>
       {/* sur « Aujourd'hui », les jeux sont dans le live du jour (onglet Lives et raids) : l'activité prend toute la largeur */}
       <div className="pi-r2 pi-heures" data-seul={d.gamesInLive ? "" : undefined}>
-        <Graphe titre={titreH} icone="horloge" couvert="mins"
-          info={<Info titre="Activité selon l’heure" label="Comment lire ce graphique"><p>{moy
+        <Graphe titre={titreH} icone="horloge" couvert="mins" depuis={d.hourLabel}
+          info={<Info titre="Activité selon l’heure" label="Comment lire ce graphique"><p>{moy && resume
+            ? "Messages par heure de la journée, à l’heure de Paris, en moyenne par jour : les messages de chaque heure sont rapportés au temps où la chaîne y a été écoutée, sur la période choisie."
+            : moy
             ? "Messages par heure de la journée, à l’heure de Paris, en moyenne par jour : chaque heure est divisée par le nombre de journées qui la couvrent en entier. Une journée où la chaîne n’était pas écoutée à cette heure ne compte pas, et l’heure en cours est écartée dès qu’un autre jour la couvre."
             : "Messages par heure de la journée, cumulés sur la période, à l’heure de Paris."}</p></Info>}
           tableau={heures.items.some((x) => x.v > 0) && <ValeursBarres spec={heures} label={titreH} tete={moy ? "Messages par jour" : "Messages"} vide={vide} />}>
           <Barres spec={heures} label={titreH} vide={vide} />
+          {moy && resume && <p className="pi-note">Moyenne sur {n} {pluriel(n, "journée")} d’écoute.</p>}
         </Graphe>
-        {!d.gamesInLive && <Jeux games={d.games} />}
+        {!d.gamesInLive && <Jeux games={d.games} depuis={d.gamesLabel} />}
       </div>
     </>
   )

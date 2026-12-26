@@ -1,17 +1,19 @@
-// « Par chaîne » → Historique → Fidélité du chat (le « Sticky-Factor » du plan V2) : sur 100, la part des personnes-jours de viewers actifs
+// « Par chaîne » → Historique → Fidélité du chat (le « Sticky-Factor » du plan V2), sur les journées terminées de la période (« Aujourd'hui » :
+// les 7 dernières) : sur 100, la part des personnes-jours de viewers actifs
 // (une personne qui écrit 3 jours compte 3 fois : la fonction SQL additionne les jours) qui n'ont écrit chez aucune autre chaîne suivie
 // juste après (moins de 3 h), lue dans les rollups quotidiens (fonction SQL channel_stickiness, voir schema.sql). Les seuils fixes du plan (vert au-dessus de 70, rouge sous 40) donneraient vert à toutes les chaînes : le 24/11, le
 // minimum observé sur 60 chaînes était 72. La chaîne est donc comparée à d'autres chaînes : de préférence les chaînes suivies de taille
 // voisine (une petite chaîne n'a pas à se mesurer aux géants), sinon le quart haut et bas de tout le réseau suivi.
 import { useEffect, useState, type ReactNode } from "react"
 import { fmt } from "@/lib/format"
+import { PAS_DIT, parTranche, tranches } from "@/lib/periodes"
 import { chanSizes } from "@/lib/reach"
 import { bySize, peersOf, quartiles } from "@/lib/universe"
 import { Info, LienReglages, nb } from "@/playful/briques"
 import { useImages } from "@/playful/images"
 import { MiniCourbe } from "@/playful/mini"
 import { Echec, Lecture } from "./listes"
-import type { ChannelSticky, StickyNet } from "@/legacy/bridge"
+import type { ChannelHist, ChannelSticky, StickyDay, StickyNet } from "@/legacy/bridge"
 
 /** Personnes-jours de viewers actifs sur la période en dessous desquels le score n'est pas affiché : une poignée de personnes suffit à le
  *  faire bouger (5 viewers donnaient un « score sur 100 »). Somme sur les jours, pas un nombre de personnes distinctes. Même seuil que la fonction SQL channel_stickiness (`actives >= 200`, schema.sql). */
@@ -38,7 +40,14 @@ export function stickyTier(score: number, net: StickyNet): Tier | null {
 
 // La couleur dit un état (vert et ambre, dans playful.css) ; la phrase le dit aussi, la couleur ne porte rien seule.
 const TIER: Record<Tier, string> = { good: "Parmi le quart le plus fidèle", mid: "Dans la moyenne", warn: "Parmi le quart le moins fidèle" }
-const personDays = (n: number) => (n > 1 ? "personnes-jours" : "personne-jour")
+
+/** La mini-courbe au pas de la période, journées trop petites écartées. */
+function courbe(days: StickyDay[], pas: ChannelHist["pas"]): number[] {
+  const l = days.filter((d) => d.actives >= DAY_MIN)
+  const somme = (g: StickyDay[]) => stickyScore(g.reduce((s, d) => s + d.leavers, 0), g.reduce((s, d) => s + d.actives, 0)) ?? 0
+  if (!l.length || pas === "heure" || pas === "jour") return l.map((d) => somme([d]))
+  return parTranche(tranches(pas, l[0].d, l[l.length - 1].d), l, somme).filter((v): v is number => v != null)
+}
 
 /** Fidélité des chaînes suivies de taille voisine, lue chaîne par chaîne (même fonction SQL). null : pas assez de voisines mesurées.
  *  Rejette si les tailles ne sont pas lues en entier : des voisines tirées d'un classement partiel ne seraient pas les bonnes. */
@@ -53,7 +62,8 @@ async function peersNet(ch: string, chans: string[], days: number): Promise<Peer
   return q ? { n: scores.length, net: { n: scores.length, ...q } } : null
 }
 
-export function Sticky({ ch, days, chans }: { ch: string; days: 30 | 90; chans?: string[] }) {
+export function Sticky({ ch, hist, chans }: { ch: string; hist: ChannelHist; chans?: string[] }) {
+  const days = hist.auj ? 7 : hist.days
   const [st, setSt] = useState<State>({ s: "loading" })
   const [peers, setPeers] = useState<Peers | null>(null)
   const [peersFailed, setPeersFailed] = useState(false)
@@ -84,22 +94,22 @@ export function Sticky({ ch, days, chans }: { ch: string; days: 30 | 90; chans?:
   const { r } = st
   const score = stickyScore(r.leavers, r.actives)
   if (score == null || r.actives < STICKY_MIN) {
-    return <Carte indice="échantillon trop petit" valeur="—"><p className="pi-fid-t">{nb(`${fmt(r.actives)} ${personDays(r.actives)} de viewers actifs, ${fmt(STICKY_MIN)} personnes-jours minimum.`)}</p></Carte>
+    return <Carte indice="échantillon trop petit" valeur="—"><p className="pi-fid-t">{nb(`${fmt(r.actives)} viewers actifs additionnés jour par jour, ${fmt(STICKY_MIN)} minimum.`)}</p></Carte>
   }
   // référence : les chaînes de taille voisine si on les a mesurées, sinon tout le réseau suivi
   const ref = peers ? { net: peers.net, scope: "chaînes suivies de taille voisine" } : { net: r.net, scope: "chaînes suivies" }
   const tier = stickyTier(score, ref.net)
-  const trend = r.days.filter((d) => d.actives >= DAY_MIN).map((d) => stickyScore(d.leavers, d.actives) ?? 0)
+  const trend = courbe(r.days, hist.pas)
 
   return (
-    <Carte valeur={String(Math.round(score))} indice={nb(`${Math.round(100 - score)} % écrivent chez une autre chaîne suivie moins de 3 h après`)} tier={tier} info={
+    <Carte valeur={String(Math.round(score))} indice={nb(`${Math.round(100 - score)} % écrivent chez une autre chaîne suivie moins de 3 h après${hist.auj ? " · 7 dernières journées terminées" : ""}`)} tier={tier} info={
       <Info titre="Fidélité du chat" label="Définition : fidélité du chat">
-        <p>Sur 100, la part des personnes-jours de viewers actifs qui n’ont écrit chez aucune autre chaîne suivie juste après (moins de 3 h). Ici, {Math.round(100 - score)} % l’ont fait.</p>
-        <p>Le score se compte en personnes-jours : quelqu’un qui écrit 3 jours compte 3 fois. Un départ qui suit un raid compte aussi.{r.old === 0 ? "" : r.old == null ? " Un viewer parti vers deux chaînes compte deux fois (base pas à jour)." : ` Sur ${r.old} journée${r.old > 1 ? "s" : ""} plus ancienne${r.old > 1 ? "s" : ""}, un viewer parti vers deux chaînes compte deux fois.`}</p>
-        {trend.length > 1 && <p>La courbe montre le score de chaque journée d’au moins {DAY_MIN} viewers actifs ; son échelle ne part pas de zéro.</p>}
+        <p>Sur 100, la part des viewers actifs de chaque journée qui n’ont écrit chez aucune autre chaîne suivie juste après (moins de 3 h). Ici, {Math.round(100 - score)} % l’ont fait.</p>
+        <p>Journées terminées seulement, comme pour les chaînes de comparaison. Quelqu’un qui écrit 3 jours compte 3 fois. Un départ qui suit un raid compte aussi.{r.old === 0 ? "" : r.old == null ? " Un viewer parti vers deux chaînes compte deux fois (base pas à jour)." : ` Sur ${r.old} journée${r.old > 1 ? "s" : ""} plus ancienne${r.old > 1 ? "s" : ""}, un viewer parti vers deux chaînes compte deux fois.`}</p>
+        {trend.length > 1 && <p>La courbe montre le score {hist.pas === "semaine" ? "de chaque semaine" : hist.pas === "mois" ? "de chaque mois" : "de chaque journée"}, sur les journées d’au moins {DAY_MIN} viewers actifs ; son échelle ne part pas de zéro.</p>}
       </Info>
     }>
-      {trend.length > 1 && <MiniCourbe nom="Fidélité du chat" label="courbe par jour" pts={trend} bas={Math.max(0, Math.min(...trend) - 3)} />}
+      {trend.length > 1 && <MiniCourbe nom="Fidélité du chat" label={`courbe ${PAS_DIT[hist.pas]}`} pts={trend} bas={Math.max(0, Math.min(...trend) - 3)} />}
       {/* la comparaison change la lecture du score : visible ; la façon de compter va dans le « ⓘ » */}
       <p className="pi-fid-t">
         {tier ? <><b>{TIER[tier]}</b> des {ref.scope}.</> : "Pas assez de chaînes suivies pour se comparer."}

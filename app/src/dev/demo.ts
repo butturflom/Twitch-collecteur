@@ -324,6 +324,8 @@ function channelDemo(c: string): ChannelData {
   const day = liveDayDemo(liveParam() ?? (cat.v != null ? "encours" : "termine"))
   const live = !!day.today[0]?.ongoing
   const inLive = window.periodInfo?.().key === "today"
+  // résumés (hors « Aujourd'hui », &histo=non) : communs « le même jour », trajets et jeux sur toute la période
+  const key = clePeriode(), roll = demoRollups(key), nJours = Math.min(HISTO, (JOURS_DE[key] ?? 7) - 1)
   const who = (x: string, col: string) => ({ c: x, color: col, img: "" })
   // voisines : les chaînes du même groupe de la Carte d'abord
   const near = CAT.filter((x) => x.c !== c).sort((a, b) => Number(b.grp === cat.grp) - Number(a.grp === cat.grp))
@@ -346,8 +348,8 @@ function channelDemo(c: string): ChannelData {
     ],
     more: [
       { label: "Interactions", value: "12 %", hint: "55 % de réactions · détail dans Chat", src: "textes" as const },
-      { label: "Viewers actifs fidèles", value: "38 %", hint: "revenus sur 2 jours ou plus", src: "pres" as const },
-      { label: "Messages du top 10 %", value: "47 %", hint: "concentration du chat", src: "pres" as const },
+      { label: "Reviennent le lendemain", value: "38 %", hint: "part des viewers actifs d’une journée qui réécrivent sur la chaîne le lendemain", ...(roll ? { depuis: "" } : { src: "pres" as const }) },
+      { label: "Messages du top 10 %", value: "47 %", hint: "messages écrits par les 10 % qui écrivent le plus, chaque jour", ...(roll ? { depuis: "" } : { src: "pres" as const }) },
       { label: "Premiers messages", value: "812", hint: "nouveaux venus dans le chat" },
       { label: "Abonnements", value: "642", hint: "dont 230 offerts" },
       { label: "Bits", value: fmt(48200 * f) },
@@ -357,15 +359,11 @@ function channelDemo(c: string): ChannelData {
       { label: "Pub déclarée", value: "Non", hint: "mode lent 3 s" },
     ],
     hasApi: reco !== "sansapi",
-    talk: talkDemo,
-    switches: [
-      { when: demoStamp(now - 4 * 3600e3), from: "Astro Tactique", to: "Discussion", vB: Math.round(14800 * f), vA: Math.round(12100 * f), mB: 58.2, mA: 71.4 },
-      { when: demoStamp(now - 6 * 3600e3), from: "Discussion", to: "Astro Tactique", vB: Math.round(9200 * f), vA: null, mB: 44.1, mA: null },
-    ],
     // &also=petit : petite chaîne (6 viewers actifs), un viewer sur 6 = 17 % : le pourcentage ne doit pas s'afficher
     ...(new URLSearchParams(location.search).get("also") === "petit"
       ? { alsoBase: 6, also: near.slice(0, 3).map((x, k) => ({ ...who(x.c, x.color), share: [2 / 6, 1 / 6, 1 / 6][k], n: [2, 1, 1][k] })) }
-      : { alsoBase: Math.round(6210 * f), also: near.slice(0, 8).map((x, k) => { const share = [0.21, 0.13, 0.12, 0.102, 0.064, 0.05, 0.031, 0.012][k]; return { ...who(x.c, x.color), share, n: Math.round(6210 * f * share) } }) }),
+      : { alsoBase: Math.round(6210 * f) * (roll ? nJours : 1), also: near.slice(0, 8).map((x, k) => { const share = [0.21, 0.13, 0.12, 0.102, 0.064, 0.05, 0.031, 0.012][k], n = Math.round(6210 * f * share); return { ...who(x.c, x.color), share, n: n * (roll ? nJours : 1), perDay: roll ? n : undefined } }) }),
+    ...(roll ? { alsoDays: nJours, alsoLabel: "", gamesLabel: "", raidsLabel: "", hourLabel: "" } : {}),
     games: [{ g: "Astro Tactique", hours: 21.5 }, { g: "Discussion", hours: 8.2 }, { g: "Arène Stellaire", hours: 3.1 }],
     raids: reco === "vide" ? [] : live && reco !== "peu" && reco !== "sansapi" ? [
       { to: who(near[0].c, near[0].color), name: near[0].c, live: near[0].v != null, score: 87, viewers: Math.round(1304 * f), share: 21, organicAB: Math.round(612 * f) },
@@ -373,11 +371,24 @@ function channelDemo(c: string): ChannelData {
       { to: who(near[2].c, near[2].color), name: near[2].c, live: near[2].v != null, score: 42, viewers: Math.round(310 * f), share: 5, organicAB: Math.round(92 * f) },
     ] : null,
     raidsKey: "demo",
-    hourDays: inLive ? 0 : 7,
+    hourDays: inLive ? 0 : nJours,
+    bars: barsDemo(f, cat.avg, inLive ? new Date().getHours() + 1 : 0),
+    hist: {
+      pas: inLive ? "jour" : PAS_DE[key] ?? "jour", days: inLive ? 6 : (JOURS_DE[key] ?? 7) - 1, d0: dayStr(inLive ? 6 : (JOURS_DE[key] ?? 7) - 1), auj: inLive,
+      jours: [{ d: dayStr(0), chatters: Math.round(2900 * f), msgs: Math.round(30000 * f), peak: Math.round(15800 * f), snaps: 120, vsum: Math.round(cat.avg * 120) }],
+      passes: null,
+    },
     msgChart: auPas([{ name: c, c, color, heure: 14400 * f, jour: 98432 * f, note: (v, n) => (n > 1 ? `${fmt(v * n)} au total` : "") }], { unit: " messages" }, inLive ? [] : [2]),
     viewerChart: auPas([{ name: c, c, color, heure: 12600 * f, jour: 12100 * f, note: (v) => `jusqu’à ${fmt(v * 1.3)}` }], { unit: " viewers" }, inLive ? [] : [2]),
     hourChart: { items: hours, color, unit: inLive ? " messages" : " messages par jour" },
   }
+}
+
+/** Mini-barres des indicateurs de Par chaîne, au pas de la période (chanBars, legacy.js). heures : rang de l'heure en cours + 1 sur « Aujourd'hui ». */
+function barsDemo(f: number, avg: number, heures: number): ChannelData["bars"] {
+  const { T } = axeDemo(), n = heures || T.length
+  const col = (i: number, v: number) => ({ d: T[i]?.de || String(i), nom: T[i]?.long ?? "", v: Math.round(v * (1 + 0.2 * Math.sin(i * 1.7))), today: i === n - 1 && (!!heures || T[i]?.de === dayStr(0)) })
+  return { pics: Array.from({ length: n }, (_, i) => col(i, avg * 1.15)), actifs: Array.from({ length: n }, (_, i) => col(i, heures ? 300 * f : 2700 * f)) }
 }
 
 // « Échanges de raids » (Par chaîne). &echanges=vide (aucun pour la chaîne), =base (aucun raid lu), =recus ou =envoyes (un seul sens),
@@ -469,13 +480,6 @@ async function raidFactRowsDemo(): Promise<RaidFactRows> {
   ]
   if (m === "vide") return { state: "ok", lo, hi, rows: [], truncated: false }
   return { state: "ok", lo, hi, rows: m === "ecartes" ? rows.filter((x) => !x.readable || x.from === "ganymede") : rows, truncated: false }
-}
-
-const talkDemo: ChannelData["talk"] = {
-  sorted: 58710, analysed: 61204,
-  parts: ([["re", "Réactions", "emote seule, « mdr », « GG »…", "#d95926", 0.38], ["va", "Vagues", "même message repris en chœur", "#e66767", 0.11], ["ad", "Vers le streamer", "questions, tutoiement, @", "#3987e5", 0.12], ["co", "Entre viewers", "réponses entre viewers", "#9085e9", 0.06], ["cm", "Commentaires", "4 mots ou plus", "#199e70", 0.17], ["ct", "Courts", "sans signal clair", "#6b6b75", 0.16]] as [string, string, string, string, number][])
-    .map(([key, label, desc, color, share]) => ({ key, label, desc, color, share })),
-  moods: [{ key: "rire", label: "Rire", share: 0.142 }, { key: "hype", label: "Hype", share: 0.087 }, { key: "negatif", label: "Négatif", share: 0.031 }, { key: "question", label: "Questions", share: 0.064 }],
 }
 
 // Onglet Chat (?demo=chat, &chaine=<login> pour l'ouvrir sur une chaîne) : douze chats fictifs, et « Toutes les chaînes » qui en est la somme.
@@ -1068,7 +1072,7 @@ export function installDemo() {
     }
     // &histo=non : base pas à jour ; &histo=1 : une seule journée agrégée
     const histo = () => new URLSearchParams(location.search).get("histo")
-    window.channelHistory = async (c, days) => (histo() === "non" ? null : historyDemo(c, histo() === "1" ? 1 : days))
+    window.channelHistory = async (c, days) => (histo() === "non" ? null : historyDemo(c, histo() === "1" ? 1 : days > 90 ? HISTO : days))
     window.channelLives = async (c) => livesDemo(c)
     window.periodReach = async (chans, days) => {
       if (histo() === "non") return null
