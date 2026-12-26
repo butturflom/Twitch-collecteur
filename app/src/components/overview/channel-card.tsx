@@ -5,7 +5,7 @@ import { useState } from "react"
 import { fmt, fmt1, pct } from "@/lib/format"
 import { sentence, show } from "@/components/lang-badge"
 import { usePhone } from "@/lib/use-phone"
-import { Jauge, nb, Suite } from "@/playful/briques"
+import { Couvert, Jauge, nb, Suite } from "@/playful/briques"
 import { Ic } from "@/playful/icones"
 import { Planete } from "@/playful/planete"
 import { CHAINES } from "./hero"
@@ -14,16 +14,21 @@ import type { ChannelInfo } from "@/legacy/bridge"
 const PIC = "Le pic de viewers relevé sur la période (un relevé toutes les 2 minutes environ)"
 const ACTIFS = "Viewers différents qui ont écrit au moins un message sur la période"
 /** Compte de la période : sans aucun relevé, « 0 » n'est pas une mesure (« — »). */
-const compte = (n: number, noData: boolean) => (noData && n === 0 ? "—" : nb(fmt(n)))
-const max = (ch: ChannelInfo) => (ch.peak != null ? nb(fmt(ch.peak)) : "—")
+const compte = (n: number | null, noData: boolean) => (n == null || (noData && n === 0) ? "—" : nb(fmt(n)))
+// la période d'après les résumés, sinon le détail ; un chiffre que les résumés n'ont pas reste « — », jamais celui du détail
+const pic = (ch: ChannelInfo) => (ch.roll ? ch.roll.peak : ch.peak)
+const actifs = (ch: ChannelInfo) => (ch.roll ? ch.roll.uniq : ch.uniq)
+const messages = (ch: ChannelInfo) => (ch.roll ? ch.roll.msgs : ch.msgs)
+const max = (ch: ChannelInfo) => { const v = pic(ch); return v != null ? nb(fmt(v)) : "—" }
+const vide = (ch: ChannelInfo, noData: boolean) => noData && !ch.roll
 
 const Langue = ({ langs }: { langs: string[] }) => (langs?.length ? <span className="pi-langue" title={sentence(langs)} aria-label={sentence(langs)}>{langs.map(show).join(" · ")}</span> : null)
 
 function Carte({ ch, noData }: { ch: ChannelInfo; noData: boolean }) {
   const chiffres: [string, string, string][] = [
     ["Max", max(ch), PIC],
-    ["Actifs", compte(ch.uniq, noData), ACTIFS],
-    ["Msg", compte(ch.msgs, noData), "Messages sur la période"],
+    ["Actifs", compte(actifs(ch), vide(ch, noData)), ch.roll?.uniq != null ? ACTIFS + " (journées terminées, aujourd’hui exclu)" : ACTIFS],
+    ["Msg", compte(messages(ch), vide(ch, noData)), "Messages sur la période"],
     ["Msg/min", ch.recent != null ? nb(fmt1(ch.recent)) : "—", "Messages par minute sur les 5 dernières minutes"],
   ]
   return (
@@ -55,8 +60,8 @@ function Ligne({ ch, noData }: { ch: ChannelInfo; noData: boolean }) {
         <span className="pi-nom"><span>{ch.c}</span><Langue langs={ch.langs} /></span>
         <span className="pi-hl-m">
           <span title={PIC}>Viewers max <b>{max(ch)}</b></span>
-          <span title={ACTIFS}>Actifs <b>{compte(ch.uniq, noData)}</b></span>
-          <span>Messages <b>{compte(ch.msgs, noData)}</b></span>
+          <span title={ACTIFS}>Actifs <b>{compte(actifs(ch), vide(ch, noData))}</b></span>
+          <span>Messages <b>{compte(messages(ch), vide(ch, noData))}</b></span>
         </span>
         <Ic n="chevron" />
       </button>
@@ -64,7 +69,7 @@ function Ligne({ ch, noData }: { ch: ChannelInfo; noData: boolean }) {
   )
 }
 
-export function Chaines({ channels, noData }: { channels: ChannelInfo[]; /** aucun relevé sur la période */ noData: boolean }) {
+export function Chaines({ channels, noData, detail }: { channels: ChannelInfo[]; /** aucun relevé sur la période */ noData: boolean; /** résumés pas lus : les chiffres viennent du détail */ detail: boolean }) {
   const [cartes, setCartes] = useState(false)
   const [lignes, setLignes] = useState(false)
   const limite = usePhone() ? 6 : 12, LIGNES = 5
@@ -79,6 +84,7 @@ export function Chaines({ channels, noData }: { channels: ChannelInfo[]; /** auc
         <p className="pi-hors">Ajoute des chaînes avec le bouton « Ajouter un streamer ».</p>
       ) : (
         <>
+          {detail && <p className="pi-couvre"><Couvert source="pres" /></p>}
           <h3 className="pi-ss">{live.length === 0 ? "Aucune chaîne en live en ce moment" : `${enLive ? "Chaînes en live" : "Chaînes suivies"} (${live.length})`}</h3>
           {live.length > 0 && <div className="pi-cc">{(coupeC && !cartes ? live.slice(0, limite) : live).map((ch) => <Carte key={ch.c} ch={ch} noData={noData} />)}</div>}
           {coupeC && <Suite ouvert={cartes} onToggle={() => setCartes((o) => !o)} reste={live.length - limite} noun={["chaîne en live", "chaînes en live"]} />}

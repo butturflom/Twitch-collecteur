@@ -3,7 +3,7 @@
 import { useState } from "react"
 import { fmt, fmt1, pct } from "@/lib/format"
 import { quartiles } from "@/lib/universe"
-import { nb, Part, pluriel, Qui, Seg, Tableau, Titre, type Colonne } from "@/playful/briques"
+import { Couvert, nb, Part, pluriel, Qui, Seg, Tableau, Titre, type Colonne } from "@/playful/briques"
 import { Ic } from "@/playful/icones"
 import { useImages, type NomObjet } from "@/playful/images"
 import { Planete } from "@/playful/planete"
@@ -58,6 +58,8 @@ export function Classements({ d }: { d: OverviewData }) {
   // la croissance n'est donnée que pour les chaînes dont la base est assez grande ; la médiane résiste aux valeurs extrêmes d'une petite base
   const mesurables = top.filter(hasGrowth), mediane = quartiles(mesurables.map((r) => r.growth!), GROWTH_CHANS_MIN)?.med ?? null
   const maxV = Math.max(1, ...top.map((r) => r.viewers)), maxP = Math.max(0, ...inv.map((r) => r.perMin)) || 1
+  // colonnes des résumés qui ne couvrent qu'une partie de la période : leur date de départ est écrite sous le tableau
+  const { liveSince = "", evSince = "" } = d.roll ?? {}
   const surTop = onglet === "top", vide = surTop ? !top.length : !inv.length
 
   const colsTop: Colonne<TopStreamerRow>[] = [
@@ -87,6 +89,7 @@ export function Classements({ d }: { d: OverviewData }) {
         <span>Classements · audience et communautés</span>
         <Seg className="pi-relief" label="Classement affiché" value={onglet} onChange={setOnglet} choix={[{ k: "top", label: <>Top des chaînes <i>{top.length}</i></> }, { k: "invested", label: <>Communautés investies <i>{inv.length}</i></> }]} />
       </div>
+      {!d.roll && <p className="pi-couvre"><Couvert source="pres" /></p>}
       {vide ? (
         <div className="pi-carte pi-bloc pi-section"><p className="pi-note">
           {surTop
@@ -123,6 +126,8 @@ export function Classements({ d }: { d: OverviewData }) {
             {surTop
               ? <Tableau key="top" limite={10} cols={colsTop} rows={top} cle={(r) => r.c} label="Top des chaînes" />
               : <Tableau key="invested" limite={10} cols={colsInv} rows={inv} cle={(r) => r.c} label="Communautés investies" />}
+            {liveSince && <p className="pi-note">{surTop ? "Viewers moyens et heures" : "Viewers moyens, part qui écrit et messages"} : {liveSince}, première journée où ils sont résumés.</p>}
+            {!surTop && evSince && <p className="pi-note">Subs et bits : {evSince}, première journée où ils sont résumés.</p>}
             {surTop
               ? top.some((r) => !hasGrowth(r)) && <p className="pi-note">— : moins de {GROWTH_BASE_MIN} followers au premier relevé, ou pas assez de relevés : une croissance n’y dirait rien.</p>
               : <p className="pi-note">Les subs pour {mille} viewers grandissent avec la durée de la période : ne compare que des chiffres pris sur la même période.</p>}

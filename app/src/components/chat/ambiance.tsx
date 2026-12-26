@@ -129,11 +129,11 @@ function Courbes({ d }: { d: ChatData }) {
   const vide = (texte: string) => <div className="pi-graph"><p className="pi-rien">{texte}</p></div>
   return (
     <div className="pi-r2 pi-egal pi-duo-c">
-      <Graphe titre="Réactions ou interactions" icone="bulle" tableau={plein(d.kindChart) && <Valeurs spec={d.kindChart!} label="Types de messages au fil du temps" />}
+      <Graphe titre="Réactions ou interactions" icone="bulle" couvert="mins" tableau={plein(d.kindChart) && <Valeurs spec={d.kindChart!} label="Types de messages au fil du temps" />}
         info={<Info titre="Réactions ou interactions" label="Comment lire ces courbes"><p>Part des réactions, des interactions et des commentaires parmi les messages triés.</p>{tranches}</Info>}>
         {axe && plein(d.kindChart) ? <Faisceau spec={d.kindChart!} label="Types de messages au fil du temps" axe={axe} /> : vide("Pas encore de messages triés sur cette période.")}
       </Graphe>
-      <Graphe titre="Ambiance au fil du temps" icone="pouls" tableau={plein(d.moodChart) && <Valeurs spec={d.moodChart} label="Ambiance du chat au fil du temps" />}
+      <Graphe titre="Ambiance au fil du temps" icone="pouls" couvert="mins" tableau={plein(d.moodChart) && <Valeurs spec={d.moodChart} label="Ambiance du chat au fil du temps" />}
         info={<Info titre="Ambiance au fil du temps" label="Comment lire ces courbes"><p>Part des messages de chaque tonalité.</p>{tranches}</Info>}>
         {axe && plein(d.moodChart) ? <Faisceau spec={d.moodChart} label="Ambiance du chat au fil du temps" axe={axe} /> : vide("Pas encore de messages analysés sur cette période.")}
       </Graphe>
@@ -159,7 +159,7 @@ function Emotes({ rows }: { rows: ChatData["emotes"] }) {
   const podium = rows.length >= 3, reste = podium ? rows.slice(3) : rows
   return (
     <div role="region" aria-label="Emotes" className="pi-carte pi-bloc">
-      <Titre icone="autocollant" fin={rows.length > 0 && <span className="pi-unite">nombre, et part des messages</span>} info={
+      <Titre couvert="textes" icone="autocollant" fin={rows.length > 0 && <span className="pi-unite">nombre, et part des messages</span>} info={
         <Info titre="Emotes" label="Quelles emotes sont comptées"><p>Emotes Twitch, 7TV, BTTV et FFZ, reconnues par leur nom. Aucune image n’est chargée depuis ces services.</p></Info>
       }>Emotes</Titre>
       {podium && (
@@ -185,7 +185,7 @@ export function Ambiance({ d }: { d: ChatData }) {
       <div className="pi-r2 pi-egal">
         <Emotes rows={d.emotes} />
         <div role="region" aria-label="Mots les plus utilisés" className="pi-carte pi-bloc">
-          <Titre icone="mots" info={
+          <Titre couvert="textes" icone="mots" info={
             <Info titre="Mots les plus utilisés" label="Quels mots sont comptés"><p>Depuis le collecteur 1.1, les emotes 7TV, BTTV et FFZ ne comptent plus comme des mots. Les jours d’avant peuvent encore en contenir.</p></Info>
           }>Mots les plus utilisés</Titre>
           {d.words.length ? <Liste rows={d.words} max={d.words[0].v} /> : <p className="pi-expl">Pas encore de mot relevé sur cette période.</p>}

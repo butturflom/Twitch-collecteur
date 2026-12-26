@@ -67,7 +67,7 @@ export function printGeneralReport(o: OverviewData, f: FlowsData, period: string
       raids.length
         ? tableau(
             "Raids reçus",
-            f.raidCount > raids.length ? `Les ${raids.length} plus récents sur ${num(f.raidCount)}.` : "",
+            `${f.raidCount > raids.length ? `Les ${raids.length} plus récents sur ${num(f.raidCount)}. ` : ""}Les raids sont gardés 60 jours : ils peuvent remonter avant la plage du détail.`,
             [["Quand", 26, "g"], ["De", 29, "g"], ["Vers", 29, "g"], ["Viewers", 16, "fort"]],
             raids.map((r) => [esc(r.when), r.from ? chaine(qui(r.from, r.from.name)) : "—", chaine(qui(r.to)), num(r.n)])
           )

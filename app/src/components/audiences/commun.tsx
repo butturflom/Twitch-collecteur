@@ -196,7 +196,7 @@ export function Commun({ d, rp }: { d: OverlapData; rp: RollPairsInfo }) {
           )}
         </div>
         <div role="region" aria-label="Entre chaînes" className="pi-carte pi-bloc">
-          <Titre icone="damier" info={
+          <Titre couvert="pres" icone="damier" info={
             <Info titre="Entre chaînes" label="Comment lire cette grille">
               <p>Chaque case = % des viewers actifs de la <b>ligne</b> qu’on a aussi vus écrire dans la <b>colonne</b>. Le chiffre en dessous est le nombre de personnes. Les colonnes suivent l’ordre des lignes. Plus la case est {nuance}, plus la part est forte (relative à la plus forte case affichée).</p>
             </Info>

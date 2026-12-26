@@ -23,6 +23,15 @@ function titre(a: ActivityData, p: PeriodInfo | undefined, rolled: boolean) {
   return `${p.label} · ${detailDays(a.from, a.to)}`
 }
 
+/** D'où viennent le pic et les chaînes passées en live : des résumés, du détail, ou de l'un et de l'autre. */
+function Sources({ a }: { a: ActivityData }) {
+  const depuis = (s?: string) => (s ? ` (${s})` : "")
+  const pic = <>Le pic{depuis(a.peakSince)}</>, lives = <>les chaînes passées en live{depuis(a.livedSince)}</>
+  if (a.rolled && a.livedRolled) return <>{pic} et {lives} viennent des résumés quotidiens, plus aujourd’hui. </>
+  if (a.rolled) return <>{pic} vient des résumés quotidiens, plus aujourd’hui ; les chaînes passées en live, des relevés détaillés. </>
+  return <>Les chaînes passées en live{depuis(a.livedSince)} viennent des résumés quotidiens, plus aujourd’hui ; le pic, des relevés détaillés. </>
+}
+
 /** À côté des onglets : la plage couverte, le badge « Données incomplètes » et le détail des sources. */
 export function Plage({ a, period, hasApi, rolled }: { a: ActivityData; period: PeriodInfo | undefined; hasApi: boolean; rolled: boolean }) {
   const jours = period && (period.key === "7d" || period.key === "30d") ? `${period.label} : ${period.key === "7d" ? 6 : 29} journées terminées + aujourd’hui.` : ""
@@ -33,7 +42,9 @@ export function Plage({ a, period, hasApi, rolled }: { a: ActivityData; period: 
         {rolled ? (
           <>
             <p>
-              {a.from == null || a.to == null ? (
+              {a.rolled || a.livedRolled ? (
+                <><Sources a={a} />Le pic des journées passées porte sur les chaînes suivies à ce moment-là. Les courbes et tout bloc sans résumé viennent des relevés détaillés, gardés quelques jours.</>
+              ) : a.from == null || a.to == null ? (
                 <>Aucun relevé détaillé sur cette période pour le pic et les chaînes passées en live.</>
               ) : a.partial ? (
                 <>Les relevés détaillés ne remontent qu’au <b>{dayTime(a.from)}</b> : le pic et les chaînes passées en live ne couvrent pas les {a.asked} jours demandés.</>
@@ -41,7 +52,7 @@ export function Plage({ a, period, hasApi, rolled }: { a: ActivityData; period: 
                 <>Le pic et les chaînes passées en live viennent des relevés détaillés : <b>{detailDays(a.from, a.to)}</b>. Les courbes et tout bloc sans résumé aussi.</>
               )}
             </p>
-            <p>Les viewers actifs uniques et les messages viennent des résumés quotidiens, aux dates écrites sous chacun. Ils portent sur <b>tout le réseau collecté</b>, chaînes retirées comprises ; seuls les messages d’aujourd’hui se limitent aux chaînes suivies.</p>
+            <p>Les viewers actifs uniques et les messages viennent des résumés quotidiens, aux dates écrites sous chacun ; les abonnements aussi, sur les chaînes suivies. Les uniques et les messages portent sur <b>tout le réseau collecté</b>, chaînes retirées comprises ; seuls les messages d’aujourd’hui se limitent aux chaînes suivies.</p>
           </>
         ) : (
           <p>{a.from == null || a.to == null ? "Aucun relevé détaillé sur cette période." : <>Tous ces chiffres viennent des relevés détaillés : <b>{period?.key === "today" ? `${longDay(a.to)}, de ${atTime(a.from)} à ${atTime(a.to)}` : detailDays(a.from, a.to)}</b>.</>}</p>
@@ -50,7 +61,7 @@ export function Plage({ a, period, hasApi, rolled }: { a: ActivityData; period: 
         <p><b>Sur Twitch</b> : le pic est le plus haut total annoncé au même moment sur toutes tes chaînes ; quelqu’un qui regarde deux lives compte deux fois.</p>
         <p><b>Dans le chat</b> : des personnes distinctes qui ont écrit au moins un message. Les deux ne mesurent pas la même chose : ne les divise pas l’un par l’autre.</p>
       </Info>
-      {(!hasApi || a.from == null || a.partial) && <span className="pi-pastille">Données incomplètes</span>}
+      {(!hasApi || (a.from == null && !a.rolled) || a.partial) && <span className="pi-pastille">Données incomplètes</span>}
     </div>
   )
 }

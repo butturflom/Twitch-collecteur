@@ -375,6 +375,14 @@
 .pi-bt > svg { width: calc(1.85 * var(--u)); height: calc(1.85 * var(--u)); flex: none; }
 .pi-bt > .pi-fin { margin-left: auto; display: flex; gap: calc(0.5 * var(--u)); align-items: center; }
 .pi-bt .pi-unite { font-size: max(12px, calc(0.8 * var(--u))); font-weight: 650; color: var(--pi-ink2); }
+/* étiquette de plage (2.20.0) : quand le détail ne couvre pas la période demandée */
+.pi-bt:has(> .pi-couvert) { flex-wrap: wrap; }
+.pi-couvert { align-self: flex-start; }
+.pi-bt > .pi-couvert { align-self: center; }
+.pi-couvre { margin: 0 calc(0.4 * var(--u)) calc(0.45 * var(--u)); }
+.pi-couvre:empty { display: none; }
+.pi-la .pi-couvert, .pi-kpi .pi-couvert { display: inline-block; padding-block: calc(0.1 * var(--u)); }
+.pi-kpi .pi-couvert { align-self: center; justify-self: center; width: max-content; max-width: 100%; white-space: normal; }
 .pi-ti { display: flex; flex-wrap: wrap; align-items: center; gap: calc(0.4 * var(--u)) var(--u); margin-bottom: calc(0.5 * var(--u)); }
 .pi-sous { display: flex; align-items: center; gap: calc(0.5 * var(--u)); font-size: calc(1.02 * var(--u)); font-weight: 650; color: var(--pi-sur); }
 .pi-panneau[data-state="inactive"] { display: none; }

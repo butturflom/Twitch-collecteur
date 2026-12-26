@@ -155,7 +155,7 @@ function Graphique({ spec, label, icone, coul, vise }: { spec: LineSpec; label: 
   const [vue, setVue] = useState<Affichage>("graphique")
   return (
     <div role="region" aria-label={label} className="pi-carte pi-bloc">
-      <Titre icone={icone} fin={<SegAffichage value={vue} onChange={setVue} label={`Affichage : ${label}`} />}>{label}</Titre>
+      <Titre couvert="pres" icone={icone} fin={<SegAffichage value={vue} onChange={setVue} label={`Affichage : ${label}`} />}>{label}</Titre>
       {vue === "graphique" ? <Courbes spec={spec} label={label} coul={coul} vise={vise} /> : <Valeurs spec={spec} label={label} />}
     </div>
   )
@@ -176,7 +176,7 @@ export function Trafic({ d }: { d: OverviewData }) {
   return (
     <>
       <div role="region" aria-label="Chaînes affichées" className="pi-carte pi-bloc">
-        <Titre icone="planete" info={
+        <Titre couvert="pres" icone="planete" info={
           <Info titre="Chaînes affichées" label="Quelles chaînes sont dans les graphiques">
             <p>Les graphiques montrent les {chartOf.shown} chaînes qui ont le plus écrit sur la période. Les quatre premières sont en couleur, les autres en gris violet : clique sur un nom pour changer ce choix, dans les deux graphiques à la fois.</p>
             <p>Une courbe qui s’arrête avec sa planète : plus de relevé après ce moment, le plus souvent parce que le live est terminé. Hachuré : pas d’écoute (PC éteint ou en veille, chat coupé).</p>

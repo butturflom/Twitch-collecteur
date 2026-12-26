@@ -2,7 +2,7 @@
 // les raids annoncent. La plage couverte, à côté des onglets, est dans playful/plage.tsx.
 import type { ReactNode } from "react"
 import { fmt, pct } from "@/lib/format"
-import { avecInfo, Info, nb, pluriel } from "@/playful/briques"
+import { Couvert, avecInfo, Info, nb, pluriel } from "@/playful/briques"
 import { useImages, type NomObjet } from "@/playful/images"
 import type { FlowsData, OverlapData } from "@/legacy/bridge"
 import { switchNote } from "./trajets"
@@ -82,6 +82,7 @@ export function Indicateurs({ o, f: d, period }: { o: OverlapData; f: FlowsData;
   const note = switchNote(d)
   return (
     <>
+      <p className="pi-couvre"><Couvert source="pres" /></p>
       <div role="region" aria-label="Indicateurs d’audience" className="pi-kpis pi-aud">
         <div className="pi-bac" role="group" aria-label="Dans le chat, viewers actifs">
           <p className="pi-src"><i className="pi-pt" style={{ background: "var(--pi-chat)" }} />Dans le chat · viewers actifs</p>

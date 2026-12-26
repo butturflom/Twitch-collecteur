@@ -10,7 +10,7 @@ import { ShareDialog } from "@/components/shared/share-dialog"
 import { PageTabs } from "@/components/ui/page-tabs"
 import { OVERLAP_MIN_DAYS } from "@/lib/overlap-days"
 import type { RosterShareIn } from "@/lib/share-cards"
-import { FenetrePilotee, Info, LienReglages, nb, Seg, Titre, useApres } from "@/playful/briques"
+import { Couvert, FenetrePilotee, Info, LienReglages, nb, Seg, Titre, useApres } from "@/playful/briques"
 import { Ic } from "@/playful/icones"
 import { useImages } from "@/playful/images"
 import { Plage } from "@/playful/plage"
@@ -156,6 +156,7 @@ export function Rosters() {
         <Seg className="pi-relief" label="Fenêtre du Net Reach et du chevauchement" value={String(win)} onChange={(k) => setWin(Number(k) as Win)} choix={WINS.map(([k, label]) => ({ k: String(k), label }))} />
         <p>
           {win ? nb(`Estimation à ± 2,3 % sur ${win} journées terminées, aujourd’hui exclu.`) : "Calcul exact sur la période choisie en haut de page."}{" "}
+          {!win && <><Couvert source="pres" />{" "}</>}
           <Info titre="Fenêtre des chiffres" label="Fenêtre des chiffres">
             <p><b>Période affichée</b> : calcul exact sur les viewers en base pour la période choisie en haut de page ({range}).</p>
             <p><b>7, 30 ou 90 jours</b> : estimation ({nb("± 2,3 % en général, un peu plus entre 4 000 et 6 000")}) sur les journées terminées déjà agrégées, aujourd’hui exclu. La plage exacte est sur chaque roster.</p>

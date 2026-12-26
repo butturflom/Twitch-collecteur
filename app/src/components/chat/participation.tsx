@@ -8,13 +8,13 @@ import { API_NOTE } from "@/components/shared/blocks"
 import { ShareButton } from "@/components/share"
 import { fmt, fmt1, pct, signedPct } from "@/lib/format"
 import { moderationRange, moderationRows } from "@/lib/moderation"
-import { ROLLUP_SPAN, addDays, daysBetween, memo, once } from "@/lib/rollup-memo"
+import { ROLLUP_SPAN, addDays, daysBetween, memo, once, useTic } from "@/lib/rollup-memo"
 import { readByLots } from "@/lib/reach"
 import { dayKey } from "@/lib/time"
 import { Fenetre, Info, nb, Qui, Tableau, Titre, type Colonne } from "@/playful/briques"
 import { Ic, type NomIcone } from "@/playful/icones"
 import { Planete } from "@/playful/planete"
-import { usePeriodInfo, type BrandRow, type ChannelModeration, type ChatData, type ModRow, type PartRow, type Who } from "@/legacy/bridge"
+import { usePeriodInfo, type BrandRow, type ChannelModeration, type ChatData, type DetailSource, type ModRow, type PartRow, type Who } from "@/legacy/bridge"
 import { teintee } from "./comparaison"
 
 const nf = (x: number | null, f: (n: number) => string) => (x != null && isFinite(x) ? nb(f(x)) : "—")
@@ -28,9 +28,9 @@ const Limite = ({ r }: { r: { c: string; limited: string } }) => (
 const Chaine = <R extends Who & { limited: string }>(): Colonne<R> => ({ tete: "Chaîne", gauche: true, cell: (r) => <span className="pi-qui-l"><Qui who={r} />{r.limited && <Limite r={r} />}</span> })
 
 /** Un tableau de l'onglet : titre, méthode dans le « ⓘ », partage, ce qui change la lecture des chiffres, puis le contenu. */
-const Bloc = ({ titre, icone, methode, partage, note, limite, children }: { titre: string; icone: NomIcone; methode?: string; partage?: ReactNode; note?: string; /** une ligne au moins porte la marque « chat limité » */ limite?: boolean; children: ReactNode }) => (
+const Bloc = ({ titre, icone, methode, partage, note, limite, couvert, children }: { titre: string; icone: NomIcone; couvert?: DetailSource; methode?: string; partage?: ReactNode; note?: string; /** une ligne au moins porte la marque « chat limité » */ limite?: boolean; children: ReactNode }) => (
   <div role="region" aria-label={titre} className="pi-carte pi-bloc pi-section pi-cases">
-    <Titre icone={icone} info={methode && <Info titre={titre} label="Comment c’est calculé"><p>{nb(methode)}</p></Info>} fin={partage}>{titre}</Titre>
+    <Titre icone={icone} couvert={couvert} info={methode && <Info titre={titre} label="Comment c’est calculé"><p>{nb(methode)}</p></Info>} fin={partage}>{titre}</Titre>
     {note && <p className="pi-note">{nb(note)}</p>}
     {limite && <p className="pi-note"><span className="pi-lim" aria-hidden><Ic n="horloge" /></span><b>chat limité</b> pendant la période (mode lent, abonnés seuls…){"\u00a0"}: ça réduit le nombre de messages sans refléter l’envie d’écrire.</p>}
     {children}
@@ -140,13 +140,14 @@ function useRollupPart(key: string | undefined, channels: Who[] | undefined, tod
   const span = key ? ROLLUP_SPAN[key] : undefined
   const want = span && todayD && channels ? `${span}|${todayD}|${channels.map((c) => c.c).join(",")}` : ""
   const [st, setSt] = useState<{ k: string; v: RollPart | null } | null>(null)
+  const tic = useTic()
   useEffect(() => {
     if (!span || !todayD || !channels) return
     let live = true
-    const done = (v: RollPart | null) => { if (live) setSt({ k: want, v }) }
+    const done = (v: RollPart | null) => { if (live) setSt((old) => (!v && old?.k === want && old.v ? old : { k: want, v })) }
     rollupPart(channels, todayD, span).then(done, () => done(null))
     return () => { live = false }
-  }, [span, todayD, want]) // la liste des chaînes entre dans « want » : elle relance le calcul quand elle change
+  }, [span, todayD, want, tic]) // la liste des chaînes entre dans « want » : elle relance le calcul quand elle change
   if (!span || !todayD || !channels) return null
   return st?.k === want ? st.v : undefined
 }
@@ -171,13 +172,14 @@ function useRollupMod(key: string | undefined, todayD: string | undefined): Roll
   const span = key ? ROLLUP_SPAN[key] : undefined
   const want = span && todayD ? `${span}|${todayD}` : ""
   const [st, setSt] = useState<{ k: string; v: RollMod | null } | null>(null)
+  const tic = useTic()
   useEffect(() => {
     if (!span || !todayD) return
     let live = true
-    const done = (v: RollMod | null) => { if (live) setSt({ k: want, v }) }
+    const done = (v: RollMod | null) => { if (live) setSt((old) => (!v && old?.k === want && old.v ? old : { k: want, v })) }
     rollupMod(todayD, span).then(done, () => done(null))
     return () => { live = false }
-  }, [span, todayD, want])
+  }, [span, todayD, want, tic])
   if (!span || !todayD) return null
   return st?.k === want ? st.v : undefined
 }
@@ -245,7 +247,7 @@ export function Participation({ d }: { d: ChatData }) {
 
       {d.brand && (
         <Bloc
-          titre="Avec ou sans pub déclarée" icone="annonce"
+          titre="Avec ou sans pub déclarée" icone="annonce" couvert={d.brandWide ? undefined : "pres"}
           note={d.brand.length && d.brandWide ? "Rien à comparer sur aujourd’hui : calculé sur tout le détail gardé." : undefined}
           methode={d.brand.length ? BRAND_METHOD : undefined}
           partage={<ShareButton className="pi-btn pi-clair" title="Avec ou sans pub déclarée" kpis={[ { label: "Chaînes analysées", value: String(d.brand.length) }, { label: "Écarts pub", value: `${d.brand.length === 0 ? "-" : d.brand.map(r => r.with.msgK - r.without.msgK).filter(d => d !== 0).length}/${d.brand.length}` } ]} />}

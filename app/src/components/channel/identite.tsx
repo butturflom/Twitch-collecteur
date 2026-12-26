@@ -4,7 +4,7 @@ import { sentence, show } from "@/components/lang-badge"
 import { fmt } from "@/lib/format"
 import { VITRINE } from "@/lib/mode-vitrine"
 import { API_NOTE } from "@/components/shared/blocks"
-import { nb, Titre } from "@/playful/briques"
+import { Couvert, nb, Titre } from "@/playful/briques"
 import { Ic } from "@/playful/icones"
 import { useImages } from "@/playful/images"
 import { Planete } from "@/playful/planete"
@@ -64,7 +64,7 @@ export function Autres({ more }: { more: Kpi[] }) {
     <div role="region" aria-label="Autres indicateurs" className="pi-carte pi-bloc">
       <Titre icone="cible" fin={<span className="pi-unite">sur la période choisie</span>}>Autres indicateurs</Titre>
       <dl className="pi-la">
-        {more.map((k) => <div key={k.label}><dt>{k.label}</dt><dd data-vide={k.value === "—" ? "" : undefined}>{nb(k.value)}</dd>{k.hint && <dd className="pi-la-h">{nb(k.hint)}</dd>}</div>)}
+        {more.map((k) => <div key={k.label}><dt>{k.label}</dt><dd data-vide={k.value === "—" ? "" : undefined}>{nb(k.value)}</dd>{k.hint && <dd className="pi-la-h">{nb(k.hint)}</dd>}{k.src && <dd className="pi-la-h"><Couvert source={k.src} /></dd>}</div>)}
       </dl>
     </div>
   )

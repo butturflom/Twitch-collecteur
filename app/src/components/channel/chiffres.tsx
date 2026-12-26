@@ -5,7 +5,7 @@ import { fmt } from "@/lib/format"
 import { addDays } from "@/lib/rollup-memo"
 import { dayKey } from "@/lib/time"
 import { Chiffre } from "@/components/overview/chiffres"
-import { nb } from "@/playful/briques"
+import { Couvert, nb } from "@/playful/briques"
 import { useImages, type NomObjet } from "@/playful/images"
 import { MiniBarres, MiniCourbe, type Journee } from "@/playful/mini"
 import type { ChannelData, HistoryDay, Kpi, LiveToday } from "@/legacy/bridge"
@@ -19,6 +19,7 @@ function Mini({ objet, k, titre }: { objet: NomObjet; k: Kpi | undefined; titre:
       <span className="pi-val" data-vide={v === "—" ? "" : undefined} data-long={v.length > 8 ? "" : undefined}>{v}</span>
       <h3>{titre}</h3>
       {k?.hint && <p className="pi-hint">{k.hint.split(" · ").map((x, i) => <span key={i}>{nb(x)}</span>)}</p>}
+      <Couvert source={k?.src} />
     </article>
   )
 }
@@ -51,16 +52,17 @@ export function Chiffres({ d, jours }: { d: ChannelData; /** les journées pass�
       <div className="pi-bac" role="group" aria-label="Sur Twitch, nombre annoncé">
         <p className="pi-src"><i className="pi-pt" style={{ background: "var(--pi-twitch)" }} />Sur Twitch · nombre annoncé</p>
         <div className="pi-kt">
-          <Chiffre objet="tv" titre="Viewers max" indice={max?.hint} valeur={max?.value ?? null}><MiniBarres cols={pics} label="Pic de viewers" /></Chiffre>
+          <Chiffre objet="tv" titre="Viewers max" indice={max?.hint} valeur={max?.value ?? null}><MiniBarres cols={pics} label="Pic de viewers" /><Couvert source={d.gamesInLive ? undefined : max?.src} /></Chiffre>
           <Mini objet="coeur" k={K("Followers")} titre="Followers" />
         </div>
       </div>
       <div className="pi-bac" role="group" aria-label="Dans le chat, viewers actifs">
         <p className="pi-src"><i className="pi-pt" style={{ background: "var(--pi-chat)" }} />Dans le chat · viewers actifs</p>
         <div className="pi-kc">
-          <Chiffre objet="beans" titre="Viewers actifs uniques" indice="ont écrit au moins un message" valeur={K("Viewers actifs uniques")?.value ?? null}><MiniBarres cols={actifs} label="Viewers actifs" /></Chiffre>
+          <Chiffre objet="beans" titre="Viewers actifs uniques" indice={K("Viewers actifs uniques")?.hint || "ont écrit au moins un message"} valeur={K("Viewers actifs uniques")?.value ?? null}><MiniBarres cols={actifs} label="Viewers actifs" /><Couvert source={K("Viewers actifs uniques")?.src} /></Chiffre>
           <Chiffre objet="bulle" titre="Messages" indice={msgs?.hint || undefined} valeur={msgs?.value ?? null}>
             {msgs?.trend && msgs.trend.length > 1 && <><MiniCourbe pts={msgs.trend} label={msgs.trendLabel ?? ""} /><p className="pi-leg">{msgs.trendLabel}</p></>}
+            <Couvert source={msgs?.src} />
           </Chiffre>
           <Mini objet="chrono" k={K("Écrivent chaque minute")} titre="Écrivent chaque minute" />
         </div>
