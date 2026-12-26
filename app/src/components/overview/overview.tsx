@@ -102,9 +102,18 @@ function useRollupTotals(key: string | undefined, todayD: string | undefined): R
 /** Affichage seulement : quand rien n'a été relevé, un « 0 » n'est pas une mesure, il devient « — ». Une autre valeur reste. */
 const unmeasured = (value: string, nothing: boolean) => (nothing && value === "0" ? "—" : value)
 
-/** Les quatre chiffres « dans le chat » sur une fenêtre rollup. « 2 chats ou plus » n'a pas de résumé (« — ») ; les subs viennent de legacy.js : du détail (subs) tant que
- *  les résumés ne sont pas lus. */
-function rollKpis(roll: Rollup | undefined, today: TodayData, evs: OverviewData["roll"], subs: Kpi): Kpi[] {
+/** « Actifs dans 2 chats ou plus » sur les journées terminées de la période : des personnes distinctes, comptées dans les deux chats le
+ *  même jour. deux null : pas (encore) lu. */
+function deuxChats(deux: OverviewData["deux"]): Kpi {
+  const label = "Actifs dans 2 chats ou plus"
+  if (!deux) return { label, value: "—", hint: "détail gardé quelques jours seulement" }
+  if (deux.n == null || !deux.base) return { label, value: "—", hint: "pas encore de résumé pour ce chiffre" }
+  return { label, value: fmt(deux.n), part: deux.n / deux.base, base: fmt(deux.base), hint: ["le même jour · journées terminées, aujourd’hui exclu · ± 2,3 %", deux.label].filter(Boolean).join(" · ") }
+}
+
+/** Les quatre chiffres « dans le chat » sur une fenêtre rollup. « 2 chats ou plus » et les subs viennent de legacy.js : pour les subs, du
+ *  détail (subs) tant que les résumés ne sont pas lus. */
+function rollKpis(roll: Rollup | undefined, today: TodayData, evs: OverviewData["roll"], deux: OverviewData["deux"], subs: Kpi): Kpi[] {
   const load = roll === undefined
   const noon = (d: string) => Date.parse(d + "T12:00:00Z")
   const dates = roll ? plage(noon(roll.from), noon(today.d)) : ""
@@ -115,7 +124,7 @@ function rollKpis(roll: Rollup | undefined, today: TodayData, evs: OverviewData[
   const txt = (x: string) => (load ? "…" : unmeasured(x, nothing))
   return [
     { label: "Viewers actifs uniques", value: txt(roll?.uniq != null ? fmt(roll.uniq) : "—"), hint: load ? undefined : `${done} · ± 2,3 %, aujourd’hui exclu` },
-    { label: "Actifs dans 2 chats ou plus", value: "—", hint: "détail gardé quelques jours seulement" },
+    deuxChats(deux),
     { label: "Messages", value: txt(fmt((roll?.msgs ?? 0) + (today.msgs ?? 0))), hint: load ? undefined : `${dates}, aujourd’hui compris` },
     !evs ? subs : evs.subs != null ? { label: "Abonnements et subs offerts", value: fmt(evs.subs), hint: `${evs.dates}, aujourd’hui compris` }
       : { label: "Abonnements et subs offerts", value: "—", hint: "pas encore de résumé quotidien" },
@@ -135,7 +144,7 @@ export function Overview() {
   const period = usePeriodInfo()
   const rollKey = period?.key && ROLLUP_SPAN[period.key] ? period.key : undefined
   const roll = useRollupTotals(rollKey, d?.today.d)
-  const jours = useJours(d?.today, period?.key)
+  const jours = useJours(d?.today, period?.key, d?.heures)
   if (!d || !jours) return (
     <Attente>
       <div className="pi-kpis"><Forme h={14.6} /><Forme h={14.6} /></div>
@@ -146,7 +155,7 @@ export function Overview() {
   const rolled = !!rollKey && roll !== null
   // aucun relevé détaillé sur la période (ni message ni viewers : le même test que « pas encore de relevé » à côté des onglets)
   const noData = d.activity.to == null
-  const kpis = rolled ? rollKpis(roll ?? undefined, d.today, d.roll, { ...d.kpis[3], value: unmeasured(d.kpis[3].value, noData), hint: [d.kpis[3].hint, period?.detail?.pres].filter(Boolean).join(" · ") }) : d.kpis.map((k) => ({ ...k, value: unmeasured(k.value, noData) }))
+  const kpis = rolled ? rollKpis(roll ?? undefined, d.today, d.roll, d.deux, { ...d.kpis[3], value: unmeasured(d.kpis[3].value, noData), hint: [d.kpis[3].hint, period?.detail?.pres].filter(Boolean).join(" · ") }) : d.kpis.map((k) => ({ ...k, value: unmeasured(k.value, noData) }))
   const communs = { a: d.activity, period, hasApi: d.hasApi, rolled }
   return (
     // trois onglets internes (DESIGN.md §5), lien direct ?ensemble=… ; toutes les sections restent montées
@@ -156,7 +165,7 @@ export function Overview() {
       tabs={[
         { id: "radar", label: "Radar", content: (
           <>
-            <div className="pi-r2"><DayByDay j={jours} periode={period?.key} /><SceneDirect now={d.now} raids={d.raids} /></div>
+            <div className="pi-r2"><DayByDay j={jours} /><SceneDirect now={d.now} raids={d.raids} /></div>
             <div className="pi-r3"><JeuxDuMoment d={d.now} /><StreamersMontants d={d.now} /><Reperes a={d.activity} subs={kpis[3]} raids={d.raids} hasApi={d.hasApi} /></div>
             <Chaines channels={d.channels} noData={noData} detail={!d.roll} />
           </>

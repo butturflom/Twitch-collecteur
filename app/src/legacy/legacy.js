@@ -869,11 +869,6 @@ function bucket(pts,maxN){ // moyenne par paquets, coupe les trous
   for(const [t,v] of pts){const b=Math.floor((t-x0)/w);if(!cur||cur.b!==b){if(cur)out.push([cur.t,cur.s/cur.n]);cur={b,t,s:0,n:0}}if(v==null){out.push([t,null]);cur=null;continue}cur.s+=v;cur.n++}
   if(cur)out.push([cur.t,cur.s/cur.n]);return out;
 }
-function minuteSeries(mins,c,field){ // série par minute, avec null sur les trous > 5 min
-  const a=mins.filter(m=>m.c===c).sort((x,y)=>x.t-y.t),out=[];let prev=null;
-  for(const m of a){if(prev!=null&&m.t-prev>5*MIN)out.push([prev+MIN,null]);out.push([m.t,m[field]]);prev=m.t}
-  return out;
-}
 function viewerSeries(snaps,c){const a=snaps.filter(s=>s.c===c).sort((x,y)=>x.t-y.t),out=[];let prev=null;
   for(const s of a){if(!s.live||(prev!=null&&s.t-prev>6*MIN))out.push([s.t,null]);if(s.live)out.push([s.t,s.v]);prev=s.t}return out}
 // Périodes où aucune de ces chaînes n'était écoutée, entre t0 et maintenant. Rien n'est grisé avant le tout premier relevé
@@ -2264,22 +2259,24 @@ function renderMap(q){
 // Chaînes en live d'abord, de la plus regardée à la moins regardée, puis les autres dans l'ordre de la liste
 function liveFirst(list){const L=c=>!!(info[c]&&info[c].live);
   return [...list.filter(L).sort((a,b)=>(info[b].v||0)-(info[a].v||0)),...list.filter(c=>!L(c))]}
-// Bloc « Recoupements » de la Vue d'ensemble : paires les plus proches, trajets les plus fréquents, dernier raid.
-// Même période que le reste de la page ; les paires sont limitées aux 25 chaînes les plus actives (300 paires, ~35 ms au pire mesuré ; toutes les 100 = 360 ms, trop pour un rendu toutes les 5 s).
-// Une paire n'est retenue qu'à partir de PAIR_MIN viewers actifs en commun : classées par part commune, deux petites chaînes
-// avec 1 viewer commun sur 3 passaient devant tout le monde (et la phrase d'accroche annonçait « 1 viewers actifs »).
+// Paires « en personnes-jours » d'Audiences (lib/rollup-pairs.ts, par renderAudiences) : lues sur les PAIR_MAX chaînes qui en ont le plus,
+// et retenues seulement avec au moins PAIR_MIN viewers actifs en commun une même journée : classées par part commune, deux petites
+// chaînes avec 1 viewer commun sur 3 passaient devant tout le monde.
 const PAIR_MAX=25,PAIR_MIN=10;
-function recoupData(q,users,flows){
-  const keys=shown().filter(c=>users.get(c)&&users.get(c).size);
-  const pairs=keys.length>1?pairsOf(users,keys,PAIR_MAX).filter(p=>p.n>=PAIR_MIN).slice(0,3):[];
-  const top=flows.slice(0,3).map(f=>({from:who(f.a),to:who(f.b),n:f.n,gap:f.gaps.length?dur(median(f.gaps)):''}));
-  const r=[...q.raids].sort((a,b)=>b.t-a.t)[0];
-  if(r&&r.from)loadAvatars([String(r.from).toLowerCase()]);
-  return {channels:keys.length,period,pairMax:PAIR_MAX,pairMin:PAIR_MIN,pairs:pairs.map(p=>({a:p.a,b:p.b,n:p.n,share:p.share,j:p.j})),flows:top,
-    raid:r?{from:r.from?{...who(String(r.from).toLowerCase()),name:String(r.from)}:null,to:who(r.c),n:r.n||0,ago:ago(r.t),when:when(r.t)}:null}}
+
+// Followers de chaque chaîne, premier et dernier relevé de la période : un relevé par jour gardé sans limite (daily_followers), et les
+// relevés d'état de ce navigateur (un par heure, 60 jours) pour aujourd'hui et pour le début exact d'une période courte.
+// label : « depuis le 23 nov. » quand aucun relevé ne remonte au début demandé.
+function followerSpan(){
+  const R=sumRows('daily_followers','d,c,fol,t'),from=periodStart(),S=new Set(shown()),chans=new Map();let first=Infinity;
+  const add=(c,t,fol)=>{if(fol==null||!S.has(c))return;let o=chans.get(c);if(!o)chans.set(c,o={a:null,b:null});
+    if(!o.a||t<o.a.t)o.a={t,fol};if(!o.b||t>o.b.t)o.b={t,fol};if(t<first)first=t};
+  for(const c of S)for(const x of metaList(c))if(x.t>=from)add(c,x.t,x.fol);
+  if(R)for(const r of R.rows)add(r.c,+r.t,+r.fol);
+  return {chans,label:isFinite(first)?sinceLabel(dayKey(first)):''}}
 
 // Phase 3 : Top Streamers - analyse des viewers, heures de stream, croissance
-function topStreamersData(q){
+function topStreamersData(q,fol){
   // Indexer les viewers snapshot par chaîne
   const viewersByChan={};
   for(const s of q.snaps){
@@ -2311,14 +2308,15 @@ function topStreamersData(q){
     const hours=hoursByChan[c]||0;
     const activeDays=daysByChan[c]?.size||0;
 
-    // Croissance des followers entre le premier et le dernier relevé d'état de la chaîne (au moins 20 h d'écart, comme followersData).
+    // Croissance des followers entre le premier et le dernier relevé de la période (au moins 20 h d'écart, comme followersData ; une demi-heure
+    // sur « Aujourd'hui », qui n'en a pas davantage : ce qui a été gagné depuis le premier relevé du jour).
     // Avant le 26/11 elle comparait les subs du premier et du dernier jour (une chaîne passant de 1 à 1790 subs affichait 179000 %).
     // growthBase : followers au premier relevé, la base du pourcentage (le tableau de bord n'affiche rien sous 100).
     let growth=null,growthBase=null;
-    const fa=metaList(c).filter(x=>x.fol!=null);
-    if(fa.length>=2&&fa[fa.length-1].t-fa[0].t>=20*HOUR){
-      growthBase=fa[0].fol;
-      if(growthBase>0)growth=(fa[fa.length-1].fol-growthBase)/growthBase*100;
+    const f=fol.chans.get(c);
+    if(f&&f.b.t-f.a.t>=(period==='today'?HOUR/2:20*HOUR)){
+      growthBase=f.a.fol;
+      if(growthBase>0)growth=(f.b.fol-growthBase)/growthBase*100;
     }
 
     // résumés quotidiens : la vraie période (7 jours, 30 jours, Tout)
@@ -2456,12 +2454,33 @@ function liveNowData(){
   return {...base,at,live:live.length,games,rising,eligible,young,history};
 }
 
+// « Aujourd'hui », heure par heure, pour « Heure par heure » et les mini-barres : messages et chaînes qui en ont eu, viewers actifs (à
+// l'heure de leur premier message du jour) et pic de viewers. null : rien de connu (pas d'écoute, ou rien de relevé de la journée).
+function hoursData(){
+  const list=shown(),S=new Set(list),H=todayHours(list),ax=stepAxis(''),msgs=H.T.map(()=>0),chans=H.T.map(()=>new Set());
+  const all=Object.values(DB.minutes);for(const c in curMin){const cm=curMin[c];if(cm)all.push(minuteRec(c,cm))}
+  for(const m of all){if(m.t<ax.t0||!S.has(m.c))continue;const i=ax.at(m.t);if(i<H.T.length){msgs[i]+=m.m;chans[i].add(m.c)}}
+  const any=msgs.some(x=>x>0)||H.actives.some(x=>x>0);
+  return H.T.map((t,i)=>{const known=any&&(!H.deaf[i]||msgs[i]>0||H.actives[i]>0);
+    return {k:t.k,court:t.court,long:t.long,deaf:H.deaf[i],peak:H.peak[i],msgs:known?msgs[i]:null,actives:known?H.actives[i]:null,chans:known?chans[i].size:null}})}
+// « Actifs dans 2 chats ou plus » sur la période : personnes distinctes qui, une même journée, ont écrit dans deux chats ou plus
+// (esquisse « *2 »), sur tous les viewers actifs des mêmes journées (« * »), journées terminées, ± 2,3 %. null : « Aujourd'hui », ou pas
+// (encore) lu ; n null : aucune journée de la période ne porte ce résumé.
+function twoChats(){
+  const R=sumRows('daily_hll','d',{filter:'&c=eq.*2',order:'d.asc',since:'&c=eq.*2'});if(!R)return null;
+  const none={n:null,base:null,label:''};if(!R.rows.length)return none;
+  const from=R.rows[0].d,p=sumReach(['*','*2'],from);if(!p)return null;
+  const n=p.n.get('*2'),base=p.n.get('*');
+  return n>=0&&base>0?{n,base,label:sinceLabel(from)}:none}
+
 // Vue d'ensemble : l'ancien code calcule, React affiche (événement « legacy:overview », voir app/src/legacy/bridge.ts).
 function renderOverview(q){
   const users=usersBy(q.pres,p=>p.c),allU=new Set(q.pres.map(p=>p.u)),now=Date.now();
-  const msgs=q.mins.reduce((s,m)=>s+m.m,0);const {multi,flows}=flowsOf(q.pres,q.sw);
+  const msgs=q.mins.reduce((s,m)=>s+m.m,0);const {multi}=flowsOf(q.pres,q.sw);
   const subs=q.events.filter(e=>e.type==='sub'||e.type==='gift').reduce((s,e)=>s+e.n,0);
-  const tr=msgTrend(q.mins);
+  // la période journée par journée (résumés, aujourd'hui compris), au pas de la période : mini-courbe et graphiques de Trafic
+  const R=dayRows(),tr=stepTrend(shown(),R),pas=window.periodes.PAS_DE[period];
+  if(tr.trend&&(pas==='semaine'||pas==='mois'))tr.label=`messages par jour en moyenne, ${window.periodes.PAS_DIT[pas]}`;
   // chiffres « dans le chat » du bloc d'activité (ceux « sur Twitch » viennent de activityData) ; le temps d'écoute ignore la
   // période : il est dans le détail de la pilule d'état (statusOf)
   const kpis=[{label:'Viewers actifs uniques',value:fmt(allU.size),hint:'ont écrit au moins un message'},
@@ -2483,22 +2502,22 @@ function renderOverview(q){
       recent:liveData()?q.mins.filter(m=>m.c===c&&m.t>=now-5*MIN).reduce((s,m)=>s+m.m,0)/5:null,
       wrote:I.live&&I.v&&liveU.has(c)?liveU.get(c).size/liveAvgV(c):null}});
   const part=partData(q);
-  const msgBy=new Map();for(const m of q.mins)msgBy.set(m.c,(msgBy.get(m.c)||0)+m.m);
+  // Trafic : les 8 chaînes qui ont le plus écrit sur la période
+  const msgBy=new Map();for(const r of R.rows)msgBy.set(r.c,(msgBy.get(r.c)||0)+(+r.total_messages||0));
   const withMsg=shown().filter(c=>msgBy.get(c)>0);
   const top=(withMsg.length?withMsg:liveFirst(shown())).sort((a,b)=>(msgBy.get(b)||0)-(msgBy.get(a)||0)).slice(0,8);
   const chartOf={shown:top.length,total:shown().length};
-  const msgChart=lineSpec(top.map(c=>({name:c,c,color:colorOf(c),pts:minuteSeries(q.mins,c,'m')})),{unit:' msg/min',gaps:listenGaps(top,q.t0)});
-  const viewerChart=hasApi()?lineSpec(top.map(c=>({name:c,c,color:colorOf(c),pts:viewerSeries(q.snaps,c)})),{unit:' viewers'}):null;
+  const {msgs:msgChart,viewers:viewerChart}=volumeCharts(top,R),volLabel=R.full?sinceLabel(R.first):periodInfo().detail.mins;
   $('t-overview').innerHTML='';
   // la période d'après les résumés ; null : « Aujourd'hui », ou résumés pas (encore) lus, et les blocs montrent alors le détail.
   // subs null : aucune journée résumée ne porte les abonnements
   const evs=q.roll?[...q.roll.chans.values()].filter(x=>x.ev):[];
   const roll=q.roll?{subs:evs.length?evs.reduce((s,x)=>s+x.ev.sub+x.ev.gift,0):null,dates:q.roll.evSince||q.roll.dates,liveSince:q.roll.liveSince,evSince:q.roll.evSince}:null;
-  const topStreamers=topStreamersData(q);
+  const fol=followerSpan(),topStreamers=topStreamersData(q,fol);
   const investedCommunities=investedCommunitiesData(q);
   // « avec ou sans pub » demande les deux côtés : une journée ne les donne presque jamais, on garde alors tout le détail
   const {brand,brandWide}=brandOf(q);
-  window.dispatchEvent(new CustomEvent('legacy:overview',{detail:{kpis,channels,roll,recoup:recoupData(q,users,flows),hasApi:hasApi(),chartOf,part,followers:followersData(q),brand,brandWide,raids:raidTickerData(q),mod:modData(q),msgChart,viewerChart,topStreamers,investedCommunities,activity:activityData(q),today:todayData(),now:liveNowData()}}));
+  window.dispatchEvent(new CustomEvent('legacy:overview',{detail:{kpis,channels,roll,hasApi:hasApi(),chartOf,volLabel,folSince:fol.label,heures:period==='today'?hoursData():null,deux:period==='today'?null:twoChats(),part,followers:followersData(q),brand,brandWide,raids:raidTickerData(q),mod:modData(q),msgChart,viewerChart,topStreamers,investedCommunities,activity:activityData(q),today:todayData(),now:liveNowData()}}));
 }
 
 // Onglet « Par chaîne » : l'ancien code calcule, React affiche (événement « legacy:channel », voir app/src/legacy/bridge.ts).

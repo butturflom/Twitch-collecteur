@@ -2,7 +2,8 @@
 // Remplace les données de la vue d'ensemble par un jeu fictif, pour travailler le design sans vraie base.
 // N'est jamais inclus dans le build (main.tsx ne l'importe que si import.meta.env.DEV).
 import { VITRINE } from "@/lib/mode-vitrine"
-import { PAS_DE, tranches, tranchesHeures } from "@/lib/periodes"
+import { PAS_DE, PAS_DIT, tranches, tranchesHeures } from "@/lib/periodes"
+import { dayLbl } from "@/lib/time"
 import type { PeriodInfo, ClipTabData, LiveRun, LiveToday, ChannelHistory, ChannelSticky, NetworkHistory, PeriodReach, LineSpec, RostersData, SettingsData, ChannelData, ChatData, FlowsData, GameData, OverlapData, OverviewData, StatusData, TopStreamerRow, InvestedCommunityRow, RaidExchanges, RaidPartner, RaidBilans, RaidBilanRow, RaidFactRows } from "@/legacy/bridge"
 
 declare global { interface Window { renderOverview?: (q: unknown) => void; renderChannel?: (q: unknown) => void; renderChat?: (q: unknown) => void; renderClip?: (q: unknown) => void; renderGame?: (q: unknown) => void; renderSettings?: () => void; renderOverlap?: (q: unknown) => void; renderFlows?: (q: unknown) => void; renderRosters?: (q: unknown) => void; channelHistory?: (c: string, days: number) => Promise<ChannelHistory | null>; periodReach?: (chans: string[], days: number) => Promise<PeriodReach | null>; networkHistory?: (days: number) => Promise<NetworkHistory | null>; statusOf?: () => StatusData; periodInfo?: () => PeriodInfo } }
@@ -54,16 +55,6 @@ function auPas(S: { name: string; c?: string; color: string; heure: number; jour
   }
 }
 const spec = (series: LineSpec["series"], o: Partial<LineSpec> = {}): LineSpec => ({ series, unit: "", pct: false, yFloor: 0, gaps: [], height: 190, ...o })
-
-function series(seed: number, base: number, now: number): [number, number | null][] {
-  const pts: [number, number | null][] = []
-  for (let i = 240; i >= 0; i--) {
-    const t = now - i * MIN
-    const v = base * (1 + 0.35 * Math.sin(i / 17 + seed) + 0.15 * Math.sin(i / 5 + seed * 3)) + (i % 37 === 0 ? base * 1.6 : 0)
-    pts.push([t, i > 150 && i < 165 && seed === 2 ? null : Math.max(0, Math.round(v))])
-  }
-  return pts
-}
 
 // bandeau des raids ; ?demo&raidsbande=2 : deux raids (pas de défilement), =0 : aucun (pas de bandeau), =anciens : aucun aujourd'hui
 function tickerDemo(): OverviewData["raids"] {
@@ -149,50 +140,42 @@ function chatZero(d: OverviewData): OverviewData {
   return {
     ...d,
     kpis: d.kpis.map((k) => ({ label: k.label, value: "0", hint: k.label.startsWith("Actifs dans") ? "" : k.hint })),
+    heures: d.heures?.map((h) => (m === "vide" ? { ...h, peak: null, msgs: null, actives: null, chans: null } : { ...h, msgs: 0, actives: 0, chans: 0 })),
+    deux: d.deux && { n: null, base: null, label: "" },
     channels: d.channels.map((ch) => ({ ...ch, uniq: 0, msgs: 0, ...(m === "vide" ? { peak: null, recent: null, wrote: null } : {}) })),
   }
 }
 
+/** « Aujourd'hui » heure par heure (hoursData, legacy.js) : les heures écoulées, le soir plus chargé que le matin. */
+function heuresDemo(): OverviewData["heures"] {
+  const n = new Date().getHours() + 1, poids = (h: number) => 0.25 + Math.max(0, Math.sin(((h - 6) / 24) * 2 * Math.PI)) + (h < 2 ? 0.6 : 0)
+  const T = tranchesHeures(n, (i) => i), total = T.reduce((s, _, i) => s + poids(i), 0)
+  return T.map((t, i) => ({ k: t.k, court: t.court, long: t.long, deaf: false, peak: Math.round(48300 * Math.min(1, 0.2 + poids(i) * 0.6)),
+    msgs: Math.round((246118 * poids(i)) / total), actives: Math.round((18432 * poids(i)) / total), chans: Math.min(FOLLOWED, 4 + (i % 7)) }))
+}
+
 function demo(): OverviewData {
-  const now = Date.now()
+  const now = Date.now(), key = clePeriode(), auj = key === "today", pas = axeDemo().unite
   const who = (c: string, color: string) => ({ c, color, img: "" })
-  const chart = (k: number) =>
-    spec(CH.map(([c, color], i) => ({ name: c, c, color, pts: series(i, k * (4 - i), now) })), {
-      unit: k > 50 ? " viewers" : " msg/min",
-      gaps: k > 50 ? [] : [[now - 100 * MIN, now - 82 * MIN]], // une période sans écoute, pour la voir
-    })
+  // les graphiques de Trafic, au pas de la période (volumeCharts, legacy.js)
+  const chart = (heure: number, jour: number, note: (v: number, n: number) => string) =>
+    auPas(CH.map(([c, color], i) => ({ name: c, c, color, heure: (heure * (4 - i)) / 4, jour: (jour * (4 - i)) / 4, note })), {}, auj ? [] : pas === "jour" ? [2] : [])
   return {
     ...activityDemo(),
     now: liveDemo(),
     kpis: [
       { label: "Viewers actifs uniques", value: "18 432", hint: "ont écrit au moins un message" },
       { label: "Actifs dans 2 chats ou plus", value: "3 271", hint: "17,7 % du total", part: 0.177 },
-      { label: "Messages", value: "246 118", hint: "au total", trendLabel: "courbe par heure", trend: [12, 18, 15, 22, 30, 41, 38, 52, 47, 61, 58, 72] },
+      { label: "Messages", value: "246 118", hint: "au total", trendLabel: `messages, ${PAS_DIT[pas]}`, trend: [12, 18, 15, 22, 30, 41, 38, 52, 47, 61, 58, 72] },
       { label: "Abonnements et subs offerts", value: "1 284", hint: "annoncés dans le chat" },
     ],
-    // ?demo&recoup=vide : bloc Recoupements sans données (état vide)
-    recoup: new URLSearchParams(location.search).get("recoup") === "vide"
-      ? { channels: 4, period: "today", pairMax: 25, pairMin: 10, pairs: [], flows: [], raid: null }
-      : {
-          channels: 4,
-          period: "today",
-          pairMax: 25,
-          pairMin: 10,
-          pairs: [
-            { a: who("perseide", "#d95926"), b: who("orbitale", "#3987e5"), n: 1304, share: 0.21, j: 0.14 },
-            { a: who("cassiope", "#199e70"), b: who("orbitale", "#3987e5"), n: 745, share: 0.13, j: 0.07 },
-            { a: who("novae", "#c98500"), b: who("perseide", "#d95926"), n: 290, share: 0.11, j: 0.06 },
-          ],
-          flows: [
-            { from: who("perseide", "#d95926"), to: who("orbitale", "#3987e5"), n: 612, gap: "8 min" },
-            { from: who("orbitale", "#3987e5"), to: who("perseide", "#d95926"), n: 540, gap: "11 min" },
-            { from: who("cassiope", "#199e70"), to: who("novae", "#c98500"), n: 310, gap: "25 min" },
-          ],
-          raid: { from: { ...who("ganymede", "#d55181"), name: "Ganymede" }, to: who("orbitale", "#3987e5"), n: 4120, ago: "2 h 05", when: demoWhen(Date.now() - 125 * MIN) },
-        },
     raids: tickerDemo(),
     // abonnements des résumés quotidiens (7 jours, 30 jours, Tout)
     roll: { subs: 8420, dates: "des résumés quotidiens" },
+    heures: auj ? heuresDemo() : null,
+    // « Actifs dans 2 chats ou plus » des résumés ; &histo=non : pas de résumés
+    deux: demoRollups(key) ? { n: 3271, base: 19870, label: key === "7d" ? "" : "depuis le " + dayLbl(Date.now() - 20 * 86400000).replace(/^\S+ /, "") } : null,
+    volLabel: "",
     channels: [
       { ...who("orbitale", "#3987e5"), langs: ["fr"], live: true, game: "Astro Tactique", title: "Astro Tactique avec la commu", viewers: 14520, uniq: 6210, peak: 16204, msgs: 98432, recent: 412.6, wrote: 0.214 },
       { ...who("perseide", "#d95926"), langs: ["fr"], live: true, game: "Discussion", title: "On parle de tout", viewers: 6230, uniq: 4120, peak: 8300, msgs: 71204, recent: 288.2, wrote: 0.383 },
@@ -223,8 +206,8 @@ function demo(): OverviewData {
         { ...who("cassiope", "#199e70"), limited: "", ban: 1, to: 9, clr: 0, del: 20, rate: null, drate: null },
       ],
     },
-    msgChart: chart(30),
-    viewerChart: chart(3000),
+    msgChart: chart(3200, 61000, (v, n) => (n > 1 ? `${fmt(v * n)} au total` : "")),
+    viewerChart: chart(12600, 12100, (v) => `jusqu’à ${fmt(v * 1.3)}`),
     chartOf: { shown: 4, total: FOLLOWED },
     // croissance des followers : novae a une petite base (60 followers au départ, +179 000 % sans le seuil) et doit afficher « — »
     topStreamers: [

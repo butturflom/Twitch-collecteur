@@ -27,7 +27,7 @@ export interface LineSpec {
 }
 /** Diagramme en barres. */
 export interface BarSpec { items: { k: string; lbl: string; v: number }[]; color: string; unit: string }
-export interface Kpi { label: string; value: string; hint?: string; trend?: number[] | null; trendLabel?: string; /** source du détail dont vient la valeur : son étiquette de plage s'affiche ; absent : la période entière */ src?: DetailSource; /** la valeur en part du total (« Actifs dans 2 chats ou plus »), pour sa jauge */ part?: number | null }
+export interface Kpi { label: string; value: string; hint?: string; trend?: number[] | null; trendLabel?: string; /** source du détail dont vient la valeur : son étiquette de plage s'affiche ; absent : la période entière */ src?: DetailSource; /** la valeur en part du total (« Actifs dans 2 chats ou plus »), pour sa jauge */ part?: number | null; /** le total de cette part, quand ce n'est pas la valeur affichée des viewers actifs (autres journées) */ base?: string }
 export interface ChannelInfo extends Who {
   langs: string[] // codes de langue (fr, us, ru…) : plusieurs = chaîne multilingue
   live: boolean | null // null : état inconnu (pas d'API Twitch)
@@ -55,24 +55,6 @@ export interface ChannelModeration {
   from: string | null; to: string | null; days: number
   delFrom: string | null; delTo: string | null; delDays: number
   chans: { c: string; ban: number | null; timeout: number | null; clear: number | null; msgs: number | null; del: number | null; delMsgs: number | null }[]
-}
-/** Bloc « Recoupements » de la Vue d'ensemble (recoupData dans legacy.js), sur le détail brut. Avec une base, sur 7 jours, 30 jours et
- *  Tout, ses paires sont remplacées par celles des résumés quotidiens, en personnes-jours (overview.tsx, rollupPairs). */
-export interface RecoupData {
-  /** chaînes suivies avec des viewers actifs sur la période */
-  channels: number
-  /** période affichée (boutons Période : all, today, 7d, 30d, 90d), pour proposer de l'élargir quand le bloc est vide */
-  period: string
-  /** les paires ne portent que sur les pairMax chaînes qui ont le plus de viewers actifs */
-  pairMax: number
-  /** une paire n'est retenue qu'à partir de pairMin viewers actifs en commun */
-  pairMin: number
-  /** les 3 paires les plus proches : classées par ressemblance j (communs ÷ réunion) ; share = part des viewers de a (la plus petite) vus chez b */
-  pairs: { a: Who; b: Who; n: number; share: number; j: number }[]
-  /** les 3 trajets les plus fréquents : n personnes, délai médian entre les deux chats */
-  flows: { from: Who; to: Who; n: number; gap: string }[]
-  /** le raid le plus récent reçu par une chaîne suivie */
-  raid: { from: (Who & { name: string }) | null; to: Who; n: number; ago: string; when: string } | null
 }
 
 /** Top Streamers : analyse des streamers par viewers, heures de stream, croissance */
@@ -159,6 +141,10 @@ export interface LiveNowData {
   history: boolean
 }
 
+/** Une heure d'aujourd'hui. actives : personnes dont le premier message du jour tombe dans l'heure ; peak : pic de viewers simultanés ;
+ *  null : inconnu (pas d'écoute, pas de relevé). */
+export interface OverviewHour { k: string; court: string; long: string; deaf: boolean; peak: number | null; msgs: number | null; actives: number | null; chans: number | null }
+
 export interface OverviewData {
   activity: ActivityData
   today: TodayData
@@ -169,10 +155,18 @@ export interface OverviewData {
    *  subs : abonnements et subs offerts (null : aucune journée ne les porte), sur « dates » (« du 27 nov. au 26 déc. ») ;
    *  liveSince, evSince : « depuis le 11 déc. » quand viewers moyens, ou subs et bits, ne couvrent qu'une partie de la période */
   roll?: { subs: number | null; dates: string; liveSince?: string; evSince?: string } | null
-  recoup: RecoupData
   hasApi: boolean
   /** graphiques : chaînes tracées (les plus actives) sur le total suivi */
   chartOf: { shown: number; total: number }
+  /** graphiques de Trafic : « depuis le 24 déc. » quand les données commencent après le début de la période ; « » sinon */
+  volLabel?: string
+  /** croissance des followers du Top des chaînes : « depuis le 23 nov. » quand aucun relevé ne remonte au début demandé */
+  folSince?: string
+  /** « Aujourd'hui » heure par heure (« Heure par heure » et mini-barres des chiffres) ; null : autre période */
+  heures?: OverviewHour[] | null
+  /** « Actifs dans 2 chats ou plus » le même jour, sur les journées terminées de la période (± 2,3 %) : n sur base viewers actifs des mêmes
+   *  journées ; n null : pas encore de résumé. null : « Aujourd'hui », ou pas (encore) lu */
+  deux?: { n: number | null; base: number | null; label: string } | null
   part: PartRow[] | null
   followers: FollowerRow[]
   brand: BrandRow[] | null

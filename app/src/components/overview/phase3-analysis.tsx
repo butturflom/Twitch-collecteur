@@ -7,7 +7,7 @@ import { Couvert, nb, Part, pluriel, Qui, Seg, Tableau, Titre, type Colonne } fr
 import { Ic } from "@/playful/icones"
 import { useImages, type NomObjet } from "@/playful/images"
 import { Planete } from "@/playful/planete"
-import type { InvestedCommunityRow, OverviewData, TopStreamerRow, Who } from "@/legacy/bridge"
+import { usePeriodInfo, type InvestedCommunityRow, type OverviewData, type TopStreamerRow, type Who } from "@/legacy/bridge"
 
 /** Followers au premier relevé en dessous desquels un pourcentage de croissance ne dit rien (une chaîne passée de 60 à 110
  *  followers affiche 83 %, une autre de 1 à 1 790 affiche 179 000 %). Sous ce seuil la ligne montre « — ». */
@@ -55,6 +55,8 @@ const mille = "1\u00a0000"
 export function Classements({ d }: { d: OverviewData }) {
   const [onglet, setOnglet] = useState<Onglet>("top")
   const top = d.topStreamers, inv = d.investedCommunities
+  // les raids ne sont gardés que 60 jours : sur une période plus longue, on le dit
+  const raids = usePeriodInfo()?.detail?.raids
   // la croissance n'est donnée que pour les chaînes dont la base est assez grande ; la médiane résiste aux valeurs extrêmes d'une petite base
   const mesurables = top.filter(hasGrowth), mediane = quartiles(mesurables.map((r) => r.growth!), GROWTH_CHANS_MIN)?.med ?? null
   const maxV = Math.max(1, ...top.map((r) => r.viewers)), maxP = Math.max(0, ...inv.map((r) => r.perMin)) || 1
@@ -68,7 +70,7 @@ export function Classements({ d }: { d: OverviewData }) {
     { tete: "Viewers", titre: "Viewers moyens pendant les lives", cell: (r) => <Part part={r.viewers / maxV}>{f(r.viewers)}</Part> },
     { tete: "Peak", cell: (r) => f(r.peakViewers) },
     { tete: "Heures", cell: (r) => `${nb(String(r.hours).replace(".", ","))}\u00a0h` },
-    { tete: "Croissance", titre: "Followers gagnés entre le premier et le dernier relevé", cell: (r) => (hasGrowth(r) ? p(r.growth! / 100) : "—") },
+    { tete: "Croissance", titre: "Followers gagnés entre le premier et le dernier relevé de la période", cell: (r) => (hasGrowth(r) ? p(r.growth! / 100) : "—") },
     { tete: "Jours actifs", cell: (r) => f(r.activeDays) },
   ]
   const colsInv: Colonne<InvestedCommunityRow>[] = [
@@ -128,6 +130,8 @@ export function Classements({ d }: { d: OverviewData }) {
               : <Tableau key="invested" limite={10} cols={colsInv} rows={inv} cle={(r) => r.c} label="Communautés investies" />}
             {liveSince && <p className="pi-note">{surTop ? "Viewers moyens et heures" : "Viewers moyens, part qui écrit et messages"} : {liveSince}, première journée où ils sont résumés.</p>}
             {!surTop && evSince && <p className="pi-note">Subs et bits : {evSince}, première journée où ils sont résumés.</p>}
+            {surTop && d.folSince && <p className="pi-note">Croissance : {d.folSince}, premier relevé de followers gardé.</p>}
+            {!surTop && raids && <p className="pi-note">Raids reçus : {raids} seulement.</p>}
             {surTop
               ? top.some((r) => !hasGrowth(r)) && <p className="pi-note">— : moins de {GROWTH_BASE_MIN} followers au premier relevé, ou pas assez de relevés : une croissance n’y dirait rien.</p>
               : <p className="pi-note">Les subs pour {mille} viewers grandissent avec la durée de la période : ne compare que des chiffres pris sur la même période.</p>}
