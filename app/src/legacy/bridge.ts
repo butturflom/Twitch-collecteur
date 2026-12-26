@@ -51,20 +51,13 @@ export interface ChannelInfo extends Who {
   roll?: { peak: number | null; uniq: number | null; msgs: number } | null
 }
 export interface PartRow extends Who {
-  limited: string; avgV: number; perMin: number; msgK: number; uniq: number; react: number | null; inter: number | null
+  limited: string; avgV: number; perMin: number; msgK: number; /** actifs de la période ÷ viewers moyens ; null : estimation pas (encore) lue */ uniq: number | null; react: number | null; inter: number | null
 }
-export interface FollowerRow extends Who { fol: number; avgV: number | null; grow: number | null }
+export interface FollowerRow extends Who { fol: number; avgV: number | null; grow: number | null; /** plage des relevés (« depuis le 24 déc. ») ; « » : toute la période */ depuis?: string }
 export interface BrandRow extends Who { with: { msgK: number; perMin: number }; without: { msgK: number; perMin: number } }
 /** Une ligne du bloc « Modération du chat ». Compteurs null : inconnus sur la période (résumés quotidiens seulement), 0 : mesuré à zéro. */
 export interface ModRow extends Who {
   limited: string; ban: number | null; to: number | null; clr: number | null; del: number | null; rate: number | null; drate: number | null
-}
-/** Modération sur des jours terminés, lue dans les rollups quotidiens (schema.sql, channel_moderation). from, to, days : journées où les
- *  sanctions sont connues (null, 0 : aucune) ; delFrom, delTo, delDays : de même pour les messages supprimés. */
-export interface ChannelModeration {
-  from: string | null; to: string | null; days: number
-  delFrom: string | null; delTo: string | null; delDays: number
-  chans: { c: string; ban: number | null; timeout: number | null; clear: number | null; msgs: number | null; del: number | null; delMsgs: number | null }[]
 }
 
 /** Top Streamers : analyse des streamers par viewers, heures de stream, croissance */
@@ -316,6 +309,13 @@ export interface ChatData {
   moodRows: (Who & { n: number; moods: number[]; emote: string })[] | null
   emotes: { k: string; v: number; share: number | null }[]
   words: { k: string; v: number }[]
+  /** ce que couvrent ambiance et types (talk), emotes et mots (words), participation, pub : « depuis le 24 déc. », « » : toute la
+   *  période ; absent : le détail gardé, dit par son étiquette habituelle */
+  talkDepuis?: string
+  wordsDepuis?: string
+  partDepuis?: string
+  brandDepuis?: string
+  /** au pas de la période (LineSpec.pas) ; « Ce navigateur », ou 90 jours et Tout sans résumés : par tranches de 10 minutes */
   moodChart: LineSpec
   kindChart: LineSpec | null
   /** Onglet « Participation et modération » : mêmes données que la Vue d'ensemble d'avant (partData, brandOf, modData dans legacy.js),
@@ -323,7 +323,7 @@ export interface ChatData {
   part: PartRow[] | null
   brand: BrandRow[] | null
   brandWide?: boolean
-  mod: { rows: ModRow[]; noDel: boolean } | null
+  mod: { rows: ModRow[]; noDel: boolean; /** comme talkDepuis */ depuis?: string; /** messages supprimés, quand leur plage diffère */ delDepuis?: string } | null
 }
 
 /** Onglet « Clip » : moments à clipper et clips, d'une chaîne ou de toutes. */
@@ -558,9 +558,6 @@ export interface NetworkDay { d: string; msgs: number; avg: number; chans: numbe
 export interface NetworkTop extends Who { msgs: number; avg: number }
 export interface NetworkHistory { days: NetworkDay[]; top: NetworkTop[] }
 
-/** Somme sur des jours terminés, par chaîne (channel_participation) : relevés live, viewers de ces relevés, minutes de live, auteurs par minute, messages, types. */
-export interface ChannelPartRow { c: string; snaps: number; vsum: number; mins: number; writers: number; msgs: number; react: number; inter: number; total: number }
-
 /** Couleur d'un message d'état : erreur, réussite constatée, ou neutre. */
 export type BulkTone = "bad" | "good" | "idle"
 /** « Ajouter plusieurs » après la réponse de la base : rest, ce qui reste dans le champ (pas ajouté) ; report, le message sous le formulaire. */
@@ -573,12 +570,6 @@ declare global {
     /** Secondes écoutées par chaîne et par journée terminée (daily_coverage), pour « c » ou toutes les chaînes ; null : pas de base, ou base
      *  sans la table. Calcul et seuils : lib/couverture.ts. */
     dailyCoverage?: (days: number, c?: string) => Promise<CoverageRows | null>
-    /** Participation par chaîne sur des jours terminés (schema.sql, channel_participation) ; null : pas de base ou base pas à jour */
-    channelParticipation?: (days: number) => Promise<ChannelPartRow[] | null>
-    /** Première et dernière journées qui ont une participation, de « d0 » (compris) à « avant » (exclu), AAAA-MM-JJ ; null : pas de base, base pas à jour ou aucune journée */
-    participationRange?: (d0: string, avant: string) => Promise<{ from: string; to: string } | null>
-    /** Modération par chaîne sur des jours terminés (schema.sql, channel_moderation) ; null : pas de base ou base pas à jour */
-    channelModeration?: (days: number) => Promise<ChannelModeration | null>
     periodReach?: (chans: string[], days: number) => Promise<PeriodReach | null>
     /** lignes des rollups quotidiens (lib/overlap-days.ts) : chevauchement sur la durée et recoupements en personnes-jours ; null : pas de
      *  base ou base pas à jour. max : matrice limitée aux max chaînes les plus actives de la fenêtre, rendues dans « kept ». */

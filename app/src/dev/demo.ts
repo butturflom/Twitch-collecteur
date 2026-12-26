@@ -500,7 +500,6 @@ const KIND_LINES: [string, string][] = [["Réactions", "#d95926"], ["Interaction
 
 function chatDemo(sel: string): ChatData {
   const m = new URLSearchParams(location.search).get("messages")
-  const now = Date.now()
   const who = (x: Chaine) => ({ c: x.c, color: x.color, img: "" })
   const suivies = m === "aucune" ? [] : m === "deux" ? CAT.slice(0, 2) : CAT
   const all = sel === "*" || !suivies.some((x) => x.c === sel), vus = all ? suivies : [catOf(sel)]
@@ -516,12 +515,18 @@ function chatDemo(sel: string): ChatData {
   const mood = (i: number) => (n ? moyenne((c) => CHATS[c][7 + i]) : null)
   const top = (liste: [string, number][], quoi: string, combien: number) => (!n ? [] : liste.map(([k, p]) => ({ k: m === "longs" ? `${k}VraimentTresTresLongJusquauBout` : k, v: Math.round(vus.reduce((s, x) => s + p * (0.5 + tirage(x.c, quoi + k)) * CHATS[x.c][0], 0)) }))
     .sort((a, b) => b.v - a.v).slice(0, combien))
-  // une valeur par tranche de 10 minutes, depuis 8 heures ; sur une seule chaîne, quarante minutes sans assez de messages
-  const serie = (graine: number, base: number | null): [number, number | null][] => (!base ? [] : Array.from({ length: 57 }, (_, i) => {
-    const t = (Math.floor(now / 600000) - 56 + i) * 600000, k = graine + (all ? 0 : vus[0].c.length)
-    const v = base * 100 * (1 + 0.14 * Math.sin(i / (4 + (k % 5)) + k * 1.7) + 0.1 * (tirage(`${i}`, `serie${k}`) - 0.5) + (graine === 1 && i === 38 ? 1.1 : 0))
-    return [t, !all && i > 21 && i < 26 ? null : v]
-  }))
+  // au pas de la période (chatSteps, legacy.js) ; aujourd'hui sur une seule chaîne, une heure sans assez de messages et une sans écoute
+  const courbes = (S: [string, string][], base: (k: number) => number | null, o: Partial<LineSpec> = {}): LineSpec => {
+    const { unite, T } = axeDemo(), h = unite === "heure"
+    return {
+      series: !n ? [] : S.map(([name, color], k) => ({ name, c: "", color, pts: T.map((_, i): [number, number | null] => [i, h && !all && (i === 1 || i === 3) ? null : base(k)! * 100 * (1 + 0.14 * Math.sin(i * 1.3 + k * 1.7) + 0.1 * (tirage(`${i}`, `serie${k}${vus[0]?.c}`) - 0.5))]) })),
+      unit: "", pct: true, yFloor: 10, gaps: [], height: 190,
+      pas: { unite, T: T.map((t, i) => ({ court: t.court, long: t.long, vide: h && !all && i === 1 ? "pas d’écoute" : "", encours: i === T.length - 1 && (h || unite === "jour") })) }, ...o,
+    }
+  }
+  // au-delà de l'historique fictif, les plages des résumés se disent
+  const cle = clePeriode(), long = cle === "90d" || cle === "all", jour = (back: number) => new Date(dayStr(back) + "T12:00:00").toLocaleDateString("fr-FR", { day: "numeric", month: "short" })
+  const depuis = (ajour: number) => (cle !== "today" && JOURS_DE[cle] > ajour ? `depuis le ${jour(ajour)}` : "")
   const lignes = all && n > 0 && vus.length > 1 ? vus : null
   const limite = (c: string) => LIMITES[c] ?? ""
   return {
@@ -534,13 +539,15 @@ function chatDemo(sel: string): ChatData {
     moodRows: lignes ? lignes.map((x) => ({ ...who(x), n: CHATS[x.c][0], moods: CHATS[x.c].slice(7), emote: [...EMOTES].sort((a, b) => b[1] * (0.5 + tirage(x.c, "emote" + b[0])) - a[1] * (0.5 + tirage(x.c, "emote" + a[0])))[0][0] })).sort((a, b) => b.n - a.n) : null,
     emotes: top(EMOTES, "emote", 15).map((x) => ({ ...x, share: x.v / n })),
     words: top(MOTS, "mot", 20),
-    moodChart: spec(MOODS.map(([name, c], k) => ({ name, c: "", color: c, pts: serie(k, mood(k)) })), { pct: true, yFloor: 10 }),
-    kindChart: trie ? spec(KIND_LINES.map(([name, c], k) => ({ name, c: "", color: c, pts: serie(k + 4, [part("re") + part("va"), part("ad") + part("co"), part("cm")][k]) })), { pct: true, yFloor: 10, height: 170 }) : null,
+    moodChart: courbes(MOODS, mood),
+    kindChart: trie ? courbes(KIND_LINES, (k) => [part("re") + part("va"), part("ad") + part("co"), part("cm")][k], { height: 170 }) : null,
+    talkDepuis: depuis(HISTO), wordsDepuis: cle === "90d" ? `du 1er ${jour(HISTO).replace(/^\d+ /, "")} au ${jour(0)}` : depuis(HISTO),
+    partDepuis: cle === "today" ? undefined : depuis(HISTO), brandDepuis: cle === "today" ? undefined : depuis(2),
     // onglet « Participation » : toujours toutes les chaînes affichées
     part: m === "sansapi" ? null : !n ? [] : [...suivies].sort((a, b) => b.avg - a.avg).map((x) => { const t = types(x.c); return { ...who(x), limited: limite(x.c), ...participe(x), react: t.re + t.va, inter: t.ad + t.co } }),
     brand: m === "sansapi" ? null : !n || m === "deux" ? [] : PUBS.map(([c, dm, dp]) => { const x = catOf(c), p = participe(x); return { ...who(x), with: { msgK: p.msgK * dm, perMin: p.perMin * dp }, without: { msgK: p.msgK, perMin: p.perMin } } }),
     brandWide: true,
-    mod: !n ? null : { noDel: false, rows: suivies.map((x) => {
+    mod: !n ? null : { noDel: false, depuis: cle === "today" ? undefined : depuis(HISTO), delDepuis: long ? `depuis le ${jour(12)}` : "", rows: suivies.map((x) => {
       const M = CHATS[x.c][0], ban = Math.round((M / 14000) * (0.4 + tirage(x.c, "ban"))), to = Math.round((M / 950) * (0.4 + tirage(x.c, "to"))), del = Math.round((M / 420) * (0.4 + tirage(x.c, "del")))
       return { ...who(x), limited: limite(x.c), ban, to, clr: tirage(x.c, "clr") > 0.7 ? 1 : 0, del, rate: ((ban + to) / M) * 1000, drate: (del / M) * 1000 }
     }).sort((a, b) => b.rate - a.rate) },
@@ -1113,34 +1120,6 @@ export function installDemo() {
       return { chans: list.map((x) => ({ c: x, added: 0 })), rows: Array.from({ length: days }, (_, i) => i + 1).flatMap((n) => list.map((x) => ({ d: dayStr(n), c: x, listened_s: Math.round(86400 * (trous[n] ?? 1)) }))) }
     }
     window.networkHistory = async (days) => (histo() === "non" ? null : networkDemo(days))
-    // participation sur les jours terminés : sommes reconstruites pour que les formules retrouvent les chiffres de la démo (d.part) ;
-    // les « actifs de la période » viennent de reachDemo (period_reach), donc ne retombent pas sur ceux du détail brut.
-    // Comme en base, la participation commence après le début de la fenêtre : 3 journées terminées au plus (&histo=1 : une seule)
-    window.participationRange = async (d0, avant) => {
-      if (histo() === "non") return null
-      const first = dayStr(histo() === "1" ? 1 : 3), from = first > d0 ? first : d0
-      return from < avant ? { from, to: dayStr(1) } : null
-    }
-    window.channelParticipation = async () => (histo() === "non" ? null : CAT.map((x) => {
-      const { avgV, perMin, msgK } = participe(x), [, R, , ad, co] = CHATS[x.c]
-      return { c: x.c, snaps: 100, vsum: avgV * 100, mins: 600, writers: perMin * 600 * avgV, msgs: (msgK * 600 * avgV) / 1000, react: R * 1000, inter: (ad + co) * 1000, total: 1000 }
-    }))
-    // modération résumée par jour : l'historique commence avec le résumé, donc 3 journées terminées au plus (&histo=1 : une seule).
-    // &modroll=non : base sans cette fonction (le reste est à jour) ; =vide : fonction là, aucune journée encore résumée (les deux gardent
-    // le détail brut) ; =plein : toute la fenêtre ; =trou : une journée manque ; =sansdel : messages supprimés pas encore résumés
-    window.channelModeration = async (days) => {
-      const m = new URLSearchParams(location.search).get("modroll")
-      if (histo() === "non" || m === "non") return null
-      if (m === "vide") return { from: null, to: null, days: 0, delFrom: null, delTo: null, delDays: 0, chans: [] }
-      const back = m === "plein" ? Math.min(days, 40) : m === "trou" ? 5 : Math.min(days, histo() === "1" ? 1 : 3)
-      const n = m === "trou" ? 3 : back, noDel = m === "sansdel"
-      const from = dayStr(back), to = dayStr(1)
-      return { from, to, days: n, delFrom: noDel ? null : from, delTo: noDel ? null : to, delDays: noDel ? 0 : n,
-        // par jour : bans, timeouts, chats vidés, supprimés, messages
-        chans: CAT.map((x) => { const M = CHATS[x.c][0], q = (k: string, tous: number) => (M / tous) * (0.4 + tirage(x.c, k)); return { c: x.c, ban: q("ban", 14000), to2: q("to", 950), clr: tirage(x.c, "clr") > 0.7 ? 0.4 : 0, del: q("del", 420), msgs: M } })
-          .map(({ c, ban, to2, clr, del, msgs }) => ({ c, ban: Math.round(ban * n), timeout: Math.round(to2 * n), clear: Math.round(clr * n), msgs: msgs * n,
-            del: noDel ? null : Math.round(del * n), delMsgs: noDel ? null : msgs * n })) }
-    }
     // la ligne de période sous le titre vient de la base locale, vide en démo (« Pas encore de relevé ») : plage fictive
     const realPeriod = window.periodInfo!
     window.periodInfo = () => {
