@@ -23,7 +23,7 @@ type Opt = { key: string; label: string; on: boolean; count?: number }
 
 /** Combien de filtres ne sont pas à leur valeur d'origine : dit sur le bouton Menu. */
 export const filtresActifs = (d: MapData) =>
-  Number(!d.live.on) + Number(!!d.langs?.some((l) => l.on && l.key !== "*")) + Number(!!d.games?.some((g) => g.on && g.key !== "*")) + Number(!!d.mins?.some((m) => m.on && m.key !== "0"))
+  Number(!d.live.on) + Number(!!d.games?.some((g) => g.on && g.key !== "*")) + Number(!!d.mins?.some((m) => m.on && m.key !== "0"))
 
 const sansAccent = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
 export const contient = (nom: string, q: string) => sansAccent(nom).includes(sansAccent(q.trim()))
@@ -43,7 +43,6 @@ const Filtres = ({ d }: { d: MapData }) => (
   <>
     <div className="pi-map-defile">
       <Choix label="Statut" items={[{ key: "live", label: "En direct", count: d.live.count, on: d.live.on }, { key: "all", label: "Avec les hors ligne", count: d.live.total, on: !d.live.on }]} onPick={(k) => act("live", k)} />
-      {d.langs && <Choix label="Langue" items={d.langs} onPick={(k) => act("lang", k)} note="La langue vaut aussi pour les autres pages." />}
       {d.games && <Choix label="Jeu en cours" items={d.games} onPick={(k) => act("game", k)} note="Le jeu du live en ce moment. Une chaîne hors ligne n’en a pas." />}
       {d.mins && <Choix label="Audience minimale" items={d.mins} onPick={(k) => act("min", k)} note="En viewers en direct, pour alléger une carte chargée." />}
     </div>

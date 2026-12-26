@@ -306,7 +306,7 @@ const police = (nom, graisses, f) => `@font-face { font-family: "${nom}"; font-w
 const POLICES = [police('Bricolage Grotesque', '700 800', 'bricolage-grotesque-latin'), police('Manrope', '500 800', 'manrope-latin')].join('\n');
 const IMAGES = { logo: donnees('playful/logo.webp', 'image/webp'), ...Object.fromEntries(['scene', 'beans', 'somme', 'double', 'chrono', 'coeur'].map(n => [n, rendu(n)])) };
 
-// couleurs des planètes : celles de l'écran sans filtre de langue (PAL et colorOf, app/src/legacy/legacy.js), par rang dans la liste suivie
+// couleurs des planètes : celles de l'écran (PAL et colorOf, app/src/legacy/legacy.js), par rang dans la liste suivie
 const PAL = ['#3987e5', '#d95926', '#199e70', '#c98500', '#d55181', '#0ca30c', '#9085e9', '#e66767'], AUTRE = '#8a8a93';
 const rgb = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
 const qui = c => ({ nom: c, couleur: rgb(PAL[suivies.indexOf(c)] ?? AUTRE), relief: relief(c) });

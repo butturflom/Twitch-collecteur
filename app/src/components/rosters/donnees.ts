@@ -135,7 +135,7 @@ export function reachOf(channels: string[], byChan: Map<string, RosterChannel>):
 }
 
 /** Les chaînes suivies d'un roster, dans l'ordre d'ajout. byChan (legacy:rosters) a une entrée par chaîne suivie, même sans aucun
- *  viewer sur la période affichée ou hors du filtre Langue : seules les chaînes retirées de la liste suivie en sont absentes. */
+ *  viewer sur la période affichée : seules les chaînes retirées de la liste suivie en sont absentes. */
 export const followedOf = (channels: string[], byChan: Map<string, RosterChannel>) => channels.filter((c) => byChan.has(c))
 
 /** Reach d'un roster sur 7, 30 ou 90 jours, depuis les esquisses (period_reach). Pas d'exclusifs ni de paires : la différence de deux
@@ -244,7 +244,7 @@ export type Suggestion = { id: string; name: string; desc: string; channels: str
 const TOP_N = 5
 const DUOS = 2
 
-/** Suggestions tirées des seules données déjà là (legacy:rosters : viewers actifs de la période, filtre Langue compris). Rien n'est
+/** Suggestions tirées des seules données déjà là (legacy:rosters : viewers actifs de la période). Rien n'est
  *  proposé sans viewer actif. Duos : les paires qui ont le plus de viewers actifs en commun (même calcul que les paires d'un roster). */
 export function suggestionsOf(chans: RosterChannel[], period: string): Suggestion[] {
   // la description reste dans le roster : elle date la suggestion, qui ne se met pas à jour avec la période

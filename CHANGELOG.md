@@ -1243,6 +1243,16 @@ La page Clip prend le nouvel habillage « Playful Intelligence », d'après sa m
 - **Thème clair** : repris d'après C, toujours désactivé en production. En démo : `?demo=clip&theme=clair`.
 - **Poids** : `twitch-overlap.html` passe de 2,78 à 2,93 Mo (quatre images de plus).
 
+## Tableau de bord 2.19.0 (26/12/2026)
+
+Le filtre Langue est retiré, à la demande de l'utilisateur (D26-4) : presque toutes les chaînes suivies sont francophones. **`schema.sql` n'est pas à rejouer** ; collecteur inchangé.
+
+- **Toutes les chaînes suivies sont affichées**, sur toutes les pages. Le choix de langue disparaît de l'en-tête et du menu de la Carte ; il reste la période, et sur la Carte le statut, le jeu et l'audience.
+- **Corrigé** : un choix « Anglophones » ou « Autres » gardé par le navigateur vidait toutes les pages quand aucune chaîne suivie ne parlait cette langue, avec un texte faux (« Aucune chaîne suivie »). Un choix enregistré avant cette version est ignoré, puis effacé.
+- **Ce qui reste** : les pastilles de langue à côté des noms, et la langue dans la recherche d'une chaîne à ajouter.
+- **Couleurs** : les huit couleurs vont toujours aux huit premières chaînes de la liste suivie ; elles ne changent plus avec un filtre.
+- **Image de partage de la Carte** : le titre dit « 42 chaînes en direct », sans la langue.
+
 ## Collecteur 1.6.20 (26/12/2026)
 
 Suite de l'audit du 25/12 (D26-1). **`schema.sql` et `scripts/cron_rollup.sql`** : la partie alerte est déjà en place dans la base en service ; à rejouer seulement sur une autre base. Le tableau de bord ne change pas. À faire sur le PC : `git pull`, puis relancer le collecteur.

@@ -138,7 +138,7 @@ Une ligne par chiffre du dictionnaire (`CALCULS.md` §3 et sections suivantes), 
 |---|---|---|---|---|---|---|
 | 1 | Viewers actifs uniques (période courte) | brut P | exact | ~2 j | silencieux invisibles ; chat partagé avant 12/12 | `CALCULS.md:69` |
 | 2 | Messages | brut M | exact | 7 j | commandes comprises ; trous d'écoute | `CALCULS.md:70` |
-| 3 | Viewers actifs uniques et messages sur 7 j, 30 j, Tout | `daily_hll` (`*`) + `daily_streamer_rollup` + brut M (jour) | actifs **estimés** ; messages exacts | depuis la 1re esquisse réseau | tout le réseau collecté, chaînes retirées comprises, sans filtre de langue | `CALCULS.md:71` |
+| 3 | Viewers actifs uniques et messages sur 7 j, 30 j, Tout | `daily_hll` (`*`) + `daily_streamer_rollup` + brut M (jour) | actifs **estimés** ; messages exacts | depuis la 1re esquisse réseau | tout le réseau collecté, chaînes retirées comprises | `CALCULS.md:71` |
 | 4 | Actifs dans 2 chats ou plus | brut P | exact | ~2 j | aucune série historique | `CALCULS.md:72` |
 | 5 | Abonnements et subs offerts | brut E | exact | 3 j | **aucun rollup** : rien au-delà de 3 j | `CALCULS.md:73` ; `schema.sql:1108-1171` (seule la modération est résumée) |
 | 6 | Les chaînes : viewers max | brut S | exact au relevé | 3 j | pic entre deux relevés manqué | `CALCULS.md:74` |

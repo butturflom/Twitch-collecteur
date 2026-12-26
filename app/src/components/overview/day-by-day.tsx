@@ -175,7 +175,7 @@ export function DayByDay({ j, periode }: { j: Jours; periode?: string }) {
             <p><b>Viewers</b> : le plus haut total relevé au même moment sur toutes tes chaînes suivies (un relevé toutes les 2 min) ; quelqu’un qui regarde deux lives compte deux fois.</p>
             <p><b>Viewers actifs</b> : personnes distinctes qui ont écrit au moins un message, toutes chaînes ; estimées à ± 2,3 % pour les journées passées (≈), exactes pour aujourd’hui.</p>
             <p>Les deux ne mesurent pas la même chose : ne les divise pas l’un par l’autre. En pointillé : aujourd’hui, pas fini. Hachuré : une journée sans chiffre.</p>
-            <p>Ce bloc suit la période (7 journées pour « Aujourd’hui », tout l’historique agrégé pour « Tout »), mais pas le filtre de langue. Les journées passées gardent les chaînes suivies ces jours-là, même retirées depuis.</p>
+            <p>Ce bloc suit la période (7 journées pour « Aujourd’hui », tout l’historique agrégé pour « Tout »). Les journées passées gardent les chaînes suivies ces jours-là, même retirées depuis.</p>
             {uniq && uniq.days > 1 && <p>Sur {uniq.days < days ? `les ${uniq.days} journées terminées disponibles` : `les ${uniq.days} dernières journées terminées`}, <b>≈ {f(uniq.net)} viewers actifs uniques</b> au total : une même personne n’y compte qu’une fois, les journées ne s’additionnent pas.</p>}
           </Info>
         }

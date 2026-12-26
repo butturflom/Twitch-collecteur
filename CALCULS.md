@@ -59,7 +59,7 @@ Du plus solide au plus fragile. Un chiffre vaut au mieux ce que vaut sa source l
 
 Verdict : ✅ juste ; ⚠️ juste mais à libeller mieux ; ❌ faux.
 
-**Chaînes comptées** (2.0.9) : tout ce qui est calculé depuis le détail gardé (tous les onglets, rapport exporté) ne porte que sur les chaînes suivies et affichées (filtre de langue compris). La base garde quelques jours les données d'une chaîne retirée : elles ne comptent plus. La journée en cours de « Jour par jour » porte sur les chaînes suivies, sans le filtre de langue ; ses journées passées (rollups) gardent les chaînes suivies ces jours-là.
+**Chaînes comptées** (2.0.9) : tout ce qui est calculé depuis le détail gardé (tous les onglets, rapport exporté) ne porte que sur les chaînes suivies, toutes langues comprises (filtre de langue retiré en 2.19.0, D26-4). La base garde quelques jours les données d'une chaîne retirée : elles ne comptent plus. La journée en cours de « Jour par jour » porte sur les chaînes suivies ; ses journées passées (rollups) gardent les chaînes suivies ces jours-là.
 
 ### Vue d'ensemble
 Les lignes « Avec ou sans pub déclarée », « Participation » et « Modération » de ce tableau sont affichées dans l'onglet Chat, partie « Participation », depuis la phase 1 « Deep Space » (mêmes calculs : `partData`, `brandOf`, `modData` dans `legacy.js`, envoyés par `legacy:chat`).
@@ -68,7 +68,7 @@ Les lignes « Avec ou sans pub déclarée », « Participation » et « Modérat
 |---|---|---|---|
 | Viewers actifs uniques | empreintes distinctes, chaînes suivies et affichées | `presence` | ✅ (voir n° 2) |
 | Messages | somme des messages par minute | `minutes` | ✅ même fenêtre que les actifs |
-| Viewers actifs uniques et Messages sur 7 jours, 30 jours, Tout (2.0.54 pour le libellé) | actifs = `period_reach` sur `*` ; messages = Σ `msgs` de `network_history` sur les journées terminées + messages d'aujourd'hui (détail du jour) | `daily_hll`, `daily_streamer_rollup`, `minutes` | ⚠️ **tout le réseau collecté, chaînes retirées comprises, sans filtre de langue ni liste suivie** (seuls les messages d'aujourd'hui se limitent aux chaînes suivies) ; les blocs voisins (participation, modération) sont, eux, filtrés. La note sous le titre de l'activité le dit. Calcul filtré non fait (audit du 08/12, AC-05) |
+| Viewers actifs uniques et Messages sur 7 jours, 30 jours, Tout (2.0.54 pour le libellé) | actifs = `period_reach` sur `*` ; messages = Σ `msgs` de `network_history` sur les journées terminées + messages d'aujourd'hui (détail du jour) | `daily_hll`, `daily_streamer_rollup`, `minutes` | ⚠️ **tout le réseau collecté, chaînes retirées comprises, sans la liste suivie** (seuls les messages d'aujourd'hui se limitent aux chaînes suivies) ; les blocs voisins (participation, modération) sont, eux, filtrés. La note sous le titre de l'activité le dit. Calcul filtré non fait (audit du 08/12, AC-05) |
 | Actifs dans 2 chats ou plus | empreintes vues sur au moins 2 chaînes | `presence` | ✅ « chaînes suivies » à dire |
 | Abonnements et subs offerts | somme | `events` | ✅ |
 | Les chaînes : viewers max | plus haut relevé en live sur la période (2.0.8) | `snaps` | ✅ un relevé toutes les 2 min environ ; borné par la conservation des relevés |
@@ -93,7 +93,7 @@ Les lignes « Avec ou sans pub déclarée », « Participation » et « Modérat
 | Activité : pic de viewers simultanés | même somme par passage (une chaîne comptée une fois par `t`), puis maximum sur la période ; « Aujourd'hui » : depuis minuit à Paris | `snaps` | ✅ un minimum s'il manque des relevés |
 | Activité : chaînes passées en live | chaînes affichées avec au moins un relevé en live sur la période | `snaps` | ✅ |
 | Activité : couverture et trous | « partielle » si le début commun dépasse le début demandé de plus de 30 min (jamais sur « Tout ») ; trou d'écoute signalé au-delà de 15 min cumulées | `snaps`, `minutes`, `presence`, écoute | ⚠️ une panne de l'API seule n'est pas détectée |
-| Jour par jour : aujourd'hui (chaînes suivies, sans période ni filtre de langue) | actifs = empreintes distinctes ; messages = somme des minutes ; chaînes = celles qui ont des messages ; pic depuis minuit | `presence`, `minutes`, `snaps` | ✅ exact, journée incomplète |
+| Jour par jour : aujourd'hui (chaînes suivies, sans la période) | actifs = empreintes distinctes ; messages = somme des minutes ; chaînes = celles qui ont des messages ; pic depuis minuit | `presence`, `minutes`, `snaps` | ✅ exact, journée incomplète |
 | Jeux du moment | somme des viewers en direct des chaînes suivies par jeu ; « Écrivent » : empreintes distinctes dont le dernier message sur ces chaînes a moins de 10 min | direct, `presence` | ✅ chaînes suivies, pas l'audience du jeu sur Twitch |
 | Streamers montants | gain = v − v30 ; classement par part = gain ÷ v30 ; v : dernier relevé, à l'heure T ; v30 : relevé du même live le plus proche de T − 30 min (± 4 min) ; live d'au moins 30 min, v30 ≥ 100, gain > 0 ; msg/min = messages des 5 dernières minutes ÷ 5 ; raid signalé s'il est reçu entre T − 30 min et maintenant | `snaps`, `minutes`, `events` | ✅ un raid fait monter d'un coup |
 | « En ce moment » : direct refusé | pas d'API ; collecteur hors ligne ou écoute arrêtée ; API en erreur ; dernier relevé de plus de 6 min alors que des chaînes sont en live | état du collecteur, `snaps` | ✅ un vieux relevé n'est pas montré comme le direct |
@@ -174,7 +174,7 @@ La page ne porte que sur les chaînes suivies et affichées (voir « Chaînes co
 | Historique « Où vont », « D'où viennent » | somme des passages des rollups | ⚠️ des passages, pas des personnes : c'est dit à l'écran |
 | Fidélité du chat | 100 × (1 − partants ÷ actifs), où « actifs » est une **somme de personnes-jours** de viewers actifs (une personne qui écrit 3 jours compte 3 fois ; `channel_stickiness` additionne `unique_chatters` des jours) : au moins 200 personnes-jours, pas 200 personnes (affiché ainsi depuis la 2.0.57 ; la formule et le seuil ne changent pas, décision du n° 7) ; journées anciennes : somme des trajets ; voisines de taille choisies parmi toute la liste (lots de 30, 2.0.41) | ✅ n° 7 ; un départ après un raid compte aussi ; un lot de tailles en échec : référence « chaînes suivies », c'est dit |
 | Recommandations de raid | personnes A→B × (1 + retour ÷ actifs de A), relatif à la première | ✅ dit à l'écran |
-| Rang d'implication du chat (2.0.18), sous « Écrivent chaque minute » | place de la chaîne dans « Communautés investies » de la Vue d'ensemble : même fonction, même période, même filtre de langue ; détail ci-dessous | ✅ relatif aux seules chaînes suivies et classées |
+| Rang d'implication du chat (2.0.18), sous « Écrivent chaque minute » | place de la chaîne dans « Communautés investies » de la Vue d'ensemble : même fonction, même période ; détail ci-dessous | ✅ relatif aux seules chaînes suivies et classées |
 | Échanges de raids (2.0.18) | raids reçus et envoyés par la chaîne, par partenaire, sur 30 jours ; détail ci-dessous | ✅ raids vers une chaîne non suivie invisibles, dit à l'écran |
 | Bilan des viewers après les raids reçus (2.0.19) | par raid reçu : moyenne avant, pic en 10 min, vers +30 min, comparés aux variations de la chaîne sans raid ; détail ci-dessous | ⚠️ un constat, pas une cause : le pic comprend les viewers du raid |
 | Par jeu : viewers moyens | moyenne par chaîne et par relevé | ⚠️ pas l'audience de la catégorie |
@@ -218,7 +218,7 @@ Limites :
 - « en commun » : a écrit chez les deux le même jour. Quelqu'un qui passe d'une chaîne à l'autre d'un jour à l'autre n'est pas compté, et les jours ne s'additionnent pas ;
 - la plus petite des deux chaînes peut changer d'un jour à l'autre ;
 - les journées où une chaîne est sous 20 actifs (le plus souvent sans live) sont écartées : la part décrit les jours d'activité des deux ;
-- le filtre de langue ne s'applique pas ; à l’écran, PDF et CSV du tableau de bord, une chaîne plus suivie est écartée, comme pour le Net Reach ; le rapport mensuel, lui, prend toutes les chaînes du client ;
+- à l’écran, PDF et CSV du tableau de bord, une chaîne plus suivie est écartée, comme pour le Net Reach ; le rapport mensuel, lui, prend toutes les chaînes du client ;
 - une journée non agrégée (collecteur ou tâche de nuit arrêtés) manque simplement : N le montre.
 
 ### Chat partagé probable (2.5.1, règle de l'utilisateur du 11/12)
@@ -240,11 +240,11 @@ Limites : c'est une heuristique, pas une détection ; 1 à 2 cas douteux sont po
 
 Formule : la liste « Communautés investies » (`investedCommunitiesData` dans `legacy.js`), la même que sur la Vue d'ensemble : chaînes suivies et affichées avec au moins 10 minutes de live et 50 viewers en moyenne sur la période, classées par la part qui écrit chaque minute, puis par les messages pour 1 000 viewers. Rang = position de la chaîne, sur le nombre de chaînes classées. Sources : `minutes`, `snaps` (API Twitch requise ; sans elle, rien n'est affiché).
 
-Limites : le rang dépend de la période, du filtre de langue (nommé à côté du rang) et de la liste suivie, donc deux rangs pris à des moments différents ne se comparent pas ; un écart d'une place peut tenir à très peu ; « chat limité » (mode lent, abonnés seuls) n'est pas corrigé. Chaîne non classée : la raison est écrite (aucun live relevé, moins de 10 minutes de live, moins de 50 viewers en moyenne).
+Limites : le rang dépend de la période et de la liste suivie, donc deux rangs pris à des moments différents ne se comparent pas ; un écart d'une place peut tenir à très peu ; « chat limité » (mode lent, abonnés seuls) n'est pas corrigé. Chaîne non classée : la raison est écrite (aucun live relevé, moins de 10 minutes de live, moins de 50 viewers en moyenne).
 
 ### Échanges de raids (Par chaîne, 2.0.18)
 
-Source : `raid_events`, 30 derniers jours (les mêmes lignes que « Elles ont raidé tes chaînes » des Réglages, gardées 10 minutes par le navigateur). Ni la période choisie ni le filtre de langue ne s'appliquent. Une même paire à moins d'une minute d'écart compte pour un seul raid.
+Source : `raid_events`, 30 derniers jours (les mêmes lignes que « Elles ont raidé tes chaînes » des Réglages, gardées 10 minutes par le navigateur). La période choisie ne s'applique pas. Une même paire à moins d'une minute d'écart compte pour un seul raid.
 
 | Chiffre | Formule |
 |---|---|
@@ -257,7 +257,7 @@ Limites : le collecteur ne relève que les raids **reçus** par une chaîne suiv
 
 ### Bilan des viewers après les raids reçus (Par chaîne, 2.0.19)
 
-Source : table `raid_bilan`, remplie chaque nuit par la fonction SQL `build_raid_bilan` (`schema.sql`, à rejouer) à partir de `raid_events`, `snaps`, `minutes` et `ecoute`, avant leur purge. Jamais purgée, aucune donnée de viewer. Le tableau lit les 200 raids reçus les plus récents de la chaîne ; ni la période ni le filtre de langue ne s'appliquent ; une même paire à moins d'une minute d'écart n'est affichée qu'une fois. Un raid n'a un bilan que si ses 15 min d'avant sont encore en base au moment du calcul et si le collecteur a donné signe de vie 35 min après.
+Source : table `raid_bilan`, remplie chaque nuit par la fonction SQL `build_raid_bilan` (`schema.sql`, à rejouer) à partir de `raid_events`, `snaps`, `minutes` et `ecoute`, avant leur purge. Jamais purgée, aucune donnée de viewer. Le tableau lit les 200 raids reçus les plus récents de la chaîne ; la période ne s'applique pas ; une même paire à moins d'une minute d'écart n'est affichée qu'une fois. Un raid n'a un bilan que si ses 15 min d'avant sont encore en base au moment du calcul et si le collecteur a donné signe de vie 35 min après.
 
 | Chiffre | Formule |
 |---|---|

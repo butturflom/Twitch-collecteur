@@ -114,7 +114,7 @@ function activityDemo(): Pick<OverviewData, "activity" | "today"> {
   const direct = new URLSearchParams(location.search).get("direct")
   const activity: OverviewData["activity"] = {
     from, to: now, partial: (m === "partiel" || short) && key !== "all", asked, peak: key === "today" ? 48300 : 66400, peakAt: Math.max(midnight, now - 26 * MIN),
-    lived: 9, followed: FOLLOWED, filtered: false, liveNow: direct === "arret" || direct === "vieux" ? null : direct === "vide" ? 0 : LIVE.length, gapMs: m === "partiel" ? 95 * MIN : 0,
+    lived: 9, followed: FOLLOWED, liveNow: direct === "arret" || direct === "vieux" ? null : direct === "vide" ? 0 : LIVE.length, gapMs: m === "partiel" ? 95 * MIN : 0,
   }
   const today: OverviewData["today"] = { d: dayStr(0), at: now, peak: 48300, peakAt: Math.max(midnight, now - 26 * MIN), actives: 18432, msgs: 246118, chans: 12 }
   if (m === "sansapi") return { activity: { ...activity, peak: null, peakAt: null, lived: null, liveNow: null }, today: { ...today, peak: null, peakAt: null } }
@@ -322,9 +322,9 @@ function channelDemo(c: string): ChannelData {
   const hours = Array.from({ length: 24 }, (_, h) => ({ k: h + "h", lbl: `${h}h – ${h + 1}h`, v: inLive ? (h >= new Date(day.today[0]?.s ?? now).getHours() && h <= new Date().getHours() ? Math.round(14500 * f * (1 + 0.25 * Math.sin(h * 1.7))) : 0) : Math.round(21000 * f * Math.max(0, Math.sin((h - 13) / 3.6))) }))
   // « Recommandations de raid » : &reco=peu (en direct, pas assez de données), =vide (aucune cible), =sansapi (bloc seul, sans API)
   const reco = new URLSearchParams(location.search).get("reco")
-  // rang dans « Communautés investies » : &rang=non (chaîne non classée), =filtre (filtre de langue actif)
+  // rang dans « Communautés investies » : &rang=non (chaîne non classée)
   const rang = new URLSearchParams(location.search).get("rang")
-  const rank = rang === "non" ? "non classée : moins de 10 minutes de live, moins de 50 viewers en moyenne" : rang === "filtre" ? "1re sur 12 chaînes classées (filtre Francophones)" : "3e sur 42 chaînes classées"
+  const rank = rang === "non" ? "non classée : moins de 10 minutes de live, moins de 50 viewers en moyenne" : "3e sur 42 chaînes classées"
   // courbes : pendant les lives du jour, ou ceux des derniers jours sur une période plus longue ; 12 minutes d'écoute manquées
   const passes = inLive ? [] : [1, 2].map((k) => runDemo(new Date().setHours(18, 6 + 9 * k, 0, 0) - k * 86400000, 190 + 20 * k))
   const lives = [...day.today, ...passes], sourd: [number, number][] = lives[0]?.dur ? [[lives[0].s + 70 * MIN, lives[0].s + 82 * MIN]] : []
@@ -385,7 +385,7 @@ async function raidExchangesDemo(c: string): Promise<RaidExchanges | null> {
   if (m === "base") return { since: 0, received: [], sent: [] }
   const followed = ALL.filter(([x]) => x !== c)
   const mk = (x: string, color: string, raids: number, viewers: number, back: number, isFollowed: boolean, both = false): RaidPartner =>
-    ({ c: x, color, img: "", raids, viewers, last: now - back * h, followed: isFollowed, open: isFollowed, both })
+    ({ c: x, color, img: "", raids, viewers, last: now - back * h, followed: isFollowed, both })
   const received = [
     mk(followed[0][0], followed[0][1], 2, 6420, 20, true, true),
     mk("voisine_demo_1", "#8b7cff", 3, 5400, 30, false),
@@ -682,7 +682,7 @@ function overlapDemo(): OverlapData {
     filter: overlapFilter,
     filters: [["all", "Tous"], ["multi", "Sur 2 chaînes ou plus"], ["move", "Ont changé de stream"], ["often", "Souvent (3 fois ou plus)"]].map(([key, label]) => ({ key, label, tip: "", count: counts[key] })),
     filterNote: overlapFilter === "all" ? null : { count: counts[overlapFilter], desc: "ont changé de stream au moins une fois", share: k, total: counts.all },
-    spread: { total: 12480, one: 11981, two: 386, more: 113, single: 4742, talk3: 5600, talk3one: 5101, chans: AUD.length, filtered: false },
+    spread: { total: 12480, one: 11981, two: 386, more: 113, single: 4742, talk3: 5600, talk3one: 5101, chans: AUD.length },
     matrix: { rows: top.map((a) => ({ k: AUD[a][0], size: sizes[a], who: audWho(a), cells: top.map((b) => (a === b ? null : { r: share(a, b), n: shared(a, b) })) })) },
     chans: AUD.length,
     pairs,

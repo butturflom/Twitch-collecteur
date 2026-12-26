@@ -40,7 +40,7 @@ function UneSeule({ s, period }: { s: OverlapData["spread"]; period: string }) {
           ))}</h3>
           <p className="pi-hint">{vide
             ? `aucun viewer actif relevé ${today ? "aujourd’hui" : "sur cette période"}`
-            : <>{today ? "aujourd’hui" : "sur la période"}, {f(s.total)} {pluriel(s.total, "viewer actif", "viewers actifs")} sur les {f(s.chans)} chaînes {s.filtered ? "affichées (filtre de langue)" : "suivies"}</>}</p>
+            : <>{today ? "aujourd’hui" : "sur la période"}, {f(s.total)} {pluriel(s.total, "viewer actif", "viewers actifs")} sur les {f(s.chans)} chaînes suivies</>}</p>
         </div>
       </div>
       <div className="pi-rep">

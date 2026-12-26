@@ -38,8 +38,8 @@ export interface MapScene {
   view: "all" | "groups" | "sel"
   /** en direct seulement */
   live: boolean
-  /** filtre de langue (« * » : toutes ; vide en vue Ma sélection) ; jeu filtré (vide : tous) */
-  lang: string; game: string
+  /** jeu filtré (vide : tous) */
+  game: string
   /** début des liens (« 25 novembre ») ; vide sans données */
   since: string
   planets: ScenePlanet[]
@@ -216,7 +216,6 @@ export function pickShare(scene: MapScene): ShareSelection {
 
 // ---------------------------------------------------------------- textes
 
-const LANGS: Record<string, string> = { fr: " francophones", en: " anglophones", autre: " d’autres langues" }
 const fmtN = (n: number) => Math.round(n).toLocaleString("fr-FR")
 const plural = (n: number, one: string, many: string) => (n > 1 ? many : one)
 const list = (names: string[]) => (names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} et ${names[names.length - 1]}`)
@@ -268,7 +267,7 @@ export function shareCopy(scene: MapScene, sel: ShareSelection, now: Date, hidde
     context = "qui partagent des viewers actifs du chat"
   } else {
     title = "Carte des chaînes"
-    chip = `${scope}${scene.view === "sel" ? " choisies" : LANGS[scene.lang] ?? ""}${scene.live ? " en direct" : ", hors ligne comprises"}`
+    chip = `${scope}${scene.view === "sel" ? " choisies" : ""}${scene.live ? " en direct" : ", hors ligne comprises"}`
     context = scene.game
   }
   const legend: ShareSign[] = [{ sign: "taille", title: "Taille d’une planète", text: "ses viewers en direct" }]

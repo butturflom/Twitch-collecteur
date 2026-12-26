@@ -110,13 +110,13 @@ export interface ActivityData {
   peak: number | null; peakAt: number | null
   /** chaînes passées en live sur la période (null : aucun relevé de l'API) */
   lived: number | null
-  followed: number; filtered: boolean
+  followed: number
   /** chaînes en live en ce moment (null : direct inconnu) */
   liveNow: number | null
   /** temps où le collecteur n'a rien écouté sur la période (0 sous 15 min) */
   gapMs: number
 }
-/** Journée en cours pour « Jour par jour » : toutes les chaînes, sans période ni filtre Langue. */
+/** Journée en cours pour « Jour par jour » : toutes les chaînes suivies, sans la période. */
 export interface TodayData { d: string; at: number; peak: number | null; peakAt: number | null; actives: number | null; msgs: number | null; chans: number | null }
 export interface LiveGame {
   g: string
@@ -249,7 +249,7 @@ export interface ChannelData {
   alsoBase: number // viewers actifs de la chaîne : la base des pourcentages de « also »
   games: { g: string; hours: number }[] | null // null : pas d'API Twitch
   raids: RaidRecommendation[] | null // null : pas d'API Twitch ou pas en live
-  /** change quand les échanges de raids sont à relire (source, liste, filtre de langue, tranche de 10 min) */
+  /** change quand les échanges de raids sont à relire (source, liste, tranche de 10 min) */
   raidsKey: string
   msgChart: LineSpec
   viewerChart: LineSpec | null // null : pas d'API Twitch
@@ -304,8 +304,8 @@ export interface OverlapData {
   filters: { key: string; label: string; tip: string; count: number }[]
   filterNote: { count: number; desc: string; share: number; total: number } | null
   /** viewers actifs (total) répartis selon le nombre de chaînes où ils écrivent : one, two, more (3 ou plus). single : un seul
-   *  message ; talk3 : au moins 3 messages, dont talk3one sur une seule chaîne. chans : chaînes suivies (filtered : filtre Langue). */
-  spread: { total: number; one: number; two: number; more: number; single: number; talk3: number; talk3one: number; chans: number; filtered: boolean }
+   *  message ; talk3 : au moins 3 messages, dont talk3one sur une seule chaîne. chans : chaînes suivies. */
+  spread: { total: number; one: number; two: number; more: number; single: number; talk3: number; talk3one: number; chans: number }
   /** les chaînes qui ont le plus de viewers actifs (7 au plus) */
   matrix: MatrixData
   /** nombre de chaînes qui ont des viewers actifs (la matrice n'en montre qu'une partie) */
@@ -373,8 +373,8 @@ export interface RaidSuggestions {
 /** « Échanges de raids » d'une chaîne (raidExchanges dans legacy.js) : un partenaire par ligne, triés par viewers. */
 export interface RaidPartner extends Who {
   raids: number; viewers: number; last: number
-  /** chaîne suivie ; open : suivie et affichée (filtre de langue), sa fiche peut s'ouvrir ; both : présente dans les deux listes */
-  followed: boolean; open: boolean; both: boolean
+  /** followed : chaîne suivie, sa fiche peut s'ouvrir ; both : présente dans les deux listes */
+  followed: boolean; both: boolean
 }
 /** since : plus ancien raid lu, toutes chaînes confondues (ms ; 0 : aucun raid lu). sent : cibles suivies seulement. */
 export interface RaidExchanges { since: number; received: RaidPartner[]; sent: RaidPartner[] }
@@ -440,13 +440,12 @@ export interface MapNotice {
 export interface MapData {
   open: boolean // menu de gauche déplié
   view: "all" | "groups" | "sel"
-  /** pour la ligne de statut et la fiche : langue et jeu filtrés (jeu vide : tous), jeu du live en cours d’une chaîne */
-  status: { lang: string; game: string; gameOf: (c: string) => string | null | undefined }
+  /** pour la ligne de statut et la fiche : jeu filtré (vide : tous), jeu du live en cours d’une chaîne */
+  status: { game: string; gameOf: (c: string) => string | null | undefined }
   picked: number
   live: { on: boolean; count: number; total: number } // on : en direct seulement (défaut) ; count : en direct ; total : hors ligne comprises
   since: string // début des données qui portent les liens et les groupes (« 25 novembre ») ; vide sans données
   wake: boolean // carte vide parce que trop peu de chaînes sont en direct : proposer les hors ligne
-  langs: { key: string; label: string; count: number; on: boolean }[] | null
   games: { key: string; label: string; count: number; on: boolean }[] | null // jeu en cours des chaînes en direct ; null : moins de 2 jeux
   mins: { key: string; label: string; count: number; on: boolean }[] | null // audience minimale (viewers en direct) ; null : aucun seuil utile
   pick: (Who & { langs: string[]; n: number; on: boolean })[] | null // vue « Ma sélection »
@@ -568,7 +567,7 @@ declare global {
     // Carte
     /** « Partager cette vue » (2.4.0) : adresse de la base, clé, code du tableau de cette installation, à chercher dans le texte de l'image */
     shareForbidden?: () => string[]
-    mapAction?: (a: "side" | "lang" | "game" | "view" | "live" | "pick" | "pins" | "relayout" | "min" | "reset" | "stars" | "facts", v?: string | string[] | boolean, on?: boolean) => void
+    mapAction?: (a: "side" | "game" | "view" | "live" | "pick" | "pins" | "relayout" | "min" | "reset" | "stars" | "facts", v?: string | string[] | boolean, on?: boolean) => void
     __legacyLoaded?: boolean
   }
 }

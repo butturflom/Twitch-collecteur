@@ -36,7 +36,7 @@ const firstTab = (): TabId => {
   return q.has("ensemble") ? "overview" : q.has("profil") ? "channel" : q.has("audiences") ? "audiences" : q.has("chat") ? "chat" : q.has("clip") ? "clip" : q.has("jeu") ? "game" : q.has("rosters") ? "rosters" : q.has("reglages") ? "settings" : "map"
 }
 
-// Zones gérées par l'ancien code : rendues une seule fois, React n'y touche plus jamais. Ses filtres (#period, #langSeg) restent dans
+// Zones gérées par l'ancien code : rendues une seule fois, React n'y touche plus jamais. Son filtre de période (#period) reste dans
 // la page mais cachés : l'ancien code y tient l'état ; l'en-tête les montre en contrôles segmentés (global-filters.tsx).
 const LegacyFilters = memo(() => <div hidden className="legacy" dangerouslySetInnerHTML={{ __html: filtersHtml }} />)
 const LegacySections = memo(() => <div className="legacy" dangerouslySetInnerHTML={{ __html: sectionsHtml }} />)

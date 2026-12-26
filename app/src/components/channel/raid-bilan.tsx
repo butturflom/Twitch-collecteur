@@ -101,7 +101,7 @@ function Block({ ch, refresh }: { ch: string; refresh: string }) {
   return (
     <Bloc info={rows.length > 0 && (
       <Info titre={TITLE} label="Comment lire ce bilan">
-        <p>Constat sur des raids passés, quels que soient la période et le filtre de langue. Relevés environ toutes les 2 min ; bilans calculés chaque nuit, depuis fin novembre.</p>
+        <p>Constat sur des raids passés, quelle que soit la période. Relevés environ toutes les 2 min ; bilans calculés chaque nuit, depuis fin novembre.</p>
         <p><b>« Plus forte que d’habitude »</b> : de la moyenne d’avant au pic, la hausse dépasse celle de 9 moments sur 10 sans raid reçu sur la même chaîne.</p>
       </Info>
     )}>
