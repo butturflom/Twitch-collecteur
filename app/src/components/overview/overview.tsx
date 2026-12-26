@@ -65,7 +65,7 @@ function Extra({ children, count }: { children: ReactNode; count: number }) {
 
 // Fenêtres 7 jours, 30 jours et Tout : les totaux du haut lisent les rollups quotidiens (jamais purgés), pas le détail brut, qui ne
 // garde que quelques jours. Pour les messages, aujourd'hui s'ajoute (détail du jour) ; pour les viewers uniques, aujourd'hui est exclu.
-interface Rollup { from: string; uniqTo: string; msgs: number; uniq: number | null; /** journées terminées lues dans la fenêtre */ days: number }
+interface Rollup { from: string; uniqTo: string; msgs: number; uniq: number | null; /** journées terminées lues dans la fenêtre */ days: number; /** la dernière d'entre elles */ last: string }
 
 /** Totaux de la fenêtre lus dans les rollups ; null : pas de base Supabase (mode local), base pas à jour, ou aucune journée agrégée. */
 async function rollupTotals(todayD: string, span: number): Promise<Rollup | null> {
@@ -79,7 +79,7 @@ async function rollupTotals(todayD: string, span: number): Promise<Rollup | null
   const done = h.days.filter((x) => x.d >= from && x.d < todayD)
   const msgs = done.reduce((s, x) => s + x.msgs, 0)
   const reach = fr ? await once(`reach|${todayD}|${span}`, () => fr(["*"], span === 366 ? 366 : span - 1)) : null
-  return { from, uniqTo: reach?.to ?? addDays(todayD, -1), msgs, uniq: reach ? reach.net : null, days: done.length }
+  return { from, uniqTo: reach?.to ?? addDays(todayD, -1), msgs, uniq: reach ? reach.net : null, days: done.length, last: done.reduce((a, x) => (x.d > a ? x.d : a), "") }
 }
 
 /** Totaux de la fenêtre choisie : undefined pendant le chargement, null hors des fenêtres rollup ou sans base (on garde le brut). */
@@ -113,7 +113,7 @@ function deuxChats(deux: OverviewData["deux"]): Kpi {
 
 /** Les quatre chiffres « dans le chat » sur une fenêtre rollup. « 2 chats ou plus » et les subs viennent de legacy.js : pour les subs, du
  *  détail (subs) tant que les résumés ne sont pas lus. */
-function rollKpis(roll: Rollup | undefined, today: TodayData, evs: OverviewData["roll"], deux: OverviewData["deux"], subs: Kpi): Kpi[] {
+function rollKpis(roll: Rollup | undefined, today: TodayData, hier: TodayData | null | undefined, evs: OverviewData["roll"], deux: OverviewData["deux"], subs: Kpi): Kpi[] {
   const load = roll === undefined
   const noon = (d: string) => Date.parse(d + "T12:00:00Z")
   const dates = roll ? plage(noon(roll.from), noon(today.d)) : ""
@@ -121,11 +121,13 @@ function rollKpis(roll: Rollup | undefined, today: TodayData, evs: OverviewData[
   const done = !roll ? "" : roll.from >= roll.uniqTo ? longDay(noon(roll.uniqTo)) : plage(noon(roll.from), noon(roll.uniqTo))
   // ni journée résumée dans la fenêtre, ni relevé aujourd'hui : rien n'a été mesuré
   const nothing = !!roll && roll.days === 0 && today.msgs == null
+  // la veille n'est résumée qu'au cours de la nuit : d'ici là, ses messages viennent du détail
+  const veille = roll && hier && roll.last < hier.d ? hier.msgs ?? 0 : 0
   const txt = (x: string) => (load ? "…" : unmeasured(x, nothing))
   return [
     { label: "Viewers actifs uniques", value: txt(roll?.uniq != null ? fmt(roll.uniq) : "—"), hint: load ? undefined : `${done} · ± 2,3 %, aujourd’hui exclu` },
     deuxChats(deux),
-    { label: "Messages", value: txt(fmt((roll?.msgs ?? 0) + (today.msgs ?? 0))), hint: load ? undefined : `${dates}, aujourd’hui compris` },
+    { label: "Messages", value: txt(fmt((roll?.msgs ?? 0) + veille + (today.msgs ?? 0))), hint: load ? undefined : `${dates}, aujourd’hui compris` },
     !evs ? subs : evs.subs != null ? { label: "Abonnements et subs offerts", value: fmt(evs.subs), hint: `${evs.dates}, aujourd’hui compris` }
       : { label: "Abonnements et subs offerts", value: "—", hint: "pas encore de résumé quotidien" },
   ]
@@ -144,7 +146,7 @@ export function Overview() {
   const period = usePeriodInfo()
   const rollKey = period?.key && ROLLUP_SPAN[period.key] ? period.key : undefined
   const roll = useRollupTotals(rollKey, d?.today.d)
-  const jours = useJours(d?.today, period?.key, d?.heures)
+  const jours = useJours(d?.today, period?.key, d?.heures, d?.hier)
   if (!d || !jours) return (
     <Attente>
       <div className="pi-kpis"><Forme h={14.6} /><Forme h={14.6} /></div>
@@ -155,7 +157,7 @@ export function Overview() {
   const rolled = !!rollKey && roll !== null
   // aucun relevé détaillé sur la période (ni message ni viewers : le même test que « pas encore de relevé » à côté des onglets)
   const noData = d.activity.to == null
-  const kpis = rolled ? rollKpis(roll ?? undefined, d.today, d.roll, d.deux, { ...d.kpis[3], value: unmeasured(d.kpis[3].value, noData), hint: [d.kpis[3].hint, period?.detail?.pres].filter(Boolean).join(" · ") }) : d.kpis.map((k) => ({ ...k, value: unmeasured(k.value, noData) }))
+  const kpis = rolled ? rollKpis(roll ?? undefined, d.today, d.hier, d.roll, d.deux, { ...d.kpis[3], value: unmeasured(d.kpis[3].value, noData), hint: [d.kpis[3].hint, period?.detail?.pres].filter(Boolean).join(" · ") }) : d.kpis.map((k) => ({ ...k, value: unmeasured(k.value, noData) }))
   const communs = { a: d.activity, period, hasApi: d.hasApi, rolled }
   return (
     // trois onglets internes (DESIGN.md §5), lien direct ?ensemble=… ; toutes les sections restent montées

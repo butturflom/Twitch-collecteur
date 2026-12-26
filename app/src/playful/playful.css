@@ -347,7 +347,8 @@
 @media (max-width: 639.98px) {
   .pi-filtres, .pi-filtres > .pi-seg { width: 100%; }
   .pi-filtres > .pi-seg { flex-wrap: wrap; }
-  .pi-filtres .pi-seg button { flex: 1; height: 44px; padding: 0 8px; }
+  /* cinq périodes sur une seule ligne, dès 360 px */
+  .pi-filtres .pi-seg button { flex: 1 1 auto; height: 44px; padding: 0 4px; font-size: 13px; }
 }
 
 /* détail de l'état du relevé */

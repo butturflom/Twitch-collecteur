@@ -588,17 +588,20 @@ async function readRoll(span,chans,today){
     if(uniq)for(const x of p.chans)uniq.set(x.c,x.n)}};
   try{await Promise.all([worker(),worker()])}catch(e){uniq=null}
   let net=null;try{net=await networkHistory(span)}catch(e){}
-  // missing : la veille n'est pas résumée, elle se lit encore dans le détail
+  // missing : la veille n'est pas résumée, elle se lit encore dans le détail. Sa ligne arrive d'abord sans multi, movers, often ni
+  // top10_msgs (build_daily_crowd les écrit au job daily-periodes, une à deux heures plus tard) : tant qu'ils manquent, on relit.
   const missing=!rows.some(r=>r.d===y);
+  if(rows.some(r=>r.d===y&&r.unique_chatters>0&&r.multi==null))late=true;
   return {byC,uniq,net,d0:dayBefore(today,n),missing,late:missing||late,failed:!uniq||!net}}
 // La lecture de la période affichée, gardée par connexion, jour, période et chaînes jusqu'au lendemain. Relue toutes les 10 min tant
-// qu'une lecture a échoué, ou que la veille manque et qu'il n'est pas 7 h (les jobs de nuit sont alors tous passés).
+// qu'une lecture a échoué, ou que la veille n'est pas complète et qu'il n'est pas 8 h (les jobs de nuit sont alors tous passés, été
+// comme hiver ; sumRead relit à la même heure).
 function rollData(){
   const span=ROLL_SPAN[period];if(!span||!isCloud()||!cfg.chans.length)return null;
   const gen=cloud.gen,today=dayKey(Date.now()),scope=gen+'|'+today,chans=[...cfg.chans].sort(),key=period+'|'+chans.join();
   if(rollCache.scope!==scope)rollCache={scope,m:{}};
   const e=rollCache.m[key]||(rollCache.m[key]={at:0,data:null,busy:false});
-  if(!e.busy&&(!e.at||((!e.data||e.data.failed||(e.data.late&&e.at<parisMidnight(Date.now())+7*HOUR))&&Date.now()-e.at>=ROLL_RETRY))){e.busy=true;
+  if(!e.busy&&(!e.at||((!e.data||e.data.failed||(e.data.late&&e.at<parisMidnight(Date.now())+8*HOUR))&&Date.now()-e.at>=ROLL_RETRY))){e.busy=true;
     readRoll(span,chans,today).then(d=>{const o=e.data;if(d)e.data=o?{...d,uniq:d.uniq||o.uniq,net:d.net||o.net}:d},()=>{}) // une relecture ne perd rien
       .then(()=>{e.busy=false;e.at=Date.now();if(e.data&&cloud.gen===gen)autoRender()})}
   return e.data}
@@ -2550,12 +2553,13 @@ function activityData(q){
 // Journée en cours, pour « Jour par jour » : sans la période, comme les journées passées (fonction SQL
 // network_history), mais seulement les chaînes encore suivies. Viewers actifs exacts (empreintes distinctes), messages,
 // chaînes avec des messages, pic simultané.
-function todayData(){
-  const now=Date.now(),d=dayKey(now),t0=parisMidnight(now),F=new Set(cfg.chans),users=new Set(),chans=new Set();let msgs=0;
+// veille : la journée d'hier, prise dans le détail tant que la nuit ne l'a pas résumée.
+function todayData(veille=false){
+  const now=Date.now(),t0=veille?yesterdayStart(now):parisMidnight(now),t1=veille?parisMidnight(now):Infinity,d=dayKey(t0),F=new Set(cfg.chans),users=new Set(),chans=new Set();let msgs=0;
   for(const p of Object.values(DB.presence))if(p.d===d&&F.has(p.c))users.add(p.u);
-  const add=m=>{if(m.t>=t0&&F.has(m.c)){msgs+=m.m;chans.add(m.c)}};
+  const add=m=>{if(m.t>=t0&&m.t<t1&&F.has(m.c)){msgs+=m.m;chans.add(m.c)}};
   Object.values(DB.minutes).forEach(add);for(const c in curMin){const cm=curMin[c];if(cm)add(minuteRec(c,cm))}
-  const {peak,peakAt}=networkPeak(DB.snaps.filter(s=>s.t>=t0&&F.has(s.c))),none=!users.size&&!chans.size;
+  const {peak,peakAt}=networkPeak(DB.snaps.filter(s=>s.t>=t0&&s.t<t1&&F.has(s.c))),none=!users.size&&!chans.size;
   return {d,at:now,peak,peakAt,actives:none?null:users.size,msgs:none?null:msgs,chans:none?null:chans.size};
 }
 // « En ce moment » : le direct, jamais la période. state : ok, noapi (pas d'API Twitch), off (collecteur hors ligne ou écoute
@@ -2658,7 +2662,7 @@ function renderOverview(q){
   const investedCommunities=investedCommunitiesData(q);
   // « avec ou sans pub » demande les deux côtés : une journée ne les donne presque jamais, on garde alors tout le détail
   const {brand,brandWide}=brandOf(q);
-  window.dispatchEvent(new CustomEvent('legacy:overview',{detail:{kpis,channels,roll,hasApi:hasApi(),chartOf,volLabel,folSince:fol.label,heures:period==='today'?hoursData():null,deux:period==='today'?null:twoChats(),part,followers:followersData(q),brand,brandWide,raids:raidTickerData(q),mod:modData(q),msgChart,viewerChart,topStreamers,investedCommunities,activity:activityData(q),today:todayData(),now:liveNowData()}}));
+  window.dispatchEvent(new CustomEvent('legacy:overview',{detail:{kpis,channels,roll,hasApi:hasApi(),chartOf,volLabel,folSince:fol.label,heures:period==='today'?hoursData():null,deux:period==='today'?null:twoChats(),part,followers:followersData(q),brand,brandWide,raids:raidTickerData(q),mod:modData(q),msgChart,viewerChart,topStreamers,investedCommunities,activity:activityData(q),today:todayData(),hier:isCloud()&&period!=='today'?todayData(true):null,now:liveNowData()}}));
 }
 
 // Onglet « Par chaîne » : l'ancien code calcule, React affiche (événement « legacy:channel », voir app/src/legacy/bridge.ts).
@@ -3089,7 +3093,7 @@ function periodGames(){
     .sort((a,b)=>(b.users??-1)-(a.users??-1)||(b.slots||0)-(a.slots||0)||(b.msgs||0)-(a.msgs||0));
   const games=list.map(o=>({g:o.g,chans:liveFirst([...o.chans]).map(who),air:o.slots==null?'—':dur(o.slots*2*MIN),avgV:o.snaps?o.vsum/o.snaps:null,
     users:o.users,msgs:o.msgs,perUser:o.u?o.um/o.u:o.tu?o.tm/o.tu:null}));
-  return {games,since:sinceLabel(R.first),peopleSince:sinceLabel(sumFirst('daily_games','&uniq=not.is.null')),matrix:periodGrid(games,R.rows,crowd,extra.filter(d=>of(d).seen),of)}}
+  return {games,since:sinceLabel(R.first),peopleSince:sinceLabel(sumFirst('daily_games','&uniq=not.is.null')),peopleTo:reach.to&&reach.to<y?shortDay(reach.to):'',matrix:periodGrid(games,R.rows,crowd,extra.filter(d=>of(d).seen),of)}}
 // Chevauchement « le même jour » sur les journées terminées : part = communs ÷ viewers actifs, sommes des mêmes journées ; les nombres
 // affichés sont des moyennes par jour. res : les lignes de daily_games ; extra : journées terminées à prendre dans le détail. null : pas
 // encore lu, ou moins de deux jeux.
@@ -3136,7 +3140,7 @@ function renderGame(q){
   const P=periodGames(),C=periodSwitches();
   window.dispatchEvent(new CustomEvent('legacy:game',{detail:{hasApi:true,
     games:P?P.games:games.map(o=>({g:o.g,chans:liveFirst([...o.chans]).map(who),air:dur(o.air*MIN),avgV:o.vn?o.vs/o.vn:null,users:o.users.size,msgs:o.msgs,perUser:o.users.size?o.msgs/o.users.size:null})),
-    byDay:!!P,since:P?P.since:undefined,peopleSince:P?P.peopleSince:undefined,
+    byDay:!!P,since:P?P.since:undefined,peopleSince:P?P.peopleSince:undefined,peopleTo:P?P.peopleTo:undefined,
     switchGames:byNewGame(C?C.list:switchesOf(q.snaps,q.mins,shown())),switchSince:C?C.since:undefined,
     matrix:P&&P.matrix?P.matrix:top.length>=2?matrixData(top.map(o=>o.g),sets):null,
     matrixByDay:!!(P&&P.matrix),matrixSince:P&&P.matrix?P.peopleSince:undefined}}));
@@ -3547,7 +3551,8 @@ function render(){
 // React fait les réunions roster par roster (Net Reach). Événement « legacy:rosters », voir app/src/legacy/bridge.ts.
 // Même périmètre que les Recoupements : toute personne qui a écrit au moins un message sur la période.
 // 2.21.0 : span, journées terminées à lire avec period_reach (7 jours et plus, avec la base ; 0 : les ensembles du détail font foi) ;
-// msgsLong, les messages de ces mêmes journées (dayRows), null tant qu'ils ne sont pas lus. « Aujourd'hui » : avg et peak en plus,
+// msgsLong, les messages de ces mêmes journées (dayRows), null tant qu'ils ne sont pas lus ; hier, la part de la journée d'hier, que
+// les esquisses n'ont pas encore au début de la nuit. « Aujourd'hui » : avg et peak en plus,
 // pour le Comparateur. proches : de quoi suggérer des rosters sur la période (chaînes par viewers actifs, duos par communs « le même
 // jour », en moyenne par journée terminée) ; null : les ensembles du détail servent.
 function rostersProches(){
@@ -3558,10 +3563,11 @@ function rostersProches(){
 function renderRosters(q){
   const by=usersBy(q.pres,p=>p.c),msgs=new Map();for(const p of q.pres)msgs.set(p.c,(msgs.get(p.c)||0)+p.n);
   const auj=period==='today',span=isCloud()&&!auj?spanDays():0;
-  let long=null;if(span){const R=dayRows(),t=dayKey(Date.now());if(R.full){long=new Map();for(const r of R.rows)if(r.d<t)long.set(r.c,(long.get(r.c)||0)+(+r.total_messages||0))}}
+  let long=null;const hier={d:dayKey(yesterdayStart(Date.now())),m:new Map()};
+  if(span){const R=dayRows(),t=dayKey(Date.now());if(R.full){long=new Map();for(const r of R.rows)if(r.d<t){const n=+r.total_messages||0;long.set(r.c,(long.get(r.c)||0)+n);if(r.d===hier.d)hier.m.set(r.c,n)}}}
   const releves=c=>{const v=q.snaps.filter(s=>s.c===c&&s.live).map(s=>s.v);return {avg:v.length?Math.round(v.reduce((a,x)=>a+x,0)/v.length):null,peak:v.length?maxOf(v):0}};
   window.dispatchEvent(new CustomEvent('legacy:rosters',{detail:{span,today:auj,proches:rostersProches(),
-    chans:cfg.chans.map(c=>({...who(c),users:by.get(c)||new Set(),msgs:msgs.get(c)||0,msgsLong:long?long.get(c)||0:null,...(auj?releves(c):{})})),
+    chans:cfg.chans.map(c=>({...who(c),users:by.get(c)||new Set(),msgs:msgs.get(c)||0,msgsLong:long?long.get(c)||0:null,hier:long?{d:hier.d,msgs:hier.m.get(c)||0}:null,...(auj?releves(c):{})})),
   }}))}
 window.renderRosters = renderRosters
 window.sinceLabel = sinceLabel // étiquette d'une estimation qui commence après le début de la période (Rosters, Comparateur)

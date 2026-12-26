@@ -47,7 +47,8 @@ export function Classement({ d }: { d: GameData }) {
         : rows.length ? <Tableau cols={cols} rows={rows} cle={(r) => r.g} limite={TOP} noun={["catégorie", "catégories"]} label="Classement des catégories" />
         : <p className="pi-expl">Aucun jeu ne correspond à « {q.trim()} ».</p>}
       {/* les personnes et les messages sont résumés depuis moins longtemps que le temps de stream : on le dit à part */}
-      {!!d.peopleSince && d.peopleSince !== d.since && <p className="pi-note">{nb(`Viewers actifs et messages : ${d.peopleSince}.`)}</p>}
+      {!!d.peopleSince && d.peopleSince !== d.since && <p className="pi-note">{nb(`Viewers actifs et messages : ${d.peopleSince.replace(/\.$/, "")}.`)}</p>}
+      {!!d.peopleTo && <p className="pi-note">{nb(`Viewers actifs : jusqu’au ${d.peopleTo}, la journée d’hier s’y ajoute à la fin de la nuit.`)}</p>}
     </div>
   )
 }

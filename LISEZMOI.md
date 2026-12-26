@@ -46,7 +46,7 @@ Le menu range les neuf pages par groupe :
 | Détail | **Par chaîne**, **Chat**, **Clip** |
 | Configuration | **Réglages** |
 
-En haut de chaque page, sauf la Carte et les Réglages, tu choisis la période. Quand le collecteur n'a pas écouté toute une journée, « Jour par jour » (Vue d'ensemble) et l'historique de Par chaîne le disent : ses chiffres sont plus bas que la réalité.
+En haut de chaque page, sauf la Carte et les Réglages, tu choisis la période : Aujourd'hui (heure par heure), 7 jours (jour par jour), 30 jours (semaine par semaine), 90 jours et Tout (mois par mois). Une semaine ou un mois montre la moyenne par journée terminée. « Le même jour » veut dire qu'une personne compte dans deux chats si elle a écrit dans les deux le même jour. Une pastille « Depuis le… » dit quand un bloc a commencé à compter plus tard que la période choisie. Quand le collecteur n'a pas écouté toute une journée, « Jour par jour » (Vue d'ensemble) et l'historique de Par chaîne le disent : ses chiffres sont plus bas que la réalité.
 
 Pour connecter la page à ta base, ouvre `twitch-overlap.html` → **Réglages** → **Source et API** → **Source des données** → colle l'URL du projet, la clé **publique** et le **code du tableau de bord** → **Se connecter**.
 
@@ -103,7 +103,7 @@ Les durées se règlent dans `config.json` :
 
 Depuis le collecteur 1.6.15, les défauts sont **7, 1, 3 et 3 jours** (avant : 14, 21, 60 et 30), et `config.exemple.json` écrit les mêmes. Une valeur écrite dans `config.json` fait toujours foi. **Attention en mettant à jour** : une clé absente de ton `config.json` prend le nouveau défaut, et le détail plus ancien est effacé dès le ménage suivant, sans retour possible. Pour garder plus longtemps, écris la clé avant de redémarrer le collecteur. Un `config.json` créé avec l'ancien exemple écrit 14 et 21 : il garde ces deux durées, plus lourdes.
 
-Les résumés quotidiens, jamais purgés, nourrissent l'historique et les périodes longues. Ils sont calculés chaque nuit par la base : lance une fois `scripts/cron_rollup.sql` dans le SQL Editor, après `schema.sql`. Avec 1 jour de présences, une journée qui n'est pas résumée le lendemain est perdue. Ce qui se lit dans le détail (trajets, carte, fidélité des viewers) ne remonte pas plus loin que les durées ci-dessus.
+Les résumés quotidiens, jamais purgés, nourrissent l'historique et les périodes longues. Ils sont calculés chaque nuit par la base : lance une fois `scripts/cron_rollup.sql` dans le SQL Editor, après `schema.sql`. Avec 1 jour de présences, une journée qui n'est pas résumée le lendemain est perdue. Depuis le 26/12/2026, ils couvrent presque tout le tableau de bord ; seuls la Carte et les parcours nomades se lisent encore dans le détail et ne remontent pas plus loin que les durées ci-dessus.
 
 ### Quand la base est presque pleine
 
@@ -123,7 +123,7 @@ Les champs `sel` et `codeTableau` sont créés automatiquement. **Ne modifie jam
 
 ### Sauvegarde des résumés
 
-L'offre gratuite de Supabase ne fait pas de sauvegarde. Depuis le collecteur 1.6.20, une copie des résumés part chaque semaine dans le dossier `sauvegardes/` ; les 8 dernières sont gardées. Elle contient les résumés quotidiens, les lives, les raids et la liste des chaînes, sans aucune empreinte de viewer.
+L'offre gratuite de Supabase ne fait pas de sauvegarde. Depuis le collecteur 1.6.20, une copie des résumés part chaque semaine dans le dossier `sauvegardes/` ; les 8 dernières sont gardées. Elle contient les résumés quotidiens et mensuels, les lives, les raids et la liste des chaînes, sans aucune empreinte de viewer.
 
 - **Tout de suite** : `node sauvegarder.mjs`.
 - **Hors du PC** : ajoute `"dossierSauvegarde": "C:\\Users\\…\\OneDrive\\Overlap"` dans `config.json`. Sinon, la copie disparaît avec le PC.

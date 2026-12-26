@@ -7,7 +7,7 @@
 import { useEffect, useRef, useState } from "react"
 import { moyennesParJour, PAS_DE, tranches, type Pas } from "@/lib/periodes"
 import { addDays, useTic } from "@/lib/rollup-memo"
-import type { NetworkHistory, OverviewHour, PeriodReach, TodayData } from "@/legacy/bridge"
+import type { NetworkDay, NetworkHistory, OverviewHour, PeriodReach, TodayData } from "@/legacy/bridge"
 
 export type Span = 7 | 30 | 90 | 366
 /** Fenêtre selon la Période choisie en haut de page. */
@@ -32,9 +32,12 @@ function read(fn: NonNullable<Window["networkHistory"]>, days: Span, today: stri
 }
 
 /** Les colonnes : toutes les journées du calendrier, de la première montrée à aujourd'hui. Une journée sans agrégat reste un trou. */
-function columns(h: NetworkHistory | null, today: TodayData, days: Span) {
+function columns(h: NetworkHistory | null, today: TodayData, days: Span, hier?: TodayData | null) {
   const first = addDays(today.d, 1 - days)
-  const past = (h?.days ?? []).filter((x) => x.d >= first && x.d < today.d)
+  const past: Omit<NetworkDay, "avg">[] = (h?.days ?? []).filter((x) => x.d >= first && x.d < today.d)
+  // de minuit au résumé de la nuit, la veille vient du détail (legacy.js, todayData) : elle ne disparaît pas entre deux
+  if (h && hier && hier.msgs != null && hier.d >= first && hier.d < today.d && !past.some((x) => x.d === hier.d))
+    past.push({ d: hier.d, msgs: hier.msgs, chans: hier.chans ?? 0, peak: hier.peak, peakAt: hier.peakAt, actives: hier.actives })
   const byD = new Map(past.map((x) => [x.d, x]))
   // 7 jours : les sept cases ; 30 et 366 jours : à partir de la première journée qui existe
   const start = days === 7 ? first : past.reduce((m, x) => (x.d < m ? x.d : m), today.d)
@@ -94,7 +97,7 @@ const colsHeures = (H: OverviewHour[]): Col[] => H.map((h, i) => {
 
 export interface Jours { st: State; info: ReturnType<typeof columns>; days: Span; today: TodayData; pas: Pas; cols: Col[]; /** viewers actifs uniques sur toute la fenêtre */ uniq: PeriodReach | null }
 
-export function useJours(today: TodayData | undefined, periode: string | undefined, heures?: OverviewHour[] | null): Jours | null {
+export function useJours(today: TodayData | undefined, periode: string | undefined, heures?: OverviewHour[] | null, hier?: TodayData | null): Jours | null {
   const days: Span = SPAN_OF[periode ?? "today"] ?? 7
   // « Aujourd'hui » : les heures viennent du détail, aucune journée passée à lire
   const auj = (periode ?? "today") === "today"
@@ -124,7 +127,7 @@ export function useJours(today: TodayData | undefined, periode: string | undefin
     return () => { live = false }
   }, [auj, days, d, fetchHistory, fetchReach, tic])
   if (!today) return null
-  const info = columns(st.s === "ok" ? st.h : null, today, days), pas = PAS_DE[periode ?? "today"] ?? "jour"
+  const info = columns(st.s === "ok" ? st.h : null, today, days, hier), pas = PAS_DE[periode ?? "today"] ?? "jour"
   if (auj) return { st: { s: "ok", h: { days: [], top: [] } }, info, days, today, pas, cols: colsHeures(heures ?? []), uniq: null }
   return { st, info, days, today, pas, cols: decouper(info.cols, pas as Exclude<Pas, "heure">, today.d), uniq }
 }

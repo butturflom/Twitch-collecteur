@@ -1338,3 +1338,19 @@ Les périodes disent enfin la même chose que leur nom (D26-5). Avant, 7 jours, 
 - **Page restée ouverte la nuit** : entre 00 h et 07 h, les résumés sont relus toutes les 10 minutes, sans rechargement ; l'ancien chiffre reste affiché en attendant. Une lecture en échec est refaite de la même façon, à toute heure.
 - **Jour par jour** : les viewers uniques de la fenêtre portent sur les mêmes journées terminées que le chiffre du haut.
 - « Aujourd'hui » et le mode « Ce navigateur » ne changent pas, sauf les raids, gardés 60 jours.
+
+## Tableau de bord 2.21.0 (26/12/2026)
+
+Tous les blocs suivent la période choisie (D26-6 à D26-8). La 2.20.0 disait quand un bloc ne couvrait pas la période ; ici, la base garde chaque nuit de quoi la couvrir. **`schema.sql` et `scripts/cron_rollup.sql`** : déjà en place dans la base en service depuis le 26/12 ; à rejouer seulement sur une autre base. Collecteur inchangé, durées de conservation inchangées, rien n'est supprimé.
+
+- **90 jours** : une période de plus, entre 30 jours et Tout.
+- **Le pas suit la période** : heure par heure sur « Aujourd'hui », jour par jour sur 7 jours, semaine par semaine sur 30 jours, mois par mois sur 90 jours et Tout. Une semaine ou un mois montre la moyenne par journée terminée ; un pic reste un pic. Courbes, mini-barres et carte des migrations suivent la même règle.
+- **Blocs qui s'arrêtaient à hier et qui suivent maintenant la période** : actifs dans 2 chats ou plus, messages du top 10 %, voisines et « écrivent aussi chez », arrivées et départs, paires, matrice et filtres d'Audiences, trajets et délais, Par jeu en entier, ambiance et types de messages, effet de la pub déclarée, moments à clipper, activité selon l'heure, modération, échanges et bilan des raids, lives précédents, suggestions de rosters.
+- **« Le même jour »** : deux chaînes ont un viewer en commun s'il a écrit chez les deux la même journée. Les pourcentages sont donc plus bas qu'en réunissant toute la période, et les nombres sont des moyennes par jour ; c'est écrit sur chaque bloc.
+- **« Reviennent le lendemain »** remplace la part de fidèles dans Par chaîne : combien des viewers actifs d'une journée réécrivent le lendemain.
+- **Date de départ** : un résumé ne remonte pas avant les données qui existaient encore le 26/12. Chaque bloc concerné dit depuis quand il compte ; l'écart se comble tout seul, jour après jour.
+- **Mots et clips** : au-delà de 30 jours, un résumé par mois des mots et emotes les plus fréquents, et les titres des trois clips les plus vus par chaîne et par jour (D26-8, `CONFORMITE.md`).
+- **La nuit** : la journée d'hier reste comptée sur toutes les pages en attendant son résumé, et une page restée ouverte relit les résumés jusqu'à 8 h.
+- **Téléphone** : les cinq périodes tiennent sur une ligne à partir de 360 px.
+- **Restent au détail** : les parcours nomades d'Audiences (les garder plus longtemps demanderait de conserver des empreintes de viewers) et la Carte.
+- **Place** : 6 Mo au départ, puis de 60 à 90 Mo par an environ (estimation).

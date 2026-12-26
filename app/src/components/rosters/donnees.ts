@@ -147,7 +147,10 @@ export function reachFromEstimate(channels: string[], byChan: Map<string, Roster
   const followed = followedOf(channels, byChan)
   const rows = p.chans.flatMap((x) => {
     const who = byChan.get(x.c)
-    return who ? [{ who, viewers: x.n, exclusive: null, msgs: who.msgsLong ?? null }] : []
+    if (!who) return []
+    // au début de la nuit, les esquisses n'ont pas encore la journée d'hier : ses messages attendent aussi
+    const attente = who.hier && p.to && p.to < who.hier.d ? who.hier.msgs : 0
+    return [{ who, viewers: x.n, exclusive: null, msgs: who.msgsLong == null ? null : who.msgsLong - attente }]
   })
   const gross = rows.reduce((s, x) => s + x.viewers, 0)
   // period_reach n'a lu que les 30 premières chaînes envoyées ; la réunion ne se recompose pas par lots

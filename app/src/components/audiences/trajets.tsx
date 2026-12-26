@@ -131,7 +131,7 @@ function Channels({ rows, jours }: { rows: Row[]; jours: FlowsData["jours"] }) {
   ]
   return (
     <div role="region" aria-label="Chaîne par chaîne" className="pi-carte pi-bloc">
-      <Titre couvert="pres" depuis={jours?.label} icone="tele" fin={<span className="pi-unite">viewers actifs, sur la période</span>} info={
+      <Titre couvert="pres" depuis={jours?.label} icone="tele" fin={<span className="pi-unite">{jours ? "viewers actifs" : "viewers actifs, sur la période"}</span>} info={
         <Info titre="Chaîne par chaîne" label="Comment lire ce tableau">
           <p>Un <b>solde</b> positif = la chaîne reçoit plus de viewers actifs des autres qu’elle ne leur en envoie, sur la période. Arrivées et départs : {jours ? "les personnes de chaque journée, additionnées (une même personne revenue un autre jour compte à nouveau)" : "personnes distinctes"}, une fois par trajet ; quelqu’un parti vers deux chaînes compte dans les deux. Où ils vont se lit sur la carte au-dessus, jour par jour.</p>
           {jours ? <>

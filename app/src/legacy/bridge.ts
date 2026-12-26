@@ -151,6 +151,8 @@ export interface OverviewHour { k: string; court: string; long: string; deaf: bo
 export interface OverviewData {
   activity: ActivityData
   today: TodayData
+  /** la journée d'hier d'après le détail (7 jours et plus) : sert seulement tant que la nuit ne l'a pas résumée */
+  hier?: TodayData | null
   now: LiveNowData
   kpis: Kpi[]
   channels: ChannelInfo[]
@@ -350,6 +352,8 @@ export interface GameData {
   /** « depuis le 24 déc. » ou « » quand le classement vient des résumés ; peopleSince : de même pour les personnes et les messages */
   since?: string
   peopleSince?: string
+  /** « 24 déc. » quand les viewers actifs (estimés) ne comprennent pas encore la journée d'hier, avant les calculs de la nuit ; sinon « » */
+  peopleTo?: string
   switchGames: { g: string; n: number; dv: number | null; dm: number | null }[]
   switchSince?: string
   matrix: MatrixData | null
@@ -723,6 +727,8 @@ export interface RosterChannel extends Who {
   users: Set<string>; msgs: number
   /** 2.21.0 : messages des journées terminées de la période (mêmes journées que period_reach) ; null : pas lus */
   msgsLong?: number | null
+  /** la part de msgsLong qui vient de la journée d'hier */
+  hier?: { d: string; msgs: number } | null
   /** « Aujourd'hui » seulement : viewers moyens et pic des relevés en live (Comparateur) */
   avg?: number | null; peak?: number
 }
