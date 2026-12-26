@@ -1102,6 +1102,12 @@ export function installDemo() {
       return m === "calme" ? [mk(0, 4000, 4100, 300), mk(1, 5200, 5000, 400)] : [mk(0, 4000, 5600, 350), mk(1, 5200, 3900, 420), mk(2, 6100, 6200, 500), mk(3, 90, 130, 60)]
     }
     window.channelSticky = async (c, days) => (histo() === "non" ? null : stickyDemo(c, histo() === "1" ? 1 : days, sticky()))
+    // &ecoute=trous : journées mal écoutées (lacunaires et partielles) ; sans ce paramètre, tout est complet
+    window.dailyCoverage = async (days, c) => {
+      const trous: Record<number, number> = new URLSearchParams(location.search).get("ecoute") === "trous" ? { 1: 0.19, 2: 0.71, 3: 0.62, 4: 0.88, 5: 0.42, 9: 0.58 } : {}
+      const list = c ? [c] : CH.map((x) => x[0])
+      return { chans: list.map((x) => ({ c: x, added: 0 })), rows: Array.from({ length: days }, (_, i) => i + 1).flatMap((n) => list.map((x) => ({ d: dayStr(n), c: x, listened_s: Math.round(86400 * (trous[n] ?? 1)) }))) }
+    }
     window.networkHistory = async (days) => (histo() === "non" ? null : networkDemo(days))
     // participation sur les jours terminés : sommes reconstruites pour que les formules retrouvent les chiffres de la démo (d.part) ;
     // les « actifs de la période » viennent de reachDemo (period_reach), donc ne retombent pas sur ceux du détail brut.

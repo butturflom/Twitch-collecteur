@@ -117,7 +117,7 @@ export function zonesJours(jours: number[], dit: (t: number) => string | null): 
 }
 
 /** Courbe d'une chaîne. domaine : l'axe, quand il est partagé. jours : une valeur par journée, points marqués et dates sur l'axe. */
-export function Courbe({ label, traces, zones = [], domaine: D0, jours, plancher = 1, vide = "Pas encore de données sur cette période." }: { label: string; traces: Trace[]; zones?: Zone[]; domaine?: [number, number]; jours?: boolean; plancher?: number; vide?: string }) {
+export function Courbe({ label, traces, zones = [], domaine: D0, jours, incomplets, plancher = 1, vide = "Pas encore de données sur cette période." }: { label: string; traces: Trace[]; zones?: Zone[]; domaine?: [number, number]; jours?: boolean; /** journées mal écoutées, soulignées sur l'axe : ce qu'en dit l'étiquette (« écoute 44 % ») */ incomplets?: ReadonlyMap<number, string>; plancher?: number; vide?: string }) {
   const id = useId()
   const [ref, { w, h, u }] = useCadre()
   const [n, setN] = useState<number | null>(null)
@@ -171,7 +171,7 @@ export function Courbe({ label, traces, zones = [], domaine: D0, jours, plancher
       {w > 120 && (
         <>
           <svg viewBox={`0 0 ${w} ${h}`} role="slider" tabIndex={0} aria-label={`${label}, valeur sous le curseur`} aria-valuemin={0} aria-valuemax={xs.length - 1} aria-valuenow={i}
-            aria-valuetext={`${quand(t)} : ${lues.map((x) => (traces.length > 1 ? `${x.s.nom} ${val(x.v)}` : val(x.v))).join(", ")}`}
+            aria-valuetext={`${quand(t)} : ${lues.map((x) => (traces.length > 1 ? `${x.s.nom} ${val(x.v)}` : val(x.v))).join(", ")}${incomplets?.has(t) ? `, ${incomplets.get(t)}` : ""}`}
             onKeyDown={(e) => { if (e.key === "Escape") return setN(null); const k = versPoint(e, i, xs.length, jours ? 1 : Math.max(1, Math.round(xs.length / 60))); if (k != null) setN(k) }}
             onFocus={(e) => { if (e.currentTarget.matches(":focus-visible")) setN(i) }} onBlur={() => setN(null)} onPointerLeave={() => setN(null)}
             onPointerMove={(e) => { const r = e.currentTarget.getBoundingClientRect(); setN(proche(x0 + ((((e.clientX - r.left) * w) / r.width - G) / (w - G - D)) * (x1 - x0))) }}>
@@ -192,6 +192,7 @@ export function Courbe({ label, traces, zones = [], domaine: D0, jours, plancher
             {jours
               ? dates.map((d) => <text key={d} x={Math.min(X(d), w - 1.6 * u)} y={h - 0.35 * u} textAnchor="middle">{court(d)}</text>)
               : ax!.T.map((d) => <text key={d} className={plusieurs && hhmm(d) === "00h00" && ax!.pas < DAY ? "pi-fort" : undefined} x={Math.min(Math.max(X(d), G + 0.4 * u), w - 1.2 * u)} y={h - 0.35 * u} textAnchor="middle">{axe(d)}</text>)}
+            {incomplets && [...incomplets].map(([t, dit]) => { const l = Math.min(0.4 * (X(x0 + DAY) - X(x0)), 0.9 * u); return <line key={t} className="pi-incomplet" x1={X(t) - l} x2={X(t) + l} y1={h - B} y2={h - B} strokeWidth={0.28 * u}><title>{dit}</title></line> })}
             {traces.map((s, k) => troncons[k].map((P, j) => (
               <g key={`${s.nom}${j}`}>
                 {k === 0 && P.length > 1 && <path d={`${trait(P)}L${P[P.length - 1][0]} ${h - B}L${P[0][0]} ${h - B}Z`} fill={`url(#${id}a)`} />}
@@ -209,7 +210,7 @@ export function Courbe({ label, traces, zones = [], domaine: D0, jours, plancher
           {n != null && lues.length > 0 && (
             <Bulle x={px} y={Math.min(...lues.map((x) => Y(x.v)))} w={w} u={u}>
               {lues.map((x) => <span key={x.s.nom}>{traces.length > 1 && `${x.s.nom} `}{val(x.v)}</span>)}
-              <small>{quand(t)}</small>
+              <small>{quand(t)}{incomplets?.has(t) && <><br />{incomplets.get(t)}</>}</small>
             </Bulle>
           )}
         </>
@@ -265,8 +266,8 @@ export function ValeursBarres({ spec, label, tete, vide }: { spec: BarSpec; labe
 }
 
 /** Vue tableau d'un graphique jour par jour, de la dernière journée à la première. */
-export function ValeursJours({ traces, label }: { traces: Trace[]; label: string }) {
+export function ValeursJours({ traces, label, incomplets }: { traces: Trace[]; label: string; incomplets?: ReadonlyMap<number, string> }) {
   const jours = [...new Set(traces.flatMap((s) => s.pts.map((p) => p[0])))].sort((a, b) => b - a)
-  const cols: Colonne<number>[] = [{ tete: "Jour", gauche: true, cell: (t) => nb(dayLbl(t)) }, ...traces.map((s): Colonne<number> => ({ tete: s.nom, cell: (t) => { const v = s.pts.find((p) => p[0] === t)?.[1]; return v == null ? "—" : val(v) } }))]
+  const cols: Colonne<number>[] = [{ tete: "Jour", gauche: true, cell: (t) => <>{nb(dayLbl(t))}{incomplets?.has(t) && <small>{incomplets.get(t)}</small>}</> }, ...traces.map((s): Colonne<number> => ({ tete: s.nom, cell: (t) => { const v = s.pts.find((p) => p[0] === t)?.[1]; return v == null ? "—" : val(v) } }))]
   return <div className="pi-graph"><div className="pi-defile" role="region" tabIndex={0} aria-label={`${label}, tableau`}><Tableau serre cols={cols} rows={jours} cle={String} /></div></div>
 }

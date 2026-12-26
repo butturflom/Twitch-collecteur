@@ -4,9 +4,11 @@
 // les passages vers et depuis les autres chaînes (onglet Voisinage). La durée 30 / 90 jours est la même partout.
 import { useEffect, useMemo, useState, type ReactNode } from "react"
 import { fmt } from "@/lib/format"
+import { journeesLacunaires, partEcoutee, type Couvertures } from "@/lib/couverture"
 import { addDays } from "@/lib/rollup-memo"
 import { Info, nb, pluriel, Titre } from "@/playful/briques"
 import { Courbe, ValeursJours, zonesJours, type Trace } from "@/playful/courbes"
+import { NoteEcoute, useCouverture } from "@/playful/ecoute"
 import type { NomIcone } from "@/playful/icones"
 import { Graphe } from "./courbes"
 import { BaseAJour, Duree, Echec, Lecture, Rangs, type Days } from "./listes"
@@ -57,7 +59,7 @@ type Mesure = "peak" | "avg" | "chatters"
 interface Serie { nom: string; cle: Mesure; or?: boolean }
 
 /** Une courbe par jour. Une journée absente des résumés, ou sans aucun viewer relevé, est un trou qui dit pourquoi, jamais un zéro. */
-function ParJour({ titre, icone, info, days, series, viewers }: { titre: string; icone: NomIcone; info: ReactNode; days: HistoryDay[]; series: Serie[]; /** les viewers viennent des relevés Twitch : 0 veut dire « aucun relevé » */ viewers?: boolean }) {
+function ParJour({ titre, icone, info, days, series, viewers, ecoute }: { titre: string; icone: NomIcone; info: ReactNode; days: HistoryDay[]; series: Serie[]; /** part écoutée par journée : le chat seulement, les viewers viennent de l'API */ ecoute?: Couvertures; /** les viewers viennent des relevés Twitch : 0 veut dire « aucun relevé » */ viewers?: boolean }) {
   const { jours, traces, trous } = useMemo(() => {
     const par = new Map(days.map((x) => [x.d, x])), cal: string[] = []
     for (let x = days[0].d; x <= days[days.length - 1].d; x = addDays(x, 1)) cal.push(x)
@@ -73,16 +75,17 @@ function ParJour({ titre, icone, info, days, series, viewers }: { titre: string;
       <ul className="pi-un">{series.map((s) => <li key={s.cle}><i className="pi-pt" data-or={s.or ? "" : undefined} />{s.nom}<b>{nb(fmt(days[0][s.cle]))}</b></li>)}</ul>
     </div>
   )
+  const incomplets = ecoute && new Map(journeesLacunaires(ecoute, days.map((x) => x.d)).map((d) => [at(d), `écoute ${partEcoutee(ecoute.get(d)!)}`]))
   const plein = traces.some((s) => s.pts.some((p) => p[1] != null))
   return (
-    <Graphe titre={titre} icone={icone} info={info} tableau={plein && <ValeursJours traces={traces} label={titre} />}>
-      <Courbe jours label={titre} traces={traces} zones={trous} domaine={[jours[0], jours[jours.length - 1]]} vide="Aucun viewer relevé sur ces journées." />
+    <Graphe titre={titre} icone={icone} info={info} tableau={plein && <ValeursJours traces={traces} label={titre} incomplets={incomplets} />}>
+      <Courbe jours incomplets={incomplets} label={titre} traces={traces} zones={trous} domaine={[jours[0], jours[jours.length - 1]]} vide="Aucun viewer relevé sur ces journées." />
     </Graphe>
   )
 }
 
 export function History({ ch, chans, days, setDays, st, uniq }: { ch: string; chans?: string[]; days: Days; setDays: (d: Days) => void } & ReturnType<typeof useHistory>) {
-  const attente = etat(st, "de l’historique")
+  const attente = etat(st, "de l’historique"), ecoute = useCouverture(days, ch)
   return (
     <div role="region" aria-label="Historique">
       <div className="pi-his-t">
@@ -95,6 +98,7 @@ export function History({ ch, chans, days, setDays, st, uniq }: { ch: string; ch
         )}
         <Duree days={days} setDays={setDays} label="Durée de l’historique" />
       </div>
+      {st.s === "ok" && <NoteEcoute c={ecoute} jours={st.h.days.map((x) => x.d)} trait />}
       {attente ? <div className="pi-carte pi-bloc pi-section">{attente}</div> : st.s === "ok" && (
         <div className="pi-his">
           <Sticky ch={ch} days={days} chans={chans} />
@@ -103,7 +107,7 @@ export function History({ ch, chans, days, setDays, st, uniq }: { ch: string; ch
               <Info titre="Viewers par jour" label="Définition : viewers par jour"><p>Pic et moyenne de chaque journée, dans les relevés de l’API Twitch pendant les lives.</p></Info>
               {st.h.days.length > 1 && <ul className="pi-lgr"><li><i className="pi-pt" />pic</li><li><i className="pi-pt" data-or="" />moyenne</li></ul>}
             </>} />
-          <ParJour titre="Viewers actifs par jour" icone="gens" days={st.h.days} series={[{ nom: "Viewers actifs", cle: "chatters" }]}
+          <ParJour titre="Viewers actifs par jour" icone="gens" days={st.h.days} ecoute={ecoute} series={[{ nom: "Viewers actifs", cle: "chatters" }]}
             info={<Info titre="Viewers actifs par jour" label="Définition : viewers actifs par jour"><p>Personnes différentes qui ont écrit au moins un message ce jour-là.</p></Info>} />
         </div>
       )}

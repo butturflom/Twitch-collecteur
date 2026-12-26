@@ -3,9 +3,11 @@
 // pointillé ; une journée sans agrégat est un trou hachuré, jamais un zéro.
 import { useId, useState, type KeyboardEvent } from "react"
 import { fmt } from "@/lib/format"
+import { niveau, partEcoutee, type Couvertures } from "@/lib/couverture"
 import { addDays } from "@/lib/rollup-memo"
 import { dayLbl, dayNum } from "@/lib/time"
 import { Avis, doux, hautAxe, Info, LienReglages, nb, pluriel, Seg, SegAffichage, Tableau, Titre, Tube, useCadre, type Affichage, type Colonne } from "@/playful/briques"
+import { NoteEcoute, useCouverture } from "@/playful/ecoute"
 import { atTime, longDay } from "./dates"
 import { noon, type Day, type Jours, type Mesure } from "./jours"
 
@@ -16,12 +18,14 @@ const MESURES: { k: Mesure; label: string; phrase: string }[] = [
 ]
 const DEFAUT: Mesure = "actives"
 const f = (n: number) => nb(fmt(n))
+/** « écoute 44 % » sur une journée lacunaire. Le pic de viewers vient de l'API Twitch, lue par le même collecteur : il souffre du même trou. */
+const trou = (e: Couvertures, c: Day) => { const p = c.today || c.none ? undefined : e.get(c.d); return p != null && niveau(p) === "lacunaire" ? `écoute ${partEcoutee(p)}` : null }
 const approx = (m: Mesure, c: Day) => (m === "actives" && !c.today ? "≈\u00a0" : "")
 const jourCourt = (c: Day) => nb(dayLbl(noon(c.d)).replace(/ [^ ]+$/, ""))
 /** Graduation courte : « 30 k », « 2,5 k », « 800 ». */
 const grad = (v: number, max: number) => (v === 0 ? "0" : max >= 1e6 ? `${nb((v / 1e6).toLocaleString("fr-FR", { maximumFractionDigits: 2 }))}\u00a0M` : max >= 2000 ? `${nb((v / 1000).toLocaleString("fr-FR", { maximumFractionDigits: 1 }))}\u00a0k` : f(v))
 
-function Courbe({ cols, m }: { cols: Day[]; m: Mesure }) {
+function Courbe({ cols, m, e }: { cols: Day[]; m: Mesure; e: Couvertures }) {
   const id = useId()
   const [ref, { w, h, u }] = useCadre()
   const [choix, setChoix] = useState<string | null>(null) // journée montrée (sa date)
@@ -29,7 +33,7 @@ function Courbe({ cols, m }: { cols: Day[]; m: Mesure }) {
   const n = cols.length, dernier = n - 1
   const connus = cols.flatMap((c, i) => (c[m] == null ? [] : [i]))
   const i = connus.find((k) => cols[k].d === choix) ?? connus.at(-1)
-  const lire = (k: number) => `${cols[k].today ? "Aujourd’hui, en cours" : longDay(noon(cols[k].d))} : ${approx(m, cols[k]) ? "environ " : ""}${f(cols[k][m]!)}${m === "peak" && cols[k].peakAt ? ` à ${atTime(cols[k].peakAt!)}` : ""}`
+  const lire = (k: number) => `${cols[k].today ? "Aujourd’hui, en cours" : longDay(noon(cols[k].d))} : ${approx(m, cols[k]) ? "environ " : ""}${f(cols[k][m]!)}${m === "peak" && cols[k].peakAt ? ` à ${atTime(cols[k].peakAt!)}` : ""}${trou(e, cols[k]) ? `, ${trou(e, cols[k])}` : ""}`
   const vers = (k: number | undefined) => k != null && setChoix(cols[k].d)
   const touche = (e: KeyboardEvent) => {
     const p = connus.indexOf(i!)
@@ -82,6 +86,7 @@ function Courbe({ cols, m }: { cols: Day[]; m: Mesure }) {
                 </g>
               )
             })}
+            {cols.map((c, k) => { const dit = trou(e, c), l = Math.min((n > 1 ? pas : w) * 0.4, 0.9 * u); return dit && <line key={c.d} className="pi-incomplet" x1={X(k) - l} x2={X(k) + l} y1={h - B} y2={h - B} strokeWidth={0.28 * u}><title>{dit}</title></line> })}
             {troncons.map((t) => {
               const p = t.map(P), aire = t.at(-1) === veille ? [...p, P(jour!)] : p
               return (
@@ -110,10 +115,10 @@ function Courbe({ cols, m }: { cols: Day[]; m: Mesure }) {
   )
 }
 
-function Journees({ cols }: { cols: Day[] }) {
+function Journees({ cols, e }: { cols: Day[]; e: Couvertures }) {
   const v = (x: number | null, avant = "") => (x == null ? "—" : avant + f(x))
   const colonnes: Colonne<Day>[] = [
-    { tete: "Jour", gauche: true, cell: (c) => (c.today ? "Aujourd’hui, en cours" : longDay(noon(c.d))) },
+    { tete: "Jour", gauche: true, cell: (c) => (c.today ? "Aujourd’hui, en cours" : <>{longDay(noon(c.d))}{trou(e, c) && <small>{trou(e, c)}</small>}</>) },
     { tete: "Viewers, pic", cell: (c) => <>{v(c.peak)}{c.peak != null && c.peakAt != null && <small>à {atTime(c.peakAt)}</small>}</> },
     { tete: "Viewers actifs", cell: (c) => v(c.actives, approx("actives", c)) },
     { tete: "Messages", cell: (c) => v(c.msgs) },
@@ -159,6 +164,7 @@ export function DayByDay({ j, periode }: { j: Jours; periode?: string }) {
   const [m, setM] = useState<Mesure>(DEFAUT)
   const [vue, setVue] = useState<Affichage>("graphique")
   const { uniq, days, info, st } = j
+  const e = useCouverture(days)
   return (
     <div role="region" aria-label="Jour par jour" className="pi-carte pi-bloc" aria-busy={st.s === "loading"}>
       <Titre icone="barres"
@@ -179,7 +185,8 @@ export function DayByDay({ j, periode }: { j: Jours; periode?: string }) {
         </>}>Jour par jour</Titre>
       <Souci j={j} />
       {st.s === "loading" ? <div className="pi-graph"><p className="pi-rien" role="status">Chargement des journées passées…</p></div>
-        : vue === "tableau" ? <Journees cols={info.cols} /> : <Courbe cols={info.cols} m={m} />}
+        : vue === "tableau" ? <Journees cols={info.cols} e={e} /> : <Courbe cols={info.cols} m={m} e={e} />}
+      {st.s === "ok" && <NoteEcoute c={e} jours={info.cols.filter((c) => !c.today && !c.none).map((c) => c.d)} trait={vue === "graphique"} />}
     </div>
   )
 }
