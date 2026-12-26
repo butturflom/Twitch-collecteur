@@ -3,7 +3,8 @@
 // que ChannelAvatar). Sert au menu, à l'en-tête et à la Vue d'ensemble ; les autres pages gardent ChannelAvatar (lib/planet.ts).
 // Chaque composition est faite une fois sur un canvas, puis gardée en image.
 import { useEffect, useState } from "react"
-import { hash, hasRing, photo, planetColor, rgb } from "@/lib/planet"
+import { argile, relief } from "@/lib/argile.mjs"
+import { hasRing, photo, planetColor, rgb } from "@/lib/planet"
 import { cn } from "@/lib/utils"
 import { useImages, type Images } from "./images"
 import type { Who } from "@/legacy/bridge"
@@ -12,7 +13,7 @@ const faites = new Map<string, Promise<string>>()
 const pretes = new Map<string, string>()
 
 const chargees = new Map<string, Promise<HTMLImageElement>>()
-function image(src: string) {
+export function image(src: string) {
   let p = chargees.get(src)
   if (!p) {
     p = new Promise<HTMLImageElement>((ok, ko) => {
@@ -29,19 +30,14 @@ function image(src: string) {
 /** Rayon de la planète et de sa photo dans le cadre des rendus (l'anneau occupe le reste). */
 const RAYON = 1 / 3.1, RAYON_PHOTO = RAYON * 0.84
 
-/** La figurine peinte sur une toile (sert aussi à la Carte : planete-carte.ts). */
+/** La figurine peinte sur une toile (sert aussi à la Carte, planete-carte.ts, aux images de partage, components/shared/share-canvas.ts, et aux rapports, lib/report.ts). */
 export async function peindre(corps: string, anneau: string | null, couleur: string, url: string | undefined): Promise<HTMLCanvasElement> {
   const [forme, or, ph] = await Promise.all([image(corps), anneau ? image(anneau) : null, url ? photo(url) : null])
   const n = forme.naturalWidth, m = n / 2
   const c = document.createElement("canvas")
   c.width = c.height = n
   const x = c.getContext("2d")!
-  x.imageSmoothingQuality = "high"
-  // argile : la couleur de la chaîne multipliée par la lumière du rendu, un peu relevée
-  const [r, v, b] = rgb(couleur).map((k) => Math.min(255, k * 1.08 + 6))
-  x.fillStyle = `rgb(${r},${v},${b})`
-  x.fillRect(0, 0, n, n)
-  if (ph) {
+  argile(x, forme, rgb(couleur), ph ? () => {
     const w = ph.naturalWidth, h = ph.naturalHeight, s = Math.min(w, h), R = n * RAYON_PHOTO
     x.save()
     x.beginPath()
@@ -49,17 +45,7 @@ export async function peindre(corps: string, anneau: string | null, couleur: str
     x.clip()
     x.drawImage(ph, (w - s) / 2, (h - s) / 2, s, s, m - R, m - R, R * 2, R * 2)
     x.restore()
-  }
-  x.globalCompositeOperation = "multiply"
-  x.drawImage(forme, 0, 0)
-  // reflet : un peu de la lumière du rendu par-dessus, pour que les couleurs foncées gardent leur relief
-  x.globalCompositeOperation = "soft-light"
-  x.globalAlpha = 0.35
-  x.drawImage(forme, 0, 0)
-  x.globalAlpha = 1
-  x.globalCompositeOperation = "destination-in"
-  x.drawImage(forme, 0, 0)
-  x.globalCompositeOperation = "source-over"
+  } : undefined)
   if (or) x.drawImage(or, 0, 0, n, n)
   return c
 }
@@ -72,7 +58,7 @@ async function composer(corps: string, anneau: string | null, couleur: string, u
 export function usePlanete(who: Pick<Who, "c" | "color"> & { img?: string }, { grande, anneau }: { grande?: boolean; anneau?: boolean } = {}): string | undefined {
   const jeu: Images = useImages()
   const avecAnneau = anneau ?? hasRing(who.c)
-  const corps = grande ? jeu.corps1Grand : [jeu.corps0, jeu.corps1, jeu.corps2][hash(who.c.toLowerCase()) % 3]
+  const corps = grande ? jeu.corps1Grand : [jeu.corps0, jeu.corps1, jeu.corps2][relief(who.c)]
   const or = avecAnneau ? (grande ? jeu.anneauGrand : jeu.anneau) : null
   const couleur = planetColor(who.c, who.color), url = who.img || window.channelPhoto?.(who.c) || undefined
   const cle = `${grande ? "g" : "p"}|${corps.length}|${corps.slice(-24)}|${or ? 1 : 0}|${couleur}|${url ?? ""}`

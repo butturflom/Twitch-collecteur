@@ -54,7 +54,7 @@ L'état actuel (lots, PR, décisions) n'est pas dans l'OADS, qui décrit des ét
 
 ## I.4 Réserves (D17-14)
 
-- **R1 — Thème** : **levée le 20/12** (`SUIVI.md` D20-2) : un thème clair et un thème sombre, **au choix de l'utilisateur** de l'application. Orientations acquises, inchangées : F03 pour les espaces analytiques, environnements sombres pour les expériences immersives. Précisé depuis : thème par défaut, le sombre (D25-10, qui remplace D21-2) ; Carte au ciel sombre et panneaux clairs en thème clair (D22-1, D24-3) ; thème clair en production depuis la 2.16.0, au choix en bas du menu (D25-10). Encore ouvert : thème des exports. **Depuis D22-9 (22/12)** : l'apparence du thème clair est celle de C, plus F03 désaturé ni « Vif » ; la Carte et le thème sombre sont définis depuis (D22-12, D24-3). La levée n'autorise aucun lot (OPT-T4 et suivants restent non autorisés).
+- **R1 — Thème** : **levée le 20/12** (`SUIVI.md` D20-2) : un thème clair et un thème sombre, **au choix de l'utilisateur** de l'application. Orientations acquises, inchangées : F03 pour les espaces analytiques, environnements sombres pour les expériences immersives. Précisé depuis : thème par défaut, le sombre (D25-10, qui remplace D21-2) ; Carte au ciel sombre et panneaux clairs en thème clair (D22-1, D24-3) ; thème clair en production depuis la 2.16.0, au choix en bas du menu (D25-10) ; exports : images en sombre par défaut avec un choix Sombre ou Clair, rapports sur papier blanc (D25-11). **Depuis D22-9 (22/12)** : l'apparence du thème clair est celle de C, plus F03 désaturé ni « Vif » ; la Carte et le thème sombre sont définis depuis (D22-12, D24-3). La levée n'autorise aucun lot (OPT-T4 et suivants restent non autorisés).
 - **R2 — États** : les états datés de l'OADS sont réconciliés dans `design/oads/LISEZMOI-INTEGRATION.md` (OPT-T3).
 - **R3 — Écran** : aucune conformité artistique déclarée avant validation effective (prototype OPT-T5, comparé à l'OADS et à la référence OPT-T1). La décision finale sur le rendu appartient à l'utilisateur. **Depuis D22-9** : l'écran se compare à C ; les validations de pages en « Vif » (D22-6, D22-7) ne valent pas conformité à C, R3 est donc ouverte pour toutes les pages.
 
@@ -74,7 +74,7 @@ L'utilisateur a validé la **version C** de la maquette « Vue d'ensemble » sur
 - **Thème sombre** : validé sur le plan artistique le 22/12, en maquette, sur la Vue d'ensemble et Audiences (D22-12 ; §3.14 du même fichier), puis sur Rosters (D23-1), Par chaîne (D23-2), Par jeu (D23-3), Chat (D24-1), Clip, Réglages, Trafic et Hall of Fame (D24-2) et la Carte (D24-3). Violet de nuit, mêmes formes que le clair ; la Carte garde ce ciel de nuit en thème clair.
 - **Dans l'application** (D24-4) : le menu, l'en-tête et la Vue d'ensemble depuis la 2.7.0, validés à l'écran le 25/12 (D25-1) ; Audiences depuis la 2.8.0, validée à l'écran le même jour (D25-2) ; Rosters depuis la 2.9.0, validée aussi (D25-3) ; Par chaîne depuis la 2.10.0, validée aussi (D25-4) ; Par jeu depuis la 2.11.0, validée aussi (D25-5) ; Chat depuis la 2.12.0, validée aussi (D25-6) ; Clip depuis la 2.13.0, validée aussi (D25-7) ; Réglages depuis la 2.14.0, validée aussi (D25-8) ; la Carte depuis la 2.15.0, validée aussi (D25-9). Styles `pi-…` et jetons `--pi-*` dans `app/src/playful/playful.css`, Carte dans `carte.css` du même dossier, valeurs claires dans `app/src/themes/playful-clair.css`. Seul l'accueil sans données garde la Partie II.
 - **À définir** : les états de chargement et d'erreur des autres pages, le logo final (§5 du même fichier).
-- **N'autorise rien de plus dans l'application** : chaque page demande l'accord de l'utilisateur. Le thème clair est au choix de l'utilisateur depuis la 2.16.0 (D25-10) ; le « Vif » ne sert plus qu'à l'accueil sans données, et la Partie II (thème sombre Deep Space) ne décrit plus que cet accueil, les images de partage et les rapports.
+- **N'autorise rien de plus dans l'application** : chaque page demande l'accord de l'utilisateur. Le thème clair est au choix de l'utilisateur depuis la 2.16.0 (D25-10) ; le « Vif » ne sert plus qu'à l'accueil sans données, et la Partie II (thème sombre Deep Space) ne décrit plus que cet accueil (les images de partage et les rapports suivent C depuis la 2.18.0, D25-11).
 
 ---
 
@@ -221,13 +221,7 @@ Règles :
 - Validation (skill `dataviz`, mode sombre, fond #0F1128) : séparation daltonisme et vision normale suffisantes entre les trois sources ; l'ardoise #B0B8DE sort volontairement de la bande de chroma du validateur (neutre désaturé demandé par cette charte).
 
 ### Impression (PDF, rapport mensuel)
-Le rapport de roster (`app/src/lib/report.ts`) et le rapport mensuel (`scripts/rapport-mensuel.mjs`, même feuille de style) gardent leur fond sombre à l'impression (`print-color-adjust: exact`) : fond de page #09090B, tableaux #121217, cartes de chiffres en dégradé #16161C → #121217. Les valeurs écran restent donc valables ; depuis la 2.1.1, barres, pistes du chevauchement et repères des titres prennent `data-2` #8796C8 (série seule), à la place du violet #8B7CFF. Ratios mesurés le 09/12/2026 :
-
-| Jeton | Valeur | Sur #09090B | Sur #121217 | Sur #16161C |
-|---|---|---|---|---|
-| data-2 | #8796C8 | 6,85:1 | 6,43:1 | 6,20:1 |
-
-Si un rapport passe un jour sur fond blanc, variantes de même teinte à reprendre (non appliquées), ratio sur #FFFFFF : data-twitch #3F6FD6 (4,71:1), data-chat #1E7F67 (4,90:1), data-msg #626B96 (5,17:1), data-1 #7A88BE (3,45:1, graphique seulement, jamais de texte), data-2 #5D6CA3 (5,07:1), data-3 #3E4A7A (8,52:1), actif #0E7490 (5,36:1). Les valeurs écran n'y tiennent pas (data-2 2,91:1, cyan 1,54:1).
+Depuis la 2.18.0 (D25-11), les trois rapports (roster, général, mensuel) sont sur **papier blanc**, quel que soit le thème de la page, d'après la version C (Partie I, §I.6) : polices Bricolage Grotesque et Manrope, illustrations du thème clair, une seule grande illustration par rapport. Couleurs, style et mise en pages sont dans un seul fichier, `app/src/lib/rapport-papier.mjs`, lu par l'application et par `scripts/rapport-mensuel.mjs`. Règles : aucun texte sous 9 pt (12 px) ; une barre a toujours sa valeur écrite ; un signe de couleur (hausse, baisse, chiffre fragile) a toujours son mot ou son signe ; un tableau de six lignes au plus ne se coupe pas. Les anciennes valeurs sombres sont dans l'historique de ce fichier (2.1.1 à 2.16.0).
 
 ## 9. Accessibilité
 

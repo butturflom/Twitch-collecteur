@@ -43,8 +43,7 @@ type Script = {
 }
 const S = new Function(
   [
-    entre(script, "const pct = x =>", "const esc ="),
-    entre(script, "const DUP_MARGIN", "const evol"),
+    entre(script, "const pct = x =>", "const evol"),
     entre(script, "const OVERLAP_MIN_ACTIVES", "function barMax"),
     entre(script, "/* DEBUT-FONCTIONS-PURES */", "/* FIN-FONCTIONS-PURES */"),
     "return { overlapDays, bySize, peersOf, quartiles, pct, estimatedDup }",

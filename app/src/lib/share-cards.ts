@@ -7,7 +7,7 @@
 import { DUP_MARGIN, estimatedDup, fmt, pct } from "./format.ts"
 import { OVERLAP_MIN_ACTIVES, overlapText, sharedChatText, type OverlapPair } from "./overlap-days.ts"
 import { REACH_MAX } from "./reach.ts"
-import { cleanLabel, cleanName, isSharedChat, SHARE_BRAND, SHARE_MIN_COMMON, SHARED_CHAT_SHARE, shareStamp } from "./share-image.ts"
+import { cleanLabel, cleanName, isSharedChat, SHARE_MIN_COMMON, SHARED_CHAT_SHARE, sharePlage, shareStamp } from "./share-image.ts"
 
 const s = (n: number) => (n > 1 ? "s" : "")
 const list = (names: string[]) => (names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} et ${names[names.length - 1]}`)
@@ -39,14 +39,14 @@ export interface RosterShareIn {
 
 export interface RosterShare {
   title: string
-  /** « Portée cumulée (Net Reach) · 6 chaînes » */
-  subtitle: string
-  /** période et nature du calcul */
-  method: string
+  /** pastille : « 6 chaînes » */
+  chip: string
+  /** « Portée cumulée (Net Reach) », période et nature du calcul */
+  context: string
   big: string
   bigLabel: string
   definition: string
-  facts: { label: string; value: string }[]
+  facts: { label: string; detail: string; value: string }[]
   /** chaînes dessinées (planète de couleur, nom, viewers actifs ; value vide sous le seuil des 10) ; noms non dessinables écartés */
   chans: { name: string; color: string; value: string; viewers: number }[]
   /** paires au chat partagé, dites dans une note */
@@ -54,7 +54,6 @@ export interface RosterShare {
   /** le recoupement est sous 10 : ni somme, ni cannibalisation, ni nombre sur 2 chaînes */
   low: boolean
   notes: string[]
-  brand: string
   stamp: string
 }
 
@@ -75,16 +74,17 @@ export function rosterShare(inp: RosterShareIn, now: Date, hidden = 0): RosterSh
   const chans = inp.chans.filter((c) => cleanName(c.c) === c.c).map((c) => ({ name: c.c, color: c.color, value: low ? "" : ap + fmt(c.viewers), viewers: c.viewers }))
   const bad = counted - chans.length
   const scope = est?.cutTotal ? `${REACH_MAX} chaînes sur ${est.cutTotal} suivies` : `${counted} chaîne${s(counted)}`
-  const method = est
-    ? `${est.days} journée${s(est.days)} terminée${s(est.days)}${est.from ? ` (${est.from === est.to ? est.from : `${est.from} → ${est.to}`})` : ""}, estimation à ± 2,3 %`
-    : `${inp.period.replace(/\.$/, "")}, calcul exact`
+  const plage = est && sharePlage(est.from, est.to)
+  const calcul = est
+    ? `${est.days} journée${s(est.days)} terminée${s(est.days)}${plage ? `, ${plage}` : ""}, estimation à ± 2,3 %`
+    : `${inp.period.charAt(0).toLowerCase()}${inp.period.slice(1).replace(/(?<!\p{L})\.$/u, "")}, calcul exact`
   const facts: RosterShare["facts"] = []
   if (counted >= 2) {
-    if (low) facts.push({ label: inp.multi != null ? "Sur 2 chaînes ou plus du roster" : "Viewers comptés plusieurs fois", value: `moins de ${SHARE_MIN_COMMON}` })
+    if (low) facts.push({ label: inp.multi != null ? "Sur 2 chaînes ou plus" : "Comptés plusieurs fois", detail: "viewers actifs du roster", value: `moins de ${SHARE_MIN_COMMON}` })
     else {
-      facts.push({ label: "Somme des chaînes", value: ap + fmt(inp.gross) })
-      facts.push({ label: "Cannibalisation (part en double)", value: est ? estimatedDup(inp.cannibal) : pct(inp.cannibal, "max1") })
-      if (inp.multi != null) facts.push({ label: "Sur 2 chaînes ou plus du roster", value: fmt(inp.multi) })
+      facts.push({ label: "Somme des chaînes", detail: "doublons compris", value: ap + fmt(inp.gross) })
+      facts.push({ label: "Cannibalisation", detail: "part comptée en double", value: est ? estimatedDup(inp.cannibal) : pct(inp.cannibal, "max1") })
+      if (inp.multi != null) facts.push({ label: "Sur 2 chaînes ou plus", detail: "viewers actifs du roster", value: fmt(inp.multi) })
     }
   }
   const size = new Map(inp.chans.map((c) => [c.c, c.viewers]))
@@ -106,17 +106,17 @@ export function rosterShare(inp: RosterShareIn, now: Date, hidden = 0): RosterSh
   if (hidden) notes.push(`${hidden} autre${s(hidden)} chaîne${s(hidden)} comptée${s(hidden)}, non dessinée${s(hidden)} faute de place.`)
   return {
     title: cleanLabel(inp.name) || "Roster",
-    subtitle: `Portée cumulée (Net Reach) · ${scope}`,
-    method,
+    chip: scope,
+    context: `Portée cumulée (Net Reach) · ${calcul}`,
     big: ap + fmt(inp.net),
     bigLabel: "viewers actifs uniques du chat",
     definition: "Net Reach : les viewers actifs du chat (au moins un message) de toutes les chaînes du roster, chacun compté une fois, même s’il écrit chez plusieurs. Les viewers silencieux ne sont pas comptés.",
-    facts, chans, shared, low, notes, brand: SHARE_BRAND, stamp: shareStamp(now),
+    facts, chans, shared, low, notes, stamp: shareStamp(now),
   }
 }
 
 /** Tous les textes de l'image d'un roster (vérifiés par unsafeText avant le dessin). */
-export const rosterTexts = (r: RosterShare) => [r.title, r.subtitle, r.method, r.big, r.bigLabel, r.definition, ...r.facts.flatMap((f) => [f.label, f.value]), ...r.chans.flatMap((c) => [c.name, c.value]), ...r.notes, r.brand, r.stamp]
+export const rosterTexts = (r: RosterShare) => [r.title, r.chip, r.context, r.big, r.bigLabel, r.definition, ...r.facts.flatMap((f) => [f.label, f.detail, f.value]), ...r.chans.flatMap((c) => [c.name, c.value]), ...r.notes, r.stamp]
 
 // ---------------------------------------------------------------- Comparateur : Versus
 
@@ -139,7 +139,7 @@ export const VERSUS_ROWS = [
  */
 export const VERSUS_IMAGE_ROWS = ["avg", "peak", "uniq", "perViewer", "sticky"] as const
 
-/** Meilleure valeur de la ligne (cyan et gras), règle de l'écran : au moins deux valeurs connues, et pas toutes égales. */
+/** Meilleure valeur de la ligne (surlignée), règle de l'écran : au moins deux valeurs connues, et pas toutes égales. */
 export function bestOf(vals: (number | null)[]): boolean[] {
   const known = vals.filter((y): y is number => y != null)
   const max = Math.max(...known), min = Math.min(...known)
@@ -164,17 +164,22 @@ export interface VersusShareIn {
 export type VersusPairKind = "ok" | "fragile" | "low" | "shared"
 export interface VersusShare {
   title: string
-  subtitle: string
+  /** pastille : durée choisie */
+  chip: string
+  /** journées agrégées et leur plage */
+  context: string
+  /** ce que veut dire le surlignage ; vide si aucune valeur ne l'est */
   method: string
   cols: { name: string; color: string }[]
   rows: { label: string; values: string[]; best: boolean[] }[]
   pairsTitle: string
-  /** value : la part (ou « moins de 10 », « chat partagé ») ; detail : ce qui la complète */
-  pairs: { a: string; b: string; value: string; detail: string; kind: VersusPairKind }[]
+  pairsDetail: string
+  /** value : la part (ou « moins de 10 », « chat partagé ») ; details : ce qui la complète, un fait par ligne ; brief : la même
+   *  chose en deux lignes au plus, quand l'image a beaucoup de paires */
+  pairs: { a: string; b: string; value: string; details: string[]; brief: string[]; kind: VersusPairKind }[]
   /** pas de paires : pourquoi (une ligne) */
   pairsEmpty: string
   notes: string[]
-  brand: string
   stamp: string
 }
 
@@ -201,10 +206,10 @@ export function versusShare(inp: VersusShareIn, now: Date): VersusShare | null {
   if (o.s === "ok") {
     for (const p of o.pairs) {
       // 2.5.1 : journées « chat partagé probable » (avant le 12/12/2026) : même mention courte qu'à l'écran
-      const sc = p.sharedChat ? ` · ${sharedChatText.days(p.sharedChat)}` : ""
-      if (p.shared < SHARE_MIN_COMMON) pairs.push({ a: p.a, b: p.b, value: `moins de ${SHARE_MIN_COMMON}`, detail: "viewers actifs en commun par jour", kind: "low" }) // sous 10 : aucun nombre, même de journées
-      else if (p.median > SHARED_CHAT_SHARE) pairs.push({ a: p.a, b: p.b, value: "chat partagé", detail: `plus de 80 % en commun par jour${sc}`, kind: "shared" })
-      else pairs.push({ a: p.a, b: p.b, value: pct(p.median, "max1"), detail: `${fmt(p.shared)} en commun par jour · médiane sur ${p.days} jours${p.fragile ? " · chiffre fragile" : ""}${sc}`, kind: p.fragile ? "fragile" : "ok" })
+      const sc = p.sharedChat ? [sharedChatText.days(p.sharedChat)] : []
+      if (p.shared < SHARE_MIN_COMMON) pairs.push({ a: p.a, b: p.b, value: `moins de ${SHARE_MIN_COMMON}`, details: ["viewers actifs en commun par jour"], brief: ["en commun par jour"], kind: "low" }) // sous 10 : aucun nombre, même de journées
+      else if (p.median > SHARED_CHAT_SHARE) pairs.push({ a: p.a, b: p.b, value: "chat partagé", details: ["plus de 80 % en commun par jour", ...sc], brief: ["plus de 80 % en commun par jour", ...(p.sharedChat ? [`dont ${p.sharedChat} journée${s(p.sharedChat)} probable${s(p.sharedChat)}`] : [])], kind: "shared" })
+      else pairs.push({ a: p.a, b: p.b, value: pct(p.median, "max1"), details: [`${fmt(p.shared)} en commun par jour`, `médiane sur ${p.days} jours`, ...sc], brief: [`${fmt(p.shared)} en commun par jour sur ${p.days} jours`, ...sc], kind: p.fragile ? "fragile" : "ok" })
     }
     if (!pairs.length) pairsEmpty = overlapText.none
   } else pairsEmpty = o.s === "few" ? `Viewers actifs en commun : ${overlapText.notEnough(o.days)}` : "Viewers actifs en commun : non lus."
@@ -218,16 +223,19 @@ export function versusShare(inp: VersusShareIn, now: Date): VersusShare | null {
   if (pairs.some((p) => p.kind === "fragile")) notes.push("Chiffre fragile : moins de 20 viewers actifs en commun par jour.")
   if (o.s === "ok" && o.pairs.some((p) => p.sharedChat > 0)) notes.push(sharedChatText.image)
   if (o.s === "ok" && o.excluded) notes.push(overlapText.excluded(o.excluded))
+  const plage = sharePlage(inp.from, inp.to)
   return {
     title,
-    subtitle: `Comparaison sur ${inp.days} jours · ${inp.covered} journée${s(inp.covered)} terminée${s(inp.covered)} agrégée${s(inp.covered)}${inp.from ? ` (${inp.from === inp.to ? inp.from : `${inp.from} → ${inp.to}`})` : ""}`,
-    method: "La meilleure valeur de chaque ligne est en cyan et en gras.",
+    chip: `${inp.days} jours`,
+    context: `${inp.covered} journée${s(inp.covered)} terminée${s(inp.covered)} agrégée${s(inp.covered)}${plage ? `, ${plage}` : ""}`,
+    method: rows.some((r) => r.best.some(Boolean)) ? "La meilleure valeur de chaque ligne est surlignée." : "",
     cols: names.map((c) => ({ name: c, color: inp.colors[c] ?? "" })),
     rows,
-    pairsTitle: "Viewers actifs en commun par jour, deux à deux (médiane)",
-    pairs, pairsEmpty, notes, brand: SHARE_BRAND, stamp: shareStamp(now),
+    pairsTitle: "Viewers actifs en commun",
+    pairsDetail: "par jour, deux à deux (médiane)",
+    pairs, pairsEmpty, notes, stamp: shareStamp(now),
   }
 }
 
 /** Tous les textes de l'image du Comparateur (vérifiés par unsafeText avant le dessin). */
-export const versusTexts = (v: VersusShare) => [v.title, v.subtitle, v.method, ...v.cols.map((c) => c.name), ...v.rows.flatMap((r) => [r.label, ...r.values]), v.pairsTitle, ...v.pairs.flatMap((p) => [p.a, p.b, p.value, p.detail]), v.pairsEmpty, ...v.notes, v.brand, v.stamp]
+export const versusTexts = (v: VersusShare) => [v.title, v.chip, v.context, v.method, ...v.cols.map((c) => c.name), ...v.rows.flatMap((r) => [r.label, ...r.values]), v.pairsTitle, v.pairsDetail, ...v.pairs.flatMap((p) => [p.a, p.b, p.value, ...p.details, ...p.brief]), v.pairsEmpty, ...v.notes, v.stamp]

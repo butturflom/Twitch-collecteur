@@ -965,7 +965,7 @@ a.pi-tuile:hover { filter: brightness(1.05); }
 .pi-fenetre-c .pi-champ { margin: calc(0.6 * var(--u)) calc(0.2 * var(--u)) calc(0.8 * var(--u)); }
 .pi-choix-c { max-height: min(calc(16 * var(--u)), 40dvh); overflow-y: auto; padding: calc(0.2 * var(--u)); gap: calc(0.4 * var(--u)); align-content: flex-start; scrollbar-width: thin; scrollbar-color: var(--pi-ic-plein) transparent; }
 .pi-partage { width: min(calc(52 * var(--u)), calc(100vw - 24px)); }
-.pi-partage .pi-seg { margin: calc(0.8 * var(--u)) 0 calc(0.7 * var(--u)); }
+.pi-partage-choix { display: flex; flex-wrap: wrap; gap: calc(0.6 * var(--u)); margin: calc(0.8 * var(--u)) 0 calc(0.7 * var(--u)); }
 .pi-apercu { display: grid; place-items: center; max-height: min(56dvh, calc(34 * var(--u))); margin: 0 auto; border-radius: calc(0.9 * var(--u)); overflow: hidden; background: #080918; color: #cbbdf4; font-weight: 650; }
 .pi-apercu p { padding: var(--u); text-align: center; }
 .pi-apercu img { width: 100%; height: 100%; object-fit: contain; }

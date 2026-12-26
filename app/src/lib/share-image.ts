@@ -5,14 +5,14 @@
 // rien qui mène à la base ou au PC (ni adresse, ni code, ni chemin local, ni métadonnée PNG) ; pas de photo de profil.
 import { pairKey } from "./overlap-days.ts"
 
-/** Signature de l'image, en texte, à la place d'un logo (D9-15) : une seule constante à changer. */
-export const SHARE_BRAND = "Overlap"
 /** Sous ce nombre de viewers actifs du chat en commun, un lien n'est pas dessiné dans l'image. */
 export const SHARE_MIN_COMMON = 10
 /** Chat partagé : part des viewers actifs en commun, rapportée à la plus petite des deux chaînes, strictement au-dessus. */
 export const SHARED_CHAT_SHARE = 0.8
 
 export type ShareFormat = "paysage" | "carre"
+/** Thème de l'image, au choix dans la fenêtre de partage et sombre au départ, quel que soit celui de la page (SUIVI.md D25-11). */
+export type ShareTheme = "sombre" | "clair"
 /** Taille logique de l'image (pixels CSS) ; elle est dessinée en 2× (SHARE_SCALE). */
 export const SHARE_SIZES: Record<ShareFormat, { w: number; h: number }> = { paysage: { w: 1600, h: 900 }, carre: { w: 1080, h: 1080 } }
 export const SHARE_SCALE = 2
@@ -48,6 +48,8 @@ export interface MapScene {
   focus: { kind: FocusKind; core: string[]; set: string[] }
   /** 2.5.1 : paires au chat partagé probable sur les journées des liens (clés « a b », noms triés ; ajoutées par React) */
   likely?: string[]
+  /** chaînes à l'anneau d'or : les trois de la vue avec le plus de viewers actifs (window.planetRing ; ajoutées par React) */
+  rings?: string[]
 }
 
 // ---------------------------------------------------------------- garde-fous
@@ -83,11 +85,23 @@ export function shareFileName(now: Date, kind: "carte" | "roster" | "versus" = "
   return `overlap-${kind}-${p.year}-${p.month}-${p.day}.png`
 }
 
-/** Date de fabrication écrite sur l'image, heure de Paris : « Image du 10 décembre 2026 à 14 h 32 ». */
+/** Date de fabrication écrite sur l'image, heure de Paris : « 10 décembre 2026, 14 h 32 ». */
 export function shareStamp(now: Date): string {
   const d = new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", day: "numeric", month: "long", year: "numeric" }).format(now)
   const h = Object.fromEntries(new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", hour: "2-digit", minute: "2-digit", hour12: false }).formatToParts(now).map((x) => [x.type, x.value]))
-  return `Image du ${d} à ${h.hour} h ${h.minute}`
+  return `${d}, ${Number(h.hour)} h ${h.minute}`
+}
+
+/** Plage de journées en toutes lettres : « du 28 novembre au 9 décembre », « du 13 au 24 décembre », « le 9 décembre » ; l'année est dite si
+ *  la plage en change. Vide si une date manque ou ne se lit pas. */
+export function sharePlage(from: string | null, to: string | null): string {
+  const lire = (d: string | null) => (/^\d{4}-\d\d-\d\d$/.test(d ?? "") ? new Date(`${d}T12:00:00Z`) : null)
+  const a = lire(from), b = lire(to)
+  if (!a || !b) return ""
+  const ans = a.getUTCFullYear() !== b.getUTCFullYear()
+  const dire = (d: Date, mois = true) => new Intl.DateTimeFormat("fr-FR", { timeZone: "UTC", day: "numeric", ...(mois && { month: "long" }), ...(ans && { year: "numeric" }) }).format(d)
+  if (from === to) return `le ${dire(b)}`
+  return `du ${dire(a, ans || a.getUTCMonth() !== b.getUTCMonth())} au ${dire(b)}`
 }
 
 /** Longueur maximale d'un texte saisi par l'utilisateur dans l'image (nom de roster), en caractères. */
@@ -207,14 +221,19 @@ const fmtN = (n: number) => Math.round(n).toLocaleString("fr-FR")
 const plural = (n: number, one: string, many: string) => (n > 1 ? many : one)
 const list = (names: string[]) => (names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} et ${names[names.length - 1]}`)
 
+/** Un signe de la Carte et ce qu'il veut dire ; seuls ceux que l'image montre sont expliqués. */
+export interface ShareSign { sign: "taille" | "trait" | "partage" | "halo" | "anneau" | "voile"; title: string; text: string }
+
 export interface ShareCopy {
   title: string
-  subtitle: string
-  /** comment lire l'image, avec la fenêtre des liens */
-  method: string
+  /** pastille sous le titre : ce que l'image compte (« 8 chaînes en direct ») */
+  chip: string
+  /** suite de la pastille, sur sa ligne ; vide si elle dit tout */
+  context: string
+  /** comment lire l'image, un signe par ligne, avec la fenêtre des liens */
+  legend: ShareSign[]
   /** garde-fous appliqués, une ligne chacun */
   notes: string[]
-  brand: string
   /** date de fabrication (heure de Paris) */
   stamp: string
 }
@@ -223,47 +242,57 @@ export interface ShareCopy {
 export function shareCopy(scene: MapScene, sel: ShareSelection, now: Date, hiddenNames = 0): ShareCopy {
   const n = sel.planets.length
   const since = scene.since ? `, liens depuis le ${scene.since}` : ""
-  let title: string, subtitle: string
+  let title: string, chip: string, context = ""
   const scope = `${n} ${plural(n, "chaîne", "chaînes")}`
   if (sel.kind === "paire" && sel.core.length === 2) {
     const [a, b] = sel.core
     title = `${a} et ${b}`
     const l = sel.links.find((x) => (x.a === a && x.b === b) || (x.a === b && x.b === a))
-    subtitle = l
+    chip = scope
+    context = l
       ? l.shared
         ? `Chat partagé : plus de 80 % de viewers actifs du chat en commun${since}`
         : `${fmtN(l.n)} viewers actifs du chat en commun${since}`
       : `Moins de ${SHARE_MIN_COMMON} viewers actifs du chat en commun${since} : pas de trait`
   } else if (sel.kind === "constellation" && sel.core.length) {
     title = `Ma constellation : ${list(sel.core)}`
-    subtitle = `${scope} : ${plural(sel.core.length, "la chaîne choisie et ses voisines reliées", "les chaînes choisies et leurs voisines reliées")}`
+    chip = scope
+    context = plural(sel.core.length, "la chaîne choisie et ses voisines reliées", "les chaînes choisies et leurs voisines reliées")
   } else if (sel.kind === "chaine" && sel.core.length) {
     title = `Autour de ${sel.core[0]}`
-    subtitle = `${sel.core[0]} et ${n - 1} ${plural(n - 1, "voisine reliée", "voisines reliées")}`
+    chip = scope
+    context = `${sel.core[0]} et ${n - 1} ${plural(n - 1, "voisine reliée", "voisines reliées")}`
   } else if (sel.kind === "groupe" && sel.core.length) {
     title = `Groupe de ${sel.core[0]}`
-    subtitle = `${scope} qui partagent des viewers actifs du chat`
+    chip = scope
+    context = "qui partagent des viewers actifs du chat"
   } else {
     title = "Carte des chaînes"
-    subtitle = `${scope}${scene.view === "sel" ? " choisies" : LANGS[scene.lang] ?? ""}${scene.live ? " en direct" : ", hors ligne comprises"}${scene.game ? ` · ${scene.game}` : ""}`
+    chip = `${scope}${scene.view === "sel" ? " choisies" : LANGS[scene.lang] ?? ""}${scene.live ? " en direct" : ", hors ligne comprises"}`
+    context = scene.game
   }
-  const method = `Trait : viewers actifs du chat en commun${since} ; plus épais = plus grande part, rapportée à la plus petite des deux chaînes. Taille : viewers en direct.`
-  const notes = [`Liens de moins de ${SHARE_MIN_COMMON} viewers actifs en commun non dessinés${sel.dropped ? ` (${sel.dropped} ici)` : ""}.`]
+  const legend: ShareSign[] = [{ sign: "taille", title: "Taille d’une planète", text: "ses viewers en direct" }]
+  if (sel.links.some((l) => !l.shared)) legend.push({ sign: "trait", title: "Trait entre deux chaînes", text: `viewers actifs du chat en commun${scene.since ? ` depuis le ${scene.since}` : ""} ; plus épais, plus grande part de la plus petite des deux` })
+  if (sel.sharedN) legend.push({ sign: "partage", title: "Trait en pointillé", text: "chat partagé entre les deux chaînes" })
+  if (sel.planets.some((p) => p.star)) legend.push({ sign: "halo", title: "Halo doré", text: "l’étoile de son groupe" })
+  if (sel.planets.some((p) => scene.rings?.includes(p.name))) legend.push({ sign: "anneau", title: "Anneau d’or", text: "les trois chaînes de la vue avec le plus de viewers actifs" })
+  if (sel.planets.some((p) => !p.live)) legend.push({ sign: "voile", title: "Planète éteinte", text: "chaîne hors ligne" })
+  const notes = [`Liens de moins de ${SHARE_MIN_COMMON} viewers actifs en commun non dessinés${sel.dropped ? ` (${sel.dropped}\u00a0ici)` : ""}.`]
   if (sel.sharedN) notes.push(`Pointillés : chat partagé (plus de 80 % de viewers actifs en commun, rapporté à la plus petite chaîne) ; épaisseur non significative.`)
   // 2.5.1 : une paire de l'image au chat partagé probable (avant le 12/12/2026) : la même mention courte qu'à l'écran ; sinon rien
   const likely = new Set(scene.likely ?? [])
   const flagged = sel.links.filter((l) => likely.has(pairKey(l.a, l.b))).map((l) => `${l.a} · ${l.b}`)
   if (flagged.length) notes.push(`Chat partagé probable : ${list(flagged.slice(0, 3))}${flagged.length > 3 ? ` et ${flagged.length - 3} autre${flagged.length > 4 ? "s" : ""}` : ""} (part surestimée avant le 12/12/2026).`)
   if (hiddenNames) notes.push(`${hiddenNames} ${plural(hiddenNames, "nom omis", "noms omis")} faute de place.`)
-  return { title, subtitle, method, notes, brand: SHARE_BRAND, stamp: shareStamp(now) }
+  return { title, chip, context, legend, notes, stamp: shareStamp(now) }
 }
 
 // ---------------------------------------------------------------- disposition
 
 export interface Box { x: number; y: number; w: number; h: number }
-export interface DrawPlanet { name: string; letter: string; x: number; y: number; r: number; color: string; live: boolean; star: boolean; core: boolean }
+export interface DrawPlanet { name: string; letter: string; x: number; y: number; r: number; color: string; live: boolean; star: boolean; core: boolean; /** anneau d'or */ ring: boolean; /** nom omis faute de place : l'image garde l'initiale */ unnamed: boolean }
 export interface DrawLink { x1: number; y1: number; cx: number; cy: number; x2: number; y2: number; /** 0 à 1 : part / 50 % */ w: number; shared: boolean }
-export interface DrawLabel { text: string; bold: boolean; core: boolean; /** centre de la pilule */ x: number; y: number; w: number; h: number; /** trait vers la planète, si le nom est posé à l'écart */ lead: [number, number, number, number] | null }
+export interface DrawLabel { text: string; star: boolean; core: boolean; /** centre de la pilule */ x: number; y: number; w: number; h: number; /** trait vers la planète, si le nom est posé à l'écart */ lead: [number, number, number, number] | null }
 export interface ShareLayout { planets: DrawPlanet[]; links: DrawLink[]; labels: DrawLabel[]; hidden: number }
 
 /** Initiale de la planète, comme sur la Carte. */
@@ -274,13 +303,16 @@ const circleHit = (b: Box, x: number, y: number, r: number) => {
   const dx = x - Math.max(b.x, Math.min(x, b.x + b.w)), dy = y - Math.max(b.y, Math.min(y, b.y + b.h))
   return dx * dx + dy * dy < r * r
 }
+/** Un nom touche une planète, ou les bouts de son anneau d'or (incliné, il dépasse d'un tiers de chaque côté). */
+const planetHit = (b: Box, p: DrawPlanet) =>
+  circleHit(b, p.x, p.y, p.r + 2) || (p.ring && (circleHit(b, p.x - p.r * 1.3, p.y + p.r * 0.3, p.r * 0.2) || circleHit(b, p.x + p.r * 1.3, p.y - p.r * 0.3, p.r * 0.2)))
 
 /**
  * Place la sélection dans la zone de l'image : positions mises à l'échelle et centrées (proportions de la carte gardées),
  * rayons à la même échelle (de 9 à 90 px), traits courbes comme sur la carte (bombés vers l'extérieur), noms sans chevauchement.
- * measure(texte, gras) : largeur du nom à la taille fontPx.
+ * measure(texte, étoile) : largeur du nom à la taille fontPx, avec l'étoile dessinée devant celui d'une étoile de groupe.
  */
-export function layoutShare(scene: MapScene, sel: ShareSelection, area: Box, measure: (t: string, bold: boolean) => number, fontPx: number): ShareLayout {
+export function layoutShare(scene: MapScene, sel: ShareSelection, area: Box, measure: (t: string, star: boolean) => number, fontPx: number): ShareLayout {
   if (!sel.planets.length) return { planets: [], links: [], labels: [], hidden: 0 }
   // planètes écartées les unes des autres (12 px d'écart au moins) : sur une carte chargée ou sur téléphone, le moteur resserre les
   // orbites et des ronds se recouvrent ; une image fixe doit les montrer tous. Leur disposition générale est gardée.
@@ -305,7 +337,7 @@ export function layoutShare(scene: MapScene, sel: ShareSelection, area: Box, mea
   const core = new Set(sel.core)
   const planets: DrawPlanet[] = P.map((p) => ({
     name: p.name, letter: initialOf(p.name), x: ox + p.x * s, y: oy + p.y * s, r: Math.max(9, Math.min(90, p.r * s)),
-    color: p.color, live: p.live, star: p.star, core: core.has(p.name),
+    color: p.color, live: p.live, star: p.star, core: core.has(p.name), ring: !!scene.rings?.includes(p.name), unnamed: false,
   }))
   const at = new Map(planets.map((p) => [p.name, p]))
   const mx = area.x + area.w / 2, my = area.y + area.h / 2
@@ -326,7 +358,7 @@ export function layoutShare(scene: MapScene, sel: ShareSelection, area: Box, mea
   const labels: DrawLabel[] = []
   let hidden = 0
   for (const p of order) {
-    const bold = p.star || p.core, w = Math.ceil(measure(p.name, bold)) + 18
+    const w = Math.ceil(measure(p.name, p.star)) + 18
     const d0 = p.r + gap, cands: [number, number, boolean][] = [
       [0, d0 + h / 2, false], [0, -(d0 + h / 2), false], [d0 + w / 2, 0, false], [-(d0 + w / 2), 0, false],
     ]
@@ -342,7 +374,7 @@ export function layoutShare(scene: MapScene, sel: ShareSelection, area: Box, mea
       const b: Box = { x: p.x + dx - w / 2, y: p.y + dy - h / 2, w, h }
       if (b.x < area.x || b.y < area.y || b.x + b.w > area.x + area.w || b.y + b.h > area.y + area.h) continue
       const pad: Box = { x: b.x - 4, y: b.y - 3, w: b.w + 8, h: b.h + 6 }
-      if (placed.some((o) => hit(pad, o)) || planets.some((q) => circleHit(pad, q.x, q.y, q.r + 2))) continue
+      if (placed.some((o) => hit(pad, o)) || planets.some((q) => planetHit(pad, q))) continue
       if (strict && along.some(([ax, ay]) => circleHit(pad, ax, ay, 3))) continue
       placed.push(b)
       // trait vers la planète : du bord de la planète au bord le plus proche de la pilule
@@ -350,15 +382,15 @@ export function layoutShare(scene: MapScene, sel: ShareSelection, area: Box, mea
         const tx = Math.max(b.x, Math.min(p.x, b.x + b.w)), ty = Math.max(b.y, Math.min(p.y, b.y + b.h)), L = Math.hypot(tx - p.x, ty - p.y) || 1
         return [p.x + ((tx - p.x) / L) * (p.r + 2), p.y + ((ty - p.y) / L) * (p.r + 2), tx, ty]
       })() : null
-      labels.push({ text: p.name, bold, core: p.core, x: b.x + w / 2, y: b.y + h / 2, w, h, lead })
+      labels.push({ text: p.name, star: p.star, core: p.core, x: b.x + w / 2, y: b.y + h / 2, w, h, lead })
       done = true
     }
-    if (!done) hidden++
+    if (!done) { hidden++; p.unnamed = true }
   }
   return { planets, links, labels, hidden }
 }
 
 /** Tous les textes que l'image va porter (vérifiés par unsafeText avant le dessin). */
 export function shareTexts(copy: ShareCopy, layout: ShareLayout): string[] {
-  return [copy.title, copy.subtitle, copy.method, ...copy.notes, copy.brand, copy.stamp, ...layout.labels.map((l) => l.text), ...layout.planets.map((p) => p.letter)]
+  return [copy.title, copy.chip, copy.context, ...copy.legend.flatMap((l) => [l.title, l.text]), ...copy.notes, copy.stamp, ...layout.labels.map((l) => l.text), ...layout.planets.map((p) => p.letter)]
 }

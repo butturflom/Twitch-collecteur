@@ -1,7 +1,8 @@
 // Figurines de la Carte : le moteur (legacy.js, renderMap) dessine en SVG et demande ici l'image de chaque planète, déjà peinte (même
 // argile teintée que Planete, planete.tsx), avec son ombre. La Carte a un ciel de nuit dans les deux thèmes (SUIVI.md D24-3) : toujours le
 // jeu de nuit, jamais le jeu clair. Une planète est peinte une fois par état (couleur, photo, anneau, hors ligne, petite ou grande).
-import { hash, planetColor } from "@/lib/planet"
+import { relief } from "@/lib/argile.mjs"
+import { planetColor } from "@/lib/planet"
 import { peindre } from "./planete"
 import anneau from "@/assets/playful/nuit/planete-anneau.webp"
 import anneauGrand from "@/assets/playful/nuit/planete-anneau-grand.webp"
@@ -39,7 +40,7 @@ const disque = (couleur: string) =>
   "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${-COTE / 2} ${-COTE / 2} ${COTE} ${COTE}"><circle r="1" fill="${couleur}" fill-opacity=".45"/></svg>`)
 
 async function fabriquer(nom: string, couleur: string, photo: string, e: EtatPlanete): Promise<string> {
-  const i = hash(nom.toLowerCase()) % 3
+  const i = relief(nom)
   const nue = await peindre((e.grande ? GRANDS : PETITS)[i], e.anneau ? (e.grande ? anneauGrand : anneau) : null, couleur, photo || undefined)
   const x = nue.getContext("2d")!, n = nue.width
   if (e.dort) {
@@ -63,7 +64,7 @@ window.figurines = {
   cote: COTE,
   planete(nom, couleur, photo, etat, pose) {
     const teinte = planetColor(nom, couleur), url = /^(https:|blob:|data:image\/)/.test(photo) ? photo : ""
-    const cle = [hash(nom.toLowerCase()) % 3, teinte, url, etat.anneau ? 1 : 0, etat.grande ? 1 : 0, etat.dort ? 1 : 0].join("|")
+    const cle = [relief(nom), teinte, url, etat.anneau ? 1 : 0, etat.grande ? 1 : 0, etat.dort ? 1 : 0].join("|")
     const deja = pretes.get(cle)
     if (deja) return pose(deja)
     pose(disque(teinte))
