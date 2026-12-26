@@ -1,6 +1,6 @@
 import { describe, it } from "node:test"
 import assert from "node:assert/strict"
-import { cleanLabel, shareFileName, unsafeText, SHARE_BRAND } from "./share-image.ts"
+import { cleanLabel, shareFileName, unsafeText } from "./share-image.ts"
 import { bestOf, rosterShare, rosterTexts, VERSUS_IMAGE_ROWS, VERSUS_ROWS, versusShare, versusTexts, type RosterShareIn, type VersusShareIn, type VersusStat } from "./share-cards.ts"
 import type { OverlapPair } from "./overlap-days.ts"
 
@@ -20,14 +20,15 @@ describe("image d'un roster (Net Reach)", () => {
   it("chiffres de l'écran, vocabulaire, date de Paris", () => {
     const r = rosterShare(roster(), NOW)
     assert.equal(r.title, "Bande du jeudi")
-    assert.equal(r.subtitle, "Portée cumulée (Net Reach) · 4 chaînes")
-    assert.equal(r.method, "Du 4 déc. au 10 déc. (7 jours), calcul exact")
+    assert.equal(r.chip, "4 chaînes")
+    assert.equal(r.context, "Portée cumulée (Net Reach) · du 4 déc. au 10 déc. (7 jours), calcul exact")
+    assert.match(rosterShare(roster({ period: "Aujourd’hui, 25 déc." }), NOW).context, /· aujourd’hui, 25 déc\., calcul exact$/) // l'abréviation garde son point
     assert.equal(r.big, "8\u202f520")
-    assert.deepEqual(r.facts.map((f) => f.label), ["Somme des chaînes", "Cannibalisation (part en double)", "Sur 2 chaînes ou plus du roster"])
+    assert.deepEqual(r.facts.map((f) => f.label), ["Somme des chaînes", "Cannibalisation", "Sur 2 chaînes ou plus"])
     assert.equal(r.facts[1].value, "13,2 %")
     assert.equal(r.facts[2].value, "1\u202f300")
-    assert.equal(r.brand, SHARE_BRAND)
-    assert.equal(r.stamp, "Image du 10 décembre 2026 à 14 h 32")
+    assert.equal(r.facts[1].detail, "part comptée en double")
+    assert.equal(r.stamp, "10 décembre 2026, 14 h 32")
     assert.ok(rosterTexts(r).every((t) => !/audience/i.test(t)))
   })
 
@@ -47,7 +48,7 @@ describe("image d'un roster (Net Reach)", () => {
       dayPairs: [{ a: "antoinedaniel", b: "domingo", median: 0.9, shared: 290 }, { a: "etoiles", b: "xari", median: 0.81, shared: 6 }] })
     const r = rosterShare(est, NOW)
     assert.deepEqual(r.shared, ["antoinedaniel et domingo"]) // etoiles · xari : 6 en commun par jour, jamais nommé
-    assert.equal(r.method, "12 journées terminées (2026-11-28 → 2026-12-09), estimation à ± 2,3 %")
+    assert.equal(r.context, "Portée cumulée (Net Reach) · 12 journées terminées, du 28 novembre au 9 décembre, estimation à ± 2,3 %")
     assert.equal(r.big, "≈ 8\u202f520")
     assert.ok(r.notes.some((n) => n.startsWith("Estimations")))
     assert.ok(r.notes.find((n) => n.startsWith("Chat partagé"))!.includes("par jour, en médiane"))
@@ -57,7 +58,7 @@ describe("image d'un roster (Net Reach)", () => {
     const duo = roster({ name: "Duo", chans: [C("ponce", 606), C("etoiles", 4000)], net: 4600, gross: 4606, cannibal: 6 / 4606, multi: 6, pairs: [{ a: "ponce", b: "etoiles", n: 6 }] })
     const r = rosterShare(duo, NOW)
     assert.equal(r.low, true)
-    assert.deepEqual(r.facts, [{ label: "Sur 2 chaînes ou plus du roster", value: "moins de 10" }])
+    assert.deepEqual(r.facts, [{ label: "Sur 2 chaînes ou plus", detail: "viewers actifs du roster", value: "moins de 10" }])
     const all = rosterTexts(r).join(" | ")
     assert.ok(!all.includes("4\u202f606") && !/\b6\b/.test(all.replace("2026", "")), all)
     assert.ok(r.notes.some((n) => n.startsWith("Moins de 10 viewers actifs en commun")))
@@ -68,14 +69,14 @@ describe("image d'un roster (Net Reach)", () => {
     assert.equal(rosterShare(roster({ gross: 8529 }), NOW).low, true)
     // estimation : multi inconnu, la différence suffit
     const e = rosterShare(roster({ estimated: { days: 7, from: "a", to: "b", cutTotal: null }, multi: null, gross: 8525 }), NOW)
-    assert.deepEqual(e.facts, [{ label: "Viewers comptés plusieurs fois", value: "moins de 10" }])
+    assert.deepEqual(e.facts, [{ label: "Comptés plusieurs fois", detail: "viewers actifs du roster", value: "moins de 10" }])
     // une seule chaîne : aucun recoupement à dire
     assert.deepEqual(rosterShare(roster({ chans: [C("etoiles", 4000)], net: 4000, gross: 4000, multi: 0, pairs: [] }), NOW).facts, [])
   })
 
   it("plus de 30 chaînes, chaînes plus suivies, noms suspects, chaînes non dessinées", () => {
     const r = rosterShare(roster({ estimated: { days: 7, from: "a", to: "b", cutTotal: 42 }, multi: null, missing: 2, chans: [...roster().chans, C("x.y", 10)] }), NOW, 3)
-    assert.equal(r.subtitle, "Portée cumulée (Net Reach) · 30 chaînes sur 42 suivies")
+    assert.equal(r.chip, "30 chaînes sur 42 suivies")
     assert.ok(r.notes[0].startsWith("Pas tout le roster : chiffres sur ses 30 premières chaînes suivies"))
     assert.ok(r.notes.includes("2 chaînes du roster plus suivies, non comptées."))
     assert.ok(r.notes.includes("1 chaîne au nom non affichable, comptée mais non dessinée."))
@@ -118,7 +119,8 @@ describe("image du Comparateur (Versus)", () => {
   it("A face à B : mêmes libellés, mêmes formats et même meilleure valeur qu'à l'écran", () => {
     const v = versusShare(versus(), NOW)!
     assert.equal(v.title, "etoiles face à xari")
-    assert.equal(v.subtitle, "Comparaison sur 30 jours · 12 journées terminées agrégées (2026-11-28 → 2026-12-09)")
+    assert.deepEqual([v.chip, v.context], ["30 jours", "12 journées terminées agrégées, du 28 novembre au 9 décembre"])
+    assert.equal(v.method, "La meilleure valeur de chaque ligne est surlignée.")
     assert.deepEqual(v.rows.map((r) => r.label), VERSUS_IMAGE_ROWS.map((k) => VERSUS_ROWS.find((r) => r.key === k)!.label))
     assert.equal(v.rows.length, 5)
     const by = Object.fromEntries(v.rows.map((r) => [r.label, r]))
@@ -129,7 +131,7 @@ describe("image du Comparateur (Versus)", () => {
     assert.deepEqual(by["Fidélité du chat, sur 100"].values, ["93", "—"])
     assert.deepEqual(by["Fidélité du chat, sur 100"].best, [false, false]) // une seule valeur connue : pas de gagnante
     assert.ok(v.notes.some((n) => n === "Fidélité non donnée sous 200 personnes-jours de viewers actifs."))
-    assert.deepEqual(v.pairs, [{ a: "etoiles", b: "xari", value: "21 %", detail: "640 en commun par jour · médiane sur 12 jours", kind: "ok" }])
+    assert.deepEqual(v.pairs, [{ a: "etoiles", b: "xari", value: "21 %", details: ["640 en commun par jour", "médiane sur 12 jours"], brief: ["640 en commun par jour sur 12 jours"], kind: "ok" }])
     assert.ok(versusTexts(v).every((t) => !/audience/i.test(t)))
   })
 
@@ -142,7 +144,7 @@ describe("image du Comparateur (Versus)", () => {
   it("2.5.1 : journées « chat partagé probable » dites sur la paire et dans une note ; rien sans elles", () => {
     assert.ok(!versusShare(versus(), NOW)!.notes.some((n) => /probable/.test(n)))
     const v = versusShare(versus({ overlap: { s: "ok", days: 12, excluded: 0, pairs: [pair("etoiles", "xari", 0.21, 640, { sharedChat: 2 })] } }), NOW)!
-    assert.match(v.pairs[0].detail, /dont 2 journées en chat partagé probable$/)
+    assert.match(v.pairs[0].details.at(-1)!, /^dont 2 journées en chat partagé probable$/)
     assert.ok(v.notes.some((n) => /^Chat partagé probable : journées d’avant le 12\/12\/2026/.test(n)))
   })
 
@@ -154,13 +156,14 @@ describe("image du Comparateur (Versus)", () => {
       ] },
     }), NOW)!
     assert.equal(v.title, "antoinedaniel, domingo, etoiles et ponce face à face")
+    assert.equal(v.method, "") // quatre chaînes aux mêmes chiffres : rien n'est surligné, rien à expliquer
+    const dit = (p: { details: string[]; brief: string[] }) => [...p.details, ...p.brief].join(" | ")
     const k = Object.fromEntries(v.pairs.map((p) => [`${p.a}-${p.b}`, p]))
     assert.deepEqual([k["antoinedaniel-domingo"].kind, k["antoinedaniel-domingo"].value], ["shared", "chat partagé"])
-    assert.doesNotMatch(k["antoinedaniel-domingo"].detail, /540|90/)
+    assert.doesNotMatch(dit(k["antoinedaniel-domingo"]), /540|90/)
     assert.deepEqual([k["etoiles-ponce"].kind, k["etoiles-ponce"].value], ["low", "moins de 10"]) // sous 10 : ni part ni nombre, même à 85 %
-    assert.doesNotMatch(k["etoiles-ponce"].detail, /\d/)
+    assert.doesNotMatch(dit(k["etoiles-ponce"]), /\d/)
     assert.equal(k["antoinedaniel-etoiles"].kind, "fragile")
-    assert.match(k["antoinedaniel-etoiles"].detail, /chiffre fragile/)
     assert.equal(k["domingo-ponce"].kind, "ok") // exactement 80 % : pas partagé
     for (const re of [/^Moins de 10 viewers actifs en commun par jour/, /^Chat partagé : plus de 80 %/, /^Chiffre fragile/, /^1 paire écartée/]) assert.ok(v.notes.some((n) => re.test(n)), String(re))
   })

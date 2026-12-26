@@ -69,5 +69,7 @@ export const poserImagesClaires = (x: Images) => { claires = x }
 /** Le logo garde ses couleurs dans les deux thèmes. */
 export const LOGO = logo
 
+/** Les illustrations d'un thème donné, quel que soit celui de la page (images de partage). */
+export const jeuImages = (clair: boolean): Images => (clair && claires ? claires : NUIT)
 /** Les illustrations du thème rendu. */
-export const useImages = (): Images => (useClair() && claires ? claires : NUIT)
+export const useImages = (): Images => jeuImages(useClair())

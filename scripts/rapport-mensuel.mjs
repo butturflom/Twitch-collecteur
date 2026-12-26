@@ -10,6 +10,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
+import { argile, relief } from '../app/src/lib/argile.mjs';
+import { avis, barre, chaine, chevauchement as blocChevauchement, composer, esc, feuille, kpi, lire as encadre, note, paginer, pastille, prive, rapport, section, tableau, TITRE_CHEVAUCHEMENT, trajet } from '../app/src/lib/rapport-papier.mjs';
 
 const args = process.argv.slice(2);
 const sansPdf = args.includes('--sans-pdf');
@@ -72,7 +74,6 @@ const pct = x => {
   const t = (x * 100).toLocaleString('fr-FR', { maximumFractionDigits: 1 });
   return x < 1 && parseFloat(t.replace(',', '.')) >= 100 ? '> 99,9 %' : t + ' %';
 };
-const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // part en doublon sur des estimations (copie de estimatedDup, app/src/lib/format.ts : les garder alignés) : sous 3 %, aucun chiffre
 const DUP_MARGIN = '± 3 points environ';
 const estimatedDup = x => (x < 0.03 ? 'moins de 3 %' : '≈ ' + (x * 100).toLocaleString('fr-FR', { maximumFractionDigits: 1 }) + ' %');
@@ -145,7 +146,6 @@ const overlapText = {
   none: `Aucune paire n'a ${OVERLAP_MIN_DAYS} journées qui comptent.`,
   fragile: 'peu de viewers en commun, chiffre fragile',
   scale: (max, fragile) => `La barre la plus longue vaut ${max}.${fragile ? ' Barre en contour : chiffre fragile.' : ''}`,
-  chart: 'Chevauchement en barres, mêmes paires : part en commun par jour (médiane).',
   fragileRule: `« Chiffre fragile » : la médiane des viewers en commun par jour (arrondie) est sous ${OVERLAP_FRAGILE_SHARED}. Ces paires sont classées après les autres.`,
   cut: (pairs, max) => {
     const hidden = pairs.slice(max);
@@ -225,8 +225,11 @@ const det = await enLots(chaines, 5, async c => {
 // period_reach ne lit que 30 chaînes par appel (schema.sql) : on interroge par lots de 30, 2 à la fois, pour que toutes soient classées
 // par taille (même découpage que app/src/lib/reach.ts : les garder alignés). Un lot en échec : aucun classement, pas un classement partiel.
 // Les tailles sont celles des 30 derniers jours (comme l'écran), quelle que soit la durée du rapport.
-let univers = chaines;
-try { univers = [...new Set([...chaines, ...(await lireTout('channels?select=c&order=added.asc')).map(r => String(r.c).toLowerCase())])]; }
+let univers = chaines, suivies = chaines;
+try {
+  suivies = (await lireTout('channels?select=c&order=added.asc')).map(r => String(r.c).toLowerCase());
+  univers = [...new Set([...chaines, ...suivies])];
+}
 catch (e) { console.warn(`Liste des chaînes suivies illisible (${e.message}) : voisines cherchées dans le roster seul.`); }
 let tailles = [], taillesIllisibles = '';
 if (univers.length >= NET_MIN + 1) {
@@ -294,125 +297,115 @@ const topPaires = [...paires].sort((a, b) => b[1] - a[1]).slice(0, 10);
 const topAilleurs = [...versAilleurs].sort((a, b) => b[1] - a[1]).slice(0, 8);
 
 /* ---------- HTML ---------- */
-// copie de overlapChart, app/src/components/rosters/roster-report.ts : les garder alignés (styles .graphe et .g-* compris)
-function grapheChevauchement(vues) {
-  const max = barMax(vues);
-  if (max === null) return '';
-  const rangs = vues.map(p =>
-    `<div class="g-ligne"><span class="g-nom">${esc(p.a)} · ${esc(p.b)}${p.fragile ? `<span class="fragile">⚠\uFE0E ${esc(overlapText.fragile)}</span>` : ''}</span>` +
-    `<span class="g-piste">${p.median > 0 ? `<i${p.fragile ? ' class="creux"' : ''} style="width:${((p.median / max) * 100).toFixed(1)}%"></i>` : ''}</span>` +
-    `<span class="g-val">${pct(p.median)}</span><span class="g-val">${num(p.shared)} en commun par jour</span></div>`);
-  return `<div class="graphe"><p class="legende">${esc(`${overlapText.chart} ${overlapText.scale(pct(max), vues.some(p => p.fragile))}`)}</p>${rangs.join('')}</div>`;
-}
-function htmlChevauchement() {
-  const o = chevauchement;
-  if (!o) return '';
-  const titreSection = '<h2>Chevauchement sur la durée</h2>';
-  const note = t => `<p class="note">${esc(t)}</p>`;
-  // titre, ligne de couverture et tableau dans un même bloc insécable : sinon le tableau, insécable lui aussi, part seul à la page suivante
-  const bloc = contenu => `<div class="bloc">${titreSection}${contenu}</div>`;
-  if (o.days < OVERLAP_MIN_DAYS) return bloc(note(`Sur ${JOURS} jours. ${overlapText.notEnough(o.days)}`));
-  const vues = o.pairs.slice(0, OVERLAP_PDF_PAIRS);
-  const table = vues.length
-    ? `<table class="pairs"><thead><tr><th>Paire de chaînes</th><th>Part en commun par jour (médiane)</th><th>Journées</th><th>Min – max</th><th>En commun par jour</th></tr></thead><tbody>${vues.map(p => `<tr><td class="name">${esc(p.a)} · ${esc(p.b)}${p.fragile ? `<span class="fragile">⚠\uFE0E ${esc(overlapText.fragile)}</span>` : ''}${p.sharedChat ? `<span class="fragile">${esc(sharedChatText.days(p.sharedChat))}</span>` : ''}</td><td>${pct(p.median)}</td><td>${num(p.days)}</td><td>${pct(p.min)} – ${pct(p.max)}</td><td>${num(p.shared)}</td></tr>`).join('')}</tbody></table>`
-    : note(overlapText.none);
-  return bloc(`<p class="note" style="margin:0 0 2.5mm">${esc(`Sur ${JOURS} jours : ${overlapText.coverage(o)}.`)}</p>` + table)
-    + grapheChevauchement(vues)
-    + (o.pairs.length > vues.length ? note(overlapText.cut(o.pairs, OVERLAP_PDF_PAIRS)) : '')
-    + (o.pairs.some(p => p.fragile) ? note(overlapText.fragileRule) : '')
-    + (o.pairs.some(p => p.sharedChat) ? note(sharedChatText.note) : '')
-    + (o.excluded ? note(overlapText.excluded(o.excluded)) : '')
-    + note(`${overlapText.definition} « En commun par jour » : médiane du nombre de viewers en commun.`);
-}
+// Style, morceaux et mise en pages : app/src/lib/rapport-papier.mjs, commun aux rapports de l'application. Polices et illustrations du
+// thème clair sont lues dans app/src/assets et écrites dans le fichier : il s'ouvre et s'imprime sans réseau.
+const ASSETS = new URL('../app/src/assets/', import.meta.url);
+const donnees = (f, type) => `data:${type};base64,${fs.readFileSync(new URL(f, ASSETS)).toString('base64')}`;
+const rendu = nom => donnees(`playful/clair/${nom}.webp`, 'image/webp');
+const police = (nom, graisses, f) => `@font-face { font-family: "${nom}"; font-weight: ${graisses}; src: url("${donnees(`fonts/${f}.woff2`, 'font/woff2')}") format("woff2"); }`;
+const POLICES = [police('Bricolage Grotesque', '700 800', 'bricolage-grotesque-latin'), police('Manrope', '500 800', 'manrope-latin')].join('\n');
+const IMAGES = { logo: donnees('playful/logo.webp', 'image/webp'), ...Object.fromEntries(['scene', 'beans', 'somme', 'double', 'chrono', 'coeur'].map(n => [n, rendu(n)])) };
+
+// couleurs des planètes : celles de l'écran sans filtre de langue (PAL et colorOf, app/src/legacy/legacy.js), par rang dans la liste suivie
+const PAL = ['#3987e5', '#d95926', '#199e70', '#c98500', '#d55181', '#0ca30c', '#9085e9', '#e66767'], AUTRE = '#8a8a93';
+const rgb = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+const qui = c => ({ nom: c, couleur: rgb(PAL[suivies.indexOf(c)] ?? AUTRE), relief: relief(c) });
+
 const titre = roster.nom || path.basename(dossier);
 const est = '≈ ';
-const kpi = (l, v, h = '') => `<div class="kpi"><div class="l">${esc(l)}</div><div class="v">${esc(v)}</div>${h ? `<div class="h">${esc(h)}</div>` : ''}</div>`;
 const maxU = Math.max(1, ...lignes.map(l => l.uniques ?? 0));
 const court = joursCouverts < 7;
-const lectureScore = l => l.score == null ? '—' : `${Math.round(l.score)}${l.lecture ? ` · ${l.lecture}` : ''}`;
-const cellFidelite = l => esc(lectureScore(l)) + (l.score == null ? '' : `<span class="ref">${esc(texteReference(l.groupe))}</span>`);
+const pastilleEvol = (cur, prev, ok) => {
+  const t = evol(cur, prev, ok);
+  return t === '—' ? '<small>pas comparé</small>' : `<small>${pastille(t, /^[+−]0 /.test(t) ? '' : t[0] === '+' ? 'hausse' : 'alerte')}</small>`;
+};
 
-const html = `<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Rapport ${esc(titre)}</title><style>
-@page { size: A4; margin: 0; }
-* { box-sizing: border-box; }
-html, body { margin: 0; background: #09090b; color: #f4f4f5; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-body { font: 400 10pt/1.5 "Inter", ui-sans-serif, system-ui, "Segoe UI", sans-serif; padding: 16mm 15mm; }
-h1 { font-size: 19pt; font-weight: 600; letter-spacing: -0.025em; margin: 0; }
-.sub { color: #a1a1aa; margin: 2mm 0 0; }
-.meta { color: #868693; font-size: 8.5pt; margin: 1mm 0 8mm; }
-h2 { font-size: 11.5pt; font-weight: 600; letter-spacing: -0.015em; margin: 8mm 0 3mm; display: flex; align-items: center; gap: 2.5mm; break-after: avoid; }
-h2::before { content: ""; width: 2.2mm; height: 2.2mm; border-radius: 0.5mm; background: #8796c8; }
-.kpis { display: grid; grid-template-columns: repeat(4, 1fr); border: 1px solid rgba(255,255,255,.08); border-radius: 3mm; background: linear-gradient(#16161c, #121217); overflow: hidden; }
-.kpi { padding: 4mm 4.5mm; border-left: 1px solid rgba(255,255,255,.08); }
-.kpi:first-child { border-left: 0; }
-.kpi .l { color: #868693; font-size: 8.5pt; font-weight: 500; }
-.kpi .v { font-size: 17pt; font-weight: 600; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; margin-top: 1mm; }
-.kpi .h { color: #868693; font-size: 8pt; margin-top: 0.5mm; }
-table { width: 100%; border-collapse: collapse; border: 1px solid rgba(255,255,255,.08); background: #121217; }
-th { color: #868693; font-size: 8pt; font-weight: 500; text-align: right; padding: 2.5mm 2.5mm; border-bottom: 1px solid rgba(255,255,255,.08); }
-td { padding: 2mm 2.5mm; border-bottom: 1px solid rgba(255,255,255,.05); text-align: right; font: 8.5pt "JetBrains Mono", ui-monospace, Consolas, monospace; font-variant-numeric: tabular-nums; }
-th:first-child, td:first-child { text-align: left; }
-td.name { font-family: "Inter", ui-sans-serif, system-ui, sans-serif; font-size: 9.5pt; }
-.fragile { display: block; color: #e0ad4a; font-size: 8pt; }
-.ref { display: block; color: #868693; font: 400 7pt/1.3 "Inter", ui-sans-serif, system-ui, sans-serif; max-width: 42mm; margin-left: auto; }
-.pairs td + td { white-space: nowrap; }
-tr { break-inside: avoid; }
-table { break-inside: avoid; }
-.bloc, .graphe, .note { break-inside: avoid; }
-.graphe { padding-top: 3mm; }
-.legende { color: #a1a1aa; font-size: 8.5pt; margin: 0 0 1mm; }
-.g-ligne { display: grid; grid-template-columns: 62mm 1fr 14mm 37mm; column-gap: 3mm; align-items: center; padding: 0.5mm 0; border-top: 1px solid rgba(255,255,255,.08); }
-.g-nom { font-size: 8.5pt; line-height: 1.3; overflow-wrap: anywhere; }
-.g-piste { height: 2.6mm; border-radius: 0.6mm; background: rgba(255,255,255,.07); }
-.g-piste i { display: block; height: 100%; min-width: 0.7mm; border-radius: 0.6mm; background: #8796c8; }
-.g-piste i.creux { background: transparent; border: 0.35mm solid #8796c8; }
-.g-val { text-align: right; white-space: nowrap; font: 8pt "JetBrains Mono", ui-monospace, Consolas, monospace; font-variant-numeric: tabular-nums; }
-tr:last-child td { border-bottom: 0; }
-.bar { display: inline-block; vertical-align: middle; height: 1.4mm; border-radius: 1mm; background: #8796c8; margin-right: 2mm; }
-.note { color: #868693; font-size: 8.5pt; margin: 2mm 0 0; max-width: 175mm; }
-.note b { color: #a1a1aa; font-weight: 500; }
-.alerte { border: 1px solid rgba(240,170,60,.4); border-radius: 2mm; padding: 3mm 4mm; color: #f0aa3c; font-size: 9pt; margin: 0 0 6mm; }
-.up { color: #3ccf86; } .down { color: #f0aa3c; }
-footer { margin-top: 10mm; padding-top: 4mm; border-top: 1px solid rgba(255,255,255,.08); color: #868693; font-size: 8pt; }
-footer b { color: #3ccf86; font-weight: 500; }
-</style></head><body>
-<h1>Rapport mensuel d'audience</h1>
-<p class="sub">${esc(titre)}${roster.description ? ` · ${esc(roster.description)}` : ''}</p>
-<p class="meta">Du ${esc(fmtJour(d0))} au ${esc(fmtJour(moins(aujourdhui, 1)))} · ${portee || `${chaines.length} chaîne${chaines.length > 1 ? 's' : ''}`} · généré le ${esc(fmtJour(aujourdhui))}</p>
-${avertissement ? `<p class="alerte">${esc(avertissement)} Non comptées : ${esc(laissees.join(', '))}.</p>` : ''}
-${court ? `<p class="alerte">Données encore courtes : ${joursCouverts} journée${joursCouverts > 1 ? 's' : ''} agrégée${joursCouverts > 1 ? 's' : ''} sur ${JOURS}. Les chiffres de viewers actifs uniques ne couvrent que ce qui a été collecté ; ne pas les lire comme un mois complet.</p>` : ''}
-<div class="kpis">
-  ${kpi('Net Reach', est + num(net), 'viewers actifs uniques' + (portee ? ` · ${portee}` : ''))}
-  ${kpi('Audience brute', est + num(brut), 'somme des chaînes')}
-  ${kpi('Cannibalisation', brut ? estimatedDup(cannibal) : '—', `audience en doublon · ${DUP_MARGIN}`)}
-  ${kpi('Jours couverts', num(joursCouverts), `sur ${JOURS} demandés`)}
-</div>
-<p class="note"><b>Net Reach</b> : chaque viewer actif est compté une seule fois, quel que soit le nombre de chaînes du roster où il a écrit. <b>Cannibalisation</b> : part de l'audience brute en doublon (1 − Net Reach ÷ audience brute) ; plus elle est basse, plus les chaînes se complètent. Ces chiffres sont des <b>estimations</b> (HyperLogLog, erreur type 2,3 % en général, un peu plus entre 4 000 et 6 000, la cannibalisation à ± 3 points environ), calculées sans conserver aucun pseudo.</p>
+// une ligne par groupe de comparaison : « comparée à 8 chaînes de taille voisine : orbitale, perseide… »
+const groupes = new Map();
+for (const l of lignes) if (l.score != null) { const t = texteReference(l.groupe); groupes.set(t, [...(groupes.get(t) || []), l.c]); }
+const groupesFidelite = [...groupes].map(([t, cs]) => `${t[0].toUpperCase()}${t.slice(1)} : ${cs.join(', ')}.`).join(' ');
 
-<h2>Détail par chaîne</h2>
-<table><thead><tr><th>Chaîne</th><th>Viewers actifs uniques (≈)</th><th>Viewers moy.<br>(moyenne des jours)</th><th>Évol.</th><th>Pic</th><th>Messages</th><th>Évol.</th><th>Heures avec<br>messages</th><th>Fidélité</th></tr></thead><tbody>
-${lignes.map(l => {
-  const okPrev = l.nPrev >= Math.max(3, Math.floor(JOURS / 2));
-  return `<tr><td class="name">${esc(l.c)}</td><td>${l.uniques == null ? '—' : `<span class="bar" style="width:${Math.round(l.uniques / maxU * 14)}mm"></span>${est}${num(l.uniques)}`}</td><td>${num(l.avg)}</td><td>${evol(l.avg, l.avgPrev, okPrev)}</td><td>${num(l.pic)}</td><td>${num(l.msgs)}</td><td>${evol(l.msgs, l.msgsPrev, okPrev)}</td><td>${num(l.heures)}</td><td>${cellFidelite(l)}</td></tr>`;
-}).join('')}
-</tbody></table>
-<p class="note"><b>Viewers moy. (moyenne des jours)</b> : moyenne des viewers moyens des jours où la chaîne était en live ; un jour court pèse autant qu’un long. <b>Évol.</b> : comparaison avec les ${JOURS} jours d'avant, affichée seulement si cette période précédente est assez couverte. <b>Heures avec messages</b> : ${esc(DEF_HEURES)}. <b>Fidélité</b> : score sur 100 = part des personnes-jours de viewers actifs qui ne partent pas écrire chez une autre chaîne suivie dans les 3 h (une personne qui écrit 3 jours compte 3 fois) ; « quart haut » ou « quart bas » la situe parmi des chaînes suivies de taille voisine (les ${VOISINES} les plus proches en viewers actifs uniques sur 30 jours, si au moins ${NET_MIN} ont 200 personnes-jours de viewers actifs sur la période), sinon parmi l'ensemble du réseau suivi ; le groupe utilisé est écrit sous chaque score. Comparer des chaînes de tailles différentes reste approximatif, et la fidélité décrit le comportement du chat, pas la cause d'un départ. Journées avant le 27/11 : score approximatif. « — » : moins de 200 personnes-jours de viewers actifs. Dans la colonne des viewers actifs uniques, « — » : aucune estimation pour cette chaîne.${taillesIllisibles ? ` <b>${esc(taillesIllisibles)}</b>` : ''}</p>
+const blocDetail = tableau('Détail par chaîne',
+  `L'évolution, en pastille, compare aux ${JOURS} jours d'avant ; elle s'affiche seulement si cette période précédente est assez couverte.`,
+  [['Chaîne', 18, 'g'], ['Viewers actifs<br>uniques (≈)', 20], ['Viewers moy.<br>(moy. des jours)', 16, 'ligne'], ['Pic', 9], ['Messages', 13], ['Heures avec<br>messages', 12.5], ['Fidélité<br>sur 100', 11.5, 'fort']],
+  lignes.map(l => {
+    const ok = l.nPrev >= Math.max(3, Math.floor(JOURS / 2));
+    return [
+      chaine(qui(l.c)), l.uniques == null ? '—' : barre(l.uniques / maxU, est + num(l.uniques)),
+      num(l.avg) + pastilleEvol(l.avg, l.avgPrev, ok), num(l.pic), num(l.msgs) + pastilleEvol(l.msgs, l.msgsPrev, ok), num(l.heures),
+      l.score == null ? '—' : Math.round(l.score) + (l.lecture ? `<small>${l.lecture}</small>` : ''),
+    ];
+  }));
 
-${htmlChevauchement()}
+const defs = []; // définitions du chevauchement, seulement si la section montre des paires
+function sectionChevauchement() {
+  const o = chevauchement;
+  if (!o) return '';
+  if (o.days < OVERLAP_MIN_DAYS) return section(TITRE_CHEVAUCHEMENT, note(esc(`Sur ${JOURS} jours. ${overlapText.notEnough(o.days)}`)));
+  defs.push(['Part en commun par jour', esc(`${overlapText.definition.replace(/^.*? : v/, 'V')} « En commun par jour » : médiane du nombre de viewers en commun.`)]);
+  if (o.pairs.some(p => p.fragile)) defs.push(['Paires fragiles', esc(overlapText.fragileRule)]);
+  if (o.pairs.some(p => p.sharedChat)) defs.push(['Chat partagé', esc(sharedChatText.note)]);
+  const fenetre = `Sur ${JOURS} jours : ${overlapText.coverage(o)}`, vues = o.pairs.slice(0, OVERLAP_PDF_PAIRS);
+  const notes = [o.pairs.length > vues.length ? overlapText.cut(o.pairs, OVERLAP_PDF_PAIRS) : '', o.excluded ? overlapText.excluded(o.excluded) : ''].filter(Boolean);
+  if (!vues.length) return section(TITRE_CHEVAUCHEMENT, [`${fenetre}.`, overlapText.none, ...notes].map(t => note(esc(t))).join(''));
+  return blocChevauchement({ fenetre, vues, max: barMax(vues), T: overlapText, chatPartage: sharedChatText.days, qui, num, pct, notes });
+}
 
-<h2>Rythme récent</h2>
-${rythmeRoster.length ? `<table><thead><tr><th>Chaîne</th><th>7 derniers jours</th><th>Jours d'avant</th><th>Écart</th></tr></thead><tbody>${rythmeRoster.map(r => `<tr><td class="name">${esc(r.c)}</td><td>${num(r.recent)}</td><td>${num(r.base)}</td><td class="${r.up ? 'up' : 'down'}">${r.up ? '↑ décolle' : '↓ ralentit'} ${(r.rel > 0 ? '+' : '−') + Math.abs(Math.round(r.rel * 100))} %</td></tr>`).join('')}</tbody></table>
-<p class="note">Viewers actifs par jour. Alerte seulement si l'écart dépasse 15 % et sort des variations habituelles de la chaîne (au moins 14 journées agrégées).</p>` : `<p class="note">Aucune chaîne du roster ne sort nettement de son rythme habituel (ou moins de 14 journées agrégées).</p>`}
+const blocRythme = rythmeRoster.length
+  ? tableau('Rythme récent', "Viewers actifs par jour. Une chaîne apparaît seulement si l'écart dépasse 15 % et sort de ses variations habituelles (au moins 14 journées agrégées).",
+    [['Chaîne', 34, 'g'], ['7 derniers jours', 22, 'fort'], ["Jours d'avant", 22], ['Écart', 22]],
+    rythmeRoster.map(r => [chaine(qui(r.c)), num(r.recent), num(r.base), pastille(`${r.up ? '↑ décolle' : '↓ ralentit'} ${(r.rel > 0 ? '+' : '−') + Math.abs(Math.round(r.rel * 100))} %`, r.up ? 'hausse' : 'alerte')]))
+  : section('Rythme récent', note('Aucune chaîne du roster ne sort nettement de son rythme habituel (ou moins de 14 journées agrégées).'));
 
-<h2>Où vont les viewers</h2>
-${topPaires.length ? `<table><thead><tr><th>Passage d'une chaîne à l'autre</th><th>Passages</th></tr></thead><tbody>${topPaires.map(([k, n]) => `<tr><td class="name">${esc(k)}</td><td>${num(n)}</td></tr>`).join('')}</tbody></table>` : `<p class="note">Aucun passage mesuré entre chaînes du roster sur la période.</p>`}
-${topAilleurs.length ? `<p class="note"><b>Vers des chaînes hors ${portee ? `des ${chaines.length} chaînes de ce rapport` : 'du roster'}</b> (les mieux suivies) : ${topAilleurs.map(([c, n]) => `${esc(c)} (${num(n)})`).join(', ')}.</p>` : ''}
-<p class="note"><b>Passage</b> : un viewer actif qui écrit chez une autre chaîne suivie moins de 3 h après avoir écrit sur la première. C'est un mouvement observé, pas une cause. ${esc(NOTE_PASSAGES)}</p>
+const ailleurs = topAilleurs.length ? note(`<b>Vers des chaînes hors ${portee ? `des ${chaines.length} chaînes de ce rapport` : 'du roster'}</b> (les mieux suivies) : ${topAilleurs.map(([c, n]) => `${esc(c)} (${num(n)})`).join(', ')}.`) : '';
+const blocPassages = topPaires.length
+  ? tableau('Où vont les viewers', '', [["Passage d'une chaîne à l'autre", 70, 'g'], ['Passages', 30, 'fort']], topPaires.map(([k, n]) => [trajet(...k.split(' → ').map(qui)), num(n)]), ailleurs)
+  : section('Où vont les viewers', note('Aucun passage mesuré entre chaînes du roster sur la période.') + ailleurs);
 
-<div class="bloc"><h2>Ce que ce rapport ne mesure pas</h2>
-<p class="note">Les <b>viewers actifs</b> sont les personnes qui ont écrit au moins un message : les spectateurs silencieux ne sont pas visibles. Ce rapport ne contient ni revenus, ni sponsors, ni démographie, ni indicateur de brand safety, ni prédiction : ces données ne sont pas collectées.</p>
-<footer><b>Données pseudonymisées.</b> Les pseudos sont remplacés par une empreinte (SHA-256 salée) avant d'être enregistrés ; le texte des messages n'est jamais conservé. Aucun pseudo n'apparaît dans ce rapport. Généré par Overlap le ${esc(fmtJour(aujourdhui))}.</footer></div>
-</body></html>`;
+const blocs = [
+  avertissement && avis(`${avertissement} Non comptées : ${laissees.join(', ')}.`),
+  court && avis(`Données encore courtes : ${joursCouverts} journée${pl(joursCouverts)} agrégée${pl(joursCouverts)} sur ${JOURS}. Les chiffres de viewers actifs uniques ne couvrent que ce qui a été collecté ; ne pas les lire comme un mois complet.`),
+  taillesIllisibles && avis(taillesIllisibles),
+  blocDetail, sectionChevauchement(), blocRythme, blocPassages,
+  encadre('Comment lire ce rapport', [
+    ['Net Reach', 'Chaque viewer actif est compté une seule fois, quel que soit le nombre de chaînes du roster où il a écrit.'],
+    ['Cannibalisation', "Part de l'audience brute en doublon (1 − Net Reach ÷ audience brute). Plus elle est basse, plus les chaînes se complètent."],
+    ['Des estimations', 'Net Reach, audience brute et cannibalisation sont estimés (HyperLogLog, erreur type 2,3 % en général, un peu plus entre 4 000 et 6 000, la cannibalisation à ± 3 points environ), sans conserver aucun pseudo. « — » dans la colonne des viewers actifs uniques : aucune estimation pour cette chaîne.'],
+    ['Viewers moy. (moyenne des jours)', 'Moyenne des viewers moyens des jours où la chaîne était en live ; un jour court pèse autant qu’un long.'],
+    ['Heures avec messages', `${DEF_HEURES[0].toUpperCase()}${DEF_HEURES.slice(1)}.`],
+    ['Fidélité', `Score sur 100 : part des personnes-jours de viewers actifs qui ne partent pas écrire chez une autre chaîne suivie dans les 3 h (une personne qui écrit 3 jours compte 3 fois). Elle décrit le comportement du chat, pas la cause d'un départ. Journées avant le 27/11 : score approximatif. « — » : moins de ${STICKY_MIN} personnes-jours de viewers actifs.`],
+    ['Fidélité : à quoi elle est comparée', `« Quart haut » ou « quart bas » la situe parmi des chaînes suivies de taille voisine (les ${VOISINES} les plus proches en viewers actifs uniques sur 30 jours, si au moins ${NET_MIN} ont ${STICKY_MIN} personnes-jours de viewers actifs sur la période), sinon parmi l'ensemble du réseau suivi. Comparer des chaînes de tailles différentes reste approximatif. ${esc(groupesFidelite)}`],
+    ...defs,
+    ['Passage', `Un viewer actif qui écrit chez une autre chaîne suivie moins de 3 h après avoir écrit sur la première. C'est un mouvement observé, pas une cause. ${esc(NOTE_PASSAGES)}`],
+  ]),
+  encadre('Ce que ce rapport ne mesure pas', [
+    ['Les spectateurs silencieux', 'Les viewers actifs sont les personnes qui ont écrit au moins un message : les autres ne sont pas visibles.'],
+    ["Ce qui n'est pas collecté", 'Ni revenus, ni sponsors, ni démographie, ni indicateur de brand safety, ni prédiction.'],
+  ], prive(fmtJour(aujourdhui))),
+];
+
+const corps = rapport({
+  titre: "Rapport mensuel d'audience",
+  sous: `${titre}${roster.description ? ` · ${roster.description}` : ''}`,
+  puces: [`${d0} → ${moins(aujourdhui, 1)}`, portee || `${chaines.length} chaîne${pl(chaines.length)}`],
+  court: `Rapport mensuel · ${titre}`, date: fmtJour(aujourdhui), illustration: ['scene'],
+  chiffres: [
+    kpi('beans', 'Net Reach', est + num(net), 'viewers actifs uniques' + (portee ? ` · ${portee}` : '')),
+    kpi('somme', 'Audience brute', est + num(brut), 'somme des chaînes'),
+    kpi('double', 'Cannibalisation', brut ? estimatedDup(cannibal) : '—', `audience en doublon · ${DUP_MARGIN}`),
+    kpi('chrono', 'Jours couverts', num(joursCouverts), `sur ${JOURS} demandés`),
+  ],
+  blocs, images: IMAGES,
+});
+
+// La page se range en pages à son chargement, d'un seul trait : Chrome sans fenêtre imprime juste après.
+const html = `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Rapport ${esc(titre)}</title><style>${feuille(POLICES)}</style></head><body>${corps}${[0, 1, 2].map(i => `<img class="forme" src="${rendu(`planete-corps${i}`)}" alt="" hidden>`).join('')}
+<script>
+${argile}
+${paginer}
+${composer}
+addEventListener('load', () => composer(document, [...document.querySelectorAll('.forme')], argile));
+</script></body></html>`;
 
 /* ---------- CSV (Excel en français : « ; », virgule décimale, BOM) ---------- */
 const cell = v => { const s = typeof v === 'number' ? String(Math.round(v * 10) / 10).replace('.', ',') : String(v); return /[;"\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };

@@ -1,7 +1,7 @@
 import { describe, it } from "node:test"
 import assert from "node:assert/strict"
 import {
-  cleanName, cleanPng, isSharedChat, layoutShare, pickShare, pngChunks, SHARE_BRAND, SHARE_MIN_COMMON, shareCopy, shareFileName, shareTexts, unsafeText,
+  cleanName, cleanPng, isSharedChat, layoutShare, pickShare, pngChunks, SHARE_MIN_COMMON, shareCopy, shareFileName, sharePlage, shareTexts, unsafeText,
   type MapScene, type ScenePlanet,
 } from "./share-image.ts"
 
@@ -46,7 +46,8 @@ describe("garde-fous de l'image partagée", () => {
     assert.deepEqual(s.links.map((l) => l.b), ["etoiles"]) // etoiles–ponce ne touche pas la chaîne choisie ; zerator–ponce < 10
     assert.equal(s.dropped, 1)
     assert.equal(s.orphans, 1)
-    assert.equal(shareCopy(scene(), s, NOW).subtitle, "2 chaînes : la chaîne choisie et ses voisines reliées")
+    const c = shareCopy(scene(), s, NOW)
+    assert.deepEqual([c.chip, c.context], ["2 chaînes", "la chaîne choisie et ses voisines reliées"])
   })
 
   it("2.5.1 : paire au chat partagé probable dans l'image : mention courte ; sinon rien", () => {
@@ -61,27 +62,44 @@ describe("garde-fous de l'image partagée", () => {
     const a = pickShare(scene({ focus: { kind: "paire", core: ["zerator", "etoiles"], set: ["zerator", "etoiles"] } }))
     const ca = shareCopy(scene(), a, NOW)
     assert.equal(ca.title, "zerator et etoiles")
-    assert.match(ca.subtitle, /^240 viewers actifs du chat en commun, liens depuis le 25 novembre$/)
+    assert.match(ca.context, /^240 viewers actifs du chat en commun, liens depuis le 25 novembre$/)
     const b = pickShare(scene({ focus: { kind: "paire", core: ["domingo", "antoinedaniel"], set: ["domingo", "antoinedaniel"] } }))
     const cb = shareCopy(scene(), b, NOW)
-    assert.match(cb.subtitle, /^Chat partagé/)
-    assert.doesNotMatch(cb.subtitle, /181/)
+    assert.match(cb.context, /^Chat partagé/)
+    assert.doesNotMatch(cb.context, /181/)
     assert.ok(cb.notes.some((n) => /^Pointillés : chat partagé/.test(n)))
     const c = pickShare(scene({ focus: { kind: "paire", core: ["zerator", "ponce"], set: ["zerator", "ponce"] } }))
-    assert.match(shareCopy(scene(), c, NOW).subtitle, /^Moins de 10 viewers actifs du chat en commun/)
+    assert.match(shareCopy(scene(), c, NOW).context, /^Moins de 10 viewers actifs du chat en commun/)
   })
 
   it("textes : signature, date de Paris, vocabulaire (jamais « audience »)", () => {
     const sel = pickShare(scene())
     const c = shareCopy(scene(), sel, NOW, 2)
-    assert.equal(c.brand, SHARE_BRAND)
-    assert.equal(c.stamp, "Image du 10 décembre 2026 à 14 h 32")
-    assert.equal(c.subtitle, "5 chaînes francophones en direct")
-    assert.ok(c.notes[0].startsWith("Liens de moins de 10 viewers actifs en commun non dessinés (1 ici)"))
+    assert.equal(c.stamp, "10 décembre 2026, 14 h 32")
+    assert.deepEqual([c.chip, c.context], ["5 chaînes francophones en direct", ""])
+    assert.equal(shareCopy(scene({ game: "Just Chatting" }), sel, NOW).context, "Just Chatting")
+    assert.ok(c.notes[0].startsWith("Liens de moins de 10 viewers actifs en commun non dessinés (1\u00a0ici)"))
     assert.ok(c.notes.includes("2 noms omis faute de place."))
     const all = shareTexts(c, layoutShare(scene(), sel, { x: 0, y: 0, w: 1500, h: 700 }, measure, 20))
     assert.ok(all.every((t) => !/audience/i.test(t)))
     assert.ok(all.some((t) => /viewers actifs du chat en commun/.test(t)))
+  })
+
+  it("légende : les seuls signes que l'image montre", () => {
+    const signes = (s: MapScene) => shareCopy(s, pickShare(s), NOW).legend.map((l) => l.sign)
+    assert.deepEqual(signes(scene()), ["taille", "trait", "partage", "halo"])
+    assert.deepEqual(signes(scene({ links: [], planets: [P("ponce", 1, 1, 400, { live: false })], rings: ["ponce", "absente"] })), ["taille", "anneau", "voile"])
+    assert.deepEqual(signes(scene({ links: [], planets: [P("ponce", 1, 1, 400)], rings: ["absente"] })), ["taille"])
+    const trait = shareCopy(scene(), pickShare(scene()), NOW).legend[1]
+    assert.match(trait.text, /en commun depuis le 25 novembre ; plus épais, plus grande part de la plus petite des deux$/)
+  })
+
+  it("plage de journées en toutes lettres", () => {
+    assert.equal(sharePlage("2026-12-13", "2026-12-24"), "du 13 au 24 décembre")
+    assert.equal(sharePlage("2026-11-28", "2026-12-09"), "du 28 novembre au 9 décembre")
+    assert.equal(sharePlage("2026-12-28", "2027-01-05"), "du 28 décembre 2026 au 5 janvier 2027")
+    assert.equal(sharePlage("2026-12-09", "2026-12-09"), "le 9 décembre")
+    for (const [a, b] of [[null, null], ["2026-12-09", null], ["hier", "2026-12-09"]] as const) assert.equal(sharePlage(a, b), "")
   })
 
   it("nom de fichier neutre, jour de Paris", () => {
@@ -98,7 +116,7 @@ describe("rien qui mène à la base ni au PC", () => {
     for (const t of [URL, "abcdefghij.supabase.co", PAGE, "C:\\Users\\Bob", "/Users/bob/x", "http://localhost:5173/?demo", KEY, "voir www.exemple", "twitch-overlap.html", "x-board-code"])
       assert.equal(unsafeText(["ok", t]), t, t)
     assert.equal(unsafeText(["ok", `code : ${CODE}`], [CODE]), `code : ${CODE}`)
-    assert.equal(unsafeText(["Ma constellation : zerator, etoiles et ponce", "Trait : viewers actifs du chat en commun.", "Image du 10 décembre 2026 à 14 h 32"], [CODE, URL, KEY, PAGE]), null)
+    assert.equal(unsafeText(["Ma constellation : zerator, etoiles et ponce", "Trait : viewers actifs du chat en commun.", "10 décembre 2026, 14 h 32"], [CODE, URL, KEY, PAGE]), null)
   })
 
   it("aucun de ces textes ne peut entrer dans l'image, même glissé dans un nom de chaîne ou un filtre", () => {
@@ -153,6 +171,19 @@ describe("disposition de l'image", () => {
       const a = l.planets[i], b = l.planets[j]
       assert.ok(Math.hypot(a.x - b.x, a.y - b.y) >= a.r + b.r, `${a.name} / ${b.name}`)
     }
+  })
+
+  it("anneau d'or gardé, bouts évités par les noms ; un nom omis laisse l'initiale à sa planète", () => {
+    const s = scene({ rings: ["zerator"] })
+    const l = layoutShare(s, pickShare(s), { x: 0, y: 0, w: 1500, h: 700 }, measure, 20)
+    assert.deepEqual(l.planets.filter((p) => p.ring).map((p) => p.name), ["zerator"])
+    const z = l.planets.find((p) => p.ring)!
+    for (const [x, y] of [[z.x - z.r * 1.3, z.y + z.r * 0.3], [z.x + z.r * 1.3, z.y - z.r * 0.3]])
+      assert.ok(l.labels.every((b) => Math.abs(b.x - x) > b.w / 2 || Math.abs(b.y - y) > b.h / 2))
+    const large = layoutShare(s, pickShare(s), { x: 0, y: 0, w: 1500, h: 700 }, () => 2000, 20) // aucun nom ne tient
+    assert.equal(large.hidden, 5)
+    assert.ok(large.planets.every((p) => p.unnamed))
+    assert.ok(l.planets.every((p) => p.unnamed === !l.labels.some((b) => b.text === p.name)))
   })
 
   it("une paire seule ne grossit pas au-delà de 90 px de rayon", () => {

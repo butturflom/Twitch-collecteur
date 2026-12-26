@@ -5,6 +5,7 @@
 // window.planetInner (av()). La Carte a ses figurines (playful/planete-carte.ts). Chaque planète est UNE image tirée d'un cache de compositions.
 // Une composition est faite une fois, par petites tranches ; quand elle est prête, seules les images concernées sont remplacées.
 
+import { hash } from "./argile.mjs"
 import { PLANETE } from "./jetons.ts"
 
 declare global {
@@ -23,11 +24,6 @@ declare global {
 const RES = 160 // côté des images
 const HALF = 1.2 // demi-largeur de l'image, en rayons de planète
 
-export const hash = (s: string) => {
-  let h = 2166136261
-  for (const ch of s) h = Math.imul(h ^ ch.charCodeAt(0), 16777619)
-  return h >>> 0
-}
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!)
 const borne = (x: number, max = 1) => (x < 0 ? 0 : x > max ? max : x)
 
@@ -87,11 +83,6 @@ function composer(ph: HTMLImageElement | null, color: string, lettre: string): H
   const [c, x] = toile()
   peindre(x, RES / 2, RES / 2, RES / (2 * HALF), color, ph, lettre)
   return c
-}
-
-/** Planète d'une chaîne sur une toile quelconque, sans photo : sphère à sa couleur et son initiale (image « Partager cette vue », 2.4.0). */
-export function drawPlanet(x: CanvasRenderingContext2D, cx: number, cy: number, r: number, color: string, lettre: string) {
-  peindre(x, cx, cy, r, planetColor(lettre, color), null, lettre)
 }
 
 /** La sphère (et la photo si elle est là) de centre (mx, my) et de rayon r. */

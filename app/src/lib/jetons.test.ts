@@ -1,10 +1,10 @@
-// Couche de jetons (OPT-T4) : parité entre index.css et jetons.ts (RG04), alias résolus et sans cycle (RG02), thème clair
+// Couche de jetons (OPT-T4) : alias résolus et sans cycle (RG02), couleurs du canvas dans jetons.ts seulement (RG04), thème clair
 // au choix de l'utilisateur, sombre au départ (D25-10).
 import { describe, it } from "node:test"
 import assert from "node:assert/strict"
 import { readdirSync, readFileSync } from "node:fs"
 import path from "node:path"
-import { PLANETE, RAPPORT, ROLES } from "./jetons.ts"
+import { PLANETE } from "./jetons.ts"
 import { lireTheme, resoudreTheme, THEME_PAR_DEFAUT } from "./theme.ts"
 
 const racine = path.resolve(import.meta.dirname, "..", "..", "..")
@@ -28,12 +28,8 @@ function resoudre(v: Map<string, string>, nom: string, vus: string[] = []): stri
 
 const sombre = variables(lire("app/src/legacy/legacy.css"), lire("app/src/index.css"))
 const clair = new Map([...sombre, ...variables(lire("app/src/themes/clair-candidat.css"))])
-const kebab = (k: string) => "--" + k.replace(/[A-Z]/g, (c) => "-" + c.toLowerCase())
 
 describe("jetons", () => {
-  it("les rôles de jetons.ts ont les valeurs sombres d'index.css", () => {
-    for (const [k, val] of Object.entries(ROLES)) assert.equal(resoudre(sombre, kebab(k)), val, k)
-  })
   it("chaque alias se résout, sans cycle, dans les deux thèmes", () => {
     for (const v of [sombre, clair]) for (const nom of v.keys()) resoudre(v, nom)
   })
@@ -54,15 +50,14 @@ describe("jetons", () => {
     const fichiers = readdirSync(path.join(racine, "app/src"), { recursive: true, encoding: "utf8" }).filter((f) => /\.(tsx?|css|js)$/.test(f) && !f.endsWith(".test.ts"))
     for (const f of fichiers) for (const m of lire("app/src/" + f).matchAll(/var\((--pi-[\w-]+)\)/g)) assert.ok(definis.has(m[1]), `${m[1]} (${f})`)
   })
-  it("le rapport mensuel garde les couleurs des rapports de l'application", () => {
-    const style = lire("scripts/rapport-mensuel.mjs").match(/<style>([\s\S]*?)<\/style>/)![1]
-    const connues = new Set<string>(Object.values(RAPPORT))
-    const lues = style.match(/#[0-9a-fA-F]{3,8}\b|rgba?\([^)]*\)/g)!
-    assert.ok(lues.length > 20)
-    for (const c of lues) assert.ok(connues.has(c), `couleur inconnue de RAPPORT : ${c}`)
+  it("le rapport mensuel n'a pas de style à lui : celui des rapports de l'application, et les couleurs de chaînes de l'écran", () => {
+    const script = lire("scripts/rapport-mensuel.mjs")
+    assert.deepEqual([...script.matchAll(/<style>([\s\S]*?)<\/style>/g)].map((m) => m[1]), ["${feuille(POLICES)}"])
+    const legacy = lire("app/src/legacy/legacy.js"), pal = legacy.match(/^const PAL=\[(.*?)\]/m)![1], autre = legacy.match(/^const OTHER='(.*?)'/m)![1]
+    assert.deepEqual(script.match(/#[0-9a-fA-F]{6}\b/g), [...pal.matchAll(/#\w+/g)].map((m) => m[0]).concat(autre))
   })
-  it("planet.ts, galaxy.tsx, share-dialog.tsx et report.ts n'écrivent plus de couleur", () => {
-    for (const f of ["lib/planet.ts", "components/map/galaxy.tsx", "components/shared/share-dialog.tsx", "lib/report.ts"]) {
+  it("planet.ts, galaxy.tsx, les images de partage et report.ts n'écrivent plus de couleur", () => {
+    for (const f of ["lib/planet.ts", "components/map/galaxy.tsx", "components/shared/share-dialog.tsx", "components/shared/share-canvas.ts", "components/map/share-view.tsx", "components/rosters/share-roster.ts", "components/compare/share-versus.ts", "lib/report.ts"]) {
       const code = sansCommentaires(lire("app/src/" + f)).replace(/^\s*\/\/.*$/gm, "").replace(/(bg|text)-\[#\w+\]/g, "")
       assert.deepEqual(code.match(/["'` :(]#[0-9a-fA-F]{6}\b|rgba?\(\d[^)]*\)/g), null, f)
     }
