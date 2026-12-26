@@ -1374,3 +1374,10 @@ Les chemins entre les planètes de la carte des migrations deviennent plus discr
 - **Nombres** plus petits, sans contour coloré.
 - **Personnages** plus petits, deux au plus par trajet au lieu de quatre.
 - **Au survol**, le trajet s'épaissit et les autres s'effacent, comme avant.
+
+## Tableau de bord 2.24.0 (26/12/2026)
+
+Prépare les places d'écoute tournantes (D26-11, ticket 3). Rien ne change à l'écran tant que le collecteur ne fait pas tourner les places. Collecteur inchangé. `schema.sql` n'est pas à rejouer : ses parties nouvelles (`ecoute_pause`, `ingest`, `cleanup`, `daily_coverage`) sont déjà en base.
+
+- **Couverture d'écoute** : le temps où une chaîne hors ligne n'est pas écoutée exprès ne compte plus comme un manque. Un live entièrement écouté donne 100 %, une panne pendant le live reste signalée.
+- **Base** : table `ecoute_pause` (périodes de pause, 60 jours, aucune identité) et colonne `paused_s` dans `daily_coverage`.

@@ -344,6 +344,16 @@ describe("couverture d'écoute (étude, §10)", () => {
     assert.equal(r.has("2026-12-03"), false)
     assert.equal(couverture(null).size, 0)
   })
+  it("pause voulue (chaîne hors ligne) : sort de la durée, une vraie panne reste visible", () => {
+    const chans = [{ c: "a", added }, { c: "b", added }], d = "2026-12-02"
+    // a : live de 4 h entièrement écouté ; b : en pause toute la journée
+    const juste = couverture({ rows: [{ d, c: "a", listened_s: 14400, paused_s: 72000 }, { d, c: "b", listened_s: 0, paused_s: 86400 }], chans })
+    assert.equal(juste.get(d), 1)
+    // même journée, mais 2 h du live manquent
+    assert.equal(couverture({ rows: [{ d, c: "a", listened_s: 7200, paused_s: 72000 }, { d, c: "b", listened_s: 0, paused_s: 86400 }], chans }).get(d), 0.5)
+    // toutes en pause : journée inconnue, pas zéro
+    assert.equal(couverture({ rows: [{ d, c: "a", listened_s: 0, paused_s: 86400 }], chans: [chans[0]] }).size, 0)
+  })
   it("phrase : seulement les journées montrées, lacunaires puis partielles ; vide si tout est complet", () => {
     const c = new Map([["2026-12-01", 0.99], ["2026-12-02", 0.88], ["2026-12-03", 0.44], ["2026-12-04", 0.7996], ["2026-12-05", 0.1]])
     const jours = ["2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04"]

@@ -3738,7 +3738,7 @@ window.networkHistory = networkHistory
 async function dailyCoverage(days,c){
   if(!isCloud())return null;
   const today=dayKey(Date.now()),d0=new Date(Date.parse(today+'T00:00:00Z')-days*DAY).toISOString().slice(0,10),un=c?'&c=eq.'+encodeURIComponent(c):'';
-  try{const [rows,chans]=await Promise.all([allRows('daily_coverage?select=d,c,listened_s&d=gte.'+d0+'&d=lt.'+today+un+'&order=d.asc,c.asc'),allRows('channels?select=c,added'+un+'&order=c.asc')]);
+  try{const [rows,chans]=await Promise.all([allRows('daily_coverage?select=*&d=gte.'+d0+'&d=lt.'+today+un+'&order=d.asc,c.asc'),allRows('channels?select=c,added'+un+'&order=c.asc')]);
     return {rows,chans:chans.map(x=>({c:x.c,added:+x.added}))}}
   catch(e){if(/PGRST205|42P01|Supabase 404/.test(e.message))return null;throw e}}
 window.dailyCoverage = dailyCoverage
