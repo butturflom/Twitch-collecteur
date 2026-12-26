@@ -1,26 +1,28 @@
-// « Par chaîne » → Historique : l'évolution jour par jour d'une chaîne sur 30 ou 90 jours, lue dans les rollups quotidiens
-// (fonction SQL channel_history, voir schema.sql). Les présences brutes ne gardent qu'un jour : seuls ces agrégats remontent plus loin.
-// Une seule lecture (useHistory, dans channel.tsx) sert trois blocs : les mini-barres des chiffres clés, l'historique (onglet Courbes) et
-// les passages vers et depuis les autres chaînes (onglet Voisinage). La durée 30 / 90 jours est la même partout.
+// « Par chaîne » → Historique : l'évolution d'une chaîne sur la période choisie (« Aujourd'hui » : les 7 derniers jours), au pas de la
+// période (jour, semaine, mois). Les journées terminées viennent des résumés quotidiens (fonction SQL channel_history, voir schema.sql),
+// la journée en cours de ce que la page a relevé (d.hist, renderChannel dans legacy.js).
+// Une seule lecture (useHistory, dans channel.tsx) sert trois blocs : l'historique (onglet Courbes), les passages vers et depuis les
+// autres chaînes (onglet Voisinage, quand ceux de la période ne sont pas lus) et, faute de mieux, les mini-barres des chiffres clés.
 import { useEffect, useMemo, useState, type ReactNode } from "react"
 import { fmt } from "@/lib/format"
 import { journeesLacunaires, partEcoutee, type Couvertures } from "@/lib/couverture"
-import { addDays } from "@/lib/rollup-memo"
+import { moyennesParJour, PAS_DIT, parTranche, rangDe, tranches, type Tranche } from "@/lib/periodes"
+import { dayKey } from "@/lib/time"
 import { Info, nb, pluriel, Titre } from "@/playful/briques"
-import { Courbe, ValeursJours, zonesJours, type Trace } from "@/playful/courbes"
+import { Courbe, Valeurs, type Decoupe, type Trace } from "@/playful/courbes"
 import { NoteEcoute, useCouverture } from "@/playful/ecoute"
 import type { NomIcone } from "@/playful/icones"
 import { Graphe } from "./courbes"
-import { BaseAJour, Duree, Echec, Lecture, Rangs, type Days } from "./listes"
+import { BaseAJour, Echec, Lecture, Rangs } from "./listes"
 import { Sticky } from "./sticky"
-import type { ChannelHistory, HistoryDay, HistoryRoute, PeriodReach } from "@/legacy/bridge"
+import type { ChannelHist, ChannelHistory, HistoryDay, HistoryRoute, LineSpec, PeriodReach } from "@/legacy/bridge"
 
 export type HistoryState = { s: "loading" } | { s: "none" } | { s: "error"; msg: string } | { s: "ok"; h: ChannelHistory }
 
-const at = (d: string) => Date.parse(d + "T12:00:00") // midi du jour (heure locale) : le point tombe au milieu de sa journée
+const at = (d: string) => Date.parse(d + "T12:00:00") // midi du jour (heure locale)
 
 /** La lecture de l'historique et des viewers uniques de la période, pour une chaîne et une durée. */
-export function useHistory(ch: string, days: Days) {
+export function useHistory(ch: string, days: number) {
   const [st, setSt] = useState<HistoryState>({ s: "loading" })
   const [uniq, setUniq] = useState<PeriodReach | null>(null) // viewers uniques sur la période (esquisses HyperLogLog)
 
@@ -46,69 +48,129 @@ export function useHistory(ch: string, days: Days) {
   return { st, uniq }
 }
 
-/** États communs aux deux blocs : lecture en cours, base pas à jour, erreur, aucune journée. null : les données sont là. */
+/** États communs aux deux blocs : lecture en cours, base pas à jour, erreur. null : la base a répondu. */
 function etat(st: HistoryState, quoi: string) {
   if (st.s === "loading") return <Lecture>Lecture {quoi}…</Lecture>
   if (st.s === "none") return <BaseAJour>L’historique demande</BaseAJour>
   if (st.s === "error") return <Echec titre="L’historique n’a pas pu être lu." msg={st.msg} />
-  if (st.h.days.length === 0) return <p className="pi-expl">Aucune journée agrégée pour cette chaîne. Les agrégats se calculent chaque nuit pour la veille.</p>
   return null
 }
 
-type Mesure = "peak" | "avg" | "chatters"
-interface Serie { nom: string; cle: Mesure; or?: boolean }
+/** Une journée de la chaîne. avg : la moyenne des viewers de la journée ; snaps, vsum : ses relevés en live, quand ils sont connus. */
+interface Jour { d: string; chatters: number; peak: number; avg: number; snaps: number | null; vsum: number | null }
 
-/** Une courbe par jour. Une journée absente des résumés, ou sans aucun viewer relevé, est un trou qui dit pourquoi, jamais un zéro. */
-function ParJour({ titre, icone, info, days, series, viewers, ecoute }: { titre: string; icone: NomIcone; info: ReactNode; days: HistoryDay[]; series: Serie[]; /** part écoutée par journée : le chat seulement, les viewers viennent de l'API */ ecoute?: Couvertures; /** les viewers viennent des relevés Twitch : 0 veut dire « aucun relevé » */ viewers?: boolean }) {
-  const { jours, traces, trous } = useMemo(() => {
-    const par = new Map(days.map((x) => [x.d, x])), cal: string[] = []
-    for (let x = days[0].d; x <= days[days.length - 1].d; x = addDays(x, 1)) cal.push(x)
-    const jours = cal.map(at), lu = new Map(cal.map((x, i) => [jours[i], par.get(x)]))
-    const traces: Trace[] = series.map((s) => ({ nom: s.nom, or: s.or, pts: jours.map((t) => { const x = lu.get(t); return [t, !x || (viewers && !x.peak) ? null : x[s.cle]] }) }))
-    return { jours, traces, trous: zonesJours(jours, (t) => { const x = lu.get(t); return !x ? "pas de données" : viewers && !x.peak ? "aucun viewer relevé" : null }) }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- `series` et `viewers` sont fixes pour un même titre
-  }, [days])
-  if (days.length === 1) return ( // une droite entre deux points du même jour ressemblerait à une tendance : un repère par série
-    <div role="region" aria-label={titre} className="pi-carte pi-bloc">
-      <Titre icone={icone} info={info}>{titre}</Titre>
-      <p className="pi-expl">Une seule journée complète ({new Date(at(days[0].d)).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" })}) : pas de courbe, il faut au moins deux journées pour voir une évolution.</p>
-      <ul className="pi-un">{series.map((s) => <li key={s.cle}><i className="pi-pt" data-or={s.or ? "" : undefined} />{s.nom}<b>{nb(fmt(days[0][s.cle]))}</b></li>)}</ul>
-    </div>
-  )
-  const incomplets = ecoute && new Map(journeesLacunaires(ecoute, days.map((x) => x.d)).map((d) => [at(d), `écoute ${partEcoutee(ecoute.get(d)!)}`]))
+/** Les journées de la période : celles de la base, puis celles que la page a relevées et que la base n'a pas encore résumées. */
+export function journees(h: HistoryDay[], hist: ChannelHist): Jour[] {
+  const par = new Map<string, Jour>(h.filter((x) => x.d >= hist.d0).map((x) => [x.d, { d: x.d, chatters: x.chatters, peak: x.peak, avg: x.avg, snaps: null, vsum: null }]))
+  for (const j of hist.jours) {
+    if (j.d < hist.d0) continue
+    const o = par.get(j.d)
+    if (o) { o.snaps = j.snaps; o.vsum = j.vsum }
+    else par.set(j.d, { d: j.d, chatters: j.chatters, peak: j.peak, avg: j.snaps ? (j.vsum ?? 0) / j.snaps : 0, snaps: j.snaps, vsum: j.vsum })
+  }
+  return [...par.values()].sort((a, b) => a.d.localeCompare(b.d))
+}
+
+/** L'axe de la période : sept journées toujours sur 7 jours ; par semaine et par mois, depuis la première journée connue. */
+function axe(jours: Jour[], hist: ChannelHist): Tranche[] {
+  const pas = hist.pas === "heure" ? "jour" : hist.pas, premier = jours[0]?.d ?? hist.d0
+  return tranches(pas, pas !== "jour" && premier > hist.d0 ? premier : hist.d0, dayKey(Date.now()))
+}
+
+interface Serie { nom: string; or?: boolean; v: (number | null)[]; notes: string[] }
+const UNITE = { jour: "jour", semaine: "semaine", mois: "mois" } as const
+
+/** Une courbe de la période. Une tranche sans journée résumée, ou sans aucun viewer relevé, est un trou qui le dit, jamais un zéro. */
+function CourbeDe({ titre, icone, info, pas, T, series, vide, incomplets }: { titre: string; icone: NomIcone; info: ReactNode; pas: keyof typeof UNITE; T: Tranche[]; series: Serie[]; /** pourquoi une tranche n'a pas de valeur */ vide: string[]; incomplets?: ReadonlyMap<number, string> }) {
+  const decoupe: Decoupe = { unite: pas, T: T.map((t, i) => ({ court: t.court, long: t.long, vide: vide[i], encours: pas === "jour" && i === T.length - 1 })) }
+  const traces: Trace[] = series.map((s) => ({ nom: s.nom, or: s.or, pts: s.v.map((v, i): [number, number | null] => [i, v]), notes: s.notes }))
+  const spec: LineSpec = { series: traces.map((s, k) => ({ name: s.nom, c: "", color: "", pts: s.pts, notes: series[k].notes.map((n, i) => [n, incomplets?.get(i)].filter(Boolean).join(" · ")) })), unit: "", pct: false, yFloor: 0, gaps: [], height: 190, pas: decoupe }
   const plein = traces.some((s) => s.pts.some((p) => p[1] != null))
   return (
-    <Graphe titre={titre} icone={icone} info={info} tableau={plein && <ValeursJours traces={traces} label={titre} incomplets={incomplets} />}>
-      <Courbe jours incomplets={incomplets} label={titre} traces={traces} zones={trous} domaine={[jours[0], jours[jours.length - 1]]} vide="Aucun viewer relevé sur ces journées." />
+    <Graphe titre={titre} icone={icone} info={info} tableau={plein && <Valeurs spec={spec} label={titre} />}>
+      <Courbe incomplets={incomplets} label={titre} traces={traces} pas={decoupe} trou="pas de données" vide="Aucun viewer relevé sur ces journées." />
     </Graphe>
   )
 }
 
-export function History({ ch, chans, days, setDays, st, uniq }: { ch: string; chans?: string[]; days: Days; setDays: (d: Days) => void } & ReturnType<typeof useHistory>) {
-  const attente = etat(st, "de l’historique"), ecoute = useCouverture(days, ch)
+/** Les deux courbes de la période : viewers (pic et moyenne) et viewers actifs. */
+function Courbes({ jours, hist, ecoute }: { jours: Jour[]; hist: ChannelHist; /** part écoutée par journée : le chat seulement, les viewers viennent de l'API */ ecoute: Couvertures }) {
+  const pas = hist.pas === "heure" ? "jour" : hist.pas, auj = dayKey(Date.now()), par = pas === "jour" ? "" : pas === "semaine" ? "chaque semaine" : "chaque mois"
+  const { T, viewers, actifs, videV, videA, incomplets } = useMemo(() => {
+    const T = axe(jours, hist)
+    const connu = parTranche(T, jours, (g) => g.length)
+    const enDirect = (g: Jour[]) => g.filter((x) => x.peak > 0)
+    const pic = parTranche(T, jours, (g) => enDirect(g).reduce((a, x) => Math.max(a, x.peak), 0) || null)
+    // la moyenne pondérée par les relevés quand on les a tous, sinon la moyenne des moyennes des journées
+    const moy = parTranche(T, jours, (g) => {
+      const l = enDirect(g)
+      if (!l.length) return null
+      if (l.every((x) => x.snaps)) return l.reduce((s, x) => s + x.vsum!, 0) / l.reduce((s, x) => s + x.snaps!, 0)
+      return l.reduce((s, x) => s + x.avg, 0) / l.length
+    })
+    const act = moyennesParJour(T, new Map(jours.map((x) => [x.d, x.chatters])), jours.map((x) => x.d), dayKey(Date.now()))
+    // journées mal écoutées : dites pour la tranche qui les contient
+    const bas = journeesLacunaires(ecoute, jours.map((x) => x.d)), incomplets = new Map<number, string>()
+    T.forEach((_, i) => {
+      const l = bas.filter((d) => rangDe(T, d) === i)
+      if (l.length) incomplets.set(i, T[i].de === T[i].a ? `écoute ${partEcoutee(ecoute.get(l[0])!)}` : `${l.length} ${pluriel(l.length, "journée écoutée", "journées écoutées")} à moins de 80\u00a0%`)
+    })
+    const viewers: Serie[] = [{ nom: "Pic", v: pic, notes: T.map(() => "") }, { nom: "Moyenne", or: true, v: moy, notes: T.map(() => "") }]
+    const actifs: Serie[] = [{ nom: "Viewers actifs", v: act.map((x) => (x.v == null ? null : Math.round(x.v))), notes: act.map((x, i) => (x.v == null ? "" : x.enCours ? "aujourd’hui, en cours" : T[i].de === T[i].a ? "" : `moyenne de ${x.n} ${pluriel(x.n, "journée")}`)) }]
+    return { T, viewers, actifs, videV: connu.map((n) => (n ? "aucun viewer relevé" : "pas de données")), videA: connu.map(() => "pas de données"), incomplets }
+  }, [jours, hist, ecoute])
+
+  if (jours.length === 1) { // une droite entre deux points du même jour ressemblerait à une tendance : des nombres
+    const j = jours[0]
+    return (
+      <>
+        {[{ titre: "Viewers", icone: "barres" as const, l: [["Pic", j.peak, false], ["Moyenne", j.avg, true]] as const }, { titre: "Viewers actifs", icone: "gens" as const, l: [["Viewers actifs", j.chatters, false]] as const }].map((c) => (
+          <div key={c.titre} role="region" aria-label={c.titre} className="pi-carte pi-bloc">
+            <Titre icone={c.icone}>{c.titre}</Titre>
+            <p className="pi-expl">Une seule journée connue ({j.d === auj ? "aujourd’hui, en cours" : new Date(at(j.d)).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" })}) : pas de courbe, il faut au moins deux journées pour voir une évolution.</p>
+            <ul className="pi-un">{c.l.map(([nom, v, or]) => <li key={nom}><i className="pi-pt" data-or={or ? "" : undefined} />{nom}<b>{nb(v ? fmt(v) : "—")}</b></li>)}</ul>
+          </div>
+        ))}
+      </>
+    )
+  }
+  const titreV = `Viewers par ${UNITE[pas]}`, titreA = pas === "jour" ? "Viewers actifs par jour" : "Viewers actifs par jour, en moyenne"
+  return (
+    <>
+      <CourbeDe titre={titreV} icone="barres" pas={pas} T={T} series={viewers} vide={videV}
+        info={<>
+          <Info titre={titreV} label="Définition : viewers"><p>{pas === "jour" ? "Pic et moyenne de chaque journée" : `Pic le plus haut et moyenne des viewers de ${par}`}, dans les relevés de l’API Twitch pendant les lives.</p></Info>
+          {jours.length > 1 && <ul className="pi-lgr"><li><i className="pi-pt" />pic</li><li><i className="pi-pt" data-or="" />moyenne</li></ul>}
+        </>} />
+      <CourbeDe titre={titreA} icone="gens" pas={pas} T={T} series={actifs} vide={videA} incomplets={incomplets}
+        info={<Info titre={titreA} label="Définition : viewers actifs"><p>{pas === "jour" ? "Personnes différentes qui ont écrit au moins un message ce jour-là." : `Personnes différentes qui ont écrit au moins un message un jour donné, en moyenne par journée terminée de ${par}.`}</p></Info>} />
+    </>
+  )
+}
+
+export function History({ ch, chans, hist, st, uniq }: { ch: string; chans?: string[]; hist: ChannelHist } & ReturnType<typeof useHistory>) {
+  const n = hist.auj ? 7 : hist.days, ecoute = useCouverture(n, ch)
+  const jours = useMemo(() => (st.s === "ok" ? journees(st.h.days, hist) : []), [st, hist])
+  const attente = etat(st, "de l’historique") ?? (jours.length ? null : <p className="pi-expl">Aucune journée connue pour cette chaîne sur la période. Les résumés se calculent chaque nuit pour la veille.</p>)
   return (
     <div role="region" aria-label="Historique">
       <div className="pi-his-t">
         <h2 className="pi-st">Historique</h2>
-        {st.s === "ok" && uniq && uniq.days > 0 && (
-          <p>
-            <b>≈&nbsp;{nb(fmt(uniq.net))}</b> viewers actifs uniques sur {uniq.days} {uniq.days > 1 ? "jours complets" : "jour complet"} · estimation{" "}
-            <Info titre="Viewers actifs uniques" label="Comment cette estimation est faite"><p>Estimation à ± 2,3 % en général, un peu plus entre 4 000 et 6 000. Une même personne n’est comptée qu’une fois sur toute la durée.</p></Info>
-          </p>
-        )}
-        <Duree days={days} setDays={setDays} label="Durée de l’historique" />
+        <p>
+          {hist.auj ? "les 7 derniers jours, jour par jour" : `la période choisie, ${PAS_DIT[hist.pas]}`}
+          {st.s === "ok" && uniq && uniq.days > 0 && (
+            <>
+              {" · "}<b>≈&nbsp;{nb(fmt(uniq.net))}</b> viewers actifs uniques sur {uniq.days} {uniq.days > 1 ? "journées terminées" : "journée terminée"}{" "}
+              <Info titre="Viewers actifs uniques" label="Comment cette estimation est faite"><p>Estimation à ± 2,3 % en général, un peu plus entre 4 000 et 6 000. Une même personne n’est comptée qu’une fois sur toute la durée.</p></Info>
+            </>
+          )}
+        </p>
       </div>
-      {st.s === "ok" && <NoteEcoute c={ecoute} jours={st.h.days.map((x) => x.d)} trait />}
-      {attente ? <div className="pi-carte pi-bloc pi-section">{attente}</div> : st.s === "ok" && (
+      {st.s === "ok" && <NoteEcoute c={ecoute} jours={jours.map((x) => x.d)} trait />}
+      {attente ? <div className="pi-carte pi-bloc pi-section">{attente}</div> : (
         <div className="pi-his">
-          <Sticky ch={ch} days={days} chans={chans} />
-          <ParJour titre="Viewers par jour" icone="barres" viewers days={st.h.days} series={[{ nom: "Pic", cle: "peak" }, { nom: "Moyenne", cle: "avg", or: true }]}
-            info={<>
-              <Info titre="Viewers par jour" label="Définition : viewers par jour"><p>Pic et moyenne de chaque journée, dans les relevés de l’API Twitch pendant les lives.</p></Info>
-              {st.h.days.length > 1 && <ul className="pi-lgr"><li><i className="pi-pt" />pic</li><li><i className="pi-pt" data-or="" />moyenne</li></ul>}
-            </>} />
-          <ParJour titre="Viewers actifs par jour" icone="gens" days={st.h.days} ecoute={ecoute} series={[{ nom: "Viewers actifs", cle: "chatters" }]}
-            info={<Info titre="Viewers actifs par jour" label="Définition : viewers actifs par jour"><p>Personnes différentes qui ont écrit au moins un message ce jour-là.</p></Info>} />
+          <Sticky ch={ch} hist={hist} chans={chans} />
+          <Courbes jours={jours} hist={hist} ecoute={ecoute} />
         </div>
       )}
     </div>
@@ -122,26 +184,26 @@ const Routes = ({ titre, rows, vide }: { titre: string; rows: HistoryRoute[]; vi
   </div>
 )
 
-/** Où vont ses viewers, d'où ils viennent : total des passages sur la durée choisie (onglet Voisinage). */
-export function HistoryRoutes({ days, setDays, st }: { days: Days; setDays: (d: Days) => void; st: HistoryState }) {
-  const n = st.s === "ok" ? st.h.days.length : 0
+/** Où vont ses viewers, d'où ils viennent : total des passages sur la période (onglet Voisinage). */
+export function HistoryRoutes({ hist, st }: { hist: ChannelHist; st: HistoryState }) {
+  const p = hist.passes, l = p ?? (st.s === "ok" ? { out: st.h.out, in: st.h.in, days: st.h.days.length } : null)
   return (
     <div role="region" aria-label="Arrivées et départs" className="pi-carte pi-bloc">
-      <Titre icone="trajet" fin={<Duree days={days} setDays={setDays} label="Durée des passages" />} info={
+      <Titre icone="trajet" fin={<span className="pi-unite">{hist.auj ? "les 7 derniers jours" : "sur la période choisie"}</span>} info={
         <Info titre="Arrivées et départs" label="Comment lire ces passages">
-          <p>Total des passages entre cette chaîne et chaque chaîne suivie, sur la durée choisie. Une même personne revenue plusieurs jours compte plusieurs fois.</p>
+          <p>Total des passages entre cette chaîne et chaque chaîne suivie. Une même personne revenue plusieurs jours compte plusieurs fois.</p>
           <p><b>« avec raid »</b> : un raid a eu lieu sur ce trajet ; on ne sait pas quels passages en viennent.</p>
         </Info>
-      }>Arrivées et départs</Titre>
-      {etat(st, "des passages") ?? (st.s === "ok" && (
+      } depuis={p?.label ?? ""}>Arrivées et départs</Titre>
+      {l ? (
         <>
           <div className="pi-c2">
-            <Routes titre="Où vont ses viewers" rows={st.h.out} vide="Aucun départ vers une autre chaîne suivie." />
-            <Routes titre="D’où ils viennent" rows={st.h.in} vide="Aucune arrivée depuis une autre chaîne suivie." />
+            <Routes titre="Où vont ses viewers" rows={l.out} vide="Aucun départ vers une autre chaîne suivie." />
+            <Routes titre="D’où ils viennent" rows={l.in} vide="Aucune arrivée depuis une autre chaîne suivie." />
           </div>
-          <p className="pi-note">{n} {pluriel(n, "journée agrégée", "journées agrégées")}. En passages : une même personne revenue plusieurs jours compte plusieurs fois.</p>
+          <p className="pi-note">Sur {l.days} {pluriel(l.days, "journée")}. En passages : une même personne revenue plusieurs jours compte plusieurs fois.</p>
         </>
-      ))}
+      ) : etat(st, "des passages")}
     </div>
   )
 }

@@ -1,7 +1,7 @@
 // Morceaux communs aux blocs de « Par chaîne » : nom d'une chaîne qui s'ouvre, liste à barre avec rang, états d'une lecture.
 import type { ReactNode } from "react"
 import { VITRINE } from "@/lib/mode-vitrine"
-import { Avis, Jauge, LienReglages, Seg, useApres } from "@/playful/briques"
+import { Avis, Jauge, LienReglages, useApres } from "@/playful/briques"
 import { Ic } from "@/playful/icones"
 import { Planete } from "@/playful/planete"
 import type { Who } from "@/legacy/bridge"
@@ -53,10 +53,4 @@ export const Echec = ({ titre, msg, onRetry }: { titre: string; msg?: ReactNode;
     <b>{titre}</b> {msg != null && <>Message reçu : <code>{msg}</code></>}
     {onRetry && <button type="button" className="pi-btn pi-clair pi-reessayer" onClick={onRetry}><Ic n="tourne" />Réessayer</button>}
   </Avis>
-)
-
-/** Durée de l'historique (30 ou 90 jours), la même dans les deux onglets qui le lisent. */
-export type Days = 30 | 90
-export const Duree = ({ days, setDays, label }: { days: Days; setDays: (d: Days) => void; label: string }) => (
-  <Seg className="pi-petit" label={label} value={String(days)} onChange={(k) => setDays(k === "90" ? 90 : 30)} choix={[{ k: "30", label: "30 jours" }, { k: "90", label: "90 jours" }]} />
 )

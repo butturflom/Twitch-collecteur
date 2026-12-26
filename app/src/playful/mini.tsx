@@ -19,7 +19,7 @@ export function MiniBarres({ cols, label, legende }: { cols: Journee[]; label: s
   const barres = (
     <div className="pi-viz" ref={ref}>
       {w > 0 && max > 0 && (
-        <svg viewBox={`0 0 ${w} ${h}`} role="img" aria-label={`${label}, ${legende ?? (n > 1 ? `${n} dernières journées` : vues[0].today ? "aujourd’hui" : "une journée")}`}>
+        <svg viewBox={`0 0 ${w} ${h}`} role="img" aria-label={`${label}, ${legende ?? (vues[0].nom ? "au fil de la période" : n > 1 ? `${n} dernières journées` : vues[0].today ? "aujourd’hui" : "une journée")}`}>
           <defs>
             <linearGradient id={id + "b"} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="var(--pi-barre-haut)" /><stop offset="1" stopColor="var(--pi-barre-bas)" /></linearGradient>
             <pattern id={id + "h"} width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="7" height="7" fill="var(--pi-hachure-fond)" /><rect width="3.4" height="7" fill="var(--pi-hachure-trait)" /></pattern>

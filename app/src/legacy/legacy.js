@@ -2592,6 +2592,138 @@ function liveToday(c,now=Date.now()){
   return {today,total,last:today.length?null:(all.length?all[all.length-1].v:null),
     noData:!DB.snaps.some(s=>s.t>=d0)&&!Object.values(DB.ecoute||{}).some(x=>x.e>=d0),cloud:isCloud(),
     twitchStart:cur&&cur.ongoing&&I.live&&I.since&&I.since<=cur.e?liveWhen(I.since,now):''}}
+/* ---------- Par chaîne sur la période (2.21.0) ----------
+   Même règle que le reste : résumés des journées terminées, plus la journée en cours tirée du détail sous la même forme. Chaque fonction
+   rend null quand il faut garder le détail (« Aujourd'hui », « Ce navigateur », lecture en cours ou en échec). */
+const eqC=c=>'&c=eq.'+encodeURIComponent(c);
+const allMins=()=>{const l=Object.values(DB.minutes);for(const c in curMin){const cm=curMin[c];if(cm)l.push(minuteRec(c,cm))}return l};
+// Types de messages : daily_streamer_rollup.kinds (depuis le 26/11), et les mots du détail pour les journées pas encore résumées.
+function chanKinds(c){
+  const R=sumRows('daily_streamer_rollup','d,kinds',{filter:eqC(c)+'&talk_n=not.is.null',order:'d.asc',since:'&talk_n=not.is.null'});
+  if(!R)return null;
+  const k={},add=o=>{for(const x in o||{})k[x]=cnt(k,x)+(+o[x]||0)};
+  for(const r of R.rows)if(!R.days.includes(r.d))add(r.kinds);
+  for(const W of Object.values(DB.words))if(W.c===c&&R.days.includes(W.d))add(W.k);
+  return ktot(k)?{k,label:R.label}:null}
+// Viewers actifs de la veille de d qui ont réécrit le jour d, d'après les présences ; null : la veille n'est plus là.
+function dayReturn(c,d){
+  const v=dayBefore(d,1),B=new Set(),J=new Set();
+  for(const p of Object.values(DB.presence))if(p.c===c){if(p.d===v)B.add(p.u);else if(p.d===d)J.add(p.u)}
+  return B.size?{base:B.size,back:sharedCount(B,J)}:null}
+// « Reviennent le lendemain » : daily_returns sur les journées terminées. Sans résumé (ou « Aujourd'hui ») : les journées terminées
+// encore dans le détail, sinon celle en cours (ceux d'hier déjà revenus). La journée en cours, pas finie, n'entre pas dans une moyenne.
+function chanReturns(c){
+  const today=dayKey(Date.now()),HINT='part des viewers actifs d’une journée qui réécrivent sur la chaîne le lendemain';
+  let base=0,back=0;const add=x=>{if(x){base+=x.base;back+=x.back}};
+  const R=sumRows('daily_returns','d,base,back',{filter:eqC(c),order:'d.asc'});
+  if(R){for(const r of R.rows)if(!R.days.includes(r.d))add(r);
+    for(const d of R.days)if(d<today)add(dayReturn(c,d));
+    if(base&&R.first)return {value:back/base,hint:HINT,extra:{depuis:R.label}}}
+  base=back=0;const t0=periodStart(),d0=t0?dayKey(t0):'';
+  for(const d of new Set(Object.values(DB.presence).filter(p=>p.c===c&&p.d>=d0&&p.d<today).map(p=>p.d)))add(dayReturn(c,d));
+  if(base)return {value:back/base,hint:HINT,extra:{src:'pres'}};
+  add(dayReturn(c,today));
+  return base?{value:back/base,hint:'viewers actifs d’hier déjà revenus aujourd’hui',extra:{src:'pres'}}
+    :{value:null,hint:'il faut les viewers actifs de la veille',extra:{src:'pres'}}}
+// Messages des 10 % qui écrivent le plus, les 10 % étant ceux de chaque journée. Numérateur et dénominateur sur les mêmes journées ;
+// pour le détail, les deux viennent des présences (les minutes comptent un peu autrement et la part pouvait dépasser 100 %).
+function chanTop10(c,R){
+  if(period==='today'||!isCloud()||!R.full)return null;
+  const now=Date.now(),D=rollData(),from=D&&D.missing?yesterdayStart(now):parisMidnight(now),df=dayKey(from);
+  let top=0,msgs=0;
+  for(const r of R.rows)if(r.c===c&&r.d<df&&r.top10_msgs!=null){top+=r.top10_msgs;msgs+=r.total_messages||0}
+  for(let t=from;t<=now;t=parisMidnight(t+36*HOUR)){const x=dayCrowd(dayKey(t)).chans.get(c);if(x){top+=x.top10;msgs+=x.msgs}}
+  return msgs?{value:top/msgs,label:sinceLabel(colFirst(R.rows,'top10_msgs'))}:null}
+// Sanctions et messages supprimés : sommes des colonnes mod_*, ajoutées après les premiers résumés (d'où l'étiquette).
+function chanMod(c,R){
+  if(period==='today'||!isCloud()||!R.full)return null;
+  const today=dayKey(Date.now()),o={ban:0,to:0,clear:0,del:0};
+  for(const r of R.rows)if(r.c===c){o.ban+=r.mod_ban||0;o.to+=r.mod_timeout||0;o.clear+=r.mod_clear||0;o.del+=r.mod_del||0}
+  // le détail met 0 partout : « relevé » se juge sur les journées résumées
+  o.ok=R.rows.some(r=>r.d<today&&r.mod_ban!=null);o.delOk=R.rows.some(r=>r.d<today&&r.mod_del!=null);
+  o.label=sinceLabel(colFirst(R.rows,'mod_ban'));o.delLabel=sinceLabel(colFirst(R.rows,'mod_del'));return o}
+// Raids reçus au-delà des 60 jours du détail (90 jours, Tout) : raid_events, jamais purgée, plus les raids du jour.
+function chanRaids(c){
+  if((period!=='90d'&&period!=='all')||!isCloud())return null;
+  const d0=parisMidnight(Date.now()),path=`raid_events?select=ts,from_channel,to_channel,viewers&to_channel=eq.${encodeURIComponent(c)}&ts=gte.${periodStart()}&ts=lt.${d0}&order=ts.asc,id.asc`;
+  const F=sumRead('raids|first',()=>sbReq('raid_events?select=ts&order=ts.asc&limit=1')).rows,e=sumRead(path).rows;
+  if(!F||!e)return null;
+  const l=distinctRaids(e).map(r=>r.viewers).concat(DB.events.filter(x=>x.type==='raid'&&x.c===c&&x.t>=d0).map(x=>x.n||0));
+  return {n:l.length,viewers:l.reduce((s,x)=>s+x,0),label:sinceLabel(F.length?dayKey(+F[0].ts):'')}}
+// Communs avec les autres chaînes, « le même jour » (pairDays) : share = communs ÷ viewers actifs de la chaîne, sur les mêmes
+// journées ; perDay : leur nombre moyen par journée terminée de la chaîne.
+function chanAlso(c,R){
+  if(period==='today'||!isCloud()||!R.full)return null;
+  const P=pairDays();if(!P)return null;
+  const today=dayKey(Date.now()),n=R.rows.filter(r=>r.c===c&&r.d<today&&r.unique_chatters>0).length,auj=dayCrowd(today).pairs;
+  const base=(P.act.get(c)||{}).uniq||0,list=[];
+  for(const p of P.pairs){if(p.a!==c&&p.b!==c)continue;const x=p.a===c?p.b:p.a,t=auj.get(p.a+'|'+p.b);
+    list.push({...who(x),n:p.n,perDay:n?(p.n-(t?t.n:0))/n:p.n,share:base?p.n/base:0})}
+  return {list:list.sort((a,b)=>b.share-a.share),base,days:n,label:P.label}}
+// Jeux streamés : tranches de 2 minutes en live, résumées (daily_games) puis relevées.
+function chanGames(c){
+  const R=sumRows('daily_games','d,g,slots',{filter:eqC(c)+'&slots=not.is.null',order:'d.asc,g.asc',since:'&slots=not.is.null'});
+  if(!R)return null;
+  const G=new Map(),add=(g,n)=>G.set(g,(G.get(g)||0)+n),S=new Map();
+  for(const r of R.rows)if(!R.days.includes(r.d))add(r.g,r.slots);
+  for(const s of DB.snaps)if(s.live&&s.c===c&&s.t>=R.from){let o=S.get(s.g);if(!o)S.set(s.g,o=new Set());o.add(Math.floor(s.t/SLOT))}
+  for(const [g,o] of S)add(g,o.size);
+  return {list:[...G].map(([g,n])=>({g,hours:n*SLOT/HOUR})).sort((a,b)=>b.hours-a.hours).slice(0,8),label:R.label}}
+/* Activité selon l'heure : messages de chaque heure ÷ temps où la chaîne y a été écoutée (daily_hours, puis minutes et périodes
+   d'écoute du détail). Une heure jamais écoutée n'a pas de valeur ; l'heure en cours compte pour le temps déjà passé. */
+function chanHours(c){
+  const R=sumRows('daily_hours','d,heard,msgs',{filter:eqC(c),order:'d.asc'});
+  if(!R)return null;
+  const M=Array(24).fill(0),H=Array(24).fill(0),days=new Set();
+  const add=(d,h,heard,msgs)=>{if(!heard&&msgs)heard=3600; // messages sans relevé d'écoute : comme hourlyAverage, l'heure compte
+    if(!heard)return;H[h]+=heard;M[h]+=msgs;days.add(d)};
+  for(const r of R.rows)if(!R.days.includes(r.d))for(let h=0;h<24;h++)add(r.d,h,r.heard[h]||0,r.msgs[h]||0);
+  const now=Date.now(),cells=new Map(),cell=a=>{let o=cells.get(a);if(!o)cells.set(a,o={m:0,s:0,min:0});return o};
+  // l'écart de Paris est un nombre entier d'heures : les débuts d'heure sont les mêmes
+  for(const m of allMins())if(m.c===c&&m.t>=R.from){const o=cell(m.t-m.t%HOUR);o.m+=m.m;o.min++}
+  let end=R.from;
+  for(const e of Object.values(DB.ecoute||{}).filter(e=>e.c===c&&e.e>R.from).sort((a,b)=>a.s-b.s)){
+    for(let t=Math.max(e.s,end),z=Math.min(e.e,now);t<z;){const a=t-t%HOUR,f=Math.min(a+HOUR,z);cell(a).s+=(f-t)/1000;t=f}
+    end=Math.max(end,e.e)}
+  // une minute avec messages a été écoutée : la période d'écoute en cours est notée avec un peu de retard
+  for(const [a,o] of cells)add(dayKey(a),hourOf(a),Math.min(3600,Math.max(o.s,o.min*60)),o.m);
+  return {v:H.map((s,h)=>s?Math.round(M[h]/(s/3600)*10)/10:0),days:days.size,label:R.label}}
+// Mini-barres des indicateurs, au pas de la période. Pic : le plus haut de la tranche ; viewers actifs : moyenne par journée
+// terminée ; « Aujourd'hui » : les personnes arrivées dans le chat à chaque heure.
+function chanBars(c,R){
+  if(!R.full)return null;
+  const P=window.periodes,col=(t,v,enCours,dit='')=>({d:t.de||t.k,nom:t.long+dit,v,today:enCours}); // nom : ce que dit la barre au survol
+  if(period==='today'){const h=todayHours([c]),last=h.T.length-1;
+    return {pics:h.T.map((t,i)=>col(t,h.peak[i],i===last)),actifs:h.T.map((t,i)=>col(t,h.deaf[i]&&!h.actives[i]?null:h.actives[i],i===last,', arrivés dans le chat'))}}
+  const ax=stepAxis(R.first),l=R.rows.filter(r=>r.c===c),done=l.filter(r=>r.d<ax.today).map(r=>r.d);
+  const pics=P.parTranche(ax.T,l,g=>g.reduce((a,r)=>Math.max(a,+r.peak_viewers||0),0)||null);
+  const act=P.moyennesParJour(ax.T,new Map(l.map(r=>[r.d,+r.unique_chatters||0])),done,ax.today);
+  const moy=ax.pas==='jour'?'':', en moyenne par jour';
+  return {pics:ax.T.map((t,i)=>col(t,pics[i],t.de===ax.today)),actifs:ax.T.map((t,i)=>col(t,act[i].v==null?null:Math.round(act[i].v),act[i].enCours,moy))}}
+// Où vont ses viewers, d'où ils viennent : passages des n dernières journées terminées (period_flows, la même lecture que flowDays)
+// et de la journée en cours. null : pas de base, ou lecture en cours ou en échec (React garde alors channel_history).
+function chanPasses(c,n){
+  if(!isCloud())return null;
+  const today=dayKey(Date.now()),d0=dayBefore(today,n),d1=dayBefore(today,1);
+  const R=sumRead(`rpc/period_flows|${d0}|${d1}`,()=>sbReq('rpc/period_flows',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({d0,d1})})).rows;
+  if(!R)return null;
+  const S=new Set(shown()),O=new Map(),I=new Map(),days=new Set();
+  const add=(M,x,k,raid)=>{let o=M.get(x);if(!o)M.set(x,o={n:0,raid:0});o.n+=k;if(raid)o.raid=1};
+  for(const [a,b,,k,,r] of R.flows)if(S.has(a)&&S.has(b)){if(a===c)add(O,b,k,r>0);if(b===c)add(I,a,k,r>0)}
+  for(const d of lastDays(R)){days.add(d);
+    const raids=new Set(DB.events.filter(e=>e.type==='raid'&&dayKey(e.t)===d).map(e=>e.from+'|'+e.c));
+    for(const f of dayCrowd(d).flows.values()){const raid=raids.has(f.a+'|'+f.b);if(f.a===c)add(O,f.b,f.passages,raid);if(f.b===c)add(I,f.a,f.passages,raid)}}
+  const list=M=>[...M].sort((a,b)=>b[1].n-a[1].n||a[0].localeCompare(b[0])).slice(0,8).map(([x,o])=>({...who(x),n:o.n,raid:o.raid}));
+  return {out:list(O),in:list(I),days:R.days+days.size,label:sinceLabel(R.from||'')}}
+/* « Historique », « Arrivées et départs », « Fidélité du chat » : la période choisie (« Aujourd'hui » : les 7 derniers jours, jour par
+   jour). days : journées terminées à demander à channel_history et channel_stickiness, qui les regroupent par jour ; jours : ce que
+   le détail et les résumés de la page ajoutent (journée en cours, et relevés live pour la moyenne pondérée des viewers). */
+function chanHist(c,R){
+  const now=Date.now(),auj=period==='today',days=auj?6:spanDays();
+  const rows=auj||!R.full||!isCloud()?detailRows(yesterdayStart(now)):R.rows;
+  return {pas:auj?'jour':window.periodes.PAS_DE[period],days,d0:dayBefore(dayKey(now),days),auj,
+    jours:rows.filter(r=>r.c===c).map(r=>({d:r.d,chatters:r.unique_chatters,msgs:r.total_messages,peak:r.peak_viewers||0,snaps:r.live_snaps,vsum:r.live_vsum})),
+    passes:chanPasses(c,days)}}
 function renderChannel(q){
   const el=$('t-channel'),sh=shown();let c=selChan;
   if(!c&&sh.length){c=liveFirst(sh)[0];selChan=c} // aucune chaîne choisie encore : la première en direct
@@ -2599,12 +2731,6 @@ function renderChannel(q){
   if(!c){window.dispatchEvent(new CustomEvent('legacy:channel',{detail:null}));return}
   const pres=q.pres.filter(p=>p.c===c),U=new Set(pres.map(p=>p.u)),mins=q.mins.filter(m=>m.c===c),ev=q.events.filter(e=>e.c===c);
   const msgs=mins.reduce((s,m)=>s+m.m,0),activeMin=mins.length;
-  const days=new Map();for(const p of pres){let s=days.get(p.u);if(!s)days.set(p.u,s=new Set());s.add(p.d)}
-  // fidélité : il faut au moins 2 jours. Sur « Aujourd'hui », elle garde tout le détail gardé, et son libellé le dit.
-  let loyalDays=days,loyalPres=pres;
-  if(period==='today'){const t0=commonStart(),d0=t0?dayKey(t0):'';loyalPres=Object.values(DB.presence).filter(p=>p.c===c&&p.d>=d0);
-    loyalDays=new Map();for(const p of loyalPres){let s=loyalDays.get(p.u);if(!s)loyalDays.set(p.u,s=new Set());s.add(p.d)}}
-  const loyal=[...loyalDays.values()].filter(s=>s.size>=2).length,nDays=new Set(loyalPres.map(p=>p.d)).size;
   const sum=t=>ev.filter(e=>e.type===t).reduce((s,e)=>s+e.n,0);
   const vs=q.snaps.filter(s=>s.c===c&&s.live),avgV=vs.length?vs.reduce((s,x)=>s+x.v,0)/vs.length:NaN,peakV=vs.length?maxOf(vs,s=>s.v):NaN;
   const perUser=new Map();for(const p of pres)perUser.set(p.u,(perUser.get(p.u)||0)+p.n);
@@ -2612,9 +2738,10 @@ function renderChannel(q){
   // entre les deux pouvait dépasser 100 % sur « 30 jours » ou « Tout »
   const counts=[...perUser.values()].sort((a,b)=>b-a),presMsgs=counts.reduce((s,x)=>s+x,0),top10=presMsgs?counts.slice(0,Math.ceil(counts.length*.1)).reduce((s,x)=>s+x,0)/presMsgs:NaN;
   const x=q.roll&&q.roll.chans.get(c),XL=x&&x.live&&x.live.snaps?x.live:null,ev_=x&&x.ev;
-  const I=info[c]||{},p=partOf(q,c),k=kindsOf(q,[c]),kn=ktot(k),L=metaLast(c),fol=L&&L.fol!=null?L.fol:null;
-  let tr=msgTrend(mins);
-  if(x){const v=x.byDay.map(d=>d[1]);if(x.byDay[v.length-1][0]!==dayKey(Date.now()))v.push(0);tr=v.length>=3?{trend:v.slice(-60),label:'courbe par jour'}:{trend:null,label:''}}
+  const R=dayRows(),vol=volumeCharts([c],R); // les courbes, au pas de la période
+  const I=info[c]||{},p=partOf(q,c),L=metaLast(c),fol=L&&L.fol!=null?L.fol:null;
+  const KR=chanKinds(c),k=KR?KR.k:kindsOf(q,[c]),kn=ktot(k);
+  const tr=R.full?stepTrend([c],R):msgTrend(mins);
   // la date de départ s'écrit à côté des chiffres dont les colonnes ne couvrent qu'une partie de la période
   const liveS=XL&&q.roll.liveSince?' · '+q.roll.liveSince:'',evH=h=>[h,ev_?q.roll.evSince:''].filter(Boolean).join(' · ');
   const avg=XL?XL.vsum/XL.snaps:avgV,top=XL?(x.peak==null?NaN:x.peak):peakV;
@@ -2631,59 +2758,66 @@ function renderChannel(q){
     ...(inLive?[]:[K('Viewers max',isFinite(top)?fmt(top):'—',isFinite(avg)?'moyenne : '+fmt(avg)+liveS:'',XL?{}:{src:'snaps'})]),
     K('Écrivent chaque minute',p?pct(p.perMin):'—',p?fmt1(p.msgK)+' msg/min pour 1\u00a0000 viewers'+(rank?' · '+rank:'')+liveS:rank||'pendant les lives, API Twitch requise',XL?{}:{src:'pres'}),
     K('Followers',fol!=null?fmt(fol):'—',fol!=null?(isFinite(avg)?pct(avg/fol)+' en moyenne devant le live':''):'relevé par le collecteur 1.2')];
-  const raidsIn=q.raids.filter(e=>e.c===c);
-  const modOk=isFinite(modStart(['ban','timeout','clear'])),delOk=isFinite(modStart(['del'])),nb=sum('ban'),nt=sum('timeout');
+  const raidsIn=q.raids.filter(e=>e.c===c),RD=chanRaids(c),nRaids=RD?RD.n:raidsIn.length,vRaids=RD?RD.viewers:raidsIn.reduce((s,e)=>s+(e.n||0),0);
+  const M=chanMod(c,R),nb=M?M.ban:sum('ban'),nt=M?M.to:sum('timeout'),nc=M?M.clear:sum('clear'),nd=M?M.del:sum('del');
+  const modOk=isFinite(modStart(['ban','timeout','clear']))||!!(M&&M.ok),delOk=isFinite(modStart(['del']))||!!(M&&M.delOk);
+  const back=chanReturns(c),T=chanTop10(c,R),dit=(label,src)=>label!=null?{depuis:label}:{src};
   const more=[
-    K('Interactions',kn?pct(ksum(k,INTER)/kn):'—',kn?`${pct(ksum(k,REACT)/kn)} de réactions · détail dans Chat`:'tri des messages : collecteur 1.1',{src:'textes'}),
-    K('Viewers actifs fidèles',nDays>=2?pct(loyal/loyalDays.size):'—',nDays>=2?'revenus sur 2 jours ou plus'+(period==='today'?`, sur les ${nDays} jours gardés`:''):'il faut au moins 2 jours de données',{src:'pres'}),
-    K('Messages du top 10 %',isFinite(top10)?pct(top10):'—','concentration du chat',{src:'pres'}),
+    K('Interactions',kn?pct(ksum(k,INTER)/kn):'—',kn?`${pct(ksum(k,REACT)/kn)} de réactions · détail dans Chat`:'tri des messages : collecteur 1.1',dit(KR&&KR.label,'textes')),
+    K('Reviennent le lendemain',back.value!=null?pct(back.value):'—',back.hint,back.extra),
+    K('Messages du top 10 %',T?pct(T.value):isFinite(top10)?pct(top10):'—',T?'messages écrits par les 10 % qui écrivent le plus, chaque jour':'concentration du chat',dit(T&&T.label,'pres')),
     K('Premiers messages',fmt(ev_?ev_.first:sum('first')),evH('nouveaux venus dans le chat'),ev_?{}:{src:'pres'}),
     K('Abonnements',fmt(ev_?ev_.sub+ev_.gift:sum('sub')+sum('gift')),evH(`dont ${fmt(ev_?ev_.gift:sum('gift'))} offerts`),ev_?{}:{src:'pres'}),
     K('Bits',fmt(ev_?ev_.bits:sum('bits')),evH(''),ev_?{}:{src:'pres'}),
-    K('Raids reçus',fmt(raidsIn.length),raidsIn.length?fmt(raidsIn.reduce((s,e)=>s+(e.n||0),0))+' viewers apportés':'',{src:'raids'}),
-    modOk?K('Bans et timeouts',fmt(nb+nt),`${fmt(nb)} ban${nb>1?'s':''} · ${fmt(nt)} timeout${nt>1?'s':''}${sum('clear')?' · chat vidé '+fmt(sum('clear'))+' fois':''}`,{src:'pres'}):K('Bans et timeouts','—','relevés par le collecteur 1.6'),
-    delOk?K('Messages supprimés',fmt(sum('del')),'par un modérateur ou un bot',{src:'pres'}):K('Messages supprimés','—','relevés par le collecteur 1.6.1')];
+    K('Raids reçus',fmt(nRaids),nRaids?fmt(vRaids)+' viewers apportés':'',dit(RD&&RD.label,'raids')),
+    modOk?K('Bans et timeouts',fmt(nb+nt),`${fmt(nb)} ban${nb>1?'s':''} · ${fmt(nt)} timeout${nt>1?'s':''}${nc?' · chat vidé '+fmt(nc)+' fois':''}`,dit(M&&M.label,'pres')):K('Bans et timeouts','—','relevés par le collecteur 1.6'),
+    delOk?K('Messages supprimés',fmt(nd),'par un modérateur ou un bot',dit(M&&M.delLabel,'pres')):K('Messages supprimés','—','relevés par le collecteur 1.6.1')];
   if(L)more.push(K('Pub déclarée',L.br?'Oui':'Non',chatModeLbl(L.cs)||'chat sans restriction'));
-  const by=usersBy(q.pres,p=>p.c),also=[];for(const [x,S] of by){if(x===c)continue;const n=sharedCount(U,S);if(n)also.push({...who(x),share:U.size?n/U.size:0,n})}
-  also.sort((a,b)=>b.share-a.share);
-  const vsS=q.snapsS.filter(s=>s.c===c&&s.live);
-  const gt=new Map();for(const s of vsS){let o=gt.get(s.g);if(!o)gt.set(s.g,o=new Set());o.add(Math.floor(s.t/SLOT))}
-  const games=hasApi()?[...gt].map(([g,sl])=>({g,hours:sl.size*2/60})).sort((a,b)=>b.hours-a.hours).slice(0,8):null;
-  const switches=hasApi()?switchesOf(q.snapsS,q.minsS,[c]).slice(0,20).map(x=>({when:when(x.t),from:x.from,to:x.to,vB:nn(x.vB),vA:nn(x.vA),mB:nn(x.mB),mA:nn(x.mA)})):null;
+  // voisines : le même jour, sur la période ; sinon (« Aujourd'hui », pas de résumés) les communs du détail
+  const A=chanAlso(c,R),by=A?null:usersBy(q.pres,p=>p.c),also=[];
+  if(!A){for(const [x,S] of by){if(x===c)continue;const n=sharedCount(U,S);if(n)also.push({...who(x),share:U.size?n/U.size:0,n})}
+    also.sort((a,b)=>b.share-a.share)}
+  const G=hasApi()?chanGames(c):null;let games=null;
+  if(hasApi()){
+    if(G)games=G.list;
+    else{const gt=new Map();for(const s of q.snapsS)if(s.c===c&&s.live){let o=gt.get(s.g);if(!o)gt.set(s.g,o=new Set());o.add(Math.floor(s.t/SLOT))}
+      games=[...gt].map(([g,sl])=>({g,hours:sl.size*2/60})).sort((a,b)=>b.hours-a.hours).slice(0,8)}}
   const hours=Array.from({length:24},(_,i)=>({k:i+'h',lbl:i+'h – '+(i+1)+'h',v:0}));
-  // hors « Aujourd'hui » : moyenne par jour, sur les journées qui couvrent l'heure en entier (et où la chaîne était écoutée)
-  let hourDays=0;
-  if(period==='today'||!isCloud())for(const m of mins)hours[hourOf(m.t)].v+=m.m;
+  // hors « Aujourd'hui » : moyenne par jour ; des résumés (daily_hours), sinon sur les journées du détail qui couvrent l'heure en entier
+  const HR=chanHours(c);let hourDays=0;
+  if(HR){hourDays=HR.days;HR.v.forEach((v,i)=>{hours[i].v=v})}
+  else if(period==='today'||!isCloud())for(const m of mins)hours[hourOf(m.t)].v+=m.m;
   else if(q.tM){const E=Object.values(DB.ecoute||{});
     const h=window.periodes.hourlyAverage({mins:q.minsM.filter(m=>m.c===c),from:q.tM,now:Date.now(),heard:E.filter(e=>e.c===c),knownFrom:E.length?minOf(E,e=>e.s):0,hourOf});
     hourDays=h.days;h.v.forEach((v,i)=>{hours[i].v=Math.round(v*10)/10})}
-  // types de messages et ambiance de la chaîne sur la période
-  const d0w=q.p0?dayKey(q.p0):'',md={rire:0,hype:0,negatif:0,question:0};let wn=0;
-  for(const W of Object.values(DB.words)){if(W.c!==c||W.d<d0w)continue;wn+=W.n;for(const x in md)md[x]+=W.moods[x]||0}
-  const talk={sorted:kn,parts:kn?KINDS.map(([key,label,desc,col])=>({key,label,desc,color:col,share:(k[key]||0)/kn})):null,
-    analysed:wn,moods:MOODS.map(([key,label])=>({key,label,share:wn?md[key]/wn:null}))};
-  const color=colorOf(c),R=dayRows(),vol=volumeCharts([c],R); // les courbes, au pas de la période
+  const color=colorOf(c);
   // Raid recommandations : score = organic A→B × (1 + reciprocal B→A / total)
-  const raids=hasApi()?raidRecommendations(q,q.pres,shown(),c,info):null; // q.pres : les présences de toutes les chaînes, pour les communs avec la cible
+  const RC=hasApi()?raidRecommendations(q,q.pres,shown(),c,info,A):null; // q.pres : les présences de toutes les chaînes, pour les communs avec la cible
   window.dispatchEvent(new CustomEvent('legacy:channel',{detail:{
     ch:chHead(c),
     list:liveFirst(shown()).map(x=>({...who(x),live:!!(info[x]&&info[x].live)})),
     main,more,hasApi:hasApi(),
     live:hasApi()?liveToday(c):null,gamesInLive:inLive,
-    talk,switches,also:also.slice(0,10),alsoBase:U.size,games,raids,
+    also:(A?A.list:also).slice(0,10),alsoBase:A?A.base:U.size,alsoDays:A?A.days:undefined,alsoLabel:A?A.label:undefined,
+    games,gamesLabel:G?G.label:undefined,raids:RC&&RC.list,raidsLabel:RC?RC.label:undefined,
+    bars:chanBars(c,R),hist:chanHist(c,R),
     // « Échanges de raids » (lus à part par raidExchanges) : à relire quand la source, la liste ou le filtre changent, et toutes les 10 min
     raidsKey:isCloud()?[cloud.gen,cfg.sbCode||'',cfg.chans.length,Math.floor(Date.now()/600000)].join('|'):'local',
     msgChart:vol.msgs,viewerChart:vol.viewers,volLabel:R.full?'':periodInfo().detail.mins,
-    hourDays,hourChart:{items:hours,color:color===OTHER?'#5b93ff':color,unit:period==='today'||!isCloud()?' messages':' messages par jour'}}}));
+    hourDays,hourLabel:HR?HR.label:undefined,hourChart:{items:hours,color:color===OTHER?'#5b93ff':color,unit:period==='today'||!isCloud()?' messages':' messages par jour'}}}));
 }
 
 // Calcul des recommandations de raid pour une chaîne
 // Score = organic A→B switches × (1 + reciprocal B→A switches / total A viewers)
-function raidRecommendations(q,pres,shown,c,info){
+// A : les communs de la période (chanAlso). Avec lui et les trajets (flowDays), tout porte sur la période, jour par jour ; sinon
+// (« Aujourd'hui », pas de résumés) sur le détail, comme avant. Rend { list, label } (label : absent pour le détail), ou null.
+function raidRecommendations(q,pres,shown,c,info,A){
   if(!info[c]||!info[c].live)return null;
 
   // Obtenir les flux organiques (switches A→B) pour la période
-  const {flows} = flowsOf(q.pres,q.sw);
+  const F = A ? flowDays() : null;
+  const {flows} = F || flowsOf(q.pres,q.sw);
+  const common = F ? new Map(A.list.map(x => [x.c, x])) : null;
 
   // Construire un index des flux organiques : "A>B" -> {n, gaps}
   const flowIndex = new Map();
@@ -2700,14 +2834,14 @@ function raidRecommendations(q,pres,shown,c,info){
     s.add(p.u);
   }
   const usersA = activeUsers.get(c);
-  if (!usersA || !usersA.size) return null;
-  const totalA = usersA.size;
+  const totalA = F ? A.base : usersA ? usersA.size : 0;
+  if (!totalA) return null;
 
   const out = [];
   for (const target of shown) {
     if (target === c) continue;
     const usersB = activeUsers.get(target);
-    if (!usersB || !usersB.size) continue;
+    if (!F && (!usersB || !usersB.size)) continue;
 
     // Organic switches A→B : viewers qui ont écrit chez A puis chez B (gap < 3h)
     const flowAB = flowIndex.get(`${c}>${target}`);
@@ -2726,15 +2860,16 @@ function raidRecommendations(q,pres,shown,c,info){
 
     try { loadAvatars([target]) } catch (e) {}
 
-    // Viewers actifs communs (pour affichage, part)
-    const sharedAB = sharedCount(usersA, usersB);
+    // Viewers actifs communs (pour affichage, part) ; sur la période : par jour en moyenne
+    const day = F ? common.get(target) : null;
+    const sharedAB = F ? (day ? day.n : 0) : sharedCount(usersA, usersB);
 
     out.push({
       to: who(target),
       name: target,
       live,
       score,
-      viewers: sharedAB,           // viewers actifs communs
+      viewers: F ? (day ? day.perDay : 0) : sharedAB, // viewers actifs communs
       share: totalA ? sharedAB / totalA : 0,
       organicAB,                   // switches organiques A→B
       organicBA                    // switches organiques B→A
@@ -2747,12 +2882,12 @@ function raidRecommendations(q,pres,shown,c,info){
 
   // Normaliser les scores sur 100
   const maxScore = top3.length ? top3[0].score : 1;
-  return top3.map(r => ({
+  return { label: F ? F.label || A.label : undefined, list: top3.map(r => ({
     ...r,
     score: Math.round(r.score / maxScore * 100),
     viewers: r.viewers,
     share: r.share * 100
-  }));
+  })) };
 }
 
 // Matrice de chevauchement (onglets Par jeu et Audiences) : pour chaque ligne a et colonne b,

@@ -27,7 +27,17 @@ export interface LineSpec {
 }
 /** Diagramme en barres. */
 export interface BarSpec { items: { k: string; lbl: string; v: number }[]; color: string; unit: string }
-export interface Kpi { label: string; value: string; hint?: string; trend?: number[] | null; trendLabel?: string; /** source du détail dont vient la valeur : son étiquette de plage s'affiche ; absent : la période entière */ src?: DetailSource; /** la valeur en part du total (« Actifs dans 2 chats ou plus »), pour sa jauge */ part?: number | null; /** le total de cette part, quand ce n'est pas la valeur affichée des viewers actifs (autres journées) */ base?: string }
+export interface Kpi {
+  label: string; value: string; hint?: string; trend?: number[] | null; trendLabel?: string
+  /** source du détail dont vient la valeur : son étiquette de plage s'affiche ; absent : la période entière */
+  src?: DetailSource
+  /** valeur tirée des résumés : ce qu'ils couvrent (sinceLabel), « » : toute la période ; passe devant src */
+  depuis?: string
+  /** la valeur en part du total (« Actifs dans 2 chats ou plus »), pour sa jauge */
+  part?: number | null
+  /** le total de cette part, quand ce n'est pas la valeur affichée des viewers actifs (autres journées) */
+  base?: string
+}
 export interface ChannelInfo extends Who {
   langs: string[] // codes de langue (fr, us, ru…) : plusieurs = chaîne multilingue
   live: boolean | null // null : état inconnu (pas d'API Twitch)
@@ -191,7 +201,6 @@ export interface ClipRow extends Who {
 export interface ClipsData {
   total: number; exact: number; comparable: number; hitRate: number | null; medianScore: number | null; rows: ClipRow[]
 }
-export interface SwitchRow { when: string; from: string; to: string; vB: number | null; vA: number | null; mB: number | null; mA: number | null }
 /** Recommandation de raid : chaîne cible avec score de synergie */
 export interface RaidRecommendation {
   /** Chaîne cible (avec photo et couleur) */
@@ -202,7 +211,7 @@ export interface RaidRecommendation {
   live: boolean | null
   /** Score de synergie (0-100) */
   score: number
-  /** Viewers actifs communs sur 24h */
+  /** Viewers actifs communs ; sur plus d'une journée (raidsLabel défini) : par jour en moyenne */
   viewers: number
   /** Pourcentage des viewers actifs qui se trouvent chez la cible */
   share: number
@@ -248,16 +257,20 @@ export interface ChannelData {
   live: LiveToday | null // null : pas d'API Twitch
   /** période « Aujourd'hui » : les viewers max et les jeux sont dans le bloc du live, pas répétés plus bas */
   gamesInLive: boolean
-  /** types de messages (sorted : messages triés) et ambiance (analysed : messages analysés) de la chaîne */
-  talk: {
-    sorted: number; parts: { key: string; label: string; desc: string; color: string; share: number }[] | null
-    analysed: number; moods: { key: string; label: string; share: number | null }[]
-  }
-  switches: SwitchRow[] | null // null : pas d'API Twitch
-  also: (Who & { share: number; n: number })[]
+  /** voisines. Sur la période (alsoDays défini) : n = communs le même jour, additionnés jour par jour ; share = n ÷ alsoBase, sur les
+   *  mêmes journées ; perDay : leur nombre moyen par journée terminée. Sinon (détail) : communs et viewers actifs du détail. */
+  also: (Who & { share: number; n: number; perDay?: number })[]
   alsoBase: number // viewers actifs de la chaîne : la base des pourcentages de « also »
+  /** journées terminées de la chaîne derrière « also » ; absent : « also » vient du détail */
+  alsoDays?: number
+  alsoLabel?: string
   games: { g: string; hours: number }[] | null // null : pas d'API Twitch
+  gamesLabel?: string // défini : « games » vient des résumés
   raids: RaidRecommendation[] | null // null : pas d'API Twitch ou pas en live
+  raidsLabel?: string // défini : « raids » porte sur la période, d'après les résumés
+  /** mini-barres des indicateurs au pas de la période ; null : résumés pas lus, les dernières journées de l'historique servent */
+  bars?: { pics: ChannelBar[]; actifs: ChannelBar[] } | null
+  hist: ChannelHist
   /** change quand les échanges de raids sont à relire (source, liste, tranche de 10 min) */
   raidsKey: string
   /** étiquette des deux courbes : « », ou ce que couvre le détail quand les résumés ne sont pas (encore) lus */
@@ -266,7 +279,23 @@ export interface ChannelData {
   viewerChart: LineSpec | null // null : pas d'API Twitch
   /** journées couvertes par « Activité selon l'heure » (0 sur « Aujourd'hui », où les messages sont cumulés) */
   hourDays?: number
+  hourLabel?: string // défini : « Activité selon l'heure » vient des résumés
   hourChart: BarSpec
+}
+export interface ChannelBar { d: string; nom: string; v: number | null; today: boolean }
+/** « Historique », « Arrivées et départs », « Fidélité du chat » : ils suivent la période choisie (« Aujourd'hui » : 7 jours). */
+export interface ChannelHist {
+  pas: periodes.Pas
+  /** journées terminées à demander à channel_history et channel_stickiness */
+  days: number
+  /** première journée demandée (AAAA-MM-JJ) */
+  d0: string
+  /** période « Aujourd'hui » : les 7 derniers jours, jour par jour */
+  auj: boolean
+  /** ce que la page sait déjà de chaque journée : celle en cours, et les relevés en live pour pondérer la moyenne des viewers */
+  jours: { d: string; chatters: number; msgs: number; peak: number; snaps: number | null; vsum: number | null }[]
+  /** passages sur la période, journée en cours comprise ; null : pas (encore) lus, channel_history les donne */
+  passes: { out: HistoryRoute[]; in: HistoryRoute[]; days: number; label: string } | null
 }
 
 export interface ChatData {
