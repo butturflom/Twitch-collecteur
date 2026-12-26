@@ -2515,6 +2515,38 @@ begin
   return erreurs;
 end $$;
 
+-- Lectures du tableau de bord : deux chaînes ensemble sur une période, additionnées par la base (une année ferait 250 000 lignes à
+-- télécharger). Journées d0 à d1 comprises, textes AAAA-MM-JJ. Des sommes de journées : une même personne vue deux jours compte deux
+-- fois. security invoker : la RLS des deux tables s'applique (sans le bon code : aucune paire).
+--   period_pairs : pairs = [a, b, communs, communs qui ont changé de stream, communs qui changent souvent, communs des seules journées où
+--   ces deux compteurs sont connus] ; move_from : la première de ces journées.
+create or replace function period_pairs(d0 text, d1 text) returns jsonb
+language sql stable set search_path = public, pg_catalog as $$
+  with m as materialized (select x.d, x.a, x.b, x.shared_viewers, x.shared_move, x.shared_often from daily_overlap_matrix x where x.d >= d0 and x.d <= d1),
+  p as (select m.a, m.b, sum(m.shared_viewers)::bigint as s, sum(m.shared_move)::bigint as mv, sum(m.shared_often)::bigint as o,
+               sum(m.shared_viewers) filter (where m.shared_move is not null)::bigint as sm from m group by m.a, m.b)
+  select jsonb_build_object('from', (select min(d) from m), 'to', (select max(d) from m), 'days', (select count(distinct d) from m),
+    'move_from', (select min(d) from m where shared_move is not null),
+    'pairs', coalesce((select jsonb_agg(jsonb_build_array(p.a, p.b, p.s, p.mv, p.o, p.sm) order by p.s desc, p.a, p.b) from p), '[]'))
+$$;
+--   period_flows : flows = [a, b, viewers, passages, organiques, avec raid, délai] ; viewers : personnes distinctes de chaque journée,
+--   additionnées ; délai : moyenne des délais médians des journées, en minutes, pondérée par les viewers ; gap_from : depuis quand il est connu.
+create or replace function period_flows(d0 text, d1 text) returns jsonb
+language sql stable set search_path = public, pg_catalog as $$
+  with m as materialized (select x.d, x.a, x.b, x.viewers, x.switches, x.organic_switch_count, x.raid_switch_count, x.gap_min
+                          from daily_switches_rollup x where x.d >= d0 and x.d <= d1),
+  p as (select m.a, m.b, sum(m.viewers)::bigint as v, sum(m.switches)::bigint as s, sum(m.organic_switch_count)::bigint as o, sum(m.raid_switch_count)::bigint as r,
+               round((sum(m.gap_min * m.viewers) / nullif(sum(m.viewers) filter (where m.gap_min is not null), 0))::numeric, 1) as g
+        from m group by m.a, m.b)
+  select jsonb_build_object('from', (select min(d) from m), 'to', (select max(d) from m), 'days', (select count(distinct d) from m),
+    'gap_from', (select min(d) from m where gap_min is not null),
+    'flows', coalesce((select jsonb_agg(jsonb_build_array(p.a, p.b, p.v, p.s, p.o, p.r, p.g) order by p.v desc, p.a, p.b) from p), '[]'))
+$$;
+
+revoke all on function period_pairs(text, text) from public;
+grant execute on function period_pairs(text, text) to anon, authenticated, service_role;
+revoke all on function period_flows(text, text) from public;
+grant execute on function period_flows(text, text) to anon, authenticated, service_role;
 revoke all on function jour_entier(text, bigint) from public, anon, authenticated;
 grant execute on function jour_entier(text, bigint) to service_role;
 revoke all on function build_daily_hours(date) from public, anon, authenticated;

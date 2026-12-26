@@ -629,6 +629,31 @@ for (const graine of [1, 42, 2026]) {
 }
 
 // =====================================================================================================================================
+// 5 bis. Lectures du tableau de bord : period_pairs et period_flows (sommes par paire de chaînes, calculées à la main)
+// =====================================================================================================================================
+{
+  const db = await nouvelleBase()
+  await db.exec(`insert into daily_overlap_matrix (d, a, b, shared_viewers, a_only, b_only, shared_move, shared_often) values
+    ('2026-12-01','x','y',10,1,1,null,null), ('2026-12-02','x','y',5,1,1,3,1), ('2026-12-03','x','y',2,1,1,1,0), ('2026-12-02','x','z',40,1,1,0,0), ('2026-12-05','x','y',99,1,1,9,9)`)
+  await db.exec(`insert into daily_switches_rollup (d, a, b, viewers, switches, organic_switch_count, raid_switch_count, gap_min) values
+    ('2026-12-01','x','y',4,6,5,1,null), ('2026-12-02','x','y',10,12,12,0,3), ('2026-12-03','x','y',30,31,11,20,7), ('2026-12-03','y','x',2,2,2,0,null), ('2026-12-05','x','y',99,99,99,0,99)`)
+  const lire = async (f, a, b) => (await une(db, `select ${f}($1, $2) as v`, [a, b])).v
+  egal(await lire('period_pairs', '2026-12-01', '2026-12-04'), { to: '2026-12-03', days: 3, from: '2026-12-01', pairs: [['x', 'z', 40, 0, 0, 40], ['x', 'y', 17, 4, 1, 7]], move_from: '2026-12-02' }, 'period_pairs : sommes, bornes comprises, null ignoré')
+  egal(await lire('period_flows', '2026-12-01', '2026-12-04'), { to: '2026-12-03', days: 3, from: '2026-12-01', flows: [['x', 'y', 44, 49, 28, 21, 6], ['y', 'x', 2, 2, 2, 0, null]], gap_from: '2026-12-02' }, 'period_flows : sommes, délai pondéré par les viewers')
+  egal((await lire('period_pairs', '2025-01-01', '2025-02-01')).pairs, [], 'period_pairs : fenêtre vide, liste vide')
+  egal((await lire('period_flows', null, null)).flows, [], 'period_flows : bornes null, liste vide')
+  for (const f of ['period_pairs(text,text)', 'period_flows(text,text)']) {
+    egal((await une(db, `select prosecdef as v from pg_proc where oid = $1::regprocedure`, [f])).v, false, `${f} : security invoker`)
+    egal((await une(db, `select has_function_privilege('anon', $1, 'EXECUTE') as v`, [f])).v, true, `anon peut appeler ${f}`)
+  }
+  await db.exec(`set role anon`)
+  egal((await lire('period_pairs', '2026-12-01', '2026-12-04')).pairs, [], 'period_pairs, anon sans code : aucune paire')
+  egal((await lire('period_flows', '2026-12-01', '2026-12-04')).flows, [], 'period_flows, anon sans code : aucun trajet')
+  await db.exec(`reset role`)
+  await db.close()
+}
+
+// =====================================================================================================================================
 // 6. Volume : une journée de 80 000 présences, 20 000 minutes et 30 000 relevés (7 jours de minutes, 3 de relevés, comme en service)
 // =====================================================================================================================================
 {
