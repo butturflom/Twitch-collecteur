@@ -400,16 +400,17 @@ Limites.
 
 ### Couverture d'écoute par chaîne et par jour (2.5.4, 11/12/2026)
 
-Résumé écrit chaque nuit par `run_daily_overlap_rollup` pour la veille (jour de Paris), table `daily_coverage (d, c, listened_s, periods)`, jamais purgée, sans aucune identité. **Lue par le tableau de bord depuis la 2.17.0** : « Jour par jour », l'historique de Par chaîne et le rythme des chaînes disent quelles journées ont été écoutées à moins de 80 % (et, pour les deux premiers, entre 80 et 95 %) ; calcul dans `app/src/lib/couverture.ts`. Aucun chiffre n'est corrigé, et aucune journée n'est retirée d'un calcul. Elle sauve la couverture avant la purge d'`ecoute` (60 jours après la fin de chaque période, première purge vers le 17/01/2027). Règles de lecture et seuils : `ETUDE-STATISTIQUE.md` §10 ; test `scripts/test-couverture.mjs`.
+Résumé écrit chaque nuit par `run_daily_overlap_rollup` pour la veille (jour de Paris), table `daily_coverage (d, c, listened_s, periods, paused_s)`, jamais purgée, sans aucune identité. **Lue par le tableau de bord depuis la 2.17.0** : « Jour par jour », l'historique de Par chaîne et le rythme des chaînes disent quelles journées ont été écoutées à moins de 80 % (et, pour les deux premiers, entre 80 et 95 %) ; calcul dans `app/src/lib/couverture.ts`. Aucun chiffre n'est corrigé, et aucune journée n'est retirée d'un calcul. Elle sauve la couverture avant la purge d'`ecoute` (60 jours après la fin de chaque période, première purge vers le 17/01/2027). Règles de lecture et seuils : `ETUDE-STATISTIQUE.md` §10 ; test `scripts/test-couverture.mjs`.
 
 | Chiffre | Formule | Source |
 |---|---|---|
 | `listened_s` | secondes du jour de Paris pendant lesquelles le collecteur écoutait la chaîne : **union** des périodes d'`ecoute` de la chaîne, découpées sur le jour, plafonnée à la durée réelle du jour (82 800, 86 400 ou 90 000 s) | `ecoute` |
 | `periods` | nombre de périodes d'`ecoute` non vides qui touchent le jour | `ecoute` |
-| Couverture d'une chaîne | `listened_s ÷ durée du jour` (à partir de l'ajout de la chaîne si elle a été ajoutée dans la journée) | `daily_coverage`, `channels` |
-| Couverture du réseau | `Σ listened_s ÷ Σ durées` sur les chaînes **suivies** ce jour-là, pas sur les seules lignes de la table | `daily_coverage`, `channels` |
+| `paused_s` | secondes non écoutées **exprès**, chaîne hors ligne et place donnée à une autre (26/12, D26-11) : union des périodes d'`ecoute_pause` sur le jour, moins le temps écouté. 0 tant que le collecteur ne fait pas tourner les places | `ecoute_pause` |
+| Couverture d'une chaîne | `listened_s ÷ (durée du jour − paused_s)` (à partir de l'ajout de la chaîne si elle a été ajoutée dans la journée) | `daily_coverage`, `channels` |
+| Couverture du réseau | `Σ listened_s ÷ Σ (durées − paused_s)` sur les chaînes **suivies** ce jour-là, pas sur les seules lignes de la table | `daily_coverage`, `channels` |
 
-Écriture : journée terminée seulement ; une valeur n'est jamais remplacée par une plus petite ; pas de ligne = chaîne non écoutée ce jour-là (inconnu, jamais un zéro écrit).
+Écriture : journée terminée seulement ; une valeur n'est jamais remplacée par une plus petite ; pas de ligne = chaîne non écoutée ce jour-là (inconnu). Une ligne à 0 seconde n'existe que pour une chaîne en pause voulue : elle ne compte pas dans la couverture. Une chaîne en direct sans place n'est pas en pause : son chat manque, et cela se voit.
 
 Limites. Une double écoute (deux périodes d'une même chaîne qui se chevauchent : 23/11, 24/11, 29/11) est comptée une fois, donc plafonnée à 100 %, mais ses messages ont pu être comptés deux fois : la couverture ne le montre pas. Un trou de l'API Twitch seule (chat lu, relevés manquants) n'y apparaît pas non plus. Historique depuis le 18/11/2026 (premier jour d'écoute), rattrapé en une fois avant la première purge. Un retrait de chaîne n'est pas daté : le dénominateur du réseau d'un jour ancien peut être un peu faible.
 

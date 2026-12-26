@@ -111,6 +111,16 @@ create table if not exists ecoute (        -- périodes où le collecteur écout
 );
 create index if not exists ecoute_rev on ecoute (rev);
 
+-- 26/12/2026 (D26-11, ticket 3) : périodes où le collecteur marchait mais n'écoutait PAS cette chaîne exprès, parce qu'elle était hors
+-- ligne et que sa place servait à une autre. Une chaîne en direct sans place n'y est jamais notée : son chat manque vraiment. Un collecteur
+-- arrêté n'écrit rien : la panne reste visible. Vide tant que le collecteur ne fait pas tourner les places.
+create table if not exists ecoute_pause (
+  c text not null,
+  s bigint not null,                        -- début (ms)
+  e bigint not null,                        -- fin, prolongée tant que la pause continue (ms)
+  primary key (c, s)
+);
+
 create table if not exists switches (      -- changements de stream (1.5) : la même personne écrit chez a, puis son message suivant chez b, moins de 3 h après
   u text not null,                          -- empreinte du pseudo
   d text not null,                          -- jour (heure de Paris)
@@ -406,6 +416,10 @@ begin
   on conflict (c, s) do update set e = excluded.e, rev = nextval('rev_seq')
     where excluded.e > ecoute.e;
 
+  insert into ecoute_pause (c, s, e) -- pauses voulues ; un collecteur d'avant les places tournantes n'envoie pas cette clé
+    select x.c, x.s, x.e from jsonb_to_recordset(coalesce(p->'pauses', '[]')) as x(c text, s bigint, e bigint)
+  on conflict (c, s) do update set e = excluded.e where excluded.e > ecoute_pause.e;
+
   insert into switches (u, d, a, b, n)
     select x.u, x.d, x.a, x.b, x.n from jsonb_to_recordset(coalesce(p->'switches', '[]')) as x(u text, d text, a text, b text, n int)
   on conflict (u, d, a, b) do update set n = switches.n + excluded.n, rev = nextval('rev_seq');
@@ -557,6 +571,7 @@ begin
   with x as (delete from chan_meta where ctid in (select ctid from chan_meta where t < now_ms - 60::bigint*86400000 limit max_rows) returning 1) select count(*) into k from x; total := total + k;
   with x as (delete from clips where ctid in (select ctid from clips where ts < now_ms - 30::bigint*86400000 limit max_rows) returning 1) select count(*) into k from x; total := total + k;
   with x as (delete from ecoute where ctid in (select ctid from ecoute where e < now_ms - 60::bigint*86400000 limit max_rows) returning 1) select count(*) into k from x; total := total + k;
+  with x as (delete from ecoute_pause where ctid in (select ctid from ecoute_pause where e < now_ms - 60::bigint*86400000 limit max_rows) returning 1) select count(*) into k from x; total := total + k;
   with x as (delete from ingested_batches where ctid in (select ctid from ingested_batches where at < now_ms - 3::bigint*86400000 limit max_rows) returning 1) select count(*) into k from x; total := total + k;
   -- Index *_rev gonflés : voir rebuild_bloated_rev_indexes(). Pas de reconstruction si cette passe a supprimé des lignes : le
   -- collecteur va rappeler cleanup() et l'index serait reconstruit avant la fin du ménage.
@@ -1410,6 +1425,9 @@ select backfill_daily_events();
 -- écoutée du tout ce jour-là (ou ses périodes étaient déjà purgées) : « pas de ligne » veut dire « zéro seconde connue », jamais un
 -- zéro écrit. Une journée n'est écrite que terminée (jour de Paris), et une valeur n'est jamais remplacée par une plus petite : la
 -- purge d'« ecoute » peut raccourcir ce qu'on relit, pas ce qu'on a déjà résumé.
+-- 26/12/2026 (D26-11) : paused_s = secondes non écoutées exprès, chaîne hors ligne (union d'« ecoute_pause » MOINS le temps écouté). La
+-- durée à écouter ce jour-là est donc : durée du jour - paused_s. Une chaîne en pause toute la journée a une ligne à 0 s écoutée et
+-- paused_s = la journée : elle n'est pas une panne. Sans aucune pause, listened_s, periods et les lignes écrites sont inchangés.
 -- ≈ 100 lignes par jour, soit environ 5 Mo par an index compris.
 create table if not exists daily_coverage (
   d text not null,                          -- jour (AAAA-MM-JJ, heure de Paris)
@@ -1418,6 +1436,11 @@ create table if not exists daily_coverage (
   periods int not null,                     -- périodes d'écoute qui touchent ce jour
   primary key (d, c)
 );
+alter table daily_coverage add column if not exists paused_s int not null default 0; -- secondes de pause voulue (26/12/2026)
+-- « ecoute_pause » ne sert qu'au calcul ci-dessous : ni la clé publique ni le tableau de bord ne la lisent.
+alter table ecoute_pause enable row level security;
+revoke all on ecoute_pause from anon, authenticated;
+grant all on ecoute_pause to service_role;
 -- Sécurité (même motif que les autres tables daily_*) : lecture par le code du tableau seulement, aucune écriture pour la clé publique.
 alter table daily_coverage enable row level security;
 drop policy if exists read_all on daily_coverage; create policy read_all on daily_coverage for select to anon, authenticated using ((select public.board_ok()));
@@ -1441,11 +1464,21 @@ begin
          from ecoute h
          where h.s < t1 and h.e > t0 and h.e > h.s      -- période non vide qui touche le jour
          group by h.c),
-       l as (select u.c, u.n, (select coalesce(sum(upper(x) - lower(x)), 0) from unnest(u.r) x) as ms from u),
-       w as (insert into daily_coverage (d, c, listened_s, periods)
-             select jour, l.c, least(round(l.ms / 1000.0)::int, ((t1 - t0) / 1000)::int), l.n from l where l.ms > 0
-             on conflict (d, c) do update set listened_s = excluded.listened_s, periods = excluded.periods
+       p as (
+         select h.c, range_agg(int8range(greatest(h.s, t0), least(h.e, t1))) as r
+         from ecoute_pause h
+         where h.s < t1 and h.e > t0 and h.e > h.s
+         group by h.c),
+       l as (select c, coalesce(u.n, 0) as n, (select coalesce(sum(upper(x) - lower(x)), 0) from unnest(u.r) x) as ms,
+                    -- le temps écouté gagne sur une pause qui le chevauche
+                    (select coalesce(sum(upper(x) - lower(x)), 0) from unnest(p.r - coalesce(u.r, '{}'::int8multirange)) x) as pms
+             from u full join p using (c)),
+       w as (insert into daily_coverage (d, c, listened_s, periods, paused_s)
+             select jour, l.c, least(round(l.ms / 1000.0)::int, ((t1 - t0) / 1000)::int), l.n, floor(l.pms / 1000.0)::int
+             from l where l.ms > 0 or l.pms >= 1000
+             on conflict (d, c) do update set listened_s = excluded.listened_s, periods = excluded.periods, paused_s = excluded.paused_s
                where excluded.listened_s > daily_coverage.listened_s
+                  or (excluded.listened_s = daily_coverage.listened_s and excluded.paused_s > daily_coverage.paused_s)
              returning 1)
   select count(*) into k from w;
   return k;
@@ -1460,7 +1493,7 @@ declare
   today date := (now() at time zone 'Europe/Paris')::date;
 begin
   select (to_timestamp(min(s) / 1000.0) at time zone 'Europe/Paris')::date, (to_timestamp(max(e) / 1000.0) at time zone 'Europe/Paris')::date
-    into d0, d1 from ecoute;
+    into d0, d1 from (select s, e from ecoute union all select s, e from ecoute_pause) t;
   if d0 is null then return 0; end if;
   for j in select g::date from generate_series(d0, least(d1, today - 1), interval '1 day') g loop
     k := k + build_daily_coverage(j);
