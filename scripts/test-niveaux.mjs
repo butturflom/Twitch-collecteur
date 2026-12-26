@@ -91,5 +91,67 @@ await db.exec(`reset role`)
 await db.exec(schema)
 egal(await un(`select md5(string_agg(c || niveau || actif, ',' order by c)) from channels`), etat, 'rejeu : niveaux et pauses gardés')
 
+// 6. Calculs de nuit (ticket 4) : les mêmes journées avec et sans périphérie donnent les mêmes chiffres pour le coeur et pour le réseau
+{
+  const H = 3600000, MIN = 60000
+  const alea = g => () => { g = (g + 0x6D2B79F5) | 0; let t = Math.imul(g ^ (g >>> 15), 1 | g); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296 }
+  const COEUR = ['aa', 'bb', 'cc', 'dd'], PERI = ['zecoutee', 'zmuette']
+  const nuit = async avecPeri => {
+    const b = new PGlite(), q = async (sql, params) => (await b.query(sql, params)).rows
+    await b.exec(`create role anon; create role authenticated; create role service_role;`); await b.exec(schema)
+    const mettre = (t, rows) => b.query(`insert into ${t} select (jsonb_populate_recordset(null::${t}, $1::jsonb)).*`, [JSON.stringify(rows)])
+    const jours = await q(`select to_char(j, 'YYYY-MM-DD') as d, (extract(epoch from (j::timestamp at time zone 'Europe/Paris')) * 1000)::float8 as t0
+      from (select (now() at time zone 'Europe/Paris')::date - k as j from generate_series(1, 3) k) x order by 1`)
+    await b.query(`update collector_status set retention = '{"minutes":40,"snaps":40,"presence":40,"events":40}' where id = 1`)
+    await b.query(`insert into channels (c, niveau) select unnest($1::text[]), 'coeur'`, [COEUR])
+    if (avecPeri) await b.query(`insert into channels (c, niveau) select unnest($1::text[]), 'peripherie'`, [PERI])
+    let rev = 1
+    const presence = [], snaps = [], minutes = [], switches = new Map()
+    for (const [k, { d, t0 }] of jours.entries()) [...COEUR, ...PERI].forEach((c, ci) => {
+      const r = alea(1000 * k + ci), peri = PERI.includes(c), g = 'Jeu ' + (ci % 3), debut = t0 + (12 + ci) * H
+      if (peri && !avecPeri) return
+      for (let t = debut; t < debut + 4 * H; t += peri ? 6 * MIN : 2 * MIN) snaps.push({ c, t, live: 1, v: 100 + Math.floor(r() * 900), g, rev: rev++ })
+      snaps.push({ c, t: debut + 4 * H, live: 0, v: 0, g: 'Hors ligne', rev: rev++ })
+      if (c === 'zmuette') return // jamais écoutée
+      for (let m = 0; m < 240; m++) minutes.push({ c, t: debut + m * MIN, m: 5, u: 3, g, rev: rev++ })
+      for (let u = 0; u < 60; u++) if (r() < 0.5) {
+        const f = debut + Math.floor(r() * 200) * MIN
+        presence.push({ u: 'u' + u, c, d, g, f, l: f + 20 * MIN, n: 1 + Math.floor(r() * 9), rev: rev++ })
+        const vers = COEUR[(ci + 1) % 4]
+        if (vers !== c && r() < 0.4) switches.set([u, d, c, vers].join(), { u: 'u' + u, d, a: c, b: vers, n: 1 + Math.floor(r() * 3), rev: rev++ })
+      }
+    })
+    await mettre('presence', presence); await mettre('snaps', snaps); await mettre('switches', [...switches.values()])
+    await b.query(`insert into minutes (c, t, m, u, g) select x.c, x.t, x.m, x.u, x.g from jsonb_to_recordset($1::jsonb) as x(c text, t bigint, m int, u int, g text)`, [JSON.stringify(minutes)])
+    for (const { d } of jours) { await b.query(`select run_daily_overlap_rollup($1::date)`, [d]); await b.query(`select build_daily_hll($1)`, [d]) }
+    for (let passe = 0; passe < 2; passe++) { // rejouable, dans l'ordre de la nuit
+      egal((await q(`select build_period_rollups(3) as e`))[0].e, '', 'résumés par période sans erreur')
+      for (const { d } of jours) await b.query(`select build_daily_returns($1::date)`, [d])
+    }
+    return { b, q }
+  }
+  const sans = await nuit(false), avec = await nuit(true)
+  const hors = `<> all ('{${PERI.join()}}')`
+  for (const [t, cle, cols, filtre] of [
+    ['daily_network_rollup', 'd', '*', 'true'], ['daily_spread', 'd', '*', 'true'], ['daily_game_pairs', 'd, a, b', '*', 'true'],
+    ['daily_hll', 'd, c', "d, c, encode(regs, 'hex') as regs", `c ${hors}`], ['daily_games', 'd, c, g', '*', `c ${hors}`],
+    ['daily_returns', 'd, c', '*', `c ${hors}`], ['daily_streamer_rollup', 'd, c', '*', `c ${hors}`], ['lives', 'c, s', '*', `c ${hors}`],
+    ['daily_overlap_matrix', 'd, a, b', '*', `a ${hors} and b ${hors}`], ['daily_switches_rollup', 'd, a, b', '*', `a ${hors} and b ${hors}`],
+  ]) {
+    const lire = x => x.q(`select ${cols} from ${t} where ${filtre} order by ${cle}`), a = await lire(sans)
+    egal(a.length > 0, true, `${t} : la base témoin a des lignes`)
+    egal(await lire(avec), a, `${t} : coeur et réseau identiques avec et sans périphérie`)
+  }
+  // la chaîne jamais écoutée garde ses lives et son temps d'antenne ; son chat est « non mesuré », jamais zéro
+  egal(await avec.q(`select count(*)::int as n, min(n) as releves, bool_and(e - s = 14040000) as duree from lives where c = 'zmuette'`), [{ n: 3, releves: 40, duree: true }],
+    'non écoutée : un live par jour, un relevé toutes les 6 min ne le coupe pas')
+  egal((await avec.q(`select distinct uniq, msgs, snaps from daily_games where c = 'zmuette'`)), [{ uniq: null, msgs: null, snaps: 40 }], 'non écoutée : antenne connue, personnes null')
+  egal((await avec.q(`select count(*)::int as n from daily_streamer_rollup where c = 'zmuette'`))[0].n, 0, 'non écoutée : aucune ligne de chat')
+  // la chaîne écoutée a ses chiffres propres ; ce qui compare les chaînes entre elles reste null
+  egal((await avec.q(`select count(*)::int as n, bool_and(unique_chatters > 0) as v, bool_and(multi is null and top10_msgs is null) as nul from daily_streamer_rollup where c = 'zecoutee'`))[0],
+    { n: 3, v: true, nul: true }, 'périphérie écoutée : viewers actifs comptés, comparaisons null')
+  for (const r of ['anon', 'authenticated']) egal((await avec.q(`select has_function_privilege($1, 'peripherie()', 'EXECUTE') as v`, [r]))[0].v, false, `peripherie() : pas pour ${r}`)
+}
+
 console.log(`${total - echecs}/${total} vérifications réussies.`)
 process.exit(echecs ? 1 : 0)
