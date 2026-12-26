@@ -165,7 +165,7 @@ export function Reperes({ a, subs, raids, hasApi }: { a: ActivityData; subs: Kpi
       <Titre icone="cible">Repères</Titre>
       <div className="pi-tuiles">
         <div className="pi-tuile"><Img n="micro" /><V>{a.lived != null ? fmt(a.lived) : null}</V><span>{pluriel(a.lived ?? 2, "chaîne passée", "chaînes passées")} en live</span>
-          <small>{a.lived == null ? (hasApi ? "aucun relevé sur la période" : "demande l’API Twitch") : `sur ${f(a.followed)} ${a.filtered ? "affichées" : pluriel(a.followed, "suivie")}`}</small></div>
+          <small>{a.lived == null ? (hasApi ? "aucun relevé sur la période" : "demande l’API Twitch") : `sur ${f(a.followed)} ${pluriel(a.followed, "suivie")}`}</small></div>
         <div className="pi-tuile"><Img n="cadeau" /><V>{subs.value}</V><span>abonnements et subs offerts</span><small>{subs.value === "—" ? "détail gardé quelques jours" : subs.hint}</small></div>
         {r ? (
           <a href="#" data-goto="audiences" data-part="raids" className="pi-tuile" title={`Raid de ${r.from ? r.from.name : "raideur inconnu"}. Voir les raids dans Audiences`}><Img n="fusee" /><V>{fmt(r.n)}</V><span>{pluriel(r.n, "viewer")}, dernier raid</span><small>vers {r.to.c}<br />il y a {r.ago}</small></a>

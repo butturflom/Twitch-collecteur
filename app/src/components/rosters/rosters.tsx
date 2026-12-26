@@ -39,7 +39,7 @@ function Aucun({ chans, ready, period, onNeuf, onCreate }: { chans: RosterChanne
         </div>
       </div>
       <h2 className="pi-st pi-sug-t">Ou pars d’une suggestion <Info titre="Suggestions" label="D’où viennent ces suggestions">
-        <p>Tirées de tes chaînes suivies et de leurs viewers actifs sur la période choisie en haut de page, filtre Langue compris : choisis la langue FR pour un top des chaînes françaises. Tu pourras changer les chaînes ensuite.</p>
+        <p>Tirées de tes chaînes suivies et de leurs viewers actifs sur la période choisie en haut de page. Tu pourras changer les chaînes ensuite.</p>
       </Info></h2>
       {list.length ? (
         <ul className="pi-sug">

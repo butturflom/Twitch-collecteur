@@ -105,19 +105,16 @@ function useRadar(radar: RefObject<HTMLDivElement | null>) {
   return s
 }
 
-const LANGS: Record<string, string> = { fr: "francophones", en: "anglophones", autre: "(autres langues)" }
-
 /** Ce que la carte montre, en une ligne : combien de chaînes, avec quels filtres, et depuis quand les liens sont calculés. */
 export function Portee({ d }: { d: MapData }) {
   const n = d.live.on ? d.live.count : d.live.total
-  const lang = d.view === "sel" ? "" : (LANGS[d.status.lang] ?? "")
   const min = d.mins?.find((m) => m.on && m.key !== "0")
   const suite = [d.status.game, min && `${min.key} viewers et plus`, d.since && `liens depuis le ${d.since}`].filter(Boolean)
-  return <>{d.empty ? "Carte en attente" : <><b>{n} chaîne{n > 1 ? "s" : ""}{lang && ` ${lang}`}</b>{d.live.on ? " en direct" : ", hors ligne comprises"}</>}{suite.map((s) => ` · ${s}`).join("")}</>
+  return <>{d.empty ? "Carte en attente" : <><b>{n} chaîne{n > 1 ? "s" : ""}</b>{d.live.on ? " en direct" : ", hors ligne comprises"}</>}{suite.map((s) => ` · ${s}`).join("")}</>
 }
 
 /** Quelles chaînes sont sur la carte : dit dans l’aide et dans « Ce que montre la carte ». */
-export const scopeText = (d: MapData) => (d.view === "all" ? "Les chaînes suivies" : d.view === "sel" ? "Les chaînes cochées, quelle que soit la langue" : "Les chaînes avec au moins 5 viewers actifs") + (d.live.on ? " en direct en ce moment" : ", hors ligne comprises (planètes éteintes)")
+export const scopeText = (d: MapData) => (d.view === "all" ? "Les chaînes suivies" : d.view === "sel" ? "Les chaînes cochées" : "Les chaînes avec au moins 5 viewers actifs") + (d.live.on ? " en direct en ce moment" : ", hors ligne comprises (planètes éteintes)")
 
 /**
  * En haut à gauche : le bouton Menu, l’activité des chats et le « ⓘ » qui dit ce que montre la carte. Dessous, quand il y a lieu :

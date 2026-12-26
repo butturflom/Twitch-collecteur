@@ -7,7 +7,7 @@ import {
 
 const P = (name: string, x: number, y: number, active: number, o: Partial<ScenePlanet> = {}): ScenePlanet => ({ name, x, y, r: 20, color: "#8796c8", viewers: 500, live: true, active, star: false, ...o })
 const scene = (o: Partial<MapScene> = {}): MapScene => ({
-  w: 1200, h: 700, view: "all", live: true, lang: "fr", game: "", since: "25 novembre",
+  w: 1200, h: 700, view: "all", live: true, game: "", since: "25 novembre",
   planets: [P("zerator", 300, 300, 1000, { star: true }), P("etoiles", 500, 320, 600), P("domingo", 800, 400, 200), P("antoinedaniel", 900, 300, 220), P("ponce", 700, 150, 400)],
   links: [
     { a: "zerator", b: "etoiles", n: 240 }, // 40 % de etoiles : dessiné
@@ -76,7 +76,7 @@ describe("garde-fous de l'image partagée", () => {
     const sel = pickShare(scene())
     const c = shareCopy(scene(), sel, NOW, 2)
     assert.equal(c.stamp, "10 décembre 2026, 14 h 32")
-    assert.deepEqual([c.chip, c.context], ["5 chaînes francophones en direct", ""])
+    assert.deepEqual([c.chip, c.context], ["5 chaînes en direct", ""])
     assert.equal(shareCopy(scene({ game: "Just Chatting" }), sel, NOW).context, "Just Chatting")
     assert.ok(c.notes[0].startsWith("Liens de moins de 10 viewers actifs en commun non dessinés (1\u00a0ici)"))
     assert.ok(c.notes.includes("2 noms omis faute de place."))

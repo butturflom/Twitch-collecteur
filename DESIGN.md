@@ -155,7 +155,7 @@ Libellés en casse de phrase. Pas de capitales espacées.
 
 ## 5. Composants et mise en page
 
-**Barre supérieure (GlobalTopBar).** Une seule par page, compacte : titre à gauche, filtres globaux (Période, Langue) à droite. Un seul sélecteur de période par page.
+**Barre supérieure (GlobalTopBar).** Une seule par page, compacte : titre à gauche, filtre global (Période) à droite. Un seul sélecteur de période par page.
 
 **KPI.** Grille Bento, tailles hiérarchisées (le chiffre principal domine). Chaque tuile : valeur, badge de variation, sparkline.
 

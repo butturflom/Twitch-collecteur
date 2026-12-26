@@ -41,13 +41,13 @@ export function Plage({ a, period, hasApi, rolled }: { a: ActivityData; period: 
                 <>Le pic et les chaînes passées en live viennent des relevés détaillés : <b>{detailDays(a.from, a.to)}</b>. Les courbes et tout bloc sans résumé aussi.</>
               )}
             </p>
-            <p>Les viewers actifs uniques et les messages viennent des résumés quotidiens, aux dates écrites sous chacun. Ils portent sur <b>tout le réseau collecté, sans filtre de langue</b>, chaînes retirées comprises ; seuls les messages d’aujourd’hui se limitent aux chaînes suivies.</p>
+            <p>Les viewers actifs uniques et les messages viennent des résumés quotidiens, aux dates écrites sous chacun. Ils portent sur <b>tout le réseau collecté</b>, chaînes retirées comprises ; seuls les messages d’aujourd’hui se limitent aux chaînes suivies.</p>
           </>
         ) : (
           <p>{a.from == null || a.to == null ? "Aucun relevé détaillé sur cette période." : <>Tous ces chiffres viennent des relevés détaillés : <b>{period?.key === "today" ? `${longDay(a.to)}, de ${atTime(a.from)} à ${atTime(a.to)}` : detailDays(a.from, a.to)}</b>.</>}</p>
         )}
         {jours && <p>{jours}</p>}
-        <p><b>Sur Twitch</b> : le pic est le plus haut total annoncé au même moment sur {a.filtered ? "les chaînes affichées" : "toutes tes chaînes"} ; quelqu’un qui regarde deux lives compte deux fois.</p>
+        <p><b>Sur Twitch</b> : le pic est le plus haut total annoncé au même moment sur toutes tes chaînes ; quelqu’un qui regarde deux lives compte deux fois.</p>
         <p><b>Dans le chat</b> : des personnes distinctes qui ont écrit au moins un message. Les deux ne mesurent pas la même chose : ne les divise pas l’un par l’autre.</p>
       </Info>
       {(!hasApi || a.from == null || a.partial) && <span className="pi-pastille">Données incomplètes</span>}
@@ -79,7 +79,7 @@ export function Chiffres({ a, kpis, period, hasApi, rolled, jours }: { a: Activi
   const journees = (m: Mesure) => cols.map((c) => ({ d: c.d, today: c.today, v: c[m] }))
   const pic = a.peak == null || a.peakAt == null
     ? hasApi ? "aucun relevé de viewers sur la période" : "demande l’API Twitch"
-    : `${today ? "à" : "le"} ${today ? atTime(a.peakAt) : dayTime(a.peakAt)} · ${a.filtered ? "chaînes affichées" : "toutes tes chaînes"}`
+    : `${today ? "à" : "le"} ${today ? atTime(a.peakAt) : dayTime(a.peakAt)} · toutes tes chaînes`
   const part = multi.part ?? null
   return (
     <>

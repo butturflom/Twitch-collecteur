@@ -36,6 +36,7 @@ const minOf=(a,f=x=>x)=>a.reduce((m,x)=>Math.min(m,f(x)),Infinity);
 /* ---------- état ---------- */
 let cfg={chans:window.__VITRINE__?['orbitale','perseide','cassiope','novae']:['etoiles','xari','gotaga','kamet0'],clientId:'',token:'',mode:'local',sbUrl:'',sbKey:'',sbCode:'',localChans:null};
 try{if(!window.__VITRINE__)Object.assign(cfg,JSON.parse(localStorage.getItem('to2-cfg')||'{}'))}catch(e){} // vitrine publique : jamais de réglage enregistré, donc ni Supabase ni Twitch
+delete cfg.lang; // 2.19.0 : le filtre Langue n'existe plus ; un choix enregistré avant ne doit plus cacher de chaînes
 const saveCfg=()=>{try{localStorage.setItem('to2-cfg',JSON.stringify(cfg))}catch(e){}};
 // Compteur sûr : un mot du chat peut s'appeler « constructor » ou « toString », qui existent déjà sur tout objet JavaScript.
 const cnt=(o,k)=>Object.hasOwn(o,k)&&typeof o[k]==='number'?o[k]:0;
@@ -48,7 +49,7 @@ const info={};        // canal -> {live,v,g,ti,since}
 let apiState='';      // '', 'ok', message d'erreur
 let tab=/[?&]ensemble=/.test(location.search)?'overview':/[?&]profil=/.test(location.search)?'channel':/[?&]audiences=/.test(location.search)?'audiences':/[?&]chat=/.test(location.search)?'chat':/[?&]clip=/.test(location.search)?'clip':/[?&]jeu=/.test(location.search)?'game':/[?&]rosters=/.test(location.search)?'rosters':/[?&]reglages=/.test(location.search)?'settings':'map',period='today', /* 2.1.0 : ouverture sur la Carte (App.tsx, firstTab) ; ?profil=… ouvre Par chaîne, ?audiences=… Audiences, ?chat=… Chat (onglets internes), ?clip=… Clip, ?jeu=… Par jeu, ?rosters=… Rosters, ?reglages=… Réglages (onglets internes) */ selChan=null,selChat='*',selClip='*',lastMap=0;
 
-const colorOf=c=>{const i=shown().indexOf(c); // rang dans la liste affichée (filtre Langue compris)
+const colorOf=c=>{const i=shown().indexOf(c); // rang dans la liste suivie
   return i>=0&&i<8?PAL[i]:OTHER};
 /* ---------- photos de profil des streamers ----------
    Envoyées par le collecteur (1.4.1+) dans son statut, ou demandées à l'API Twitch si elle est configurée ici.
@@ -531,7 +532,7 @@ function Q(all){ // instantané filtré de la période ; all : tout le détail d
   const snaps=DB.snaps.filter(s=>s.t>=t0),events=DB.events.filter(e=>e.t>=t0);
   const clips=Object.values(DB.clips||{}).filter(k=>k.ts>=t0);
   const sw=Object.values(DB.switches||{}).filter(s=>s.d>=d0); // changements de stream comptés message par message (1.5)
-  // Toujours restreint aux chaînes suivies et affichées (filtre Langue compris) : la base garde quelques jours les données
+  // Toujours restreint aux chaînes suivies : la base garde quelques jours les données
   // d'une chaîne retirée, or les pages disent « tes chaînes ».
   const S=new Set(shown()),k=x=>S.has(x.c);
   return {t0,pres:pres.filter(k),mins:mins.filter(k),snaps:snaps.filter(k),events:events.filter(k),clips:clips.filter(k),sw:sw.filter(x=>S.has(x.a)&&S.has(x.b))};
@@ -702,11 +703,11 @@ function participationOnce(q,c){let M=partCache.get(q);if(!M)partCache.set(q,M=n
 const metaList=c=>(DB.meta&&DB.meta[c])||[];
 const metaLast=c=>{const a=metaList(c);return a.length?a[a.length-1]:null};
 /* ---------- langue des chaînes ----------
-   Langue du stream déclarée sur Twitch (relevée par le collecteur 1.2+ ou l'API en mode « Ce navigateur »).
-   Le filtre Langue s'applique à tous les onglets : shown() remplace la liste complète partout où l'on affiche. */
+   Langue du stream déclarée sur Twitch (relevée par le collecteur 1.2+ ou l'API en mode « Ce navigateur »), pour les pastilles
+   à côté des noms. Le filtre Langue a été retiré en 2.19.0 (SUIVI.md, D26-4) : toutes les chaînes suivies sont affichées. */
 // Langues fixées à la main : Twitch ne donne qu'une langue par chaîne, ne distingue pas les Américains (« us »),
 // et ne connaît pas encore la langue d'une chaîne ajoutée qui n'a pas streamé depuis. Plusieurs codes = la chaîne
-// streame dans chacune de ces langues (la première est la principale). « us » compte comme anglophone.
+// streame dans chacune de ces langues (la première est la principale).
 const LANG_FIX={
   kaicenat:['us'],ishowspeed:['us'],loltyler1:['us'],
   ricadam_lol:['fr'],sardoche:['fr'],pauleta_twitch:['fr'],theburntpeanut:['us'],mawkzy_:['fr'],locklear:['fr'],
@@ -717,21 +718,8 @@ const LANG_FIX={
 const metaLang=c=>{const L=metaLast(c);return L&&L.lg?String(L.lg).toLowerCase().slice(0,2):''};
 /** Codes à afficher (fr, us, ru+en…). */
 const langsOf=c=>LANG_FIX[c]||(metaLang(c)?[metaLang(c)]:[]);
-/** Langues au sens du filtre (us → en). */
-const spokeOf=c=>langsOf(c).map(l=>l==='us'?'en':l);
-const langOf=c=>spokeOf(c)[0]||'';
-const LANGS=[['*','Toutes'],['fr','Francophones'],['en','Anglophones'],['autre','Autres']];
-const inLang=(c,l=cfg.lang||'*')=>{if(l==='*')return true;const L=spokeOf(c);return l==='autre'?L.some(x=>!['fr','en'].includes(x)):L.includes(l)};
-const shown=()=>cfg.chans.filter(c=>inLang(c));
-function buildLangSeg(){
-  const known=cfg.chans.some(c=>langOf(c)),n=k=>cfg.chans.filter(c=>inLang(c,k)).length;
-  $('langLbl').classList.toggle('hide',!known);$('langSeg').classList.toggle('hide',!known);
-  if(!known){if(cfg.lang&&cfg.lang!=='*'){cfg.lang='*';buildChanSel()}return} // langues pas encore connues : pas de filtre
-  const l=cfg.lang||'*',opts=LANGS.filter(([k])=>k==='*'||k===l||n(k));
-  const h=opts.map(([k,lbl])=>`<button data-l="${k}" class="${k===l?'on':''}">${lbl} <span class="lbl">${n(k)}</span></button>`).join('');
-  if($('langSeg').innerHTML!==h)$('langSeg').innerHTML=h;
-  const sh=shown(); // chaîne choisie hors de la langue affichée (ou langues arrivées après l'ouverture) : on en reprend une de la liste
-  if(tab==='channel'&&!sh.includes(selChan)||tab==='chat'&&selChat!=='*'&&!sh.includes(selChat))buildChanSel()}
+/** Les chaînes suivies, en copie : les listes affichées partout, qu'on peut trier sans toucher à la liste enregistrée. */
+const shown=()=>[...cfg.chans];
 function metaAt(c,t){const a=metaList(c);let r=null;for(const x of a){if(x.t<=t)r=x;else break}return r} // dernier relevé d'état avant l'instant t
 const limited=cs=>!!(cs&&(cs.sl>0||cs.su||cs.em||cs.un));
 function chatModeLbl(cs){if(!cs)return '';const p=[];if(cs.sl>0)p.push('mode lent '+cs.sl+' s');if(cs.su)p.push('abonnés seulement');if(cs.em)p.push('emotes seulement');if(cs.un)p.push('messages uniques');if(cs.fo)p.push('followers seulement');return p.join(', ')}
@@ -1020,7 +1008,7 @@ let mapViewChecked=false; // la vue « Ma sélection » est vérifiée une fois 
 let mapGlobeOn=false;delete cfg.mapGlobe;delete cfg.mapPause;delete cfg.mapLive;/* ancien réglage « En live », coupé par défaut : oublié, le direct est la règle */ // la pause non plus n'est pas gardée : une carte qui rouvre figée sans le dire paraît cassée (critique du 25/11/2026)
 // mode Globe (glisser = tourner l'univers en 3D) : gardé tant que la page reste ouverte, jamais d'une visite à l'autre (l'ancien réglage enregistré est oublié)
 const mapPassLog=[]; // les 5 derniers passages vus sur la carte (gardés quand la carte se redessine), affichés dans le menu
-let mapIntroKey='',mapIntroAt=-1e9; // filtres et langue du dernier tracé des liens à l'apparition (vidé à l'ouverture de l'onglet Carte), et son heure
+let mapIntroKey='',mapIntroAt=-1e9; // filtres du dernier tracé des liens à l'apparition (vidé à l'ouverture de l'onglet Carte), et son heure
 // Dessin de la Carte (2.15.0, design/oads/REFERENCE-VISUELLE-C.md §4 octies) : ciel de nuit dans les deux thèmes (SUIVI.md D24-3), donc
 // des couleurs fixes, posées sur ce ciel. lien : trait au repos ; vif : ce qui est mis en avant ; bord : liseré sombre des traits et des flèches.
 const MAP_CIEL={lien:'#bc9eff',bord:'#180c4e',vif:'#c08cff',neutre:'#f3ecff',plaque:'#b678ff',onde:'#e9dcff',or:'#ffd04a',orbite:'rgba(190,160,255,.26)'};
@@ -1033,15 +1021,14 @@ const MAP_ETOILE='M8 .8 9.9 6.1 15.2 8 9.9 9.9 8 15.2 6.1 9.9.8 8 6.1 6.1Z';
 const starsOk=l=>[...new Set(l)].filter(c=>cfg.chans.includes(c)).slice(0,3),mapStarsList=()=>starsOk(cfg.mapStars||[]);
 let mapStarsHook=null; // posé par le moteur de la carte en place : relit les chaînes choisies et redessine
 const mapSideOpen=()=>cfg.mapSide==null?(window.innerWidth||1200)>760:!!cfg.mapSide;
-// Actions du menu de la carte (React, app/src/components/map/) : menu replié, langue, vue, chaînes cochées, disposition
+// Actions du menu de la carte (React, app/src/components/map/) : menu replié, vue, filtres, chaînes cochées, disposition
 function mapAction(a,v,on){
   if(a==='side'){cfg.mapSide=!mapSideOpen();saveCfg();render();return}
-  if(a==='lang'){cfg.lang=v;saveCfg();buildChanSel();render();return}
   if(a==='game'){cfg.mapGame=v;saveCfg();mapView.sel=null;render();return} // jeu principal (« * » : tous)
   if(a==='view'){cfg.mapMode=v;saveCfg();mapView.sel=null;render();return}
   if(a==='live'){cfg.mapSleep=v!=='live';saveCfg();mapView.sel=null;render();return} // en direct seulement (défaut), ou hors ligne comprises
   if(a==='min'){cfg.mapMin=+v||0;saveCfg();mapView.sel=null;render();return} // audience minimale (viewers en direct ; 0 : aucune)
-  if(a==='reset'){cfg.mapSleep=false;cfg.mapGame='*';cfg.mapMin=0;cfg.lang='*';saveCfg();buildChanSel();mapView.sel=null;render();return} // tous les filtres d'un coup (la langue est commune à tous les onglets)
+  if(a==='reset'){cfg.mapSleep=false;cfg.mapGame='*';cfg.mapMin=0;saveCfg();mapView.sel=null;render();return} // tous les filtres d'un coup
   // 2.2.0, Ma Constellation : 1 à 3 chaînes suivies, gardées d'une visite à l'autre ; un calque de surbrillance, pas un filtre :
   // la carte n'est pas redessinée, le moteur en place change seulement ce qu'il met en avant (mapStarsHook)
   if(a==='stars'){cfg.mapStars=starsOk([].concat(v||[]));saveCfg();if(mapStarsHook)mapStarsHook();return}
@@ -1063,7 +1050,7 @@ function renderMap(q){
   // Règle des deux temps (26/11/2026). La planète dit le présent : par défaut seulement les chaînes en direct, taille =
   // viewers en direct. Les liens et les groupes disent la relation : viewers actifs communs, sur tout le détail disponible
   // (q = Q(true), sans période). Vues : « Toutes les chaînes » (liens d'une seule couleur) ; « Groupes » (chaînes d'au moins
-  // 5 viewers actifs, une couleur par groupe détecté) ; « Ma sélection » (les chaînes cochées, quelle que soit la langue).
+  // 5 viewers actifs, une couleur par groupe détecté) ; « Ma sélection » (les chaînes cochées).
   // la vue choisie est gardée d'une visite à l'autre ; mais « Ma sélection » sans au moins 2 chaînes encore suivies ouvrait une carte
   // vide (critique du 25/11/2026) : à l'ouverture, on revient alors à « Toutes ». Un clic volontaire sur « Ma sélection » n'est pas touché.
   if(!mapViewChecked){mapViewChecked=true;if(cfg.mapMode==='sel'&&(cfg.mapSel||[]).filter(c=>cfg.chans.includes(c)).length<2){cfg.mapMode='all';saveCfg()}}
@@ -1090,12 +1077,9 @@ function renderMap(q){
   const active=activeAll.filter(passes),liveN=base.filter(c=>passes(c)&&isLive(c)).length;
   const nodes=active.map(c=>({id:c,size:by.get(c).size}));
   const since=q.t0?new Date(q.t0).toLocaleDateString('fr-FR',{day:'numeric',month:'long',timeZone:'Europe/Paris'}):'';
-  // ---------- menu de gauche (React) : langue, vue, chaînes cochées, recherche, groupes ----------
-  // les effectifs par langue comptent les chaînes que la carte peut montrer, pas toutes les chaînes suivies
-  const lg=cfg.lang||'*',nl=k=>cfg.chans.filter(c=>inLang(c,k)&&has(c)&&vis(c)).length,known=cfg.chans.some(c=>langOf(c));
-  const panel={open:mapSideOpen(),view,status:{lang:cfg.lang||'*',game:gameSel==='*'?'':gameSel,gameOf},picked:picked.size,live:{on:!showOff,count:liveN,total:base.filter(passes).length},since,wake:false,
+  // ---------- menu de gauche (React) : vue, chaînes cochées, recherche, groupes ----------
+  const panel={open:mapSideOpen(),view,status:{game:gameSel==='*'?'':gameSel,gameOf},picked:picked.size,live:{on:!showOff,count:liveN,total:base.filter(passes).length},since,wake:false,
     mins:minsPanel.length?[{key:'0',label:'Toutes',count:activeAll0.length,on:minSel===0},...minsPanel.map(t=>({key:String(t),label:t+'+',count:minN(t),on:t===minSel}))]:null,
-    langs:known?LANGS.filter(([k])=>k==='*'||k===lg||nl(k)).map(([k,label])=>({key:k,label,count:nl(k),on:k===lg})):null,
     games:gamesPanel,
     pick:view==='sel'?[...cfg.chans].sort((a,b)=>a.localeCompare(b)).map(c=>({...who(c),langs:langsOf(c),n:by.get(c)?by.get(c).size:0,on:picked.has(c)})):null,
     pins:Object.keys(cfg.mapPins||{}).length,empty:'',find:[],places:[],groups:null,solo:[],mount:null,
@@ -1393,7 +1377,7 @@ function renderMap(q){
   const EW=edges.map(e=>wAbs(shareOf(e))),ELC=edges.map(lcol);
   const edgeW=(i,f,rk)=>{const e=edges[i];return (1.6+9*(f?wAbs(e.n/Math.max(1,by.get(f).size)):EW[i]))*Math.max(.62,Math.min(1.5,rk))};
   const TWR=mapTwR(W),LOGO=mapLogo(W); // rayon de la planète Twitch au centre (zoom 1) ; LOGO : place gardée libre autour d'elle
-  const HUD=`Carte · ${n} chaînes${view==='sel'?' · sélection':(({fr:' francophones',en:' anglophones',autre:' (autres langues)'})[cfg.lang]||'')+(grouped?' · groupes':'')}${gameSel!=='*'?' · '+gameSel:''}${showOff?' · hors ligne comprises':' · en direct'}${since?' · liens depuis le '+since:''}`; // lu par React dans le bandeau « radar », qui n'est plus affiché
+  const HUD=`Carte · ${n} chaînes${view==='sel'?' · sélection':grouped?' · groupes':''}${gameSel!=='*'?' · '+gameSel:''}${showOff?' · hors ligne comprises':' · en direct'}${since?' · liens depuis le '+since:''}`; // lu par React dans le bandeau « radar », qui n'est plus affiché
   let hover=null,zOrder='';const S=new Array(n),LP=new Array(n).fill(null); // LP : place du nom choisie au dessin précédent ; zOrder : icônes de la plus au fond à la plus devant
 
   // chaînes mises en avant : celle choisie (sinon celle survolée) et ses voisines, sinon le groupe choisi ; survoler une autre
@@ -1759,7 +1743,7 @@ function renderMap(q){
       :mapView.grp!=null&&gl[mapView.grp]?{kind:'groupe',core:[gl[mapView.grp][0].id],set:gl[mapView.grp].map(x=>x.id)}
       :ST.size?{kind:'constellation',core:[...ST],set:[...STS]}
       :{kind:'carte',core:[],set:[...ids]};
-    return {w:W,h:H,view,live:!showOff,lang:view==='sel'?'':(cfg.lang||'*'),game:gameSel==='*'?'':gameSel,since,planets,links,focus}}
+    return {w:W,h:H,view,live:!showOff,game:gameSel==='*'?'':gameSel,since,planets,links,focus}}
   const api={scene:shareScene,togglePause,toggleGlobe,zoomIn:()=>zoomAt(W/2,H/2,1.5),zoomOut:()=>zoomAt(W/2,H/2,1/1.5),fit:()=>fitIds(mapView.grp==null?null:gl[mapView.grp].map(x=>x.id)),recenter,
     select:id=>select(id||null,true),find:id=>{mapView.grp=null;mapView.grpId=null;markGroups();select(id,true)},group:g=>setGroup(g),pair,
     // 2.2.0 : le HUD a changé de taille (Ma Constellation) : zones relues, et la vue d'ensemble recadrée dans le cadre utile
@@ -1857,10 +1841,10 @@ function renderMap(q){
       const u=bord(lx/(W/2),ly/(H/2)),mx=Math.max(.15,ELL-(R[i]+4)/(Math.min(W,H)/2));if(u>mx){off[i].x+=lx*(mx/u-1)*e;off[i].y+=ly*(mx/u-1)*e}}
   }
 
-  // Tracé à l'apparition : quand on ouvre l'onglet ou qu'on change de filtre ou de langue (pas aux rafraîchissements
+  // Tracé à l'apparition : quand on ouvre l'onglet ou qu'on change de filtre (pas aux rafraîchissements
   // automatiques), les liens se dessinent du centre de la carte vers l'extérieur, puis leur reflet et leur flèche paraissent.
   // (un tracé en cours est repris si la carte se redessine pendant ce temps, par exemple une fois la police chargée)
-  const introKey=(cfg.lang||'*')+'|'+view+(showOff?'|off':'')+'|'+gameSel+'|'+(view==='sel'?[...picked].sort().join(','):''),introOn=introKey!==mapIntroKey||performance.now()-mapIntroAt<2600;mapIntroKey=introKey;if(introOn)mapIntroAt=performance.now();
+  const introKey=view+(showOff?'|off':'')+'|'+gameSel+'|'+(view==='sel'?[...picked].sort().join(','):''),introOn=introKey!==mapIntroKey||performance.now()-mapIntroAt<2600;mapIntroKey=introKey;if(introOn)mapIntroAt=performance.now();
   if(matchMedia('(prefers-reduced-motion: reduce)').matches)return api;
   if(introOn){const far=Math.hypot(W,H)/2;intro={t0:null,delay:EC.map(c=>Math.min(1,Math.hypot((c.ax+c.bx)/2-CX,(c.ay+c.by)/2-CY)/far)*.9)};
     [...lines,...cases,...reflets].forEach(l=>l.setAttribute('opacity',0));svg.querySelector('.mar').setAttribute('opacity',0)}
@@ -2064,13 +2048,12 @@ function investedCommunitiesData(q){
   }
   return rows.sort((a,b)=>b.perMin-a.perMin||b.msgK-a.msgK);
 }
-// « Par chaîne » : le rang de la chaîne c dans ce même classement (même liste, même période, même filtre de langue), ou pourquoi
+// « Par chaîne » : le rang de la chaîne c dans ce même classement (même liste, même période), ou pourquoi
 // elle n'y est pas. '' : chaîne hors de la liste affichée.
 function investedRankLabel(q,c){
   if(!shown().includes(c))return '';
-  const list=investedCommunitiesData(q),i=list.findIndex(r=>r.c===c),lang=cfg.lang||'*';
-  if(i>=0){const filtre=lang==='*'?'':` (filtre ${(LANGS.find(l=>l[0]===lang)||['',lang])[1]})`;
-    return (list.length===1?'seule chaîne classée':`${i?i+1+'e':'1re'} sur ${list.length} chaînes classées`)+filtre}
+  const list=investedCommunitiesData(q),i=list.findIndex(r=>r.c===c);
+  if(i>=0)return list.length===1?'seule chaîne classée':`${i?i+1+'e':'1re'} sur ${list.length} chaînes classées`;
   const p=participationOnce(q,c);if(!p)return 'non classée : aucun live relevé sur la période';
   return 'non classée : '+[p.liveMin<INV_LIVE&&`moins de ${INV_LIVE} minutes de live`,p.avgV<INV_MIN&&`moins de ${INV_MIN} viewers en moyenne`].filter(Boolean).join(', ');
 }
@@ -2104,10 +2087,10 @@ function activityData(q){
   const gap=hasData?listenGaps([...S],q.t0).reduce((s,[a,b])=>s+b-a,0):0;
   return {from:hasData&&q.t0?q.t0:null,to:hasData?(liveData()?now:last):null,
     partial:hasData&&period!=='all'&&q.t0-periodStart()>PARTIAL_MIN,asked:period==='today'?1:period==='7d'?7:period==='30d'?30:null,
-    peak,peakAt,lived:q.snaps.length?lived.size:null,followed:S.size,filtered:(cfg.lang||'*')!=='*',
+    peak,peakAt,lived:q.snaps.length?lived.size:null,followed:S.size,
     liveNow:hasApi()&&liveData()?[...S].filter(c=>info[c]&&info[c].live).length:null,gapMs:gap>GAP_SHOWN?gap:0};
 }
-// Journée en cours, pour « Jour par jour » : ni la période ni le filtre Langue, comme les journées passées (fonction SQL
+// Journée en cours, pour « Jour par jour » : sans la période, comme les journées passées (fonction SQL
 // network_history), mais seulement les chaînes encore suivies. Viewers actifs exacts (empreintes distinctes), messages,
 // chaînes avec des messages, pic simultané.
 function todayData(){
@@ -2266,11 +2249,8 @@ function liveToday(c,now=Date.now()){
     noData:!DB.snaps.some(s=>s.t>=d0)&&!Object.values(DB.ecoute||{}).some(x=>x.e>=d0),cloud:isCloud(),
     twitchStart:cur&&cur.ongoing&&I.live&&I.since&&I.since<=cur.e?liveWhen(I.since,now):''}}
 function renderChannel(q){
-  const el=$('t-channel'),sh=shown(),allChans=cfg.chans;let c=selChan;
-  // Fix: initialiser selChan si pas de chaîne sélectionnée
-  // Priorité : shown() (filtre langue), sinon cfg.chans directement si le filtre n'est pas encore applicable
-  if(!c&&sh.length){c=liveFirst(sh)[0];selChan=c}
-  else if(!c&&allChans.length){c=allChans[0];selChan=c}
+  const el=$('t-channel'),sh=shown();let c=selChan;
+  if(!c&&sh.length){c=liveFirst(sh)[0];selChan=c} // aucune chaîne choisie encore : la première en direct
   el.innerHTML='';
   if(!c){window.dispatchEvent(new CustomEvent('legacy:channel',{detail:null}));return}
   const pres=q.pres.filter(p=>p.c===c),U=new Set(pres.map(p=>p.u)),mins=q.mins.filter(m=>m.c===c),ev=q.events.filter(e=>e.c===c);
@@ -2324,16 +2304,14 @@ function renderChannel(q){
   const color=colorOf(c);
   // Raid recommandations : score = organic A→B × (1 + reciprocal B→A / total)
   const raids=hasApi()?raidRecommendations(q,q.pres,shown(),c,info):null; // q.pres : les présences de toutes les chaînes, pour les communs avec la cible
-  // Fallback: utiliser cfg.chans si shown() est vide (langues pas encore connues)
-  const listFallback=liveFirst(shown().length?shown():cfg.chans);
   window.dispatchEvent(new CustomEvent('legacy:channel',{detail:{
     ch:chHead(c),
-    list:listFallback.map(x=>({...who(x),live:!!(info[x]&&info[x].live)})),
+    list:liveFirst(shown()).map(x=>({...who(x),live:!!(info[x]&&info[x].live)})),
     main,more,hasApi:hasApi(),
     live:hasApi()?liveToday(c):null,gamesInLive:inLive,
     talk,switches,also:also.slice(0,10),alsoBase:U.size,games,raids,
     // « Échanges de raids » (lus à part par raidExchanges) : à relire quand la source, la liste ou le filtre changent, et toutes les 10 min
-    raidsKey:isCloud()?[cloud.gen,cfg.sbCode||'',cfg.chans.length,cfg.lang||'*',Math.floor(Date.now()/600000)].join('|'):'local',
+    raidsKey:isCloud()?[cloud.gen,cfg.sbCode||'',cfg.chans.length,Math.floor(Date.now()/600000)].join('|'):'local',
     msgChart:lineSpec([{name:c,c,color,pts:minuteSeries(q.mins,c,'m')}],{unit:' msg/min',gaps:listenGaps([c],q.t0)}),
     viewerChart:hasApi()?lineSpec([{name:c,c,color,pts:viewerSeries(q.snaps,c)}],{unit:' viewers'}):null,
     hourChart:{items:hours,color:color===OTHER?'#5b93ff':color,unit:' messages'}}}));
@@ -2541,7 +2519,7 @@ function spreadOf(pres,V){
     if(k===1)o.one++;else if(k===2)o.two++;else o.more++;
     if(m===1)o.single++;
     if(m>=3){o.talk3++;if(k===1)o.talk3one++}}
-  return {...o,chans:shown().length,filtered:(cfg.lang||'*')!=='*'};
+  return {...o,chans:shown().length};
 }
 // « En commun ». Paires : les AUD_PAIRS qui se ressemblent le plus (pairsOf), puis rangées sur le pourcentage affiché.
 function renderOverlap(q){
@@ -2721,7 +2699,7 @@ function periodInfo(){
     range=period==='today'||days<=1?`Aujourd\'hui, ${dm(today)}`:`Du ${dm(from)} au ${dm(today)} (${days} jours)`}
   return {key:period,label:PERIOD_LBL[period]||'',range,rollups:period!=='today'&&isCloud(),show:tab!=='settings'&&tab!=='map'}}
 function render(){
-  loadAvatars();buildLangSeg();
+  loadAvatars();
   pushStatus();
   // Émettre l'onglet actuel au premier rendu pour que React puisse l'obtenir
   if(!window.__tabBroadcasted){window.dispatchEvent(new CustomEvent('legacy:tab',{detail:tab}));window.__tabBroadcasted=true}
@@ -2740,7 +2718,7 @@ function render(){
 
 // Onglet « Rosters » : pour chaque chaîne suivie, l'ensemble des viewers actifs (empreintes) de la période et ses messages.
 // React fait les réunions roster par roster (Net Reach). Événement « legacy:rosters », voir app/src/legacy/bridge.ts.
-// Même périmètre que les Recoupements : toute personne qui a écrit au moins un message sur la période (filtre Langue compris).
+// Même périmètre que les Recoupements : toute personne qui a écrit au moins un message sur la période.
 function renderRosters(q){
   const by=usersBy(q.pres,p=>p.c),msgs=new Map();for(const p of q.pres)msgs.set(p.c,(msgs.get(p.c)||0)+p.n);
   window.dispatchEvent(new CustomEvent('legacy:rosters',{detail:{
@@ -2756,7 +2734,7 @@ function autoRender(){ // ne redessine pas sous les doigts de quelqu'un qui tape
   render()}
 
 /* ---------- interface ---------- */
-function buildChanSel(){const s=$('chanSel'),chat=tab==='chat',sh=shown(),allChans=cfg.chans,opts=(chat?['*']:[]).concat(liveFirst(sh).length?liveFirst(sh):allChans);
+function buildChanSel(){const s=$('chanSel'),chat=tab==='chat',opts=(chat?['*']:[]).concat(liveFirst(shown()));
   let cur=chat?selChat:selChan;if(!opts.includes(cur)){cur=opts[0]||null}if(chat)selChat=cur;else selChan=cur;
   s.innerHTML=opts.map(c=>`<option value="${esc(c)}" ${c===cur?'selected':''}>${c==='*'?'Toutes les chaînes':esc(c)}</option>`).join('')}
 function showTab(t){if(window.__VITRINE__&&t==='settings')t='map'; // vitrine publique : pas de Réglages
@@ -2764,7 +2742,6 @@ function showTab(t){if(window.__VITRINE__&&t==='settings')t='map'; // vitrine pu
   document.querySelectorAll('section').forEach(s=>s.classList.toggle('hide',s.id!=='t-'+t));
   document.body.classList.toggle('mapmode',t==='map');if(t==='map')window.scrollTo(0,0); // carte : pleine page, filtres dans son menu
   $('filters').classList.toggle('hide',t==='settings'||t==='map');$('t-map').style.height='';$('chanSel').classList.add('hide') /* Par chaîne et Chat ont leur barre de choix avec les photos (React) */;buildChanSel();hideTip();lastMap=0;render()}
-$('langSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;cfg.lang=b.dataset.l;saveCfg();buildChanSel();render()};
 $('period').onclick=e=>{const b=e.target.closest('button');if(!b)return;period=b.dataset.p;document.querySelectorAll('#period button').forEach(x=>x.classList.toggle('on',x===b));render()};
 $('chanSel').onchange=e=>{if(tab==='chat')selChat=e.target.value;else selChan=e.target.value;render()};
 // 2.1.0 : onglet d'ouverture (la Carte, ou la Vue d'ensemble par ?ensemble=…) mis en place comme showTab le ferait, sans dessiner : le premier rendu arrive avec les données (applyMode).
@@ -2948,26 +2925,26 @@ async function raidSuggestions(){
   return {since:rows.length?rows[0].ts:0,items};
 }
 window.raidSuggestions = raidSuggestions
-// « Échanges de raids » de la chaîne c (Par chaîne) : mêmes 30 jours et mêmes doublons que ci-dessus, sans la période ni le filtre de
-// langue. Seuls les raids REÇUS par une chaîne suivie sont dans la table : « sent » ne peut contenir que des cibles suivies.
-// since : plus ancien raid lu, toutes chaînes (0 : aucun). open : la fiche du partenaire peut s'ouvrir (chaîne suivie et affichée).
+// « Échanges de raids » de la chaîne c (Par chaîne) : mêmes 30 jours et mêmes doublons que ci-dessus, sans la période.
+// Seuls les raids REÇUS par une chaîne suivie sont dans la table : « sent » ne peut contenir que des cibles suivies.
+// since : plus ancien raid lu, toutes chaînes (0 : aucun). followed : chaîne suivie, la fiche du partenaire peut s'ouvrir.
 // null : pas de base Supabase ou base sans la table.
 async function raidExchanges(c){
   if(!isCloud())return null;
   let rows;try{rows=await raidRows()}catch(e){if(/PGRST205|PGRST202|42P01|404/.test(e.message))return null;throw e}
-  const followed=new Set(cfg.chans),open=new Set(shown()),received=new Map(),sent=new Map();
+  const followed=new Set(cfg.chans),received=new Map(),sent=new Map();
   const add=(M,x,r)=>{const o=M.get(x)||{c:x,raids:0,viewers:0,last:0};o.raids++;o.viewers+=r.viewers;o.last=Math.max(o.last,r.ts);M.set(x,o)};
   for(const r of distinctRaids(rows)){
     if(r.from===r.to)continue;
     if(r.to===c&&validLogin(r.from))add(received,r.from,r);
     else if(r.from===c&&followed.has(r.to))add(sent,r.to,r)}
   const list=(M,other)=>[...M.values()].sort((a,b)=>b.viewers-a.viewers||b.raids-a.raids||a.c.localeCompare(b.c))
-    .map(x=>({...who(x.c),raids:x.raids,viewers:x.viewers,last:x.last,followed:followed.has(x.c),open:open.has(x.c),both:other.has(x.c)}));
+    .map(x=>({...who(x.c),raids:x.raids,viewers:x.viewers,last:x.last,followed:followed.has(x.c),both:other.has(x.c)}));
   return {since:rows.length?+rows[0].ts:0,received:list(received,sent),sent:list(sent,received)};
 }
 window.raidExchanges = raidExchanges
 // « Bilan des viewers » des raids REÇUS par la chaîne c (table raid_bilan, calculée chaque nuit par build_raid_bilan) : les 200 plus
-// récents, lus à la demande et non synchronisés. Sans la période ni le filtre de langue. Même paire à moins d'une minute : un seul raid,
+// récents, lus à la demande et non synchronisés. Sans la période. Même paire à moins d'une minute : un seul raid,
 // comme au-dessus. Table absente (schema.sql pas rejoué) : retenue 10 minutes, pour ne pas la redemander à chaque chaîne.
 // state : 'local' (pas de base), 'absent', 'denied' (clé refusée ; un mauvais code, lui, rend simplement zéro ligne) ou 'ok'.
 const RAID_BILAN_MAX=200;

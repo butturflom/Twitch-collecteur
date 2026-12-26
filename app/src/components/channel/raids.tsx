@@ -24,9 +24,9 @@ function Sens({ titre, rows, vide }: { titre: string; rows: RaidPartner[]; vide:
         <ul className="pi-rdl">
           {(coupe && !tout ? rows.slice(0, LIMIT) : rows).map((p) => (
             <li key={p.c}>
-              <Raideur who={p} suivie={p.open} />
+              <Raideur who={p} suivie={p.followed} />
               <div>
-                <p><Nom c={p.c} suivie={p.open} />{p.both && <span className="pi-etq"><Ic n="echange" />dans les deux sens</span>}</p>
+                <p><Nom c={p.c} suivie={p.followed} />{p.both && <span className="pi-etq"><Ic n="echange" />dans les deux sens</span>}</p>
                 <small>{fmt(p.raids)} {pluriel(p.raids, "raid")} · dernier le {ddmm.format(p.last)}{p.followed ? "" : " · non suivie"}</small>
               </div>
               <b title="viewers annoncés">{nb(fmt(p.viewers))}<span className="pi-lu"> {pluriel(p.viewers, "viewer")}</span></b>
@@ -64,7 +64,7 @@ export function RaidExchangesBlock({ ch, refresh }: { ch: string; refresh: strin
     <div role="region" aria-label="Échanges de raids" className="pi-carte pi-bloc pi-section">
       <Titre icone="echange" fin={listes && <span className="pi-unite">30 derniers jours · viewers annoncés</span>} info={!!d?.since && (
         <Info titre="Échanges de raids" label="Quels raids sont relevés">
-          <p>Raids relevés depuis le {ddmm.format(d.since)} (30 derniers jours au plus), quels que soient la période et le filtre de langue. Viewers : le nombre annoncé par Twitch au moment du raid.</p>
+          <p>Raids relevés depuis le {ddmm.format(d.since)} (30 derniers jours au plus), quelle que soit la période. Viewers : le nombre annoncé par Twitch au moment du raid.</p>
         </Info>
       )}>Échanges de raids</Titre>
       {cur.s === "loading" ? <Lecture>Lecture des raids…</Lecture>
