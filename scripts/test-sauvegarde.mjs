@@ -34,7 +34,7 @@ try {
 
   let r = await lancer(); assert.equal(r.code, 0, r.err);
   const [nom] = copies(), lu = JSON.parse(gunzipSync(fs.readFileSync(path.join(dossier, nom))));
-  assert.equal(copies().length, 1); assert.equal(lu.tables.daily_streamer_rollup.length, 2345); assert.equal(Object.keys(lu.tables).length, 13);
+  assert.equal(copies().length, 1); assert.equal(lu.tables.daily_streamer_rollup.length, 2345); assert.equal(Object.keys(lu.tables).length, 22);
   assert.ok(!r.out.includes('sb_secret')); assert.ok(!JSON.stringify(lu).includes('sb_secret'));
 
   r = await lancer('--si-ancienne'); assert.equal(r.out, ''); // trop récente : rien, sans un mot
