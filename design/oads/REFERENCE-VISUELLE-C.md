@@ -229,7 +229,7 @@ Chaque autre page garde son contenu et ses fonctions, choisit sa composition ave
 
 Maquette validée sur le plan artistique le 22/12, en clair, sur ordinateur : dossier privé du projet, `repartir-de-zero/maquette-3-audiences/` (page, captures, sources, écarts avec la page en service). SHA-256 de la page : `c578d2bf1de4cea0f3d2ac3198e0faee1926f50da6bcceca75f4ee3d8a0a6cfe`.
 - Onglets et plage sous le titre, comme sur la Vue d'ensemble ; indicateurs communs aux trois onglets, en deux plateaux (« Dans le chat », « Raids reçus »).
-- **Migrations** : la carte est le moment illustré, en pleine largeur, la liste des trajets dessous (demande de la 2.2.1). Flèche en tube, à la couleur de la chaîne de départ ; de petits Bean remplacent les points animés et disparaissent en mouvements réduits.
+- **Migrations** : la carte est le moment illustré, en pleine largeur, la liste des trajets dessous (demande de la 2.2.1). Flèche en tube, à la couleur de la chaîne de départ (depuis la 2.23.0, à la demande de l’utilisateur : trait fin, plus net vers l’arrivée, petite pointe, nombre sans contour coloré) ; de petits Bean remplacent les points animés et disparaissent en mouvements réduits.
 - **En commun** : aucun moment illustré ; grille en dégradé violet, texte foncé dans toutes les cases.
 - **Raids et parcours** : scène du dernier raid, les quatre précédents à côté ; quatre raids et quatre parcours visibles, le reste à déplier.
 

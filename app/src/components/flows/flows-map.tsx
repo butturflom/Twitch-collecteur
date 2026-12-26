@@ -5,14 +5,14 @@
 //
 // Les chaînes sont rangées par total des passages (arrivées + départs), décroissant : la plus active en premier. L'épaisseur d'un arc
 // suit le nombre de viewers, sur une échelle commune à toutes les journées (deux jours se comparent d'un coup d'œil) ; sa couleur est
-// celle de la chaîne de départ. De petits personnages avancent sur chaque arc (absents avec la réduction des mouvements). Chaque arc
+// celle de la chaîne de départ, adoucie : un trait fin, à peine marqué au départ et plus net à l'arrivée. De petits personnages avancent sur chaque arc (absents avec la réduction des mouvements). Chaque arc
 // écrit son nombre : rien ne demande de survol. Deux dispositions, selon la largeur de la carte :
 //  - couchée (640 px et plus) : les chaînes alignées de gauche à droite, la plus active à gauche. Un arc de A vers B passe au-dessus de
 //    la ligne si B est placé plus à droite que A, en dessous s'il est plus à gauche ; la pointe marque l'arrivée. Les noms passent sur
 //    deux rangs décalés quand ils ne tiennent pas côte à côte. Un nombre qui en gênerait un autre glisse le long de son arc.
 //  - en colonne (écran étroit, ou trop de chaînes pour la largeur) : la plus active en haut. Un arc de A vers B passe à droite si B est
 //    placé plus bas que A, à gauche s'il est plus haut (la même règle, tournée d'un quart de tour).
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react"
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react"
 import { nb, Titre, useCadre } from "@/playful/briques"
 import { Ic } from "@/playful/icones"
 import { useImages } from "@/playful/images"
@@ -58,7 +58,7 @@ export function mapOrder(days: FlowDay[]): Who[] {
 }
 
 const STEP_MS = 1700 // lecture automatique : une journée toutes les 1,7 s
-const MAX_PAS = 4 // petits personnages sur le plus gros trajet ; les autres en proportion
+const MAX_PAS = 2 // petits personnages sur le plus gros trajet ; les autres en proportion
 
 const dayOf = (d: string) => new Date(d + "T12:00:00")
 export const longDay = (d: string) => dayOf(d).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" })
@@ -94,11 +94,8 @@ export function useReducedMotion() {
 /** Clé d'un trajet (« A>B ») : la même pour l'arc de la carte et la ligne de la liste qui l'accompagne. */
 export const routeKey = (r: { a: Who; b: Who }) => r.a.c + ">" + r.b.c
 
-/** Une couleur de chaîne en trois tons : ombre, corps, reflet, comme les planètes. */
-const tons = (w: Who) => {
-  const c = planetColor(w.c, w.color)
-  return { ombre: `color-mix(in srgb, ${c} 70%, #1a0050)`, corps: c, reflet: `color-mix(in srgb, ${c} 45%, #fff)` }
-}
+/** Couleur d'un trajet : celle de la chaîne de départ, fondue dans la teinte des chemins (`--pi-chemin`, claire la nuit, foncée le jour). */
+const teinte = (w: Who) => `color-mix(in srgb, ${planetColor(w.c, w.color)} 55%, var(--pi-chemin))`
 
 // ---------------------------------------------------------------- mise en place (longueurs en --u, multipliées par u)
 const WIDE_MIN = 640 // largeur de carte à partir de laquelle les chaînes sont alignées de gauche à droite
@@ -114,12 +111,12 @@ const RY = [3.4, 5.5, 6.7, 7.8, 8.6, 9.2, 9.6]
 const hautArc = (e: number) => RY[e - 1] ?? 9.6 + (e - 7) * 0.3
 /** Largeurs estimées : un nom (Manrope), un nombre et la mention « raid » dans leur pastille. */
 const nameW = (c: string, u: number) => c.length * Math.max(12, 0.88 * u) * 0.6 + 1.3 * u
-const labW = (r: DayRoute, u: number) => nombre(r.n).length * 0.7 * u + 1.45 * u + (r.raid ? 2.5 * u : 0)
+const labW = (r: DayRoute, u: number) => nombre(r.n).length * Math.max(12, 0.92 * u) * 0.63 + 1.1 * u + (r.raid ? 2.5 * u : 0)
 
 type Pt = [number, number]
 interface Arc {
-  r: DayRoute; key: string; /** tracé, et sa version pour les personnages (posés sur le tube) */ d: string; marche: string
-  /** pointe, et la même un peu plus petite, pour son relief */ tete: string; tete2: string
+  r: DayRoute; key: string; /** tracé, et sa version pour les personnages (posés sur le trait) */ d: string; marche: string
+  /** pointe */ tete: string; /** départ et arrivée, pour le fondu du trait */ de: Pt; vers: Pt
   sw: number; pas: number; /** durée du parcours, en secondes */ duree: number; versGauche: boolean; /** place du nombre */ lab: Pt
 }
 interface Pose { o: Who; x: number; y: number; bas: boolean; maxW: number }
@@ -177,19 +174,19 @@ function plan(shown: DayRoute[], order: Who[], w: number, u: number, maxN: numbe
   const S = (p: Pt) => p[0].toFixed(1) + " " + p[1].toFixed(1)
   const boites: [number, number, number, number][] = []
   const arcs = infos.sort((x, y) => x.e - y.e).map(({ r, key, loin, e }): Arc => {
-    const sw = (0.2 + 0.78 * (r.n / maxN)) * u * (colonne ? 0.8 : 1)
+    const sw = Math.max(1.25, (0.08 + 0.2 * (r.n / maxN)) * u)
     const m1 = M(r.a.c) + pied.get(key + "|" + r.a.c)!, m2 = M(r.b.c) + pied.get(key + "|" + r.b.c)!
     const t0 = PL / 2 + (colonne || loin ? 0.2 : 1.05 + (c.deuxRangs ? RANG : 0)) * u, ry = hautArc(e) * k * u, mm = (m1 + m2) / 2, rm = (m2 - m1) / 2
     const sur = (a: number) => pt(mm - rm * Math.cos(a), t0 + ry * Math.sin(a), loin)
     const P: Pt[] = [pt(m1, PL * 0.3, loin)]
     for (let i = 0; i <= 46; i++) P.push(sur((Math.PI * i) / 46))
     // la pointe remplace la fin du trait
-    const fin = P[P.length - 1], hl = Math.max(0.92 * u, sw * 1.45), hw = Math.max(0.56 * u, sw * 0.98)
+    const fin = P[P.length - 1], hl = 0.5 * u + sw, hw = 0.25 * u + sw * 0.6
     let n = P.length - 1
     for (let l = 0; n > 2 && l < hl * 0.8; n--) l += Math.hypot(P[n][0] - P[n - 1][0], P[n][1] - P[n - 1][1])
     const b = P[n], an = Math.atan2(fin[1] - b[1], fin[0] - b[0]), x = Math.cos(an), y = Math.sin(an)
-    const tri = (f: number, g: number) => `M${S([fin[0] - x * g, fin[1] - y * g])}L${S([fin[0] - x * hl - y * hw * f, fin[1] - y * hl + x * hw * f])}L${S([fin[0] - x * hl + y * hw * f, fin[1] - y * hl - x * hw * f])}Z`
-    const lw = labW(r, u) / 2, lh = 0.85 * u
+    const tete = `M${S(fin)}L${S([fin[0] - x * hl - y * hw, fin[1] - y * hl + x * hw])}L${S([fin[0] - x * hl + y * hw, fin[1] - y * hl - x * hw])}Z`
+    const lw = labW(r, u) / 2, lh = 0.75 * u
     const boite = ([bx, by]: Pt): (typeof boites)[number] => [bx - lw, by - lh, bx + lw, by + lh]
     const gene = (q: (typeof boites)[number]) => q[0] < 1 || q[2] > w - 1 || boites.some((o) => q[0] < o[2] + 3 && o[0] < q[2] + 3 && q[1] < o[3] + 2 && o[1] < q[3] + 2)
     const place = [0, 0.24, -0.24, 0.46, -0.46, 0.68, -0.68, 0.9, -0.9].map((x) => sur(Math.PI / 2 + x)).find((q) => !gene(boite(q))) ?? sur(Math.PI / 2)
@@ -197,7 +194,7 @@ function plan(shown: DayRoute[], order: Who[], w: number, u: number, maxN: numbe
     return {
       r, key, sw, versGauche: fin[0] < P[1][0], duree: 7 + e * 1.4, pas: Math.max(1, Math.round((MAX_PAS * r.n) / maxN)),
       d: "M" + P.slice(0, n + 1).map(S).join("L"), marche: "M" + P.slice(1, n + 1).map((q) => S([q[0], q[1] - sw * 0.38])).join("L"),
-      tete: tri(1, 0), tete2: tri(0.92, 0.06 * u), lab: place,
+      tete, de: P[1], vers: fin, lab: place,
     }
   })
   // les plus gros trajets passent devant
@@ -225,6 +222,7 @@ export function FlowsMap({ days, unite = "jour", order, idx, onMove, maxArcs = 1
   const reduced = useReducedMotion()
   const images = useImages()
   const dessin = useRef<HTMLDivElement>(null)
+  const ids = useId()
   const day = days[Math.min(idx, last)]
 
   // Lecture automatique : une journée après l'autre, arrêt sur la dernière
@@ -327,15 +325,16 @@ export function FlowsMap({ days, unite = "jour", order, idx, onMove, maxArcs = 1
           {p && (
             <div ref={dessin}>
               <svg ref={setSvg} width={w} height={H} role="img" aria-label={`Passages entre les chaînes suivies, ${nomDe(day)} (détail dans la liste des trajets)`}>
-                {p.arcs.map((a) => {
-                  const c = tons(a.r.a), o = a.sw * 0.2, rj = 0.28 * u, t = 1.75 * u
-                  const trait = (couleur: string, l: number, dy = 0) => <path className="pi-trait" pathLength={1} d={a.d} fill="none" style={{ stroke: couleur }} strokeWidth={l} strokeLinecap="round" strokeLinejoin="round" transform={dy ? `translate(0 ${dy})` : undefined} />
-                  const pointe = (couleur: string, d: string, l: number, dy = 0) => <path d={d} style={{ fill: couleur, stroke: couleur }} strokeWidth={l} strokeLinejoin="round" transform={dy ? `translate(0 ${dy})` : undefined} />
+                {p.arcs.map((a, i) => {
+                  const c = teinte(a.r.a), t = 1.3 * u, fondu = `${ids}-${i}`
                   return (
                     <g key={a.key} data-arc="" data-etat={etat(a.key)}>
-                      <g opacity=".85">{trait("var(--pi-contour)", a.sw + 0.34 * u)}<g className="pi-apres">{pointe("var(--pi-contour)", a.tete, rj + 0.34 * u)}</g></g>
-                      {trait(c.ombre, a.sw, o * 0.7)}{trait(c.corps, a.sw * 0.88)}{trait(c.reflet, Math.max(1.6, a.sw * 0.24), -o)}
-                      <g className="pi-apres">{pointe(c.ombre, a.tete, rj, o * 0.6)}{pointe(c.corps, a.tete2, rj * 0.8)}</g>
+                      {/* un trait fin qui s'affirme du départ vers l'arrivée : le sens se lit sans grosse flèche */}
+                      <linearGradient id={fondu} gradientUnits="userSpaceOnUse" x1={a.de[0]} y1={a.de[1]} x2={a.vers[0]} y2={a.vers[1]}>
+                        <stop offset="0" style={{ stopColor: c, stopOpacity: 0.3 }} /><stop offset="1" style={{ stopColor: c, stopOpacity: 0.95 }} />
+                      </linearGradient>
+                      <path className="pi-trait" pathLength={1} d={a.d} fill="none" stroke={`url(#${fondu})`} strokeWidth={a.sw} strokeLinecap="round" strokeLinejoin="round" />
+                      <path className="pi-apres" d={a.tete} style={{ fill: c, stroke: c }} strokeWidth={0.1 * u} strokeLinejoin="round" />
                       {!reduced && Array.from({ length: a.pas }, (_, j) => (
                         <g key={`${a.pas}-${j}`} className="pi-apres" pointerEvents="none"><g>
                           {/* départ négatif : ils sont déjà répartis le long de l'arc quand ils apparaissent */}
@@ -356,7 +355,7 @@ export function FlowsMap({ days, unite = "jour", order, idx, onMove, maxArcs = 1
                 </div>
               ))}
               {p.arcs.map((a) => (
-                <span key={a.key} aria-hidden className="pi-nbr pi-apres" data-etat={etat(a.key)} style={{ left: a.lab[0], top: a.lab[1], boxShadow: `0 calc(.12 * var(--u)) calc(.35 * var(--u)) var(--pi-ombre-objet), inset 0 0 0 calc(.13 * var(--u)) ${tons(a.r.a).corps}` }} {...survol(a.key)}>
+                <span key={a.key} aria-hidden className="pi-nbr pi-apres" data-etat={etat(a.key)} style={{ left: a.lab[0], top: a.lab[1] }} {...survol(a.key)}>
                   {nombre(a.r.n)}{a.r.raid && <small>raid</small>}
                 </span>
               ))}
