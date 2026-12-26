@@ -819,6 +819,14 @@ function volumeCharts(chans,R=dayRows()){
   return {pas:ax.pas,msgs:stepSpec(ax,M,{unit:' messages'},deaf),viewers:hasApi()?stepSpec(ax,V,{unit:' viewers'},deaf):null}}
 // Ce que dit l'étiquette d'une moyenne par jour : le cumul de la semaine ou du mois, ou la journée en cours.
 const stepNote=(ax,x)=>x.v==null?'':x.enCours?'aujourd’hui, en cours':ax.pas==='jour'?'':`${fmt(x.total)} au total`;
+// « Aujourd'hui », heure par heure, toutes ces chaînes ensemble. actives : personnes dont le premier message du jour tombe dans l'heure (leur
+// somme est le nombre de viewers actifs de la journée) ; peak : pic de viewers simultanés de l'heure, null sans relevé ; deaf : pas d'écoute.
+function todayHours(chans){
+  const ax=stepAxis(''),S=new Set(chans),first=new Map(),by=ax.T.map(()=>[]),actives=ax.T.map(()=>0),last=ax.T.length-1;
+  for(const p of Object.values(DB.presence))if(p.d===ax.today&&S.has(p.c)&&!(first.get(p.u)<=p.f))first.set(p.u,p.f);
+  for(const f of first.values())actives[Math.min(last,Math.max(0,ax.at(f)))]++;
+  for(const s of DB.snaps)if(s.live&&s.t>=ax.t0&&S.has(s.c)&&ax.at(s.t)<=last)by[ax.at(s.t)].push(s);
+  return {T:ax.T,actives,peak:by.map(l=>networkPeak(l).peak),deaf:deafHours(ax,chans)}}
 // Mini-courbe des messages, toutes ces chaînes ensemble, au pas de la période ; trend null : moins de deux points.
 function stepTrend(chans,R=dayRows()){
   const P=window.periodes,ax=stepAxis(R.first),S=new Set(chans);let v;
