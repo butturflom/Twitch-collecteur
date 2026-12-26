@@ -5,7 +5,7 @@ import { Dialog } from "radix-ui"
 import { cn } from "@/lib/utils"
 import { Ic, type NomIcone } from "./icones"
 import { Planete } from "./planete"
-import type { Who } from "@/legacy/bridge"
+import { usePeriodInfo, type DetailSource, type Who } from "@/legacy/bridge"
 
 /** Les polices embarquées n'ont pas l'espace fine insécable que pose toLocaleString : on met l'insécable normale. « : », « ; », « · »
  *  et « ± » ne se détachent pas non plus en fin ou en début de ligne, ni les milliers d'un nombre écrit dans la phrase. */
@@ -72,9 +72,16 @@ export const avecInfo = (titre: string, info: ReactNode) => {
   return <>{titre.slice(0, i)}<span className="pi-insec">{titre.slice(i)} {info}</span></>
 }
 
-/** Titre d'un bloc : icône, titre, « ⓘ » éventuel, commandes à droite. */
-export const Titre = ({ icone, children, info, fin }: { icone: NomIcone; children: ReactNode; info?: ReactNode; fin?: ReactNode }) => (
-  <div className="pi-bt"><Ic n={icone} vif /><h2>{children}</h2>{info}{fin && <div className="pi-fin">{fin}</div>}</div>
+/** L'étiquette d'un bloc dont la source ne couvre pas toute la période demandée ; rien sinon, ni sur « Aujourd'hui ». */
+export function Couvert({ source }: { source: DetailSource | undefined }) {
+  const p = usePeriodInfo()
+  const texte = source && p && p.key !== "today" ? p.detail?.[source] : ""
+  return texte ? <span className="pi-pastille pi-couvert" title={`Ce bloc ne couvre pas toute la période demandée : ${texte}`}>{nb(texte[0].toUpperCase() + texte.slice(1))}</span> : null
+}
+
+/** Titre d'un bloc : icône, titre, « ⓘ » éventuel, étiquette de plage (couvert), commandes à droite. */
+export const Titre = ({ icone, children, info, fin, couvert }: { icone: NomIcone; children: ReactNode; info?: ReactNode; fin?: ReactNode; couvert?: DetailSource }) => (
+  <div className="pi-bt"><Ic n={icone} vif /><h2>{children}</h2>{info}<Couvert source={couvert} />{fin && <div className="pi-fin">{fin}</div>}</div>
 )
 
 /** Ce qui manque ou ce qui n'a pas pu être lu, dit dans le bloc concerné. */

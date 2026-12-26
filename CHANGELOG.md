@@ -1325,3 +1325,16 @@ Le filtre Langue est retiré, à la demande de l'utilisateur (D26-4) : presque t
 - **Ce qui reste** : les pastilles de langue à côté des noms, et la langue dans la recherche d'une chaîne à ajouter.
 - **Couleurs** : les huit couleurs vont toujours aux huit premières chaînes de la liste suivie ; elles ne changent plus avec un filtre.
 - **Image de partage de la Carte** : le titre dit « 42 chaînes en direct », sans la langue.
+
+## Tableau de bord 2.20.0 (26/12/2026)
+
+Les périodes disent enfin la même chose que leur nom (D26-5). Avant, 7 jours, 30 jours et Tout donnaient presque partout les chiffres d'hier et d'aujourd'hui, parce que les présences ne sont gardées qu'un jour. **`schema.sql` n'est pas à rejouer** ; collecteur inchangé ; durées de conservation inchangées.
+
+- **Chiffres sur la vraie période** : cartes des chaînes, Top des chaînes, communautés et rang, indicateurs de Par chaîne, abonnements, pic et chaînes passées en live de la Vue d'ensemble viennent des résumés quotidiens, plus aujourd'hui. Les viewers actifs uniques excluent aujourd'hui (± 2,3 %). Sans résumé (lecture en cours, échec, base pas à jour), le détail reste, avec son étiquette.
+- **Chaque bloc lit sa fenêtre** : raids sur 60 jours (les caches sont relus une fois), mots et clips sur 30 jours, minutes sur 7, courbes et jeux d'une chaîne sur les relevés gardés. Un clip plus ancien que les minutes gardées est listé avec « — ».
+- **Activité selon l'heure** : hors « Aujourd'hui », c'est une moyenne par jour et non plus un cumul.
+- **Étiquettes de dates** : là où le détail ne couvre pas la période, une pastille le dit (« Hier et aujourd'hui », « Depuis le 23 déc. »…), et l'en-tête de page ne se contredit plus. Le badge « Données incomplètes » s'affiche aussi sur « Tout ».
+- **Chiffres qui ne couvrent qu'une partie de la période** : quand un résumé ne porte un chiffre que depuis une date (abonnements, bits, viewers moyens…), cette date est écrite à côté.
+- **Page restée ouverte la nuit** : entre 00 h et 07 h, les résumés sont relus toutes les 10 minutes, sans rechargement ; l'ancien chiffre reste affiché en attendant. Une lecture en échec est refaite de la même façon, à toute heure.
+- **Jour par jour** : les viewers uniques de la fenêtre portent sur les mêmes journées terminées que le chiffre du haut.
+- « Aujourd'hui » et le mode « Ce navigateur » ne changent pas, sauf les raids, gardés 60 jours.

@@ -77,7 +77,7 @@ export function Chevauchement({ data }: { data: MatrixData | null }) {
   const rows = data?.rows ?? [], assez = rows.length >= 2
   return (
     <div role="region" aria-label="Chevauchement entre jeux" className="pi-carte pi-bloc">
-      <Titre icone="cercles" fin={assez && <span className="pi-unite">{rows.length < TOP_GRILLE ? `${rows.length} jeux avec des viewers actifs` : `les ${TOP_GRILLE} jeux qui ont le plus de viewers actifs`}</span>} info={
+      <Titre couvert="pres" icone="cercles" fin={assez && <span className="pi-unite">{rows.length < TOP_GRILLE ? `${rows.length} jeux avec des viewers actifs` : `les ${TOP_GRILLE} jeux qui ont le plus de viewers actifs`}</span>} info={
         <Info titre="Chevauchement entre jeux" label="Comment lire cette grille">
           <p>Part des viewers actifs d’un jeu, toutes chaînes confondues, qu’on a aussi vus écrire pendant un stream de l’autre jeu. Dessous, leur nombre.</p>
           <p>Le pourcentage change selon le sens de lecture : le nombre de personnes est le même, pas la taille du public de départ.</p>

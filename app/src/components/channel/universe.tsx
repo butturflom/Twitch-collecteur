@@ -58,7 +58,7 @@ function Aussi({ d }: { d: ChannelData }) {
   const max = Math.max(...d.also.map((a) => (peu ? a.n : a.share)), 0.0001)
   return (
     <div role="region" aria-label="Ses viewers actifs écrivent aussi chez" className="pi-carte pi-bloc">
-      <Titre icone="bulle" fin={n > 0 && <span className="pi-unite">{fmt(n)} {pluriel(n, "chaîne")}</span>}>Ses viewers actifs écrivent aussi chez</Titre>
+      <Titre couvert="pres" icone="bulle" fin={n > 0 && <span className="pi-unite">{fmt(n)} {pluriel(n, "chaîne")}</span>}>Ses viewers actifs écrivent aussi chez</Titre>
       {n ? (
         <>
           <Rangs label="Chaînes où ses viewers actifs écrivent aussi" peu={n < 5} rows={d.also.map((a) => ({ who: a, part: (peu ? a.n : a.share) / max, valeur: peu ? <><b>{f(a.n)}</b> {pluriel(a.n, "viewer")}</> : <><b>{nb(pct(a.share))}</b> · {f(a.n)}</> }))} />
@@ -144,7 +144,7 @@ export function Voisines({ d, sizes }: { d: ChannelData; sizes: Map<string, numb
     <div className="pi-r2 pi-uni" data-seul={near.length ? undefined : ""}>
       {near.length > 0 && (
         <div role="region" aria-label="Ses voisines" className="pi-carte pi-bloc">
-          <Titre icone="planete" info={
+          <Titre couvert="pres" icone="planete" info={
             <Info titre="Ses voisines" label="Comment lire ce dessin">
               <p>Plus une voisine est proche du centre, plus elle a de <b>viewers actifs en commun</b> avec cette chaîne. {sizes ? "La taille des planètes suit les viewers actifs uniques sur 30 jours." : "Les planètes ont toutes la même taille : les viewers actifs uniques sur 30 jours ne sont pas encore connus."}</p>
               <p>Six voisines au plus sont dessinées ; la liste à côté donne les mêmes recoupements en chiffres.</p>

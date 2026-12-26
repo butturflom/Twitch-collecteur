@@ -29,7 +29,7 @@ export function Classement({ d }: { d: GameData }) {
   ]
   return (
     <div role="region" aria-label="Classement des catégories" className="pi-carte pi-bloc pi-cla">
-      <Titre icone="barres" info={
+      <Titre couvert="pres" icone="barres" info={
         <Info titre="Classement des catégories" label="Comment ce classement est fait">
           <p>Rangées par <b>viewers actifs</b> (ceux qui écrivent dans le chat) pendant un stream du jeu.</p>
           <p>Viewers moyens et temps de stream viennent des relevés Twitch, toutes les 2 minutes.</p>
@@ -75,7 +75,7 @@ export function Changements({ rows }: { rows: Passage[] }) {
   ]
   return (
     <div role="region" aria-label={TITRE_CHANGEMENTS} className="pi-carte pi-bloc pi-chg">
-      <Titre icone="echange" fin={rows.length > 0 && <span className="pi-unite">{f(total)} {pluriel(total, "passage")}, toutes chaînes confondues</span>} info={
+      <Titre couvert="pres" icone="echange" fin={rows.length > 0 && <span className="pi-unite">{f(total)} {pluriel(total, "passage")}, toutes chaînes confondues</span>} info={
         <Info titre={TITRE_CHANGEMENTS} label="Comment cet effet est mesuré">
           <p>Compare les 20 minutes après le changement aux 20 minutes avant (moins si le live a commencé ou s’est arrêté entre-temps), toutes chaînes suivies confondues.</p>
         </Info>

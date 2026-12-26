@@ -3,7 +3,7 @@
 // Au-dessus des trois onglets, toujours visibles : la plage couverte et les quatre chiffres clés. Au plus une illustration par onglet.
 import { useEffect, useState, type ReactNode } from "react"
 import { fmt, pct } from "@/lib/format"
-import { ROLLUP_SPAN, addDays, once } from "@/lib/rollup-memo"
+import { ROLLUP_SPAN, addDays, once, useTic } from "@/lib/rollup-memo"
 import { useOverviewData, usePeriodInfo, type FollowerRow, type Kpi, type OverviewData, type TodayData } from "@/legacy/bridge"
 import { PageTabs } from "@/components/ui/page-tabs"
 import { ShareButton } from "@/components/share"
@@ -87,23 +87,24 @@ function useRollupTotals(key: string | undefined, todayD: string | undefined): R
   const span = key ? ROLLUP_SPAN[key] : undefined
   const want = span && todayD ? `${span}|${todayD}` : ""
   const [st, setSt] = useState<{ k: string; v: Rollup | null } | null>(null)
+  const tic = useTic()
   useEffect(() => {
     if (!span || !todayD) return
     let live = true
-    const done = (v: Rollup | null) => { if (live) setSt({ k: want, v }) }
+    const done = (v: Rollup | null) => { if (live) setSt((old) => (!v && old?.k === want && old.v ? old : { k: want, v })) }
     rollupTotals(todayD, span).then(done, () => done(null))
     return () => { live = false }
-  }, [span, todayD, want])
+  }, [span, todayD, want, tic])
   if (!span || !todayD) return null
   return st?.k === want ? st.v : undefined
 }
 
-
 /** Affichage seulement : quand rien n'a été relevé, un « 0 » n'est pas une mesure, il devient « — ». Une autre valeur reste. */
 const unmeasured = (value: string, nothing: boolean) => (nothing && value === "0" ? "—" : value)
 
-/** Les quatre chiffres « dans le chat » sur une fenêtre rollup. Les « 2 chats ou plus » et les subs restent au détail brut, gardé quelques jours : « — ». */
-function rollKpis(roll: Rollup | undefined, today: TodayData): Kpi[] {
+/** Les quatre chiffres « dans le chat » sur une fenêtre rollup. « 2 chats ou plus » n'a pas de résumé (« — ») ; les subs viennent de legacy.js : du détail (subs) tant que
+ *  les résumés ne sont pas lus. */
+function rollKpis(roll: Rollup | undefined, today: TodayData, evs: OverviewData["roll"], subs: Kpi): Kpi[] {
   const load = roll === undefined
   const noon = (d: string) => Date.parse(d + "T12:00:00Z")
   const dates = roll ? plage(noon(roll.from), noon(today.d)) : ""
@@ -116,7 +117,8 @@ function rollKpis(roll: Rollup | undefined, today: TodayData): Kpi[] {
     { label: "Viewers actifs uniques", value: txt(roll?.uniq != null ? fmt(roll.uniq) : "—"), hint: load ? undefined : `${done} · ± 2,3 %, aujourd’hui exclu` },
     { label: "Actifs dans 2 chats ou plus", value: "—", hint: "détail gardé quelques jours seulement" },
     { label: "Messages", value: txt(fmt((roll?.msgs ?? 0) + (today.msgs ?? 0))), hint: load ? undefined : `${dates}, aujourd’hui compris` },
-    { label: "Abonnements et subs offerts", value: "—", hint: "détail gardé quelques jours seulement" },
+    !evs ? subs : evs.subs != null ? { label: "Abonnements et subs offerts", value: fmt(evs.subs), hint: `${evs.dates}, aujourd’hui compris` }
+      : { label: "Abonnements et subs offerts", value: "—", hint: "pas encore de résumé quotidien" },
   ]
 }
 
@@ -144,7 +146,7 @@ export function Overview() {
   const rolled = !!rollKey && roll !== null
   // aucun relevé détaillé sur la période (ni message ni viewers : le même test que « pas encore de relevé » à côté des onglets)
   const noData = d.activity.to == null
-  const kpis = rolled ? rollKpis(roll ?? undefined, d.today) : d.kpis.map((k) => ({ ...k, value: unmeasured(k.value, noData) }))
+  const kpis = rolled ? rollKpis(roll ?? undefined, d.today, d.roll, { ...d.kpis[3], value: unmeasured(d.kpis[3].value, noData), hint: [d.kpis[3].hint, period?.detail?.pres].filter(Boolean).join(" · ") }) : d.kpis.map((k) => ({ ...k, value: unmeasured(k.value, noData) }))
   const communs = { a: d.activity, period, hasApi: d.hasApi, rolled }
   return (
     // trois onglets internes (DESIGN.md §5), lien direct ?ensemble=… ; toutes les sections restent montées
@@ -156,7 +158,7 @@ export function Overview() {
           <>
             <div className="pi-r2"><DayByDay j={jours} periode={period?.key} /><SceneDirect now={d.now} raids={d.raids} /></div>
             <div className="pi-r3"><JeuxDuMoment d={d.now} /><StreamersMontants d={d.now} /><Reperes a={d.activity} subs={kpis[3]} raids={d.raids} hasApi={d.hasApi} /></div>
-            <Chaines channels={d.channels} noData={noData} />
+            <Chaines channels={d.channels} noData={noData} detail={!d.roll} />
           </>
         ) },
         { id: "trafic", label: "Trafic", content: <><BandeDirect now={d.now} raids={d.raids} image /><Trafic d={d} /></> },

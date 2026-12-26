@@ -2,7 +2,7 @@
 // Affichés dans Audiences, partie « En commun ». Formules : lib/overlap-days.ts (personDayPairs) ; limites : CALCULS.md.
 import { useEffect, useState } from "react"
 import { personDayPairs } from "@/lib/overlap-days"
-import { ROLLUP_SPAN, addDays, daysBetween, memo, once } from "@/lib/rollup-memo"
+import { ROLLUP_SPAN, addDays, daysBetween, memo, once, useTic } from "@/lib/rollup-memo"
 import type { Who } from "@/legacy/bridge"
 
 export interface RollPairs {
@@ -51,13 +51,15 @@ export function useRollupPairs(key: string | undefined, channels: Who[] | undefi
   const ready = !!span && !!todayD && !!channels && channels.length > 1
   const want = ready ? `${span}|${todayD}|${channels.map((c) => c.c).sort().join(",")}` : ""
   const [st, setSt] = useState<{ k: string; v: RollPairs | null } | null>(null)
+  const tic = useTic()
   useEffect(() => {
     if (!ready) return
     let live = true
-    const done = (v: RollPairs | null) => { if (live) setSt({ k: want, v }) }
+    // une relecture de nuit en échec garde l'ancien chiffre
+    const done = (v: RollPairs | null) => { if (live) setSt((old) => (!v && old?.k === want && old.v ? old : { k: want, v })) }
     rollupPairs(channels!, todayD!, span!, max, minDay).then(done, () => done(null))
     return () => { live = false }
-  }, [want, max, minDay])
+  }, [want, max, minDay, tic])
   if (!ready) return null
   return st?.k === want ? st.v : undefined
 }

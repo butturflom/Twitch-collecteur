@@ -21,7 +21,7 @@ export function Clips({ d, auj }: { d: ClipTabData; auj: boolean }) {
     ...(d.all ? [{ tete: "Chaîne", gauche: true, classe: "pi-colle", cell: (r: ClipRow) => <Qui who={r} /> }] : []),
     { tete: "Clip", gauche: true, cell: (r) => <span className="pi-coupe pi-clip-t" title={r.title}>{r.title || "—"}</span> },
     { tete: "Vues", cell: (r) => f(r.views) },
-    { tete: "Msg/min", cell: (r) => f(r.m) },
+    { tete: "Msg/min", cell: (r) => (r.m == null ? "—" : f(r.m)) },
     { tete: "vs normal", cell: (r) => <Multiplicateur x={r.score} haut={r.score != null && r.score === haut} /> },
     { tete: "En vague", titre: "Part des messages de cette minute repris en chœur", cell: (r) => p(r.wave) },
     ...(VITRINE ? [] : [{ tete: <span className="pi-lu">Clip sur Twitch</span>, cell: (r: ClipRow) => (
@@ -30,7 +30,7 @@ export function Clips({ d, auj }: { d: ClipTabData; auj: boolean }) {
   ]
   return (
     <div role="region" aria-label="Clips et chat" className="pi-carte pi-bloc pi-clip-b">
-      <Titre icone="pellicule" fin={rows.length > 1 && <><span className="pi-unite">Trier par</span><Seg className="pi-petit" label="Trier les clips" value={tri} onChange={setTri} choix={TRIS} /></>} info={
+      <Titre couvert="textes" icone="pellicule" fin={rows.length > 1 && <><span className="pi-unite">Trier par</span><Seg className="pi-petit" label="Trier les clips" value={tri} onChange={setTri} choix={TRIS} /></>} info={
         <Info titre="Clips et chat" label="Comment les clips sont comparés au chat">
           <p>Les meilleurs clips de la période (jusqu’à 100 par chaîne), placés sur la minute exacte du live grâce à leur position dans le replay.</p>
           <p><b>vs normal</b>{"\u00a0"}: le chat pendant le clip, comparé aux 20 minutes d’avant. Un clip sur un pic de chat est un vrai moment fort.</p>

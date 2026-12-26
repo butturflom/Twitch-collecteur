@@ -39,7 +39,7 @@ export function DerniersRaids({ d }: { d: RaidTickerData }) {
         </div>
       </div>
       <div className="pi-carte pi-bloc">
-        <Titre icone="fusee" fin={<span className="pi-unite">viewers annoncés</span>}>Raids précédents</Titre>
+        <Titre couvert="raids" icone="fusee" fin={<span className="pi-unite">viewers annoncés</span>}>Raids précédents</Titre>
         {avant.length ? (
           <ul className="pi-lr">
             {avant.map((x) => (
@@ -77,7 +77,7 @@ export function Raids({ d, period }: { d: FlowsData; period: string }) {
   ]
   return (
     <div role="region" aria-label="Raids reçus" className="pi-carte pi-bloc">
-      <Titre icone="liste" info={
+      <Titre couvert="raids" icone="liste" info={
         <Info titre="Raids reçus" label="D’où viennent ces raids">
           <p>L’annonce d’un raid passe dans le chat de la chaîne qui le reçoit : seuls les raids qui arrivent sur une chaîne suivie sont vus. Viewers : le nombre annoncé.</p>
         </Info>
@@ -110,7 +110,7 @@ export function Nomads({ rows }: { rows: TopRow[] }) {
   ]
   return (
     <div role="region" aria-label="Les parcours les plus nomades" className="pi-carte pi-bloc">
-      <Titre icone="trajet" info={
+      <Titre couvert="pres" icone="trajet" info={
         <Info titre="Les parcours les plus nomades" label="Comment lire ces parcours">
           <p>Chaque viewer n’est connu que par une empreinte, jamais son pseudo : on voit qu’une même personne passe d’un chat à l’autre, pas qui elle est.</p>
           <p>Le parcours montre les chaînes dans l’ordre de ses premiers messages de chaque journée ; le nombre de changements, lui, compte chaque aller-retour.</p>

@@ -6,14 +6,14 @@ import { fmt1 } from "@/lib/format"
 import { Info, Jauge, nb, SegAffichage, Suite, Titre, type Affichage } from "@/playful/briques"
 import { Barres, Courbe, domaine, Valeurs, ValeursBarres, zones } from "@/playful/courbes"
 import { Ic, type NomIcone } from "@/playful/icones"
-import type { ChannelData, LineSpec } from "@/legacy/bridge"
+import type { ChannelData, DetailSource, LineSpec } from "@/legacy/bridge"
 
 /** Un graphique et sa vue tableau. tableau absent : rien à mettre en tableau, pas de bascule. */
-export function Graphe({ titre, icone, info, tableau, children }: { titre: string; icone: NomIcone; /** à côté du titre */ info?: ReactNode; tableau?: ReactNode; children: ReactNode }) {
+export function Graphe({ titre, icone, info, tableau, couvert, children }: { titre: string; icone: NomIcone; /** à côté du titre */ info?: ReactNode; tableau?: ReactNode; couvert?: DetailSource; children: ReactNode }) {
   const [vue, setVue] = useState<Affichage>("graphique")
   return (
     <div role="region" aria-label={titre} className="pi-carte pi-bloc">
-      <Titre icone={icone} info={info} fin={tableau && <SegAffichage label={`${titre} : affichage`} value={vue} onChange={setVue} />}>{titre}</Titre>
+      <Titre icone={icone} info={info} couvert={couvert} fin={tableau && <SegAffichage label={`${titre} : affichage`} value={vue} onChange={setVue} />}>{titre}</Titre>
       {tableau && vue === "tableau" ? tableau : children}
     </div>
   )
@@ -26,7 +26,7 @@ function Minutes({ titre, icone, spec, axe, trou }: { titre: string; icone: NomI
   const Z = useMemo(() => (axe ? zones(spec, axe, trou) : []), [spec, axe, trou])
   const plein = spec.series[0]?.pts.some((p) => p[1] != null)
   return (
-    <Graphe titre={titre} icone={icone} tableau={plein && <Valeurs spec={spec} label={titre} />}>
+    <Graphe titre={titre} icone={icone} couvert="snaps" tableau={plein && <Valeurs spec={spec} label={titre} />}>
       <Courbe label={titre} traces={traces} zones={Z} domaine={axe} vide={VIDE} />
     </Graphe>
   )
@@ -39,7 +39,7 @@ function Jeux({ games }: { games: ChannelData["games"] }) {
   const coupe = !!games && games.length > JEUX + 1, vus = coupe && !tout ? games.slice(0, JEUX) : games ?? []
   return (
     <div role="region" aria-label="Jeux streamés" className="pi-carte pi-bloc">
-      <Titre icone="manette">Jeux streamés</Titre>
+      <Titre icone="manette" couvert="snaps">Jeux streamés</Titre>
       {!games ? <p className="pi-expl">{API_NOTE} pour savoir quels jeux sont streamés.</p>
         : !games.length ? <p className="pi-expl">Pas encore de live relevé sur cette période.</p>
         : (
@@ -56,6 +56,8 @@ export function CourbesPeriode({ d }: { d: ChannelData }) {
   // le même axe pour les deux courbes : une pointe de messages se lit en face de ses viewers
   const axe = useMemo(() => domaine(d.msgChart, d.viewerChart), [d.msgChart, d.viewerChart])
   const heures = d.hourChart, vide = "Aucun message sur la période."
+  // hors « Aujourd’hui » : des moyennes par jour (hourlyAverage, lib/periodes.ts), pas des cumuls
+  const moy = !!d.hourDays, titreH = moy ? "Activité selon l’heure, en moyenne par jour" : "Activité selon l’heure"
   return (
     <>
       <div className="pi-r2 pi-egal">
@@ -65,10 +67,12 @@ export function CourbesPeriode({ d }: { d: ChannelData }) {
       </div>
       {/* sur « Aujourd'hui », les jeux sont dans le live du jour (onglet Lives et raids) : l'activité prend toute la largeur */}
       <div className="pi-r2 pi-heures" data-seul={d.gamesInLive ? "" : undefined}>
-        <Graphe titre="Activité selon l’heure" icone="horloge"
-          info={<Info titre="Activité selon l’heure" label="Comment lire ce graphique"><p>Messages par heure de la journée, cumulés sur la période, à l’heure de Paris.</p></Info>}
-          tableau={heures.items.some((x) => x.v > 0) && <ValeursBarres spec={heures} label="Activité selon l’heure" tete="Messages" vide={vide} />}>
-          <Barres spec={heures} label="Activité selon l’heure" vide={vide} />
+        <Graphe titre={titreH} icone="horloge" couvert="mins"
+          info={<Info titre="Activité selon l’heure" label="Comment lire ce graphique"><p>{moy
+            ? "Messages par heure de la journée, à l’heure de Paris, en moyenne par jour : chaque heure est divisée par le nombre de journées qui la couvrent en entier. Une journée où la chaîne n’était pas écoutée à cette heure ne compte pas, et l’heure en cours est écartée dès qu’un autre jour la couvre."
+            : "Messages par heure de la journée, cumulés sur la période, à l’heure de Paris."}</p></Info>}
+          tableau={heures.items.some((x) => x.v > 0) && <ValeursBarres spec={heures} label={titreH} tete={moy ? "Messages par jour" : "Messages"} vide={vide} />}>
+          <Barres spec={heures} label={titreH} vide={vide} />
         </Graphe>
         {!d.gamesInLive && <Jeux games={d.games} />}
       </div>

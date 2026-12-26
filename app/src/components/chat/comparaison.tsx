@@ -43,7 +43,7 @@ export function Comparaison({ d }: { d: ChatData }) {
     <>
       {T && (
         <div role="region" aria-label="Types de messages par chaîne" className="pi-carte pi-bloc pi-section pi-cases">
-          <Titre icone="bulle" fin={<span className="pi-unite">{nb("de la plus « conversation » à la plus « réaction »")}</span>} info={
+          <Titre couvert="textes" icone="bulle" fin={<span className="pi-unite">{nb("de la plus « conversation » à la plus « réaction »")}</span>} info={
             <Info titre="Types de messages par chaîne" label="Comment lire ce tableau">
               <p>Chaînes avec au moins 20 messages triés, de la plus «{"\u00a0"}conversation{"\u00a0"}» à la plus «{"\u00a0"}réaction{"\u00a0"}». La case la plus {nuance} d’une colonne est la chaîne où ce type pèse le plus.</p>
               <p><b>→ streamer</b>{"\u00a0"}: questions, tutoiement, @ ou réponse au streamer. <b>Entre viewers</b>{"\u00a0"}: réponses et @ entre viewers. <b>Commentaires</b>{"\u00a0"}: 4 mots ou plus. <b>Courts</b>{"\u00a0"}: «{"\u00a0"}oui{"\u00a0"}», «{"\u00a0"}jsp{"\u00a0"}», sans signal clair.</p>
@@ -54,7 +54,7 @@ export function Comparaison({ d }: { d: ChatData }) {
       )}
       {A && (
         <div role="region" aria-label="Ambiance par chaîne" className="pi-carte pi-bloc pi-section pi-cases">
-          <Titre icone="pouls" info={<Info titre="Ambiance par chaîne" label="Comment lire ce tableau"><p>La case la plus {nuance} d’une colonne est la chaîne où cette tonalité pèse le plus.</p></Info>}>Ambiance par chaîne</Titre>
+          <Titre couvert="textes" icone="pouls" info={<Info titre="Ambiance par chaîne" label="Comment lire ce tableau"><p>La case la plus {nuance} d’une colonne est la chaîne où cette tonalité pèse le plus.</p></Info>}>Ambiance par chaîne</Titre>
           <Tableau cols={ambiance} rows={A} cle={(r) => r.c} label="Ambiance par chaîne" />
         </div>
       )}

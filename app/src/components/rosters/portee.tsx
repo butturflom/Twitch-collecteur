@@ -140,7 +140,7 @@ export function ChaineParChaine({ v }: { v: Vue }) {
   const absentes = r?.missing ?? (status.kind === "empty" ? v.roster.channels.filter((c) => !v.followed.includes(c)) : [])
   return (
     <div className="pi-carte pi-bloc">
-      <Titre icone="tele" fin={rows.length > 0 && <span className="pi-unite">{exact ? "viewers · exclusifs" : "viewers actifs uniques, estimation"}</span>} info={(
+      <Titre couvert={exact ? "pres" : undefined} icone="tele" fin={rows.length > 0 && <span className="pi-unite">{exact ? "viewers · exclusifs" : "viewers actifs uniques, estimation"}</span>} info={(
         <Info titre="Chaîne par chaîne" label="Comment lire ces barres">
           <p><b>Exclusifs</b> : les viewers actifs qu’aucune autre chaîne du roster n’a eus, donc ce que la chaîne apporte vraiment au groupe. <b>Partagés</b> : vus aussi chez au moins une autre.</p>
           <p>La longueur de la barre suit la plus grande chaîne du roster. En estimation (7, 30 ou 90 jours), les exclusifs ne se calculent pas : la différence de deux estimations serait trop imprécise.</p>

@@ -122,7 +122,7 @@ function Channels({ rows }: { rows: Row[] }) {
   ]
   return (
     <div role="region" aria-label="Chaîne par chaîne" className="pi-carte pi-bloc">
-      <Titre icone="tele" fin={<span className="pi-unite">viewers actifs, sur la période</span>} info={
+      <Titre couvert="pres" icone="tele" fin={<span className="pi-unite">viewers actifs, sur la période</span>} info={
         <Info titre="Chaîne par chaîne" label="Comment lire ce tableau">
           <p>Un <b>solde</b> positif = la chaîne reçoit plus de viewers actifs des autres qu’elle ne leur en envoie, sur la période. Arrivées et départs : personnes distinctes, une fois par trajet ; quelqu’un parti vers deux chaînes compte dans les deux. Où ils vont se lit sur la carte au-dessus, jour par jour.</p>
           <p><b>Ont changé de stream</b> : part de ses viewers actifs qui ont changé de stream au moins une fois sur la période. Non calculée sous 20 viewers actifs.</p>

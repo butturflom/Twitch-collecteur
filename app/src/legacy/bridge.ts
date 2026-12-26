@@ -8,6 +8,7 @@
 import { useSyncExternalStore } from "react"
 import legacySrc from "./legacy.js?raw"
 import legacyMarkup from "./legacy-markup.html?raw"
+import * as periodes from "@/lib/periodes"
 import type { ActiveRow, SharedRow } from "@/lib/overlap-days"
 import type { RaidBilanLine } from "@/lib/calculs"
 import type { MapScene } from "@/lib/share-image"
@@ -24,7 +25,7 @@ export interface LineSpec {
 }
 /** Diagramme en barres. */
 export interface BarSpec { items: { k: string; lbl: string; v: number }[]; color: string; unit: string }
-export interface Kpi { label: string; value: string; hint?: string; trend?: number[] | null; trendLabel?: string; /** la valeur en part du total (« Actifs dans 2 chats ou plus »), pour sa jauge */ part?: number | null }
+export interface Kpi { label: string; value: string; hint?: string; trend?: number[] | null; trendLabel?: string; /** source du détail dont vient la valeur : son étiquette de plage s'affiche ; absent : la période entière */ src?: DetailSource; /** la valeur en part du total (« Actifs dans 2 chats ou plus »), pour sa jauge */ part?: number | null }
 export interface ChannelInfo extends Who {
   langs: string[] // codes de langue (fr, us, ru…) : plusieurs = chaîne multilingue
   live: boolean | null // null : état inconnu (pas d'API Twitch)
@@ -34,6 +35,8 @@ export interface ChannelInfo extends Who {
   uniq: number; msgs: number
   recent: number | null // msg/min sur les 5 dernières minutes, si l'écoute tourne
   wrote: number | null // part des viewers qui ont écrit pendant le live en cours
+  /** la période d'après les résumés quotidiens (null : pas de résumé) ; une valeur null garde celle du détail */
+  roll?: { peak: number | null; uniq: number | null; msgs: number } | null
 }
 export interface PartRow extends Who {
   limited: string; avgV: number; perMin: number; msgK: number; uniq: number; react: number | null; inter: number | null
@@ -115,6 +118,12 @@ export interface ActivityData {
   liveNow: number | null
   /** temps où le collecteur n'a rien écouté sur la période (0 sous 15 min) */
   gapMs: number
+  /** le pic vient des résumés quotidiens, plus aujourd'hui ; livedRolled : pareil pour les chaînes passées en live */
+  rolled?: boolean
+  livedRolled?: boolean
+  /** « depuis le 11 déc. » quand les résumés ne portent le chiffre que sur une partie de la période ; « » sinon */
+  peakSince?: string
+  livedSince?: string
 }
 /** Journée en cours pour « Jour par jour » : toutes les chaînes suivies, sans la période. */
 export interface TodayData { d: string; at: number; peak: number | null; peakAt: number | null; actives: number | null; msgs: number | null; chans: number | null }
@@ -154,6 +163,10 @@ export interface OverviewData {
   now: LiveNowData
   kpis: Kpi[]
   channels: ChannelInfo[]
+  /** la période d'après les résumés, aujourd'hui compris ; null : pas (encore) lus, cartes et classements montrent le détail.
+   *  subs : abonnements et subs offerts (null : aucune journée ne les porte), sur « dates » (« du 27 nov. au 26 déc. ») ;
+   *  liveSince, evSince : « depuis le 11 déc. » quand viewers moyens, ou subs et bits, ne couvrent qu'une partie de la période */
+  roll?: { subs: number | null; dates: string; liveSince?: string; evSince?: string } | null
   recoup: RecoupData
   hasApi: boolean
   /** graphiques : chaînes tracées (les plus actives) sur le total suivi */
@@ -177,7 +190,7 @@ export interface MomentRow extends Who {
   t: number; when: string; game: string; m: number; score: number; wave: number | null; mood: string; emote: string; vod: string
 }
 export interface ClipRow extends Who {
-  id: string; when: string; exact: boolean; title: string; views: number; m: number; score: number | null; wave: number | null
+  id: string; when: string; exact: boolean; title: string; views: number; /** null : minutes du clip plus gardées */ m: number | null; score: number | null; wave: number | null
 }
 export interface ClipsData {
   total: number; exact: number; comparable: number; hitRate: number | null; medianScore: number | null; rows: ClipRow[]
@@ -253,6 +266,8 @@ export interface ChannelData {
   raidsKey: string
   msgChart: LineSpec
   viewerChart: LineSpec | null // null : pas d'API Twitch
+  /** journées couvertes par « Activité selon l'heure » (0 sur « Aujourd'hui », où les messages sont cumulés) */
+  hourDays?: number
   hourChart: BarSpec
 }
 
@@ -569,6 +584,8 @@ declare global {
     shareForbidden?: () => string[]
     mapAction?: (a: "side" | "game" | "view" | "live" | "pick" | "pins" | "relayout" | "min" | "reset" | "stars" | "facts", v?: string | string[] | boolean, on?: boolean) => void
     __legacyLoaded?: boolean
+    /** calculs des périodes (lib/periodes.ts), lus par legacy.js */
+    periodes?: typeof periodes
   }
 }
 
@@ -580,6 +597,7 @@ export const sectionsHtml = legacyMarkup.slice(cut)
 export function loadLegacy() {
   if (window.__legacyLoaded) return
   window.__legacyLoaded = true
+  window.periodes = periodes
   const s = document.createElement("script")
   s.textContent = legacySrc
   document.body.appendChild(s)
@@ -604,7 +622,15 @@ export const useChannelData = legacyStore<ChannelData | null>("legacy:channel")
 export const useOverviewData = legacyStore<OverviewData>("legacy:overview")
 /** La période choisie : son nom, la plage réelle couverte par les relevés détaillés, et si les filtres sont affichés (ni Réglages ni
  *  Carte). rollups : avec une base, hors « Aujourd'hui », certains blocs de la Vue d'ensemble remontent plus loin que cette plage. */
-export interface PeriodInfo { key: string; label: string; range: string; rollups: boolean; show: boolean }
+export type DetailSource = "pres" | "mins" | "snaps" | "textes" | "raids"
+export interface PeriodInfo {
+  key: string; label: string
+  /** la plage du détail ; asked : la plage demandée (bornée à la première journée résumée), sur « days » jours */
+  range: string; asked?: string; days?: number
+  /** par source du détail, ce qu'elle couvre quand la période demandée dépasse sa durée de conservation ; « » : tout est couvert */
+  detail?: Record<DetailSource, string>
+  rollups: boolean; show: boolean
+}
 export const usePeriodInfo = legacyStore<PeriodInfo>("legacy:period")
 /** Onglet actuellement affiché. */
 export const useCurrentTab = legacyStore<TabId>("legacy:tab")
@@ -645,6 +671,9 @@ export const useRostersData = legacyStore<RostersData>("legacy:rosters")
 /** Type pour les données de requête du legacy.js (retour de la fonction Q()) */
 export interface LegacyQuery {
   t0: number
+  p0?: number
+  tM?: number
+  tS?: number
   pres: any[]
   mins: any[]
   snaps: any[]

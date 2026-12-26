@@ -113,7 +113,7 @@ function activityDemo(): Pick<OverviewData, "activity" | "today"> {
   const from = m === "partiel" ? (key === "today" ? midnight + 14 * 3600e3 : midnight - 86400000) : midnight - ((short ? DETAIL_DAYS : asked ?? 5) - 1) * 86400000
   const direct = new URLSearchParams(location.search).get("direct")
   const activity: OverviewData["activity"] = {
-    from, to: now, partial: (m === "partiel" || short) && key !== "all", asked, peak: key === "today" ? 48300 : 66400, peakAt: Math.max(midnight, now - 26 * MIN),
+    from, to: now, partial: m === "partiel" || short, rolled: short, asked, peak: key === "today" ? 48300 : 66400, peakAt: Math.max(midnight, now - 26 * MIN),
     lived: 9, followed: FOLLOWED, liveNow: direct === "arret" || direct === "vieux" ? null : direct === "vide" ? 0 : LIVE.length, gapMs: m === "partiel" ? 95 * MIN : 0,
   }
   const today: OverviewData["today"] = { d: dayStr(0), at: now, peak: 48300, peakAt: Math.max(midnight, now - 26 * MIN), actives: 18432, msgs: 246118, chans: 12 }
@@ -171,6 +171,8 @@ function demo(): OverviewData {
           raid: { from: { ...who("ganymede", "#d55181"), name: "Ganymede" }, to: who("orbitale", "#3987e5"), n: 4120, ago: "2 h 05", when: demoWhen(Date.now() - 125 * MIN) },
         },
     raids: tickerDemo(),
+    // abonnements des résumés quotidiens (7 jours, 30 jours, Tout)
+    roll: { subs: 8420, dates: "des résumés quotidiens" },
     channels: [
       { ...who("orbitale", "#3987e5"), langs: ["fr"], live: true, game: "Astro Tactique", title: "Astro Tactique avec la commu", viewers: 14520, uniq: 6210, peak: 16204, msgs: 98432, recent: 412.6, wrote: 0.214 },
       { ...who("perseide", "#d95926"), langs: ["fr"], live: true, game: "Discussion", title: "On parle de tout", viewers: 6230, uniq: 4120, peak: 8300, msgs: 71204, recent: 288.2, wrote: 0.383 },
@@ -340,9 +342,9 @@ function channelDemo(c: string): ChannelData {
       { label: "Followers", value: fmt(cat.fol), hint: "1,3 % en moyenne devant le live" },
     ],
     more: [
-      { label: "Interactions", value: "12 %", hint: "55 % de réactions · détail dans Chat" },
-      { label: "Viewers actifs fidèles", value: "38 %", hint: "revenus sur 2 jours ou plus" },
-      { label: "Messages du top 10 %", value: "47 %", hint: "concentration du chat" },
+      { label: "Interactions", value: "12 %", hint: "55 % de réactions · détail dans Chat", src: "textes" as const },
+      { label: "Viewers actifs fidèles", value: "38 %", hint: "revenus sur 2 jours ou plus", src: "pres" as const },
+      { label: "Messages du top 10 %", value: "47 %", hint: "concentration du chat", src: "pres" as const },
       { label: "Premiers messages", value: "812", hint: "nouveaux venus dans le chat" },
       { label: "Abonnements", value: "642", hint: "dont 230 offerts" },
       { label: "Bits", value: fmt(48200 * f) },
@@ -368,9 +370,10 @@ function channelDemo(c: string): ChannelData {
       { to: who(near[2].c, near[2].color), name: near[2].c, live: near[2].v != null, score: 42, viewers: Math.round(310 * f), share: 5, organicAB: Math.round(92 * f) },
     ] : null,
     raidsKey: "demo",
+    hourDays: inLive ? 0 : 7,
     msgChart: spec([{ name: c, c, color, pts: serieLives(lives, 240 * f, 1, sourd) }].filter((x) => x.pts.length), { unit: " msg/min", gaps: sourd }),
     viewerChart: spec([{ name: c, c, color, pts: serieLives(lives, 12600 * f, 0.08) }].filter((x) => x.pts.length), { unit: " viewers" }),
-    hourChart: { items: hours, color, unit: " messages" },
+    hourChart: { items: hours, color, unit: inLive ? " messages" : " messages par jour" },
   }
 }
 
@@ -1145,7 +1148,12 @@ export function installDemo() {
       const rollups = demoRollups(p.key)
       const days = p.key === "today" ? 1 : rollups ? DETAIL_DAYS : p.key === "7d" ? 7 : p.key === "30d" ? 30 : 5
       const dm = (back: number) => new Date(Date.now() - back * 86400000).toLocaleDateString("fr-FR", { day: "numeric", month: "short" })
-      return { ...p, rollups, range: days === 1 ? `Aujourd'hui, ${dm(0)}` : `Du ${dm(days - 1)} au ${dm(0)} (${days} jours)` }
+      const plage = (n: number) => (n === 1 ? `Aujourd'hui, ${dm(0)}` : `Du ${dm(n - 1)} au ${dm(0)} (${n} jours)`)
+      // avec résumés, la demande remonte plus loin que le détail (DETAIL_DAYS) : les blocs sans résumé portent leur étiquette
+      const demandes = !rollups ? days : p.key === "7d" ? 7 : p.key === "30d" ? 30 : 34
+      const court = rollups ? `depuis le ${dm(DETAIL_DAYS - 1)}` : ""
+      const detail = { pres: court, snaps: court, mins: rollups && p.key !== "7d" ? `depuis le ${dm(6)}` : "", textes: rollups && p.key === "all" ? "30 derniers jours" : "", raids: "" }
+      return { ...p, rollups, range: plage(days), asked: plage(demandes), days: demandes, detail }
     }
     window.raidExchanges = raidExchangesDemo
     window.raidBilans = raidBilansDemo
