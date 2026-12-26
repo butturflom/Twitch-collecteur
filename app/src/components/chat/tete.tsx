@@ -2,7 +2,7 @@
 // messages analysés, la répartition des types de messages, puis les quatre tonalités. Aucun calcul ici : renderChat dans legacy.js.
 import { SceneChaine } from "@/components/shared/scene-chaine"
 import { fmt, pct } from "@/lib/format"
-import { Info, nb, pluriel, Titre } from "@/playful/briques"
+import { Couvert, Info, nb, pluriel, Titre } from "@/playful/briques"
 import { useImages, type NomObjet } from "@/playful/images"
 import type { ChatData } from "@/legacy/bridge"
 
@@ -11,10 +11,10 @@ export const p = (x: number | null) => nb(pct(x))
 
 /** Le chat affiché : une chaîne ou toutes, et les messages analysés. */
 export function Scene({ d }: { d: ChatData }) {
-  const { ch, n, list } = d, images = useImages()
+  const { ch, n, list, talkDepuis } = d, images = useImages()
   return (
     <SceneChaine quoi="Chat" attr="data-chat" ch={ch} list={list} image={n ? images.discussion : images.silence} planete={n ? "fond" : undefined} suite=", chats réunis"
-      n={n} titre={pluriel(n, "message analysé", "messages analysés")} note={ch ? "sur la période" : "toutes les chaînes affichées"}>
+      n={n} titre={pluriel(n, "message analysé", "messages analysés")} note={ch ? talkDepuis || "sur la période" : "toutes les chaînes affichées"}>
       {!list.length ? "Ajoute un streamer pour suivre son chat ici."
         : !n ? "Pas encore de messages analysés sur cette période : l’analyse du texte démarre avec le collecteur 1.1."
         : ch ? (ch.live === true && ch.game ? ch.game : "Chat de la chaîne sur la période")
@@ -31,7 +31,7 @@ const fond = (k: string) => ({ background: FOND[k] ?? "var(--pi-neutre)" })
 /** Les colonnes de la légende : réactions, interactions, puis le reste. */
 const COLONNES = [["re", "va"], ["ad", "co"]]
 
-export function Types({ k }: { k: ChatData["kinds"] }) {
+export function Types({ k, depuis }: { k: ChatData["kinds"]; depuis?: string }) {
   const chiffres = [
     { nom: "Réactions", x: k?.react, note: k && `dont ${p(k.wave)} en vagues` },
     { nom: "Interactions", x: k?.inter, note: k && `${p(k.ad)} vers le streamer, ${p(k.co)} entre viewers` },
@@ -40,7 +40,7 @@ export function Types({ k }: { k: ChatData["kinds"] }) {
   const colonnes = k && [...COLONNES.map((c) => k.parts.filter((x) => c.includes(x.key))), k.parts.filter((x) => !COLONNES.flat().includes(x.key))]
   return (
     <div role="region" aria-label="Types de messages" className="pi-carte pi-bloc">
-      <Titre icone="bulle" fin={k && <span className="pi-unite">{f(k.n)} {pluriel(k.n, "message trié", "messages triés")}</span>} info={k && (
+      <Titre icone="bulle" couvert="textes" depuis={depuis} fin={k && <span className="pi-unite">{f(k.n)} {pluriel(k.n, "message trié", "messages triés")}</span>} info={k && (
         <Info titre="Types de messages" label="Ce que contient chaque type de message">
           <dl className="pi-def">
             {k.parts.map((x) => <div key={x.key}><dt><i className="pi-pt" style={fond(x.key)} />{x.label}</dt><dd>{nb(x.desc)}</dd></div>)}
@@ -74,7 +74,7 @@ export function Types({ k }: { k: ChatData["kinds"] }) {
 
 const OBJET: Record<string, NomObjet> = { rire: "rire", hype: "hype", negatif: "negatif", question: "question" }
 
-export function Tonalites({ moods }: { moods: ChatData["moods"] }) {
+export function Tonalites({ moods, depuis }: { moods: ChatData["moods"]; depuis?: string }) {
   const images = useImages()
   return (
     <div className="pi-bac pi-amb" role="group" aria-label="Dans le chat · ambiance des messages">
@@ -84,6 +84,7 @@ export function Tonalites({ moods }: { moods: ChatData["moods"] }) {
           <p>Part des messages analysés qui contiennent un mot ou une emote de chaque tonalité. L’exemple écrit sur chaque bulle en fait partie.</p>
           <p><b>Messages analysés</b>{"\u00a0"}: messages dont le texte a été lu pour l’ambiance, les emotes et les mots, puis jeté. Le texte n’est jamais gardé, seuls les comptes le sont.</p>
         </Info>
+        <Couvert source="textes" depuis={depuis} />
       </p>
       <div className="pi-amb-q">
         {moods.map((m) => (
