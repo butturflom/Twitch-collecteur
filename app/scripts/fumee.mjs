@@ -1,4 +1,4 @@
-// Test de fumée : la Carte et la page Audiences en mode démo (`npm run fumee`, distinct de `npm test`).
+// Test de fumée : les neuf pages en mode démo, la Carte et Audiences en détail (`npm run fumee`, distinct de `npm test`).
 // Il démarre son propre serveur Vite (la démo n'existe pas dans le build), pilote le Chrome déjà installé
 // (playwright-core, aucun navigateur téléchargé) et coupe tout accès réseau hors de ce serveur : ni Supabase ni Twitch.
 // Aucune attente fixe : on attend des conditions, avec un délai maximal. Rien ne dépend d'une animation.
@@ -186,13 +186,32 @@ async function audiences(base) {
   await page.context().close()
 }
 
+/** Les autres pages : titre affiché, chaque onglet interne s'ouvre avec du contenu, aucune erreur ni valeur non finie. */
+const AUTRES = [["Vue d'ensemble", "?demo&ensemble=radar", 3], ["Par chaîne", "?demo=channel", 3], ["Par jeu", "?demo=game", 3], ["Rosters", "?demo=rosters", 2], ["Chat", "?demo=chat", 3], ["Clip", "?demo=clip", 0], ["Réglages", "?demo=settings", 3]]
+const simple = (nom, requete, onglets) => async (base) => {
+  const page = await ouvrir(base, requete, nom, () => localStorage.setItem("to2-landing-seen", "1"))
+  await page.locator("h1:visible").first().waitFor().catch(() => { throw new Error(`${nom} : aucun titre affiché en ${DELAI / 1000} s`) })
+  const tabs = page.locator('[role="tab"]:visible')
+  if (onglets) await tabs.first().waitFor().catch(() => {})
+  const n = await tabs.count()
+  if (n !== onglets) echecs.push(`${nom} : ${n} onglet(s) interne(s) au lieu de ${onglets}`)
+  for (let i = 0; i < Math.max(1, n); i++) {
+    if (n) await tabs.nth(i).click()
+    const zone = page.locator(n ? '[role="tabpanel"][data-state="active"]' : "main").first()
+    await zone.getByRole("region").first().waitFor({ state: "visible" }).catch(() => echecs.push(`${nom}, onglet ${i + 1} : aucun bloc affiché`))
+    await quelquesImages(page)
+    await sansValeurNonFinie(page, `${nom}${n ? `, onglet ${i + 1}` : ""}`)
+  }
+  await page.context().close()
+}
+
 const debut = Date.now()
 try {
   const base = await demarrerServeur()
   browser = await lancerChrome()
-  for (const [nom, verifier] of [["Carte", carte], ["Audiences", audiences]]) {
+  for (const [nom, verifier] of [["Carte", carte], ["Audiences", audiences], ...AUTRES.map(([nom, requete, onglets]) => [nom, simple(nom, requete, onglets)])]) {
     const avant = echecs.length
-    // l'échec d'une page n'empêche pas de contrôler l'autre
+    // l'échec d'une page n'empêche pas de contrôler les autres
     await verifier(base).catch((e) => echecs.push(e.message.startsWith(nom) ? e.message : `${nom} : ${e.message}`))
     if (echecs.length === avant) console.log(`ok     ${nom}`)
     else console.log(`échec  ${nom}`)

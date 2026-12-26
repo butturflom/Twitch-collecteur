@@ -24,12 +24,12 @@ cd app && npm install
 npm run dev                  # Vite, mode démo : http://localhost:5173/?demo
 npm run build                # tsc --noEmit + vite build + scripts/publier.mjs → ../twitch-overlap.html
 npm test                     # tests de src/lib/*.test.ts (calculs, parité, images de partage)
-npm run fumee                # fumée : Carte et Audiences en démo, avec le Chrome installé
+npm run fumee                # fumée : les neuf pages en démo, avec le Chrome installé
 node scripts/audit-projet.mjs   # audit du dépôt, lecture seule (skill /audit)
 docker compose up -d         # app (port 9500) + collecteur, config.json monté en lecture seule
 ```
 
-Autres commandes (agences, rapport mensuel, Control Center) et ce que couvrent les tests et la CI : `ARCHITECTURE.md`, « Tests et contrôles ». Pas de lint ; la CI (`.github/workflows/ci.yml`, job `verifier`) lance à chaque PR `tsc`, `npm test`, la fumée, `scripts/verifier-version.mjs`, `node --check` des deux copies du collecteur, deux tests du collecteur (`scripts/test-*.mjs`) et ceux du Control Center. Elle ne couvre ni le collecteur en marche, ni SQL, ni les données réelles.
+Autres commandes (agences, rapport mensuel, Control Center) et ce que couvrent les tests et la CI : `ARCHITECTURE.md`, « Tests et contrôles ». Pas de lint ; la CI (`.github/workflows/ci.yml`, job `verifier`) lance à chaque PR `tsc`, `npm test`, la fumée, `scripts/verifier-version.mjs`, `node --check` des deux copies du collecteur, trois tests du collecteur et de la sauvegarde (`scripts/test-*.mjs`) et ceux du Control Center ; le job `base` lance les tests SQL sur une base en mémoire. Elle ne couvre ni le collecteur en marche, ni la base en service, ni les données réelles.
 
 ## Direction et plan directeur
 

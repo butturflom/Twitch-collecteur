@@ -1243,6 +1243,15 @@ La page Clip prend le nouvel habillage « Playful Intelligence », d'après sa m
 - **Thème clair** : repris d'après C, toujours désactivé en production. En démo : `?demo=clip&theme=clair`.
 - **Poids** : `twitch-overlap.html` passe de 2,78 à 2,93 Mo (quatre images de plus).
 
+## Collecteur 1.6.20 (26/12/2026)
+
+Suite de l'audit du 25/12 (D26-1). **`schema.sql` et `scripts/cron_rollup.sql`** : la partie alerte est déjà en place dans la base en service ; à rejouer seulement sur une autre base. Le tableau de bord ne change pas. À faire sur le PC : `git pull`, puis relancer le collecteur.
+
+- **Sauvegarde hebdomadaire des résumés** (`sauvegarder.mjs`, lancée par le collecteur dans un processus à part) : résumés quotidiens, lives, raids et liste des chaînes, dans `sauvegardes/` ou dans `dossierSauvegarde` (`config.json`). Les 8 dernières sont gardées ; une lecture incomplète ou une base vide ne remplace rien. `--restaurer` remet les lignes qui manquent, sans en écraser. Aucune empreinte de viewer.
+- **Alerte d'arrêt** (`schema.sql`, `check_collector_alert`, job `collector-alert` toutes les 10 min) : la base prévient un webhook Discord après 30 min sans signal du collecteur, puis à la reprise, avec un rappel par jour. Muette tant que `set_alert_url` n'a pas reçu d'adresse.
+- **Docker** : données en attente, verrou et journal vont dans le volume conservé (`DOSSIER_DONNEES`) ; reconstruire le conteneur ne les efface plus. Node 24 pour l'image du tableau de bord, SQLite et le volume `collecteur-pid` retirés (inutiles), `deploy.sh` réécrit, `.env.example` supprimé (aucune de ses clés n'était lue). Images non construites ici : à essayer avant un passage sur un serveur.
+- **Contrôles automatiques** : la fumée ouvre les neuf pages et leurs onglets (deux avant) ; les six tests SQL tournent à chaque PR.
+
 ## Tableau de bord 2.18.0 (26/12/2026)
 
 Les images de « Partager cette vue » et les rapports prennent l'habillage « Playful Intelligence », d'après la maquette validée le 25/12 (D25-11). Mêmes chiffres, mêmes règles, mêmes garde-fous : aucun calcul ni requête modifié, les fichiers CSV sont identiques. **`schema.sql` n'est pas à rejouer** ; collecteur inchangé.

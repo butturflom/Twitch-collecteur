@@ -98,6 +98,22 @@ Le bilan des viewers des raids reçus (`raid_bilan`) est calculé chaque nuit av
 
 Les champs `sel` et `codeTableau` sont créés automatiquement. **Ne modifie jamais `sel`** : toutes les empreintes changeraient et les viewers ne seraient plus reconnus d'un jour à l'autre. Garde une copie de `config.json` en lieu sûr : le sel n'existe nulle part ailleurs.
 
+### Sauvegarde des résumés
+
+L'offre gratuite de Supabase ne fait pas de sauvegarde. Depuis le collecteur 1.6.20, une copie des résumés part chaque semaine dans le dossier `sauvegardes/` ; les 8 dernières sont gardées. Elle contient les résumés quotidiens, les lives, les raids et la liste des chaînes, sans aucune empreinte de viewer.
+
+- **Tout de suite** : `node sauvegarder.mjs`.
+- **Hors du PC** : ajoute `"dossierSauvegarde": "C:\\Users\\…\\OneDrive\\Overlap"` dans `config.json`. Sinon, la copie disparaît avec le PC.
+- **Remettre ce qui manque** : `node sauvegarder.mjs --restaurer sauvegardes/overlap-AAAA-MM-JJ.json.gz` montre le contenu ; ajoute `--oui` pour écrire. Les lignes déjà en base ne changent pas.
+
+`config.json` n'est pas dans la copie : garde-le à part (il contient le `sel` et tes clés).
+
+### Alerte si la collecte s'arrête
+
+La base peut prévenir un salon Discord quand elle ne reçoit plus rien depuis 30 minutes, même PC éteint, puis quand la collecte reprend. Crée un webhook dans les réglages du salon, puis lance dans le SQL Editor `select set_alert_url('adresse du webhook');`. Pour essayer : `select send_collector_alert('Essai');`. Pour couper : `select set_alert_url('');`. L'adresse est un secret : ne la publie pas.
+
+Sur une base neuve, `schema.sql` puis `scripts/cron_rollup.sql` sont nécessaires.
+
 ## 6. Bon à savoir
 
 - **PC éteint ou en veille** : rien n'est collecté pendant ce temps. Désactive la mise en veille automatique (Paramètres → Système → Alimentation).
@@ -105,7 +121,7 @@ Les champs `sel` et `codeTableau` sont créés automatiquement. **Ne modifie jam
 - **Panne très longue** : les données en attente sont plafonnées à 100 Mo, soit environ 8 à 9 heures aux heures chargées avec 100 chaînes (estimation), davantage avec moins d'activité. Au-delà, des données sont **perdues** : d'abord les clips (redemandés à Twitch) et les mots rares, puis les plus anciens événements, relevés, minutes, passages et présences. Le journal le dit (« PERDUES ») et une notification s'affiche. Pendant une telle panne, le collecteur peut occuper près de 1 Go de mémoire.
 - **Arrêt brutal** (Gestionnaire des tâches, coupure de courant) : seules les dernières secondes peuvent se perdre.
 - **Une seule instance** : même si Windows lance le collecteur deux fois, la seconde se ferme. Après une veille, si une nouvelle instance a pris la suite, l'ancienne s'arrête d'elle-même (« a repris le verrou » dans le journal) : rien à faire.
-- **Envois bloqués** : après 3 envois refusés de suite, une notification Windows s'affiche, puis un rappel toutes les 30 minutes. Si le collecteur lui-même est arrêté, c'est le tableau de bord qui l'indique.
+- **Envois bloqués** : après 3 envois refusés de suite, une notification Windows s'affiche, puis un rappel toutes les 30 minutes. Si le collecteur lui-même est arrêté, c'est le tableau de bord qui l'indique, et l'alerte Discord si tu l'as activée (§5).
 - **Données mises de côté** : si la base refuse une donnée pour de bon, ce morceau va dans le dossier `lots-refuses/` et le reste continue de partir ; une notification s'affiche. Il n'y a pas de renvoi automatique : ces chiffres manquent au tableau de bord. **Les fichiers sont supprimés au bout de 3 jours** (tant que le collecteur tourne), avec une ligne au journal : pour faire corriger la cause, note la ligne « Morceau refusé » de `collecteur.log` et agis dans ce délai. Tu peux aussi supprimer le dossier toi-même. Ils contiennent des empreintes de viewers et des compteurs de mots (jamais le texte des messages) : ne les partage pas publiquement ; `oublier.mjs` ne les nettoie pas. Au-delà de 200 fichiers ou 50 Mo, les plus anciens partent plus tôt.
 - **« la base refuse tous les morceaux »** : plus rien n'est écarté, tout attend sur le PC. Rejoue `schema.sql` (§4) : l'envoi reprend tout seul. Si le message reste, garde `collecteur.log` pour faire corriger la cause ; un redémarrage ferait écarter jusqu'à 5 morceaux de plus.
 - **Le collecteur refuse de démarrer, « "sel" manque dans config.json »** : le `config.json` a été recréé ou modifié. Retrouve l'ancien (ancien dossier, sauvegarde, corbeille) et recopie sa ligne `"sel": "…"`, ainsi que `codeTableau`. Seulement si le sel est vraiment perdu : ajoute `"nouveauSel": true` dans `config.json` et relance. Les viewers déjà vus compteront alors comme de nouveaux, et les recoupements à cheval sur ce jour seront faux.
@@ -128,6 +144,7 @@ Les champs `sel` et `codeTableau` sont créés automatiquement. **Ne modifie jam
 | `attenteMaxMo` | Plafond des données en attente pendant une panne, en Mo (100 par défaut, 200 au plus) |
 | `joursDetailMinute`, `joursPresence`, `joursEvenements`, `joursReleves` | Durées de conservation (§5) |
 | `alertes` | Notifications Windows (§6) |
+| `dossierSauvegarde` | Dossier des sauvegardes hebdomadaires (§5) ; `sauvegardes/` par défaut |
 
 ## 8. Agences
 

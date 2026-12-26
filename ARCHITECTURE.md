@@ -58,6 +58,8 @@ Un fichier, un rôle. Quand un fait change, mets à jour le fichier qui le porte
 
 ## Tests et contrôles
 
+Depuis le 26/12, la CI a un second job, `base` : les tests SQL (`scripts/test-{alerte,couverture,definitions,resumes-quotidiens,essais-robustesse,period-reach}.mjs`) sur une base en mémoire (PGlite 0.6.4, installé hors du dépôt). Le job `verifier` lance aussi `scripts/test-sauvegarde.mjs`.
+
 Commandes complètes (copie du bloc d'origine de `CLAUDE.md`) :
 
 ```bash
@@ -71,7 +73,7 @@ npm run dev                  # Vite, avec mode démo : http://localhost:5173/?de
 npm run build                # tsc --noEmit + vite build + scripts/publier.mjs → ../twitch-overlap.html
 npm run preview
 npm test                      # tests des calculs (src/lib/calculs.test.ts)
-npm run fumee                 # fumée : Carte et Audiences en démo, avec le Chrome installé (scripts/fumee.mjs)
+npm run fumee                 # fumée : les neuf pages en démo, avec le Chrome installé (scripts/fumee.mjs)
 
 # Agences : dossier d'un client (clients/, non versionné) et rapport mensuel PDF/CSV
 node scripts/nouveau-client.mjs "Agence" chaine1 chaine2
@@ -87,7 +89,7 @@ node scripts/audit-projet.mjs
 docker compose up -d
 ```
 
-Pas de lint. Seul le contrôle de types `tsc --noEmit` se lance tout seul, avec `npm run build` ; `npm test` (calculs) et `npm run fumee` (rendu de la Carte et d'Audiences en démo) se lancent à la main ; depuis le 09/12, la CI GitHub (`.github/workflows/ci.yml`, job `verifier`) les lance aussi à chaque PR, avec `tsc`, `scripts/verifier-version.mjs` et `node --check` du collecteur. Ils ne couvrent ni le collecteur, ni SQL, ni les données réelles. Les scripts racine `diagnostic_phase1.mjs` et `calculate_limit.mjs` sont des outils de diagnostic et de charge lancés à la main avec `node`, après un `npm install` à la racine (`@supabase/supabase-js`). Ce ne sont pas des suites de tests. `scripts/rapport-mensuel.mjs` (rapport d'un client) recopie les chiffres et le style de `app/src/components/rosters/roster-report.ts` : les garder alignés.
+Pas de lint. Seul le contrôle de types `tsc --noEmit` se lance tout seul, avec `npm run build` ; `npm test` (calculs) et `npm run fumee` (les neuf pages en démo) se lancent à la main ; depuis le 09/12, la CI GitHub (`.github/workflows/ci.yml`, job `verifier`) les lance aussi à chaque PR, avec `tsc`, `scripts/verifier-version.mjs` et `node --check` du collecteur. Ils ne couvrent ni le collecteur, ni SQL, ni les données réelles. Les scripts racine `diagnostic_phase1.mjs` et `calculate_limit.mjs` sont des outils de diagnostic et de charge lancés à la main avec `node`, après un `npm install` à la racine (`@supabase/supabase-js`). Ce ne sont pas des suites de tests. `scripts/rapport-mensuel.mjs` (rapport d'un client) recopie les chiffres et le style de `app/src/components/rosters/roster-report.ts` : les garder alignés.
 
 ## Outils 3D et design
 

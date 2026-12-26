@@ -5,16 +5,13 @@
 
 FROM node:22-alpine
 
-# Installer SQLite (utilisé par le collecteur)
-RUN apk add --no-cache sqlite
-
 WORKDIR /app
 
 # Volume pour les données persistantes
 VOLUME ["/app/data"]
 
-# Variable environnementale pour indiquer le mode Docker
-ENV DOCKER_MODE=1
+# Données en attente, verrou, journal : dans le volume, gardés quand le conteneur est reconstruit (collecteur 1.6.20)
+ENV DOSSIER_DONNEES=/app/data
 
 # Copier les fichiers nécessaires
 COPY collecteur.mjs ./

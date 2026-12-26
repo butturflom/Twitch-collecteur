@@ -22,7 +22,7 @@ select cron.schedule('daily-hll', '40 3 * * *', $$ select build_daily_hll(to_cha
 -- `presence` existe encore (voir schema.sql, recover_daily_processing). cron.schedule avec le même nom met à jour le job existant.
 select cron.schedule('daily-overlap-recovery', '0 4 * * *', $$select public.recover_daily_processing(1);$$);
 
--- 09/12/2026 (L7b, stockage durable, option B) : À APPLIQUER en production par l'utilisateur : pas encore appliqué. Prérequis : schema.sql
+-- 09/12/2026 (L7b, stockage durable, option B) : APPLIQUÉ en production (constaté le 25/12/2026, passages réussis). Prérequis : schema.sql
 -- rejoué en entier (il crée rebuild_bloated_indexes). Reconstruction nocturne des index gonflés de presence, events, clips et snaps
 -- (les index de presence passent de 35 Mo à 76 Mo en 4 jours ; voir schema.sql pour la cause supposée, le seuil et les limites).
 -- Horaire : 04:30 UTC, après les trois jobs ci-dessus (03:30, 03:40, 04:00 ; le dernier calcule la veille et lit presence) et à
@@ -52,7 +52,7 @@ select cron.schedule('daily-index-rebuild-snaps',  '45 4 * * *', $$ select publi
 --  order by t.relname, pg_relation_size(i.oid) desc;
 -- Retirer un job : select cron.unschedule('daily-index-rebuild'); (idem pour -events, -clips, -snaps).
 
--- 09/12/2026 (L8, confidentialité) : À APPLIQUER en production par l'utilisateur : pas encore appliqué. Prérequis : schema.sql rejoué en
+-- 09/12/2026 (L8, confidentialité) : APPLIQUÉ en production (constaté le 25/12/2026, passages réussis). Prérequis : schema.sql rejoué en
 -- entier (il crée purge_rare_words et purge_board_code_attempts ; sans lui, les jobs échouent à chaque passage avec « function does not exist »).
 -- Deux purges, un job chacun, à 05:00 et 05:05 UTC (06:00 et 06:05 à Paris l'hiver, 07:00 et 07:05 l'été) : après les jobs de rollup
 -- (03:30 à 04:00) et la reconstruction des index (04:30 à 04:45), à un horaire où rien d'autre ne tourne.
@@ -93,6 +93,12 @@ $$);
 --   attendu : status = succeeded. Retard restant (attendu : 0) :
 --   select count(*) from presence where d < to_char(now() - interval '1 day', 'YYYY-MM-DD');
 -- Retirer le job : select cron.unschedule('daily-cleanup');
+
+-- 26/12/2026 : APPLIQUÉ en production (job n° 14). Alerte d'arrêt de la collecte (voir schema.sql, check_collector_alert ; schema.sql rejoué avant). Muette tant que
+-- set_alert_url n'a pas reçu d'adresse. Toutes les 10 minutes : deux lectures d'une ligne, aucune écriture hors coupure.
+-- cron.schedule avec le même nom met à jour le job existant : rejouable. Retirer : select cron.unschedule('collector-alert');
+create extension if not exists pg_net with schema extensions;
+select cron.schedule('collector-alert', '*/10 * * * *', $$ select public.check_collector_alert(30); $$);
 
 -- Rattrapage unique de words (après le rejeu de schema.sql), dans le SQL Editor. Renvoie le nombre de lignes (chaîne, jour) modifiées ;
 -- un second appel de suite doit renvoyer 0 :

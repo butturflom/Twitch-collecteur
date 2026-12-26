@@ -46,7 +46,7 @@ jobs:
       - name: Vérifier la présence de Google Chrome
         run: google-chrome --version
 
-      - name: Test de fumée (Carte et Audiences en démo)
+      - name: Test de fumée (les neuf pages en démo)
         working-directory: app
         run: npm run fumee
 
@@ -65,5 +65,31 @@ jobs:
       - name: "Envois retenus : aucune perte, aucun double compte, deux collecteurs alignés"
         run: node scripts/test-envois-retenus.mjs
 
+      - name: "Sauvegarde des résumés : complète, relue, sans rien écraser"
+        run: node scripts/test-sauvegarde.mjs
+
       - name: "Control Center : registre, marqueurs, rattachements, filtres (ENV-C)"
         run: node --test control-center/tests/*.test.mjs
+
+  # Calculs de la base : schema.sql chargé en entier dans une base en mémoire (PGlite). Aucune connexion à Supabase.
+  base:
+    name: base
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4 # action officielle, version majeure 4
+
+      - uses: actions/setup-node@v4 # action officielle, version majeure 4
+        with:
+          node-version: 22
+
+      - name: Installer PGlite hors du dépôt
+        run: mkdir -p "$RUNNER_TEMP/pglite" && cd "$RUNNER_TEMP/pglite" && npm init -y > /dev/null && npm install --ignore-scripts --no-audit --no-fund @electric-sql/pglite@0.6.4
+
+      - name: Tests SQL
+        run: |
+          for t in alerte couverture definitions resumes-quotidiens essais-robustesse period-reach; do
+            echo "::group::$t"
+            node "scripts/test-$t.mjs" "$RUNNER_TEMP/pglite"
+            echo "::endgroup::"
+          done
