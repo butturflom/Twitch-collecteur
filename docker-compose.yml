@@ -25,11 +25,9 @@ services:
     container_name: twitch-overlap-collecteur
     restart: unless-stopped
     volumes:
-      # Volume pour les données locales (cache, logs, etc.)
+      # Données en attente, verrou, journal, morceaux refusés (DOSSIER_DONNEES, collecteur/Dockerfile)
       - ./collecteur-data:/app/data
-      # Volume pour PID et flags (optionnel)
-      - ./collecteur-pid:/app/.pid
-      # Volume pour config.json (monté pour modification en live)
+      # Volume pour config.json (monté en lecture seule)
       - ./config.json:/app/config.json:ro
     environment:
       # Params obligatoires pour le collecteur

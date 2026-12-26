@@ -50,6 +50,8 @@ collecteur-pid/
 chaines-cache.json
 arreter.flag
 dernier-menage.txt
+# sauvegardes des résumés (sauvegarder.mjs) : noms de chaînes suivies, jamais publiées
+sauvegardes/
 
 # Sauvegardes
 *.bak

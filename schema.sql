@@ -50,6 +50,8 @@ create table if not exists events (        -- subs, subs offerts, bits, raids, 1
   rev bigint not null default nextval('rev_seq')
 );
 create index if not exists events_rev on events (rev);
+-- La base en service garde deux restes d'anciennes migrations, absents d'une base neuve et sans danger (audit du 25/12/2026) : la contrainte
+-- events_unique et l'index events_t_type_idx, tous deux encore utilisés par des lectures. Ne pas les supprimer sans mesurer.
 -- 24/11/2026 : doublon exact (non unique) de la contrainte events_unique (t, c, type, frm), créé par migration_events_fix.sql. 9 Mo pour rien.
 drop index if exists events_unique_idx;
 create index if not exists events_t on events (t);
@@ -1418,6 +1420,83 @@ grant execute on function backfill_daily_coverage() to service_role;
 -- Rattrapage à l'exécution de ce script : tous les jours déjà en base, avant la première purge d'« ecoute » (vers le 17/01/2027).
 -- Sans effet sur ce qui est déjà résumé.
 select backfill_daily_coverage();
+
+-- ============================================================
+-- Alerte d'arrêt de la collecte (26/12/2026, audit du 25/12). Lancée toutes les 10 minutes par pg_cron (scripts/cron_rollup.sql) : la base
+-- prévient elle-même, donc aussi quand le PC est éteint. Deux messages par coupure : « arrêtée depuis », après 30 min sans signal du
+-- collecteur, puis « a repris ». Un rappel toutes les 24 h tant qu'elle dure. Rien d'autre ne sort de la base : ni chaîne, ni chiffre.
+-- MUETTE tant qu'aucune adresse n'est enregistrée. L'adresse est un secret (qui l'a peut écrire dans le salon) : elle va dans
+-- private_settings, que la clé publique ne lit pas, et jamais dans ce fichier. À lancer une fois dans le SQL Editor :
+--   select set_alert_url('https://discord.com/api/webhooks/…');   -- ou https://ntfy.sh/<sujet long et secret> ; '' pour couper
+--   select send_collector_alert('Essai : les alertes arrivent bien ici.');
+-- Prérequis : extension pg_net (créée par cron_rollup.sql). L'envoi part après la fin de la requête ; son résultat se lit dans
+-- net._http_response pendant quelques heures.
+create table if not exists collector_alert (
+  id int primary key default 1 check (id = 1),
+  down_since bigint,                        -- dernier signal avant la coupure signalée (ms) ; null : aucune coupure en cours
+  sent_at bigint                            -- dernier message envoyé pour elle (ms)
+);
+insert into collector_alert (id) values (1) on conflict do nothing;
+alter table collector_alert enable row level security; -- aucune règle : invisible pour la clé publique
+revoke all on collector_alert from anon, authenticated;
+
+create or replace function set_alert_url(url text) returns text
+language plpgsql set search_path = public, pg_catalog as $$
+begin
+  url := btrim(url, E' \n\r\t');
+  if coalesce(url, '') = '' then delete from private_settings where k = 'alert_url'; return 'alertes coupées'; end if;
+  if url !~ '^https://((ptb\.|canary\.)?discord(app)?\.com/api/webhooks/[0-9]+/[A-Za-z0-9_-]+|ntfy\.sh/[A-Za-z0-9_-]{16,64})$' then
+    raise exception 'adresse refusée : webhook Discord (https://discord.com/api/webhooks/…) ou sujet ntfy d''au moins 16 caractères (https://ntfy.sh/…)';
+  end if;
+  insert into private_settings (k, v) values ('alert_url', url) on conflict (k) do update set v = excluded.v;
+  return 'alertes activées';
+end $$;
+
+-- Envoie un message ; false si aucune adresse n'est enregistrée.
+create or replace function send_collector_alert(message text) returns boolean
+language plpgsql set search_path = public, pg_catalog as $$
+declare u text := (select v from private_settings where k = 'alert_url');
+begin
+  if u is null then return false; end if;
+  if u like 'https://ntfy.sh/%' then
+    perform net.http_post(url := 'https://ntfy.sh/', body := jsonb_build_object('topic', substr(u, 17), 'title', 'Overlap', 'message', message));
+  else
+    perform net.http_post(url := u, body := jsonb_build_object('content', 'Overlap : ' || message, 'allowed_mentions', jsonb_build_object('parse', '[]'::jsonb)));
+  end if;
+  return true;
+end $$;
+
+-- 95 min → « 1 h 35 min »
+create or replace function alert_duration(ms bigint) returns text
+language sql immutable set search_path = pg_catalog as $$
+  select case when m < 60 then m || ' min' when m % 60 = 0 then m / 60 || ' h' else m / 60 || ' h ' || lpad((m % 60)::text, 2, '0') || ' min' end from (select ms / 60000 as m) x
+$$;
+
+-- Renvoie ce qu'elle a fait : 'sans adresse', 'rien', 'arret', 'rappel' ou 'reprise'.
+create or replace function check_collector_alert(seuil_min int default 30) returns text
+language plpgsql set search_path = public, pg_catalog as $$
+declare
+  t bigint := (extract(epoch from clock_timestamp())*1000)::bigint;
+  vu bigint := (select last_seen from collector_status where id = 1);
+  a collector_alert;
+begin
+  if vu is null then return 'rien'; end if;
+  if not exists (select 1 from private_settings where k = 'alert_url') then return 'sans adresse'; end if;
+  select * into a from collector_alert where id = 1 for update;
+  if t - vu >= seuil_min * 60000::bigint then
+    if a.down_since is not null and t - a.sent_at < 86400000 then return 'rien'; end if;
+    perform send_collector_alert('la collecte est arrêtée depuis le ' || to_char(to_timestamp(vu / 1000.0) at time zone 'Europe/Paris', 'DD/MM à HH24:MI')
+      || ' (' || alert_duration(t - vu) || '). Vérifie que le PC est allumé et que le collecteur tourne.');
+    update collector_alert set down_since = coalesce(down_since, vu), sent_at = t where id = 1;
+    return case when a.down_since is null then 'arret' else 'rappel' end;
+  end if;
+  if a.down_since is null then return 'rien'; end if;
+  perform send_collector_alert('la collecte a repris. Trou : environ ' || alert_duration(t - a.down_since) || ', à partir du '
+    || to_char(to_timestamp(a.down_since / 1000.0) at time zone 'Europe/Paris', 'DD/MM à HH24:MI') || '.');
+  update collector_alert set down_since = null, sent_at = null where id = 1;
+  return 'reprise';
+end $$;
+revoke all on function set_alert_url(text), send_collector_alert(text), check_collector_alert(int), alert_duration(bigint) from public, anon, authenticated;
 
 -- Rattrapage : agrège les « days » derniers jours terminés (ceux dont il reste des présences en base).
 create or replace function backfill_daily_rollup(days int default 30) returns void

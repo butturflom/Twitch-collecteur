@@ -9,15 +9,18 @@ import crypto from 'node:crypto';
 import { execFile } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
-const VERSION = '1.6.19';
+const VERSION = '1.6.20';
 const DIR = path.dirname(fileURLToPath(import.meta.url));
+// 1.6.20 : fichiers de travail (données en attente, verrou, journal, morceaux refusés). À côté du collecteur par défaut ; dans Docker,
+// DOSSIER_DONNEES vise le dossier conservé (/app/data), pour que rien ne se perde quand le conteneur est reconstruit.
+const DATA = process.env.DOSSIER_DONNEES || DIR;
 const CFG_PATH = path.join(DIR, 'config.json');
-const PENDING_PATH = path.join(DIR, 'en-attente.json');
-const PID_PATH = path.join(DIR, 'collecteur.pid');
-const LOG_PATH = path.join(DIR, 'collecteur.log');
-const CHAN_CACHE = path.join(DIR, 'chaines-cache.json');
-const STOP_PATH = path.join(DIR, 'arreter.flag'); // créé par desinstaller-demarrage.bat pour demander un arrêt propre
-const QUAR_DIR = path.join(DIR, 'lots-refuses'); // morceaux que la base refusera à chaque essai, mis de côté (1.6.16)
+const PENDING_PATH = path.join(DATA, 'en-attente.json');
+const PID_PATH = path.join(DATA, 'collecteur.pid');
+const LOG_PATH = path.join(DATA, 'collecteur.log');
+const CHAN_CACHE = path.join(DATA, 'chaines-cache.json');
+const STOP_PATH = path.join(DATA, 'arreter.flag'); // créé par desinstaller-demarrage.bat pour demander un arrêt propre
+const QUAR_DIR = path.join(DATA, 'lots-refuses'); // morceaux que la base refusera à chaque essai, mis de côté (1.6.16)
 const MIN = 60000, HOUR = 3600000, DAY = 86400000;
 const UNKNOWN = '?', OFFLINE = 'Hors ligne';
 const FLUSH_MS = 30000, POLL_MS = 120000, CHAN_SYNC_MS = 60000, MAX_CHANS = 100;
@@ -52,7 +55,7 @@ const readPid = p => { try { const [pid, beat] = fs.readFileSync(p, 'utf8').spli
 const alive = pid => { try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; } };
 const isLive = x => !!(x && x.pid && x.pid !== process.pid && Date.now() - x.beat < 2 * 60000 && alive(x.pid));
 // Traces d'un fonctionnement passé dans ce dossier, relevées avant toute écriture (voir « sel » plus bas).
-const USED_TRACES = ['en-attente.json', 'chaines-cache.json', 'dernier-menage.txt', 'lots-refuses'].filter(x => fs.existsSync(path.join(DIR, x)));
+const USED_TRACES = ['en-attente.json', 'chaines-cache.json', 'dernier-menage.txt', 'lots-refuses'].filter(x => fs.existsSync(path.join(DATA, x)));
 let noLock = false; // true si le fichier ne peut pas être créé (dossier en lecture seule) : rien à surveiller
 function acquireLock() {
   for (let i = 0; i < 3; i++) {
@@ -941,7 +944,7 @@ async function flush(final = false) {
 // Ménage toutes les heures (1.6.11, avant : une fois par jour) : avec un historique court, la base ne gonfle plus d'une
 // journée entière entre deux ménages. La date du dernier ménage est gardée sur disque ; il n'est noté au journal qu'une
 // fois par jour.
-const CLEAN_PATH = path.join(DIR, 'dernier-menage.txt'), CLEAN_EVERY = HOUR, CLEAN_BATCH = 100000, CLEAN_MAX_ROUNDS = 40;
+const CLEAN_PATH = path.join(DATA, 'dernier-menage.txt'), CLEAN_EVERY = HOUR, CLEAN_BATCH = 100000, CLEAN_MAX_ROUNDS = 40;
 let lastClean = (() => { try { return +fs.readFileSync(CLEAN_PATH, 'utf8') || 0; } catch { return 0; } })(), lastCleanLog = 0;
 async function dailyCleanup() {
   if (Date.now() - lastClean < CLEAN_EVERY - MIN) return; lastClean = Date.now();
@@ -963,6 +966,16 @@ async function dailyCleanup() {
     if (Date.now() - lastCleanLog >= DAY) { lastCleanLog = Date.now(); log(`Ménage effectué (gardés : détail minute ${RETENTION.minutes} j, viewers ${RETENTION.presence} j, événements ${RETENTION.events} j, relevés ${RETENTION.snaps} j).`); }
   }
   catch (e) { log(`Ménage impossible${total ? ` (après ${total} ligne(s) supprimée(s))` : ''} :`, e.message); }
+}
+// 1.6.20 : une fois par semaine, copie des résumés sur ce PC (sauvegarder.mjs, LISEZMOI.md §5). Dans un processus à part : une sauvegarde
+// longue ou en échec ne gêne ni l'écoute ni les envois. Le script décide lui-même si la dernière est assez ancienne.
+const BACKUP_PATH = path.join(DIR, 'sauvegarder.mjs');
+function weeklyBackup() {
+  if (!fs.existsSync(BACKUP_PATH)) return;
+  execFile(process.execPath, [BACKUP_PATH, '--si-ancienne'], { windowsHide: true, timeout: 30 * MIN }, (e, out, err) => {
+    const dit = String(out || '').trim() || (e ? String(err || e.message).trim() : '');
+    if (dit) log(dit);
+  });
 }
 let dbMb = null, dbWarned = 0, dbErrLogged = false;
 async function checkDbSize() {
@@ -1046,6 +1059,7 @@ process.on('unhandledRejection', e => log('Erreur inattendue :', (e && e.stack) 
   setInterval(pollMeta, 15 * MIN); setInterval(pollClips, 15 * MIN);
   setInterval(syncChannels, CHAN_SYNC_MS);
   setInterval(dailyCleanup, HOUR); dailyCleanup();
+  setInterval(weeklyBackup, 6 * HOUR); setTimeout(weeklyBackup, 10 * MIN);
   setInterval(() => loadEmotes(chans, true), HOUR);
   setInterval(() => { if (connected) log(`En marche · ${chans.length} chaînes · dernier envoi ${lastOk ? Math.round((Date.now() - lastOk) / 1000) + ' s' : 'aucun'} · API ${apiState}`); }, HOUR);
 })();
