@@ -2,6 +2,7 @@
 // Remplace les données de la vue d'ensemble par un jeu fictif, pour travailler le design sans vraie base.
 // N'est jamais inclus dans le build (main.tsx ne l'importe que si import.meta.env.DEV).
 import { VITRINE } from "@/lib/mode-vitrine"
+import { PAS_DE, tranches, tranchesHeures } from "@/lib/periodes"
 import type { PeriodInfo, ClipTabData, LiveRun, LiveToday, ChannelHistory, ChannelSticky, NetworkHistory, PeriodReach, LineSpec, RostersData, SettingsData, ChannelData, ChatData, FlowsData, GameData, OverlapData, OverviewData, StatusData, TopStreamerRow, InvestedCommunityRow, RaidExchanges, RaidPartner, RaidBilans, RaidBilanRow, RaidFactRows } from "@/legacy/bridge"
 
 declare global { interface Window { renderOverview?: (q: unknown) => void; renderChannel?: (q: unknown) => void; renderChat?: (q: unknown) => void; renderClip?: (q: unknown) => void; renderGame?: (q: unknown) => void; renderSettings?: () => void; renderOverlap?: (q: unknown) => void; renderFlows?: (q: unknown) => void; renderRosters?: (q: unknown) => void; channelHistory?: (c: string, days: number) => Promise<ChannelHistory | null>; periodReach?: (chans: string[], days: number) => Promise<PeriodReach | null>; networkHistory?: (days: number) => Promise<NetworkHistory | null>; statusOf?: () => StatusData; periodInfo?: () => PeriodInfo } }
@@ -33,6 +34,25 @@ const ALL: [string, string][] = CAT.map((x) => [x.c, x.color])
 const fmt = (n: number) => Math.round(n).toLocaleString("fr-FR")
 const MIN = 60000
 
+/** La période choisie, et l'axe que l'ancien code lui donne (stepAxis) ; l'historique fictif remonte à HISTO jours, comme en base. */
+const clePeriode = () => document.querySelector<HTMLButtonElement>("#period button.on")?.dataset.p ?? "today"
+const HISTO = 34, JOURS_DE: Record<string, number> = { today: 1, "7d": 7, "30d": 30, "90d": 90, all: 366 }
+function axeDemo(key = clePeriode()) {
+  const unite = PAS_DE[key] ?? "jour"
+  return { unite, T: unite === "heure" ? tranchesHeures(new Date().getHours() + 1, (i) => i) : tranches(unite, dayStr(Math.min(HISTO, (JOURS_DE[key] ?? 7) - 1)), dayStr(0)) }
+}
+/** Un graphique au pas de la période (stepSpec, legacy.js). heure, jour : ordre de grandeur d'une tranche d'une heure, ou d'une journée ;
+ *  note : ce que dit l'étiquette d'une valeur (n : journées de la tranche) ; vides : rangs sans valeur, en partant de la fin. */
+function auPas(S: { name: string; c?: string; color: string; heure: number; jour: number; note?: (v: number, n: number) => string }[], o: Partial<LineSpec> = {}, vides: number[] = []): LineSpec {
+  const { unite, T } = axeDemo(), n = (t: (typeof T)[number]) => (t.de ? Math.round((Date.parse(t.a) - Date.parse(t.de)) / 86400000) + 1 : 1)
+  return {
+    series: S.map((s, k) => {
+      const v = T.map((_, i) => (vides.includes(T.length - 1 - i) ? null : (unite === "heure" ? s.heure : s.jour) * (1 + 0.22 * Math.sin(i * 1.3 + k * 2) + 0.1 * Math.sin(i * 3.1 + k)) * (unite === "jour" && i === T.length - 1 ? 0.6 : 1)))
+      return { name: s.name, c: s.c ?? "", color: s.color, pts: v.map((x, i): [number, number | null] => [i, x]), notes: v.map((x, i) => (x == null ? "" : s.note?.(x, n(T[i])) ?? "")) }
+    }),
+    unit: "", pct: false, yFloor: 0, gaps: [], height: 190, pas: { unite, T: T.map((t) => ({ court: t.court, long: t.long, vide: "" })) }, ...o,
+  }
+}
 const spec = (series: LineSpec["series"], o: Partial<LineSpec> = {}): LineSpec => ({ series, unit: "", pct: false, yFloor: 0, gaps: [], height: 190, ...o })
 
 function series(seed: number, base: number, now: number): [number, number | null][] {
@@ -108,7 +128,7 @@ function activityDemo(): Pick<OverviewData, "activity" | "today"> {
   const m = new URLSearchParams(location.search).get("activite")
   const key = document.querySelector<HTMLButtonElement>("#period button.on")?.dataset.p ?? "today"
   const now = Date.now(), midnight = new Date().setHours(0, 0, 0, 0)
-  const asked = key === "today" ? 1 : key === "7d" ? 7 : key === "30d" ? 30 : null
+  const asked = key === "all" ? null : JOURS_DE[key] ?? null
   const short = demoRollups(key)
   const from = m === "partiel" ? (key === "today" ? midnight + 14 * 3600e3 : midnight - 86400000) : midnight - ((short ? DETAIL_DAYS : asked ?? 5) - 1) * 86400000
   const direct = new URLSearchParams(location.search).get("direct")
@@ -297,20 +317,6 @@ function livesDemo(c: string): LiveRun[] | null {
   return [...same, ...past]
 }
 
-/** Par chaîne : une série par minute pendant les lives donnés, coupée entre deux lives et pendant « sourd » (écoute arrêtée). */
-function serieLives(lives: LiveRun[], base: number, bruit: number, sourd: [number, number][] = []): [number, number | null][] {
-  const pts: [number, number | null][] = []
-  for (const l of [...lives].sort((a, b) => a.s - b.s)) {
-    for (let t = l.s, i = 0; t <= l.e; t += MIN, i++) {
-      if (sourd.some(([a, b]) => t >= a && t < b)) { pts.push([t, null]); continue }
-      const entree = Math.min(1, 0.35 + i / 24), vague = 1 + 0.09 * Math.sin(i / 41) + bruit * (0.3 * Math.sin(i / 7) * Math.sin(i / 2.3) + (i % 37 === 20 ? 0.8 : 0))
-      pts.push([t, Math.max(0, Math.round(base * entree * vague))])
-    }
-    pts.push([l.e + MIN, null])
-  }
-  return pts
-}
-
 function channelDemo(c: string): ChannelData {
   const cat = catOf(c), color = cat.color
   const f = echelle = cat.avg / 13900 // échelle de la chaîne par rapport à orbitale, dont les chiffres ci-dessous sont la référence
@@ -327,9 +333,6 @@ function channelDemo(c: string): ChannelData {
   // rang dans « Communautés investies » : &rang=non (chaîne non classée)
   const rang = new URLSearchParams(location.search).get("rang")
   const rank = rang === "non" ? "non classée : moins de 10 minutes de live, moins de 50 viewers en moyenne" : "3e sur 42 chaînes classées"
-  // courbes : pendant les lives du jour, ou ceux des derniers jours sur une période plus longue ; 12 minutes d'écoute manquées
-  const passes = inLive ? [] : [1, 2].map((k) => runDemo(new Date().setHours(18, 6 + 9 * k, 0, 0) - k * 86400000, 190 + 20 * k))
-  const lives = [...day.today, ...passes], sourd: [number, number][] = lives[0]?.dur ? [[lives[0].s + 70 * MIN, lives[0].s + 82 * MIN]] : []
   return {
     ch: { ...who(c, color), langs: ["fr"], live, game: live ? cat.game : "", title: live ? `${cat.game} avec la commu, on vise le sommet` : "", viewers: live ? cat.v : null, since: live ? "18h02" : "" },
     list: CAT.map((x) => ({ ...who(x.c, x.color), live: x.v != null })),
@@ -371,8 +374,8 @@ function channelDemo(c: string): ChannelData {
     ] : null,
     raidsKey: "demo",
     hourDays: inLive ? 0 : 7,
-    msgChart: spec([{ name: c, c, color, pts: serieLives(lives, 240 * f, 1, sourd) }].filter((x) => x.pts.length), { unit: " msg/min", gaps: sourd }),
-    viewerChart: spec([{ name: c, c, color, pts: serieLives(lives, 12600 * f, 0.08) }].filter((x) => x.pts.length), { unit: " viewers" }),
+    msgChart: auPas([{ name: c, c, color, heure: 14400 * f, jour: 98432 * f, note: (v, n) => (n > 1 ? `${fmt(v * n)} au total` : "") }], { unit: " messages" }, inLive ? [] : [2]),
+    viewerChart: auPas([{ name: c, c, color, heure: 12600 * f, jour: 12100 * f, note: (v) => `jusqu’à ${fmt(v * 1.3)}` }], { unit: " viewers" }, inLive ? [] : [2]),
     hourChart: { items: hours, color, unit: inLive ? " messages" : " messages par jour" },
   }
 }
@@ -1146,13 +1149,13 @@ export function installDemo() {
       const p = realPeriod()
       if (audParam() === "vide") return p
       const rollups = demoRollups(p.key)
-      const days = p.key === "today" ? 1 : rollups ? DETAIL_DAYS : p.key === "7d" ? 7 : p.key === "30d" ? 30 : 5
+      const days = p.key === "today" ? 1 : rollups ? DETAIL_DAYS : p.key === "7d" ? 7 : p.key === "30d" ? 30 : p.key === "90d" ? 90 : 5
       const dm = (back: number) => new Date(Date.now() - back * 86400000).toLocaleDateString("fr-FR", { day: "numeric", month: "short" })
       const plage = (n: number) => (n === 1 ? `Aujourd'hui, ${dm(0)}` : `Du ${dm(n - 1)} au ${dm(0)} (${n} jours)`)
       // avec résumés, la demande remonte plus loin que le détail (DETAIL_DAYS) : les blocs sans résumé portent leur étiquette
-      const demandes = !rollups ? days : p.key === "7d" ? 7 : p.key === "30d" ? 30 : 34
+      const demandes = !rollups ? days : p.key === "7d" ? 7 : p.key === "30d" ? 30 : HISTO + 1
       const court = rollups ? `depuis le ${dm(DETAIL_DAYS - 1)}` : ""
-      const detail = { pres: court, snaps: court, mins: rollups && p.key !== "7d" ? `depuis le ${dm(6)}` : "", textes: rollups && p.key === "all" ? "30 derniers jours" : "", raids: "" }
+      const detail = { pres: court, snaps: court, mins: rollups && p.key !== "7d" ? `depuis le ${dm(6)}` : "", textes: rollups && (p.key === "all" || p.key === "90d") ? "30 derniers jours" : "", raids: "" }
       return { ...p, rollups, range: plage(days), asked: plage(demandes), days: demandes, detail }
     }
     window.raidExchanges = raidExchangesDemo

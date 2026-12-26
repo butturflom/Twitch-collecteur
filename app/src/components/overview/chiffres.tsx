@@ -34,7 +34,8 @@ function Sources({ a }: { a: ActivityData }) {
 
 /** À côté des onglets : la plage couverte, le badge « Données incomplètes » et le détail des sources. */
 export function Plage({ a, period, hasApi, rolled }: { a: ActivityData; period: PeriodInfo | undefined; hasApi: boolean; rolled: boolean }) {
-  const jours = period && (period.key === "7d" || period.key === "30d") ? `${period.label} : ${period.key === "7d" ? 6 : 29} journées terminées + aujourd’hui.` : ""
+  const terminees = period ? { "7d": 6, "30d": 29, "90d": 89 }[period.key] : undefined
+  const jours = terminees ? `${period!.label} : ${terminees} journées terminées + aujourd’hui.` : ""
   return (
     <div className="pi-sous">
       <p>{nb(titre(a, period, rolled))}</p>
