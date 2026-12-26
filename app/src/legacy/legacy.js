@@ -722,7 +722,7 @@ const deafHours=(ax,chans)=>{const now=Date.now(),G=listenGaps(chans,ax.t0);
 // deaf : tranches sans écoute (hachurées et dites comme telles).
 const stepSpec=(ax,series,o={},deaf=[])=>({series:series.map(s=>({name:s.name,c:s.c||'',color:s.color,pts:s.v.map((v,i)=>[i,v]),notes:s.notes||null})).filter(s=>s.pts.some(p=>p[1]!=null)),
   unit:o.unit||'',pct:!!o.pct,yFloor:o.yFloor||0,gaps:[],height:o.h||190,
-  pas:{unite:ax.pas,T:ax.T.map((t,i)=>({court:t.court,long:t.long,vide:deaf[i]?'pas d’écoute':''}))}});
+  pas:{unite:ax.pas,T:ax.T.map((t,i)=>({court:t.court,long:t.long,vide:deaf[i]?'pas d’écoute':'',encours:i===ax.T.length-1&&(ax.pas==='heure'||ax.pas==='jour')}))}});
 // Messages et viewers des chaînes au pas de la période. Messages : cumul par heure ou par jour ; par semaine et par mois, moyenne par
 // journée terminée (le cumul est dans la note). Viewers : moyenne des relevés en live, pondérée par leur nombre.
 function volumeCharts(chans,R=dayRows()){

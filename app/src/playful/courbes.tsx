@@ -13,8 +13,16 @@ const BORD = 0.4 * DAY
 export type Decoupe = NonNullable<LineSpec["pas"]>
 /** Titre d'une courbe de messages, selon le pas. */
 export const TITRE_MESSAGES: Record<Decoupe["unite"], string> = { heure: "Messages par heure", jour: "Messages par jour", semaine: "Messages par jour, en moyenne", mois: "Messages par jour, en moyenne" }
-/** Une étiquette sur combien tient sous l'axe : place, en unités, prise par la plus longue. */
-export const uneSur = (T: Decoupe["T"], large: number) => Math.max(1, Math.ceil((T.length * Math.max(2.6, ...T.map((t) => t.court.length * 0.5 + 0.9))) / Math.max(1, large)))
+/** Une étiquette sur combien tient sous l'axe, en partant de la dernière : deux voisines gardées ne se touchent pas. large : en unités. */
+export function uneSur(T: Decoupe["T"], large: number) {
+  const n = T.length, place = large / Math.max(1, n), l = (i: number) => T[i].court.length * 0.5
+  for (let k = 1; k < n; k++) {
+    let tient = true
+    for (let i = n - 1; i - k >= 0 && tient; i -= k) tient = k * place >= (l(i) + l(i - k)) / 2 + 0.7
+    if (tient) return k
+  }
+  return Math.max(1, n)
+}
 /** Tranches sans valeur, regroupées : [première, dernière, raison]. vide : la raison quand la tranche n'en a pas. */
 export function trousDe(T: Decoupe["T"], absent: (i: number) => boolean, vide: string): [number, number, string][] {
   const out: [number, number, string][] = []
@@ -226,13 +234,18 @@ export function Courbe({ label, traces, zones: Z0, domaine: D0, jours: parJour, 
               ? dates.map((d) => <text key={d} x={Math.min(X(d), w - (decoupe ? Math.min(3.6, decoupe.T[d].court.length * 0.27) : 1.6) * u)} y={h - 0.35 * u} textAnchor="middle">{court(d)}</text>)
               : ax!.T.map((d) => <text key={d} className={plusieurs && hhmm(d) === "00h00" && ax!.pas < DAY ? "pi-fort" : undefined} x={Math.min(Math.max(X(d), G + 0.4 * u), w - 1.2 * u)} y={h - 0.35 * u} textAnchor="middle">{axe(d)}</text>)}
             {incomplets && [...incomplets].map(([t, dit]) => { const l = Math.min(0.4 * (X(x0 + DAY) - X(x0)), 0.9 * u); return <line key={t} className="pi-incomplet" x1={X(t) - l} x2={X(t) + l} y1={h - B} y2={h - B} strokeWidth={0.28 * u}><title>{dit}</title></line> })}
-            {traces.map((s, k) => troncons[k].map((P, j) => (
+            {traces.map((s, k) => troncons[k].map((P, j) => {
+              // l'heure ou la journée en cours : le dernier morceau en pointillé, sa valeur n'est pas finie
+              const enCours = P.length > 1 && !!decoupe?.T[nT - 1].encours && j === troncons[k].length - 1 && s.pts[nT - 1]?.[1] != null, F = enCours ? P.slice(0, -1) : P
+              return (
               <g key={`${s.nom}${j}`}>
                 {k === 0 && P.length > 1 && <path d={`${trait(P)}L${P[P.length - 1][0]} ${h - B}L${P[0][0]} ${h - B}Z`} fill={`url(#${id}a)`} />}
-                {P.length > 1 && <Tube d={trait(P)} l={l} or={s.or} />}
+                {F.length > 1 && <Tube d={trait(F)} l={l} or={s.or} />}
+                {enCours && <path d={trait(P.slice(-2))} fill="none" stroke={s.or ? "#ffb905" : "var(--pi-tube)"} strokeWidth={l * 0.7} strokeLinecap="round" strokeDasharray={`${0.1 * u} ${0.55 * u}`} />}
                 {(marque || P.length === 1) && P.map(([x, y]) => <circle key={x} className="pi-point" data-or={s.or ? "" : undefined} cx={x} cy={y} r={(jours ? 0.3 : 0.2) * u} strokeWidth={0.17 * u} />)}
               </g>
-            )))}
+              )
+            }))}
             {n != null && (
               <g>
                 <line className="pi-curseur" x1={px} x2={px} y1={H} y2={h - B} />

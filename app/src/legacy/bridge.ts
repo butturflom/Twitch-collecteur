@@ -23,7 +23,7 @@ export interface LineSpec {
   series: { name: string; c: string; color: string; pts: [number, number | null][]; /** précision d'un point, dans son étiquette (« 5 712 300 au total ») */ notes?: string[] | null }[]
   unit: string; pct: boolean; yFloor: number; gaps: [number, number][]; height: number
   /** découpage de la période (lib/periodes.ts, PAS_DE) : les points sont alors à 0, 1, 2…, un par tranche ; absent : axe en millisecondes */
-  pas?: { unite: periodes.Pas; T: { court: string; long: string; /** pourquoi la tranche n'a pas de valeur ; « » : le graphique le dit */ vide: string }[] }
+  pas?: { unite: periodes.Pas; T: { court: string; long: string; /** pourquoi la tranche n'a pas de valeur ; « » : le graphique le dit */ vide: string; /** heure ou journée pas encore finie */ encours?: boolean }[] }
 }
 /** Diagramme en barres. */
 export interface BarSpec { items: { k: string; lbl: string; v: number }[]; color: string; unit: string }
