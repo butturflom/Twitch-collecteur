@@ -10,12 +10,12 @@ import { ShareDialog } from "@/components/shared/share-dialog"
 import { PageTabs } from "@/components/ui/page-tabs"
 import { OVERLAP_MIN_DAYS } from "@/lib/overlap-days"
 import type { RosterShareIn } from "@/lib/share-cards"
-import { Couvert, FenetrePilotee, Info, LienReglages, nb, Seg, Titre, useApres } from "@/playful/briques"
+import { Couvert, FenetrePilotee, Info, LienReglages, nb, Titre, useApres } from "@/playful/briques"
 import { Ic } from "@/playful/icones"
 import { useImages } from "@/playful/images"
 import { Plage } from "@/playful/plage"
 import { Chevauchement, InfoChevauchement } from "./chevauchement"
-import { followedOf, reachOf, suggestionsOf, useEstimates, useOverlap, useRosters, vueDe, WINS, type Overlap, type Reach, type Suggestion, type Vue, type Win } from "./donnees"
+import { followedOf, reachOf, suggestionsOf, useEstimates, useOverlap, useRosters, vueDe, type Overlap, type Reach, type Suggestion, type Vue } from "./donnees"
 import { ChoixChaines, Formulaire, Suppression } from "./fenetres"
 import { ChaineParChaine, Choisi, Grappe, Indicateurs, Liste } from "./portee"
 import { printRosterReport, rosterCsv } from "./roster-report"
@@ -39,8 +39,8 @@ function Aucun({ chans, ready, period, onNeuf, onCreate }: { chans: RosterChanne
         </div>
       </div>
       <h2 className="pi-st pi-sug-t">Ou pars d’une suggestion <Info titre="Suggestions" label="D’où viennent ces suggestions">
-        <p>Tirées de tes chaînes suivies et de leurs viewers actifs sur la période choisie en haut de page. Tu pourras changer les chaînes ensuite.</p>
-      </Info></h2>
+        <p>Tirées de tes chaînes suivies et de leurs viewers actifs d’après les relevés détaillés de la période choisie en haut de page. Tu pourras changer les chaînes ensuite.</p>
+      </Info> <Couvert source="pres" /></h2>
       {list.length ? (
         <ul className="pi-sug">
           {list.map((s) => (
@@ -64,11 +64,11 @@ function Aucun({ chans, ready, period, onNeuf, onCreate }: { chans: RosterChanne
 }
 
 /** Choisir les chaînes, PDF, CSV, image : ce que le roster choisi permet. */
-function Actions({ v, ov, win, period, onChoisir }: { v: Vue; ov: Overlap | null; win: Win; period: string; onChoisir: () => void }) {
+function Actions({ v, ov, span, period, onChoisir }: { v: Vue; ov: Overlap | null; span: number; period: string; onChoisir: () => void }) {
   const { roster, r } = v, e = r?.estimated
   const when = e ? `${e.days} jour${e.days > 1 ? "s" : ""} complet${e.days > 1 ? "s" : ""} (${e.from} → ${e.to}), estimation à ± 2,3 %` : period
-  // pendant la lecture des journées, pas d'export : le PDF et le CSV doivent montrer le même bloc que l'écran
-  const canExport = !!r && r.rows.length > 0 && ov?.s !== "loading"
+  // pendant la lecture des journées, pas d'export : le PDF et le CSV doivent montrer les mêmes blocs que l'écran
+  const canExport = !!r && r.rows.length > 0 && ov?.s !== "loading" && v.repli?.kind !== "load"
   // « Partager cette vue » (2.5.0) : l'image du Net Reach affiché, prise au clic (lib/share-cards.ts, garde-fous de la Carte)
   const [share, setShare] = useState(false)
   const takeShare = (): RosterShareIn | null => {
@@ -91,8 +91,8 @@ function Actions({ v, ov, win, period, onChoisir }: { v: Vue; ov: Overlap | null
       <button type="button" className="pi-btn pi-clair" disabled={!canExport} onClick={() => r && void printRosterReport(roster, r, when, ov)} title="Ouvre l’impression : choisis « Enregistrer en PDF »"><Ic n="doc" />PDF</button>
       <button type="button" className="pi-btn pi-clair" disabled={!canExport} onClick={() => r && rosterCsv(roster, r, when, ov)} title="Tableur (séparateur ;)"><Ic n="telecharger" />CSV</button>
       <button type="button" className="pi-btn pi-clair" disabled={!canExport} onClick={() => setShare(true)} aria-haspopup="dialog" aria-label={partager} title={partager}><Ic n="partage" />Partager</button>
-      {/* la clé remet la fenêtre à zéro quand on change de roster ou de fenêtre */}
-      <ShareDialog key={`${roster.id}|${win}`} open={share} onOpenChange={setShare} take={takeShare} compose={composeRoster} takeError="Le roster n’a pas pu être lu. Réessaie quand son Net Reach est affiché." />
+      {/* la clé remet la fenêtre à zéro quand on change de roster ou de période */}
+      <ShareDialog key={`${roster.id}|${span}`} open={share} onOpenChange={setShare} take={takeShare} compose={composeRoster} takeError="Le roster n’a pas pu être lu. Réessaie quand son Net Reach est affiché." />
     </>
   )
 }
@@ -108,12 +108,15 @@ export function Rosters() {
   const data = useRostersData(), ready = !!data, chans = data?.chans ?? []
   const period = usePeriodInfo()
   const byChan = useMemo(() => new Map((data?.chans ?? []).map((c) => [c.c, c])), [data])
-  const [win, setWin] = useState<Win>(0)
   const [choisi, setChoisi] = useState(dernier)
   const [fen, setFen] = useState<Ouverte | null>(null)
   const [dit, setDit] = useState("")
   const tarde = useApres(10000)
   const range = period?.range || "période en cours"
+  // 7 jours et plus, avec la base : journées terminées de la période (period_reach) ; sinon les ensembles exacts du détail, dits avec ce
+  // que le détail couvre (suggestions, exports)
+  const span = data?.span ?? 0, court = period?.detail?.pres
+  const detail = court ? `${range} (détail : ${court})` : range
 
   const choisir = (id: string) => { dernier = id; setChoisi(id) }
   // focus après une action qui fait disparaître son bouton : une suggestion (au rendu suivant), une suppression (à la fermeture)
@@ -127,11 +130,11 @@ export function Rosters() {
   // le calcul exact d'un roster n'est refait que si ses chaînes ou les viewers changent
   const exacts = useMemo(() => new WeakMap<string[], Reach>(), [byChan])
   const exact = (c: string[]) => { let r = exacts.get(c); if (!r) exacts.set(c, (r = reachOf(c, byChan))); return r }
-  const est = useEstimates(ready ? rosters.map((r) => followedOf(r.channels, byChan)) : [], win)
-  const vues = rosters.map((r) => vueDe(r, byChan, ready, win, () => exact(r.channels), est(followedOf(r.channels, byChan))))
+  const est = useEstimates(ready ? rosters.map((r) => followedOf(r.channels, byChan)) : [], span)
+  const vues = rosters.map((r) => vueDe(r, byChan, ready, span, () => exact(r.channels), est(followedOf(r.channels, byChan))))
   const v = vues.find((x) => x.roster.id === choisi) ?? vues[0]
   // seules les chaînes suivies comptent, comme pour le Net Reach (les autres sont signalées « plus suivies »)
-  const ov = useOverlap(v?.followed ?? [], win)
+  const ov = useOverlap(v?.followed ?? [], span)
 
   const fermer = () => setFen(null)
   const concerne = fen && fen.k !== "neuf" ? rosters.find((r) => r.id === fen.id) : undefined
@@ -152,14 +155,11 @@ export function Rosters() {
   const mine = (
     <>
       <div className="pi-filtre pi-ros-b">
-        <span>Chiffres sur</span>
-        <Seg className="pi-relief" label="Fenêtre du Net Reach et du chevauchement" value={String(win)} onChange={(k) => setWin(Number(k) as Win)} choix={WINS.map(([k, label]) => ({ k: String(k), label }))} />
         <p>
-          {win ? nb(`Estimation à ± 2,3 % sur ${win} journées terminées, aujourd’hui exclu.`) : "Calcul exact sur la période choisie en haut de page."}{" "}
-          {!win && <><Couvert source="pres" />{" "}</>}
-          <Info titre="Fenêtre des chiffres" label="Fenêtre des chiffres">
-            <p><b>Période affichée</b> : calcul exact sur les viewers en base pour la période choisie en haut de page ({range}).</p>
-            <p><b>7, 30 ou 90 jours</b> : estimation ({nb("± 2,3 % en général, un peu plus entre 4 000 et 6 000")}) sur les journées terminées déjà agrégées, aujourd’hui exclu. La plage exacte est sur chaque roster.</p>
+          {span ? nb("Journées terminées de la période, aujourd’hui exclu : estimation à ± 2,3 %.") : "Calcul exact sur la période choisie en haut de page."}{" "}
+          <Info titre="Chiffres des rosters" label="Comment sont calculés les chiffres des rosters">
+            <p><b>Aujourd’hui</b> : calcul exact sur les viewers actifs relevés.</p>
+            <p><b>7 jours et plus</b> : viewers actifs uniques sur les journées terminées de la période, aujourd’hui exclu, estimés à {nb("± 2,3 % en général, un peu plus entre 4 000 et 6 000")}. La plage exacte est sur chaque roster. Tant que ces journées ne sont pas lues, les chiffres sont ceux des relevés détaillés.</p>
             <p>Viewers actifs : au moins un message. Les rosters sont gardés dans ce navigateur.</p>
           </Info>
         </p>
@@ -171,12 +171,12 @@ export function Rosters() {
         )}
       </div>
       <p role="status" className="pi-lu">{dit}</p>
-      {!v ? <Aucun chans={chans} ready={ready} period={range} onNeuf={() => setFen({ k: "neuf" })} onCreate={suggerer} /> : (
+      {!v ? <Aucun chans={chans} ready={ready} period={detail} onNeuf={() => setFen({ k: "neuf" })} onCreate={suggerer} /> : (
         <>
           <div className="pi-r2 pi-mes">
             <Liste vues={vues} choisi={v.roster.id} onChoisir={choisir} byChan={byChan} />
             <Choisi v={v} tarde={tarde && !ready} onModifier={() => setFen({ k: "modifier", id: v.roster.id })} onSupprimer={() => setFen({ k: "supprimer", id: v.roster.id })}
-              actions={<Actions v={v} ov={ov} win={win} period={period?.range || "Période en cours"} onChoisir={() => setFen({ k: "choisir", id: v.roster.id })} />} />
+              actions={<Actions v={v} ov={ov} span={span} period={detail} onChoisir={() => setFen({ k: "choisir", id: v.roster.id })} />} />
           </div>
           <Indicateurs r={v.r} />
           <div className="pi-r2 pi-det">
@@ -195,7 +195,7 @@ export function Rosters() {
     <>
       <PageTabs param={ROSTERS_TABS} label="Sections de Rosters" aCote={<Plage p={period}>audience cumulée de tes groupes de chaînes, sans doublons</Plage>} tabs={[
         { id: "mes-rosters", label: "Mes rosters", content: mine },
-        { id: "comparateur", label: "Comparateur", content: <Compare chans={chans} ready={ready} /> },
+        { id: "comparateur", label: "Comparateur", content: <Compare chans={chans} ready={ready} span={span} today={!!data?.today} period={period} /> },
       ]} />
       <FenetrePilotee ouverte={!!fen && (fen.k === "neuf" || !!concerne)} onFermer={fermer} titre={titre}
         retour={(avant) => {

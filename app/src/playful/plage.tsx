@@ -3,8 +3,8 @@ import { nb } from "./briques"
 import type { PeriodInfo } from "@/legacy/bridge"
 
 /** « Aujourd’hui, 22 déc. · … » : la plage de la période, puis ce que montre la page (children). « 7 jours », « 30 jours » et « 90 jours » comptent
- *  ici le jour en cours : 6 (29, 89) journées terminées + aujourd'hui. Les fenêtres 7, 30 et 90 jours des Rosters et du Comparateur comptent des
- *  journées terminées (voir leurs notes). */
+ *  ici le jour en cours : 6 (29, 89) journées terminées + aujourd'hui. Les estimations des Rosters et du Comparateur sur ces périodes ne
+ *  comptent que les journées terminées (voir leurs notes). */
 export function Plage({ p, children }: { p: PeriodInfo | undefined; children: string }) {
   // la période demandée avec ses vraies dates ; là où le détail ne la couvre pas, on le dit (et chaque bloc porte son étiquette)
   const dates = !p ? "" : p.key === "today" ? p.range : p.asked ?? p.range

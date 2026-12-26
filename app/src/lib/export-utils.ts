@@ -59,7 +59,8 @@ export function printGeneralReport(o: OverviewData, f: FlowsData, period: string
       flows.length
         ? tableau(
             "Principales migrations",
-            `Au total : ${num(f.total)} migration${s(f.total)} sur ${num(f.routes)} trajet${s(f.routes)} différent${s(f.routes)}.${f.routes > flows.length ? ` Les ${flows.length} plus suivis :` : ""}`,
+            // résumés journée par journée : les mêmes dates et la même façon de compter qu'à l'écran
+            `${f.jours ? `Trajets ${esc(f.jours.dates)}, personnes comptées chaque jour (une même personne revenue un autre jour compte à nouveau). ` : ""}Au total : ${num(f.total)} migration${s(f.total)} sur ${num(f.routes)} trajet${s(f.routes)} différent${s(f.routes)}.${f.routes > flows.length ? ` Les ${flows.length} plus suivis :` : ""}`,
             [["Trajet", 58, "g"], ["Personnes", 20, "fort"], ["Délai médian", 22]],
             flows.map((x) => [trajet(qui(x.a), qui(x.b)), num(x.n), esc(x.gap)])
           )
@@ -67,7 +68,7 @@ export function printGeneralReport(o: OverviewData, f: FlowsData, period: string
       raids.length
         ? tableau(
             "Raids reçus",
-            `${f.raidCount > raids.length ? `Les ${raids.length} plus récents sur ${num(f.raidCount)}. ` : ""}Les raids sont gardés 60 jours : ils peuvent remonter avant la plage du détail.`,
+            `${f.raidCount > raids.length ? `Les ${raids.length} plus récents sur ${num(f.raidCount)}. ` : ""}${f.raidsDepuis !== undefined ? "Tous les raids de la période." : "Les raids sont gardés 60 jours dans ce navigateur : ils peuvent remonter avant la plage du détail."}`,
             [["Quand", 26, "g"], ["De", 29, "g"], ["Vers", 29, "g"], ["Viewers", 16, "fort"]],
             raids.map((r) => [esc(r.when), r.from ? chaine(qui(r.from, r.from.name)) : "—", chaine(qui(r.to)), num(r.n)])
           )
@@ -89,9 +90,10 @@ export function printGeneralReport(o: OverviewData, f: FlowsData, period: string
 export function flowsCsv(f: FlowsData, period: string) {
   downloadCsv("flux-viewers", [
     ["Période", period],
+    ...(f.jours ? [["Trajets", f.jours.dates], ["Méthode", "Personnes comptées chaque jour puis additionnées : une même personne revenue un autre jour compte à nouveau."]] : []),
     [],
-    ["Source", "Cible", "Personnes", "Délai médian", "Raid sur le trajet"],
-    ...f.flows.map((x) => [x.a.c, x.b.c, x.n, x.gap, x.raid ? "oui" : ""]),
+    ["Source", "Cible", "Personnes", "Délai médian", "Raid sur le trajet", ...(f.jours ? ["Passages"] : [])],
+    ...f.flows.map((x) => [x.a.c, x.b.c, x.n, x.gap, x.raid ? "oui" : "", ...(f.jours ? [x.passages ?? ""] : [])]),
     [],
     ["Raids reçus : quand", "De", "Vers", "Viewers"],
     ...f.raids.map((r) => [r.when, r.from?.name ?? "", r.to.c, r.n]),

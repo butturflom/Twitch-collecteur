@@ -665,7 +665,8 @@ function gameDemo(): GameData {
 
 // Onglet Audiences (?demo=audiences ; ?demo=overlap et ?demo=flows y mènent aussi) : huit chaînes, chiffres fictifs.
 // &aud=vide : aucune donnée ; &aud=calme : aucun trajet aujourd'hui ; &beaucoup : 30 chaînes dans « Chaîne par chaîne » ;
-// &byday=N journées passées (4 par défaut, 0 : aucune encore), &byday=non : base pas à jour.
+// &byday=N journées passées (4 par défaut, 0 : aucune encore), &byday=non : base pas à jour. Sur 7 jours et plus (sauf &histo=non),
+// comme avec la base : viewers communs d'un même jour, répartition et filtres en moyenne par jour, trajets additionnés par journée.
 const AUD: [string, string][] = ALL // mêmes douze chaînes que la Carte et Par chaîne, dans le même ordre (indices du catalogue)
 const audWho = (i: number) => ({ c: AUD[i][0], color: AUD[i][1], img: "" })
 const audParam = () => new URLSearchParams(location.search).get("aud")
@@ -689,6 +690,7 @@ function overlapDemo(): OverlapData {
     const [x, y] = ACTIVES[a] <= ACTIVES[b] ? [a, b] : [b, a]
     return { a: audWho(x), b: audWho(y), n: shared(a, b), share: share(x, y), j: shared(a, b) / (ACTIVES[a] + ACTIVES[b] - shared(a, b)) }
   }).sort((p, q) => q.j - p.j).slice(0, 7).sort((p, q) => q.share - p.share || q.n - p.n)
+  const jj = journeesDemo()
   const d: OverlapData = {
     filter: overlapFilter,
     filters: [["all", "Tous"], ["multi", "Sur 2 chaînes ou plus"], ["move", "Ont changé de stream"], ["often", "Souvent (3 fois ou plus)"]].map(([key, label]) => ({ key, label, tip: "", count: counts[key] })),
@@ -697,11 +699,30 @@ function overlapDemo(): OverlapData {
     matrix: { rows: top.map((a) => ({ k: AUD[a][0], size: sizes[a], who: audWho(a), cells: top.map((b) => (a === b ? null : { r: share(a, b), n: shared(a, b) })) })) },
     chans: AUD.length,
     pairs,
-    // comme legacy.js (renderOverlap) : chaînes affichées, jour en cours, seuils des paires et bandeau des raids (&raidsbande=…)
-    ctx: { channels: AUD.map((_, i) => audWho(i)), todayD: dayStr(0), pairMax: 25, pairMin: 10, raids: tickerDemo(), since: dayStr(1) },
+    // comme legacy.js (renderOverlap) : bandeau des raids (&raidsbande=…) et première journée montrée
+    ctx: { raids: tickerDemo(), since: jj ? dayStr(jj.n) : dayStr(1) },
+  }
+  if (jj) {
+    // mêmes ordres de grandeur que le détail, en moyennes par jour ; la répartition garde les totaux des journées (les parts)
+    const x = (v: number) => v * jj.n
+    d.jours = { label: jj.label }
+    d.spreadJours = { total: d.spread.total, one: d.spread.one, two: d.spread.two, more: d.spread.more, label: jj.label }
+    d.spread = { ...d.spread, total: x(d.spread.total), one: x(d.spread.one), two: x(d.spread.two), more: x(d.spread.more), single: x(d.spread.single), talk3: x(d.spread.talk3), talk3one: x(d.spread.talk3one) }
+    d.filtersLabel = jj.label
+    d.pairs = d.pairs.map((p) => ({ ...p, n: p.n / 4 }))
+    d.matrix = { rows: d.matrix.rows.map((r) => ({ ...r, cells: r.cells.map((c) => c && { ...c, n: c.n / 4 }) })) }
   }
   if (audParam() !== "vide") return d
   return { ...d, filters: d.filters.map((x) => ({ ...x, count: 0 })), spread: { ...d.spread, total: 0, one: 0, two: 0, more: 0, single: 0, talk3: 0, talk3one: 0 }, matrix: { rows: [] }, chans: 0, pairs: [] }
+}
+
+/** 7 jours et plus avec la base (sauf &histo=non) : journées terminées de la période, et leur étiquette quand l'historique fictif
+ *  (HISTO) commence après elle. null : « Aujourd'hui ». */
+function journeesDemo() {
+  const key = clePeriode()
+  if (!demoRollups(key)) return null
+  const voulu = (JOURS_DE[key] ?? 7) - 1
+  return { n: Math.min(voulu, HISTO), label: voulu > HISTO ? `depuis le ${new Date(Date.now() - HISTO * 86400000).toLocaleDateString("fr-FR", { day: "numeric", month: "short" })}` : "" }
 }
 
 const dayStr = (back: number) => {
@@ -738,6 +759,16 @@ function flowsDemo(): FlowsData {
       const i = AUD.findIndex(([c]) => c === de?.toLowerCase())
       return { when: demoStamp(Date.now() - min * MIN), from: de ? { ...(i < 0 ? { c: de.toLowerCase(), color: "#8a8a93", img: "" } : audWho(i)), name: de } : null, to: audWho(a), n }
     }),
+  }
+  const jj = journeesDemo()
+  if (jj) {
+    const x = (v: number) => v * jj.n
+    d.jours = { dates: `du ${new Date(Date.now() - jj.n * 86400000).toLocaleDateString("fr-FR")} au ${new Date(Date.now() - 86400000).toLocaleDateString("fr-FR")}`, label: jj.label, gapLabel: jj.label, partLabel: jj.label }
+    d.uniques = { label: jj.label }
+    d.total = x(d.total)
+    d.flows = d.flows.map((f) => ({ ...f, n: x(f.n), passages: Math.round(x(f.n) * 1.3) }))
+    d.rows = d.rows.map((r) => ({ ...r, in: x(r.in), out: x(r.out), net: x(r.net) }))
+    if (clePeriode() === "90d" || clePeriode() === "all") d.raidsDepuis = ""
   }
   if (audParam() !== "vide") return d
   return { ...d, total: 0, routes: 0, medianGap: "", actives: 0, move: 0, often: 0, swStart: "", raidCount: 0, raidViewers: 0, flows: [], rows: [], top: [], today: { d: dayStr(0), routes: [] }, raids: [] }
@@ -842,7 +873,14 @@ function rostersDemo(): RostersData {
   const range = (a: number, b: number) => Array.from({ length: b - a }, (_, i) => "v" + (a + i))
   const U = [range(0, 4000), range(3000, 7000), range(6500, 10000), [...range(0, 500), ...range(9500, 11000)],
     range(20000, 21500), [...range(21000, 21300), ...range(22000, 22020)], [...range(30000, 30600), ...range(0, 6)]]
-  return { chans: ROSTER_CHANS.map((c, i) => ({ c, color: catOf(c).color, img: "", users: new Set(U[i]), msgs: U[i].length * (3 + (i % 4)) })) }
+  const key = clePeriode(), auj = key === "today", span = demoRollups(key) ? (key === "all" ? 366 : (JOURS_DE[key] ?? 7) - 1) : 0
+  return {
+    span, today: auj,
+    chans: ROSTER_CHANS.map((c, i) => {
+      const msgs = U[i].length * (3 + (i % 4))
+      return { c, color: catOf(c).color, img: "", users: new Set(U[i]), msgs, msgsLong: span ? msgs * Math.min(span, HISTO) : null, ...(auj ? { avg: catOf(c).avg, peak: Math.round(catOf(c).avg * 1.2) } : {}) }
+    }),
+  }
 }
 
 // Rosters de démo (2.5.0), posés dans ce navigateur au premier passage sur ?demo=rosters (&exemples=non : aucun, pour voir l'état
@@ -1152,6 +1190,12 @@ export function installDemo() {
       return { since: now - 15 * 24 * h, items: m === "vide" ? [] : L.map(([c, raids, viewers, to], k) => ({ c, raids, viewers, to, last: now - (k + 3) * 20 * h })) }
     }
     window.renderRosters = () => window.dispatchEvent(new CustomEvent("legacy:rosters", { detail: rostersDemo() }))
+    // étiquette d'une estimation qui commence après le début de la période (sinceLabel, legacy.js)
+    window.sinceLabel = (first) => {
+      const key = clePeriode()
+      if (!demoRollups(key) || key === "all" || first <= dayStr((JOURS_DE[key] ?? 7) - 1)) return ""
+      return `depuis le ${new Date(first + "T12:00:00").toLocaleDateString("fr-FR", { day: "numeric", month: "short" })}`
+    }
     // pilule d'état : collecteur en ligne ; ?demo&etat=erreur : synchro et API en échec (problèmes affichés avant l'état)
     window.statusOf = () => statusDemo(new URLSearchParams(location.search).get("etat") === "erreur")
     const t = new URLSearchParams(location.search).get("demo")
