@@ -347,7 +347,8 @@
 @media (max-width: 639.98px) {
   .pi-filtres, .pi-filtres > .pi-seg { width: 100%; }
   .pi-filtres > .pi-seg { flex-wrap: wrap; }
-  .pi-filtres .pi-seg button { flex: 1; height: 44px; padding: 0 8px; }
+  /* cinq périodes sur une seule ligne, dès 360 px */
+  .pi-filtres .pi-seg button { flex: 1 1 auto; height: 44px; padding: 0 4px; font-size: 13px; }
 }
 
 /* détail de l'état du relevé */
@@ -1287,6 +1288,7 @@ a.pi-nm svg { flex: none; width: calc(0.86 * var(--u)); height: calc(0.86 * var(
 /* les quatre tonalités */
 .pi-amb { margin-bottom: calc(0.8 * var(--u)); }
 .pi-amb .pi-src .pi-info { margin: calc(-0.35 * var(--u)) 0 calc(-0.35 * var(--u)) calc(-0.1 * var(--u)); color: var(--pi-sur); }
+.pi-amb .pi-src { flex-wrap: wrap; } /* la pastille de plage passe à la ligne sur téléphone */
 .pi-amb-q { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: calc(0.65 * var(--u)); }
 .pi-amb-q .pi-couche { min-height: calc(7.7 * var(--u)); padding: calc(0.4 * var(--u)) calc(0.9 * var(--u)) calc(0.6 * var(--u)) calc(0.75 * var(--u)); gap: calc(0.8 * var(--u)); }
 .pi-amb-q .pi-couche > img { width: calc(6.9 * var(--u)); height: calc(6.2 * var(--u)); }

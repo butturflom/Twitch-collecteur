@@ -4,19 +4,22 @@ import { fmt } from "@/lib/format"
 import { dayLbl } from "@/lib/time"
 import { doux, Tube, useCadre } from "./briques"
 
-/** Une journée (« 2026-12-25 ») et sa valeur ; null : pas de chiffre ce jour-là. */
-export interface Journee { d: string; v: number | null; today?: boolean }
+/** Une journée (« 2026-12-25 ») et sa valeur ; null : pas de chiffre ce jour-là. nom : ce qu'en dit l'étiquette, pour une barre qui n'est
+ *  pas une journée (heure, semaine, mois ; d est alors sa clé). today : pas finie. */
+export interface Journee { d: string; v: number | null; today?: boolean; nom?: string }
 
-/** Mini-barres des dernières journées (30 au plus). Aujourd'hui, pas fini, est hachuré ; une journée sans chiffre garde un socle. */
-export function MiniBarres({ cols, label }: { cols: Journee[]; label: string }) {
+/** Mini-barres des dernières journées (30 au plus). Aujourd'hui, pas fini, est hachuré ; une journée sans chiffre garde un socle.
+ *  legende : ce que vaut une barre, écrit dessous ; quelques barres seulement (premiers mois) sont alors plus larges. */
+export function MiniBarres({ cols, label, legende }: { cols: Journee[]; label: string; legende?: string }) {
   const id = useId()
   const [ref, { w, h, u }] = useCadre()
   const vues = cols.slice(-30), n = vues.length, max = Math.max(0, ...vues.map((c) => c.v ?? 0))
-  const pas = w / n, l = Math.min(pas * 0.62, 1.7 * u), dit = (c: Journee) => `${c.today ? "aujourd’hui" : dayLbl(Date.parse(c.d + "T12:00:00Z"))} : ${c.v == null ? "pas de chiffre" : fmt(c.v)}`
-  return (
+  const pas = w / n, l = Math.min(pas * 0.62, (legende && n < 5 ? 2.6 : 1.7) * u)
+  const dit = (c: Journee) => `${c.nom ?? (c.today ? "aujourd’hui" : dayLbl(Date.parse(c.d + "T12:00:00Z")))} : ${c.v == null ? "pas de chiffre" : fmt(c.v)}`
+  const barres = (
     <div className="pi-viz" ref={ref}>
       {w > 0 && max > 0 && (
-        <svg viewBox={`0 0 ${w} ${h}`} role="img" aria-label={`${label}, ${n > 1 ? `${n} dernières journées` : vues[0].today ? "aujourd’hui" : "une journée"}`}>
+        <svg viewBox={`0 0 ${w} ${h}`} role="img" aria-label={`${label}, ${legende ?? (vues[0].nom ? "au fil de la période" : n > 1 ? `${n} dernières journées` : vues[0].today ? "aujourd’hui" : "une journée")}`}>
           <defs>
             <linearGradient id={id + "b"} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="var(--pi-barre-haut)" /><stop offset="1" stopColor="var(--pi-barre-bas)" /></linearGradient>
             <pattern id={id + "h"} width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="7" height="7" fill="var(--pi-hachure-fond)" /><rect width="3.4" height="7" fill="var(--pi-hachure-trait)" /></pattern>
@@ -36,6 +39,7 @@ export function MiniBarres({ cols, label }: { cols: Journee[]; label: string }) 
       )}
     </div>
   )
+  return legende && max > 0 ? <>{barres}<p className="pi-leg">{legende}</p></> : barres
 }
 
 /** Mini-courbe : les messages par heure ou par jour (msgTrend dans legacy.js), depuis zéro ; ou une autre mesure (nom), depuis « bas »

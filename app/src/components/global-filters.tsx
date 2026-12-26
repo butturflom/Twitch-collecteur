@@ -21,7 +21,7 @@ function readPeriod(): SegItem[] | null {
     // dans l'ordre de lecture, de la plus courte à la plus longue (l'ancien code range « Tout » en tête)
     .sort((a, b) => PERIOD_ORDER.indexOf(a.k) - PERIOD_ORDER.indexOf(b.k))
 }
-const PERIOD_ORDER = ["today", "7d", "30d", "all"]
+const PERIOD_ORDER = ["today", "7d", "30d", "90d", "all"]
 
 function useLegacyPeriod() {
   const [items, setItems] = useState<SegItem[] | null>(readPeriod)

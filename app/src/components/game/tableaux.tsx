@@ -17,21 +17,22 @@ export function Classement({ d }: { d: GameData }) {
   const [q, setQ] = useState("")
   const jeux = useMemo(() => d.games.map((g, i) => ({ ...g, rang: i + 1 })), [d.games])
   const mot = plie(q.trim()), rows = mot ? jeux.filter((g) => plie(g.g).includes(mot)) : jeux
-  const max = Math.max(1, ...jeux.map((r) => r.users))
+  const max = Math.max(1, ...jeux.map((r) => r.users ?? 0))
   const cols: Colonne<Jeu & { rang: number }>[] = [
     { tete: "Jeu ou catégorie", gauche: true, cell: (r) => <span className="pi-jeu-n"><i>{r.rang}</i><b title={r.g}>{r.g}</b></span> },
     { tete: "Chaînes", gauche: true, cell: (r) => <span className="pi-jeu-c"><Tas chaines={r.chans} max={5} />{f(r.chans.length)}</span> },
     { tete: "Temps de stream", cell: (r) => nb(r.air) },
     { tete: "Viewers moyens", cell: (r) => (r.avgV != null ? f(r.avgV) : "—") },
-    { tete: "Viewers actifs", cell: (r) => <Part part={r.users / max}>{f(r.users)}</Part> },
-    { tete: "Messages", cell: (r) => f(r.msgs) },
-    { tete: "Messages par viewer actif", cell: (r) => (r.perUser != null ? nb(fmt1(r.perUser)) : "—") },
+    { tete: "Viewers actifs", cell: (r) => (r.users == null ? "—" : <Part part={r.users / max}>{f(r.users)}</Part>) },
+    { tete: "Messages", cell: (r) => (r.msgs == null ? "—" : f(r.msgs)) },
+    { tete: d.byDay ? "Messages par viewer actif et par jour" : "Messages par viewer actif", cell: (r) => (r.perUser != null ? nb(fmt1(r.perUser)) : "—") },
   ]
   return (
     <div role="region" aria-label="Classement des catégories" className="pi-carte pi-bloc pi-cla">
-      <Titre couvert="pres" icone="barres" info={
+      <Titre couvert="pres" depuis={d.since} icone="barres" info={
         <Info titre="Classement des catégories" label="Comment ce classement est fait">
           <p>Rangées par <b>viewers actifs</b> (ceux qui écrivent dans le chat) pendant un stream du jeu.</p>
+          {d.byDay && <p><b>Viewers actifs</b>{"\u00a0"}: les personnes différentes sur la période, chacune comptée une fois, sur les journées terminées (aujourd’hui n’y est pas encore), à quelques pour cent près. <b>Messages</b>{"\u00a0"}: tous, aujourd’hui compris. <b>Par viewer actif et par jour</b>{"\u00a0"}: les messages d’une journée divisés par les personnes qui ont écrit ce jour-là, en moyenne sur les journées terminées.</p>}
           <p>Viewers moyens et temps de stream viennent des relevés Twitch, toutes les 2 minutes.</p>
         </Info>
       } fin={jeux.length > TOP + 1 && (
@@ -45,6 +46,9 @@ export function Classement({ d }: { d: GameData }) {
       {!jeux.length ? <p className="pi-expl">Pas encore de données sur cette période. Lance l’écoute pendant que les chaînes sont en live.</p>
         : rows.length ? <Tableau cols={cols} rows={rows} cle={(r) => r.g} limite={TOP} noun={["catégorie", "catégories"]} label="Classement des catégories" />
         : <p className="pi-expl">Aucun jeu ne correspond à « {q.trim()} ».</p>}
+      {/* les personnes et les messages sont résumés depuis moins longtemps que le temps de stream : on le dit à part */}
+      {!!d.peopleSince && d.peopleSince !== d.since && <p className="pi-note">{nb(`Viewers actifs et messages : ${d.peopleSince.replace(/\.$/, "")}.`)}</p>}
+      {!!d.peopleTo && <p className="pi-note">{nb(`Viewers actifs : jusqu’au ${d.peopleTo}, la journée d’hier s’y ajoute à la fin de la nuit.`)}</p>}
     </div>
   )
 }
@@ -63,7 +67,7 @@ function Effet({ x, max }: { x: number | null; max: number }) {
   )
 }
 
-export function Changements({ rows }: { rows: Passage[] }) {
+export function Changements({ rows, depuis }: { rows: Passage[]; depuis?: string }) {
   // une seule échelle pour les deux colonnes, jamais plus serrée que ± 5 %
   const max = Math.max(0.05, ...rows.flatMap((r) => [Math.abs(r.dv ?? 0), Math.abs(r.dm ?? 0)]))
   const total = rows.reduce((s, r) => s + r.n, 0)
@@ -75,7 +79,7 @@ export function Changements({ rows }: { rows: Passage[] }) {
   ]
   return (
     <div role="region" aria-label={TITRE_CHANGEMENTS} className="pi-carte pi-bloc pi-chg">
-      <Titre couvert="pres" icone="echange" fin={rows.length > 0 && <span className="pi-unite">{f(total)} {pluriel(total, "passage")}, toutes chaînes confondues</span>} info={
+      <Titre couvert="pres" depuis={depuis} icone="echange" fin={rows.length > 0 && <span className="pi-unite">{f(total)} {pluriel(total, "passage")}, toutes chaînes confondues</span>} info={
         <Info titre={TITRE_CHANGEMENTS} label="Comment cet effet est mesuré">
           <p>Compare les 20 minutes après le changement aux 20 minutes avant (moins si le live a commencé ou s’est arrêté entre-temps), toutes chaînes suivies confondues.</p>
         </Info>

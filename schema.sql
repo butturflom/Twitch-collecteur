@@ -1609,7 +1609,7 @@ create or replace function build_daily_hll(jour text) returns void
 language plpgsql set search_path = public, pg_catalog as $$
 begin
   if not exists (select 1 from presence where presence.d = jour) then return; end if;
-  delete from daily_hll where daily_hll.d = jour;
+  delete from daily_hll where daily_hll.d = jour and daily_hll.c !~ '^[*#].'; -- 26/12 : garde « *2 », « *> », « *3 », « #jeu » (build_daily_crowd)
   insert into daily_hll (d, c, regs)
   with h as (
     select z.c, ('x' || substr(md5(z.u), 1, 16))::bit(64) as b
@@ -1632,7 +1632,7 @@ begin
   select jour, '*', decode(string_agg(lpad(to_hex(x.m), 2, '0'), '' order by x.j), 'hex')
   from (select s.j, max(get_byte(h.regs, s.j)) as m
         from daily_hll h cross join generate_series(0, 2047) as s(j)
-        where h.d = jour and h.c <> '*' group by s.j) x;
+        where h.d = jour and h.c !~ '^[*#]' group by s.j) x; -- vraies chaînes seulement
 end $$;
 
 -- ============================================================
@@ -1777,7 +1777,8 @@ $$;
 create or replace function network_history(days int default 30) returns jsonb
 language sql stable set search_path = public, pg_catalog as $$
   with p as (select to_char((now() at time zone 'Europe/Paris')::date - least(greatest(days, 1), 366), 'YYYY-MM-DD') as d0),
-  s as (select r.* from daily_streamer_rollup r, p where r.d >= p.d0),
+  -- les seules colonnes utiles (26/12/2026) : les colonnes jsonb des résumés par période feraient écrire un fichier temporaire à chaque appel
+  s as (select r.d, r.c, r.total_messages, r.avg_viewers, r.minutes_live from daily_streamer_rollup r, p where r.d >= p.d0),
   x as (select d, sum(total_messages)::bigint as msgs, sum(avg_viewers)::bigint as avg, (count(*) filter (where minutes_live > 0))::int as chans
         from s group by d),
   -- « regs || '' » : chaque esquisse est décompressée une seule fois, pas à chacune des 2 048 lectures (30 fois plus rapide à l'essai)
@@ -1860,6 +1861,723 @@ $$;
 create or replace function flows_by_day(code text, d0 date, d1 date, top_n int default 12)
 returns table (jour text, source text, cible text, viewers int, passages int, organique int, raid int)
 language sql stable security definer set search_path = public, pg_catalog as $$ WITH ok AS (SELECT (public.board_ok() OR public.check_board_code(code)) AS v), r AS (SELECT s.d,s.a,s.b,s.viewers,s.switches,s.organic_switch_count,s.raid_switch_count,row_number() OVER(partition BY s.d ORDER BY s.viewers DESC,s.switches DESC,s.a,s.b) AS k FROM public.daily_switches_rollup s,ok WHERE ok.v AND d0 IS NOT NULL AND d1 IS NOT NULL AND d1>=d0 AND s.d>=to_char(d0,'YYYY-MM-DD') AND s.d<=to_char(least(d1,d0+90),'YYYY-MM-DD')) SELECT r.d,r.a,r.b,r.viewers,r.switches,r.organic_switch_count,r.raid_switch_count FROM r WHERE r.k<=least(greatest(coalesce(top_n,12),1),50) ORDER BY r.d,r.k $$;
+
+-- ============================================================
+-- Résumés par période (26/12/2026)
+-- ============================================================
+-- Le détail (présences, relevés, minutes, mots) n'est gardé que quelques jours : sur 7 jours, 30 jours et Tout, plusieurs blocs du tableau
+-- de bord ne couvraient pas la période choisie. Ces tables et ces colonnes gardent, jour par jour, ce qu'il faut pour les refaire. Que des
+-- compteurs, des identifiants de chaîne, de jeu et de clip, des titres de clips et des mots additionnés : AUCUNE empreinte de viewer.
+-- Jamais purgées. Les règles de calcul sont celles de legacy.js (switchesOf, moments, clipStats, partBy, flowsOf, moversOf, spreadOf).
+-- COMMUN À TOUTES LES FONCTIONS : jour de Paris ; journée terminée seulement ; une journée dont le détail n'est plus entier n'est pas
+-- recalculée (jour_entier), et une valeur déjà écrite n'est pas remplacée par moins. null = inconnu, 0 = mesuré à zéro.
+-- Appelées chaque nuit par build_period_rollups (job daily-periodes) et build_daily_returns (job daily-retours), voir
+-- scripts/cron_rollup.sql. Cette section est complète à elle seule (tables, colonnes, droits, fonctions, rattrapage) et peut être rejouée
+-- sans le reste du fichier, mais la fonction build_daily_hll (plus haut) doit être rejouée avec elle : son ancienne version effacerait à
+-- chaque recalcul les esquisses « *2 », « *> », « *3 » et « #jeu » que build_daily_crowd ajoute à daily_hll.
+
+-- Par chaîne et par jour, 24 cases (indice 1 = 0 h à Paris). Au changement d'heure, l'heure doublée s'additionne (jusqu'à 7 200 s
+-- écoutées) et l'heure absente reste à 0. Une ligne par chaîne qui a de l'écoute, des messages ou des relevés live ce jour-là.
+create table if not exists daily_hours (
+  d text not null,                          -- jour (AAAA-MM-JJ, heure de Paris)
+  c text not null,                          -- chaîne
+  heard int[] not null,                     -- secondes écoutées dans l'heure (union des périodes de « ecoute »)
+  msgs int[] not null,                      -- messages (somme de minutes.m)
+  sn int[],                                 -- relevés en live ; null : relevés du jour plus entiers
+  vs bigint[],                              -- somme de leurs viewers ; null de même
+  primary key (d, c)
+);
+
+-- Par jour, chaîne et jeu (« Hors ligne » exclu). c = '*' : toutes les chaînes ensemble.
+create table if not exists daily_games (
+  d text not null,
+  c text not null,                          -- chaîne, ou '*'
+  g text not null,                          -- jeu
+  uniq int,                                 -- personnes distinctes (présence) ; null : inconnu, et pour le jeu '?'
+  msgs int,                                 -- messages (somme de presence.n) ; null de même
+  snaps int,                                -- relevés en live ; null : relevés du jour plus entiers
+  vsum bigint,                              -- somme de leurs viewers
+  slots int,                                -- tranches de 2 min distinctes en live ; pour '*', somme des chaînes
+  primary key (d, c, g)
+);
+
+-- Personnes distinctes qui ont écrit sur les deux jeux le même jour, toutes chaînes (jeux connus seulement).
+create table if not exists daily_game_pairs (
+  d text not null,
+  a text collate "C" not null,              -- jeu
+  b text collate "C" not null,              -- jeu (a < b)
+  shared int not null,
+  primary key (d, a, b)
+);
+
+-- Changements de jeu (switchesOf). Le changement appartient au jour de t ; null : trop peu de relevés ou de minutes.
+create table if not exists game_changes (
+  c text not null,
+  t bigint not null,                        -- premier relevé sur le nouveau jeu (ms)
+  g_from text not null,
+  g_to text not null,
+  vb real,                                  -- viewers moyens sur le jeu quitté, 20 min avant
+  va real,                                  -- viewers moyens sur le nouveau jeu, 20 min après (3 relevés au moins)
+  mb real,                                  -- messages par minute avant
+  ma real,                                  -- messages par minute après
+  primary key (c, t)
+);
+
+-- Les 3 plus forts moments de chaque chaîne et de chaque jour (moments).
+create table if not exists daily_moments (
+  c text not null,
+  t bigint not null,                        -- minute (ms)
+  d text not null,
+  m int not null,                           -- messages de la minute
+  base real not null,                       -- médiane des minutes des 20 min d'avant
+  g text not null,                          -- jeu
+  kt int not null,                          -- messages triés (somme des types)
+  va int not null,                          -- dont vagues
+  r int not null, h int not null, n int not null, q int not null, -- ambiance : rire, hype, négatif, questions
+  e text,                                   -- première emote de la minute
+  primary key (c, t)
+);
+create index if not exists daily_moments_d on daily_moments (d);
+
+-- Répartition des viewers actifs du jour (spreadOf et moversOf).
+create table if not exists daily_spread (
+  d text primary key,
+  actives int not null,                     -- viewers actifs
+  one int not null,                         -- sur 1 chaîne
+  two int not null,                         -- sur 2
+  more int not null,                        -- sur 3 ou plus
+  single int not null,                      -- un seul message
+  talk3 int not null,                       -- 3 messages ou plus
+  talk3one int not null,                    -- dont sur 1 seule chaîne
+  movers int,                               -- au moins 1 passage ce jour ; null : « switches » sans aucune ligne du jour
+  often int                                 -- au moins 3
+);
+
+-- Retours d'un jour sur l'autre. c = '*' : tout le réseau.
+create table if not exists daily_returns (
+  d text not null,
+  c text not null,
+  base int not null,                        -- viewers actifs la veille
+  back int not null,                        -- dont ceux qui ont réécrit le jour d
+  primary key (d, c)
+);
+
+create table if not exists daily_clips (
+  d text not null,                          -- jour de Paris du début du clip
+  c text not null,
+  n int not null,                           -- clips du jour
+  ex int not null,                          -- dont calés exactement
+  scores real[] not null,                   -- cm / max(cb, 1) des clips qui ont cb, triés
+  top jsonb not null,                       -- les 3 plus vus : id, ts, ti, v, ex, m, s, w
+  primary key (d, c)
+);
+
+-- Mots et emotes des journées sur le point d'être purgées de « words », additionnés par mois.
+create table if not exists monthly_words (
+  m text not null,                          -- mois (AAAA-MM)
+  c text not null,
+  w jsonb not null default '{}',            -- 300 mots au plus
+  e jsonb not null default '{}',            -- 100 emotes au plus
+  n int not null default 0,                 -- messages
+  days int not null default 0,              -- journées additionnées (un mois peut être incomplet)
+  until text not null,                      -- dernière journée additionnée
+  primary key (m, c)
+);
+
+alter table daily_streamer_rollup add column if not exists top10_msgs int;   -- messages des 10 % de viewers qui écrivent le plus
+alter table daily_streamer_rollup add column if not exists multi int;        -- viewers actifs dans 2 chaînes ou plus ce jour-là
+alter table daily_streamer_rollup add column if not exists movers int;       -- viewers avec au moins 1 passage
+alter table daily_streamer_rollup add column if not exists often int;        -- viewers avec au moins 3 passages
+alter table daily_streamer_rollup add column if not exists moods jsonb;      -- words.moods
+alter table daily_streamer_rollup add column if not exists kinds jsonb;      -- words.k
+alter table daily_streamer_rollup add column if not exists talk_n int;       -- words.n
+alter table daily_streamer_rollup add column if not exists ad_on bigint[];   -- minutes de live avec pub déclarée : [minutes, viewers, auteurs, messages]
+alter table daily_streamer_rollup add column if not exists ad_off bigint[];  -- de même sans pub
+alter table daily_overlap_matrix add column if not exists shared_move int;   -- viewers communs avec au moins 1 passage ce jour-là
+alter table daily_overlap_matrix add column if not exists shared_often int;  -- avec au moins 3
+alter table daily_switches_rollup add column if not exists gap_min real;     -- délai médian en minutes (flowsOf)
+alter table clips add column if not exists cm int;                           -- pic de messages par minute pendant le clip
+alter table clips add column if not exists cb real;                          -- médiane des 20 min d'avant ; null sous 5 minutes
+alter table clips add column if not exists cw real;                          -- part de vagues du pic
+alter table clips add column if not exists cts bigint;                       -- le ts pour lequel cm, cb et cw valent : ingest peut recaler un clip ensuite
+
+-- Sécurité (même motif que les autres tables daily_*) : lecture par le code du tableau seulement, aucune écriture pour la clé publique.
+alter table daily_hours enable row level security;
+alter table daily_games enable row level security;
+alter table daily_game_pairs enable row level security;
+alter table game_changes enable row level security;
+alter table daily_moments enable row level security;
+alter table daily_spread enable row level security;
+alter table daily_returns enable row level security;
+alter table daily_clips enable row level security;
+alter table monthly_words enable row level security;
+drop policy if exists read_all on daily_hours; create policy read_all on daily_hours for select to anon, authenticated using ((select public.board_ok()));
+drop policy if exists read_all on daily_games; create policy read_all on daily_games for select to anon, authenticated using ((select public.board_ok()));
+drop policy if exists read_all on daily_game_pairs; create policy read_all on daily_game_pairs for select to anon, authenticated using ((select public.board_ok()));
+drop policy if exists read_all on game_changes; create policy read_all on game_changes for select to anon, authenticated using ((select public.board_ok()));
+drop policy if exists read_all on daily_moments; create policy read_all on daily_moments for select to anon, authenticated using ((select public.board_ok()));
+drop policy if exists read_all on daily_spread; create policy read_all on daily_spread for select to anon, authenticated using ((select public.board_ok()));
+drop policy if exists read_all on daily_returns; create policy read_all on daily_returns for select to anon, authenticated using ((select public.board_ok()));
+drop policy if exists read_all on daily_clips; create policy read_all on daily_clips for select to anon, authenticated using ((select public.board_ok()));
+drop policy if exists read_all on monthly_words; create policy read_all on monthly_words for select to anon, authenticated using ((select public.board_ok()));
+revoke all on daily_hours, daily_games, daily_game_pairs, game_changes, daily_moments, daily_spread, daily_returns, daily_clips, monthly_words from anon, authenticated;
+grant select on daily_hours, daily_games, daily_game_pairs, game_changes, daily_moments, daily_spread, daily_returns, daily_clips, monthly_words to anon, authenticated;
+grant all on daily_hours, daily_games, daily_game_pairs, game_changes, daily_moments, daily_spread, daily_returns, daily_clips, monthly_words to service_role;
+
+-- La journée de Paris qui commence à t0 est-elle encore entière dans « minutes », « snaps » ou « presence » ?
+-- minutes et snaps : son début est dans la durée annoncée par le collecteur (ignorée tant qu'il n'a rien annoncé), il reste une ligne
+-- d'avant elle et elle en a. presence : elle a des lignes et elle n'est pas plus vieille que la limite de cleanup(), qui compte en UTC.
+create or replace function jour_entier(source text, t0 bigint) returns boolean
+language plpgsql stable set search_path = public, pg_catalog as $$
+declare
+  paris timestamp := to_timestamp(t0 / 1000.0) at time zone 'Europe/Paris';
+  jour text := to_char(paris, 'YYYY-MM-DD');
+  t1 bigint := (extract(epoch from ((paris::date + 1)::timestamp at time zone 'Europe/Paris'))*1000)::bigint;
+  keep numeric := (select (retention->>source)::numeric from collector_status where id = 1);
+begin
+  if source = 'presence' then
+    return jour >= to_char((now() at time zone 'UTC') - make_interval(days => coalesce(keep, 1)::int), 'YYYY-MM-DD')
+       and exists (select 1 from presence p where p.d = jour);
+  end if;
+  if keep is not null and t0 < extract(epoch from now())*1000 - keep*86400000 then return false; end if;
+  if source = 'minutes' then
+    return exists (select 1 from minutes where t < t0) and exists (select 1 from minutes where t >= t0 and t < t1);
+  elsif source = 'snaps' then
+    return exists (select 1 from snaps where t < t0) and exists (select 1 from snaps where t >= t0 and t < t1);
+  end if;
+  return false;
+end $$;
+
+create or replace function build_daily_hours(target_date date) returns void
+language plpgsql set search_path = public, pg_catalog as $$
+declare
+  jour text := to_char(target_date, 'YYYY-MM-DD');
+  t0 bigint := (extract(epoch from (target_date::timestamp at time zone 'Europe/Paris'))*1000)::bigint;
+  t1 bigint := (extract(epoch from ((target_date + 1)::timestamp at time zone 'Europe/Paris'))*1000)::bigint;
+  releves boolean;
+begin
+  if target_date >= (now() at time zone 'Europe/Paris')::date then return; end if;
+  if not jour_entier('minutes', t0) then return; end if;
+  releves := jour_entier('snaps', t0);
+  with -- tranches d'une heure réelle (23, 24 ou 25), avec leur heure au cadran de Paris
+  seg as (select s.i, t0 + s.i * 3600000 as a, t0 + (s.i + 1) * 3600000 as b,
+                 extract(hour from to_timestamp((t0 + s.i * 3600000) / 1000.0) at time zone 'Europe/Paris')::int as h
+          from generate_series(0, ((t1 - t0) / 3600000)::int - 1) as s(i)),
+  ec as (select c, range_agg(int8range(greatest(s, t0), least(e, t1))) as r from ecoute where s < t1 and e > t0 and e > s group by c),
+  he as (select ec.c, seg.h, round(sum(least(upper(x), seg.b) - greatest(lower(x), seg.a)) / 1000.0)::int as heard
+         from ec cross join lateral unnest(ec.r) as x join seg on lower(x) < seg.b and upper(x) > seg.a
+         group by ec.c, seg.h),
+  mi as (select q.c, seg.h, sum(q.m)::int as msgs
+         from (select c, ((t - t0) / 3600000)::int as i, sum(m) as m from minutes where t >= t0 and t < t1 group by 1, 2) q
+         join seg on seg.i = q.i group by q.c, seg.h),
+  sn as (select q.c, seg.h, sum(q.n)::int as n, sum(q.v)::bigint as v
+         from (select c, ((t - t0) / 3600000)::int as i, count(*) as n, sum(v) as v from snaps
+               where releves and t >= t0 and t < t1 and live = 1 group by 1, 2) q
+         join seg on seg.i = q.i group by q.c, seg.h),
+  ch as (select c from he where heard > 0 union select c from mi where msgs > 0 union select c from sn),
+  x as (select ch.c, g.h, coalesce(he.heard, 0) as heard, coalesce(mi.msgs, 0) as msgs, coalesce(sn.n, 0) as n, coalesce(sn.v, 0) as v
+        from ch cross join generate_series(0, 23) as g(h)
+        left join he on he.c = ch.c and he.h = g.h
+        left join mi on mi.c = ch.c and mi.h = g.h
+        left join sn on sn.c = ch.c and sn.h = g.h)
+  insert into daily_hours as o (d, c, heard, msgs, sn, vs)
+  select jour, x.c, array_agg(x.heard order by x.h), array_agg(x.msgs order by x.h),
+         case when releves then array_agg(x.n order by x.h) end, case when releves then array_agg(x.v order by x.h) end
+  from x group by x.c
+  -- case par case, le plus grand des deux : rien ne baisse, et des relevés plus entiers (null) laissent les anciens
+  on conflict (d, c) do update set
+    heard = (select array_agg(greatest(y.a, y.b) order by y.i) from unnest(o.heard, excluded.heard) with ordinality as y(a, b, i)),
+    msgs = (select array_agg(greatest(y.a, y.b) order by y.i) from unnest(o.msgs, excluded.msgs) with ordinality as y(a, b, i)),
+    sn = (select array_agg(greatest(y.a, y.b) order by y.i) from unnest(o.sn, excluded.sn) with ordinality as y(a, b, i)),
+    vs = (select array_agg(greatest(y.a, y.b) order by y.i) from unnest(o.vs, excluded.vs) with ordinality as y(a, b, i));
+end $$;
+
+-- Temps d'antenne par jeu (colonnes snaps, vsum, slots de daily_games), depuis les relevés.
+create or replace function build_daily_airtime(target_date date) returns void
+language plpgsql set search_path = public, pg_catalog as $$
+declare
+  jour text := to_char(target_date, 'YYYY-MM-DD');
+  t0 bigint := (extract(epoch from (target_date::timestamp at time zone 'Europe/Paris'))*1000)::bigint;
+  t1 bigint := (extract(epoch from ((target_date + 1)::timestamp at time zone 'Europe/Paris'))*1000)::bigint;
+begin
+  if target_date >= (now() at time zone 'Europe/Paris')::date then return; end if;
+  if not jour_entier('snaps', t0) then return; end if;
+  with x as (select c, g, count(*)::int as n, sum(v)::bigint as vs, count(distinct t / 120000)::int as sl
+             from snaps where t >= t0 and t < t1 and live = 1 and g <> 'Hors ligne' group by c, g),
+       y as (select c, g, n, vs, sl from x
+             union all select '*', g, sum(n)::int, sum(vs)::bigint, sum(sl)::int from x group by g)
+  insert into daily_games as o (d, c, g, snaps, vsum, slots)
+  select jour, y.c, y.g, y.n, y.vs, y.sl from y
+  on conflict (d, c, g) do update set
+    snaps = greatest(o.snaps, excluded.snaps), vsum = greatest(o.vsum, excluded.vsum), slots = greatest(o.slots, excluded.slots);
+  -- jeux où l'on a écrit sans relevé live : mesuré à zéro
+  update daily_games set snaps = 0, vsum = 0, slots = 0 where d = jour and snaps is null;
+  -- de même pour les personnes, si les présences du jour ont déjà été résumées
+  if exists (select 1 from daily_spread where d = jour) then
+    update daily_games set uniq = 0, msgs = 0 where d = jour and uniq is null and g <> '?';
+  end if;
+end $$;
+
+-- Changements de jeu : mêmes règles que switchesOf() de legacy.js. Relevé live sur un jeu puis, 6 min au plus après, relevé live sur un
+-- autre ; 20 min de chaque côté ; le chat n'est rapporté qu'aux minutes du même live (relevés à 10 min au plus les uns des autres).
+create or replace function build_game_changes(target_date date) returns void
+language plpgsql set search_path = public, pg_catalog as $$
+declare
+  w constant bigint := 1200000;             -- 20 minutes
+  t0 bigint := (extract(epoch from (target_date::timestamp at time zone 'Europe/Paris'))*1000)::bigint;
+  t1 bigint := (extract(epoch from ((target_date + 1)::timestamp at time zone 'Europe/Paris'))*1000)::bigint;
+  maintenant bigint := (extract(epoch from now())*1000)::bigint;
+  chat boolean;
+begin
+  if target_date >= (now() at time zone 'Europe/Paris')::date then return; end if;
+  if not jour_entier('snaps', t0) then return; end if;
+  chat := jour_entier('minutes', t0);       -- sans les minutes du jour, mb et ma restent null
+  -- journée entière : refaite. Des relevés arrivés en retard peuvent déplacer un changement, l'ancien ne doit pas rester à côté
+  delete from game_changes o where o.t >= t0 and o.t < t1 and exists (select 1 from snaps q where q.c = o.c and q.t >= t0 and q.t < t1);
+  with s as (select c, t, live, g, lag(t) over o as pt, lag(live) over o as pl, lag(g) over o as pg
+             from snaps where t >= t0 - 1800000 and t < t1 + 1800000 window o as (partition by c order by t)),
+  -- suite = un même live : on en change à un relevé hors live ou à un trou de plus de 10 min
+  l as (select s.*, count(*) filter (where live <> 1 or pl is distinct from 1 or t - pt > 600000) over (partition by c order by t) as suite from s),
+  r as (select l.*, min(t) over (partition by c, suite) as debut, max(t) over (partition by c, suite) as fin,
+               lead(t, 1) over (partition by c, suite order by t) as t1er, lead(t, 2) over (partition by c, suite order by t) as t2e
+        from l where live = 1),
+  ch as (select c, t, pg as g_from, g as g_to, debut, fin, t1er, t2e from r
+         where pl = 1 and pg <> g and t - pt <= 360000 and t >= t0 and t < t1),
+  x as (select ch.*, a.vb, a.nb, b.va, b.na,
+               greatest(ch.debut, ch.t - w) as m0,                              -- début du chat « avant »
+               case when maintenant - ch.t >= w and ch.t2e is not null and ch.t1er < ch.t + w then least(ch.fin, ch.t + w) end as m1
+        from ch
+        cross join lateral (select avg(q.v) as vb, count(*) as nb from snaps q
+                            where q.c = ch.c and q.t >= ch.t - w and q.t < ch.t and q.live = 1 and q.g = ch.g_from) a
+        cross join lateral (select avg(q.v) as va, count(*) as na from snaps q
+                            where q.c = ch.c and q.t >= ch.t and q.t <= ch.t + w and q.live = 1 and q.g = ch.g_to) b)
+  insert into game_changes as o (c, t, g_from, g_to, vb, va, mb, ma)
+  select x.c, x.t, x.g_from, x.g_to, x.vb,
+         case when maintenant - x.t >= w and x.na >= 3 then x.va end,
+         case when chat and x.nb >= 3 then
+           (select coalesce(sum(m.m), 0) from minutes m where m.c = x.c and m.t >= x.m0 and m.t < x.t)::float8
+           / nullif(greatest(ceil(x.t / 60000.0) - ceil(x.m0 / 60000.0), 0), 0) end,
+         case when chat and x.m1 is not null then
+           (select coalesce(sum(m.m), 0) from minutes m where m.c = x.c and m.t >= x.t and m.t < x.m1)::float8
+           / nullif(greatest(ceil(x.m1 / 60000.0) - ceil(x.t / 60000.0), 0), 0) end
+  from x
+  on conflict (c, t) do update set g_from = excluded.g_from, g_to = excluded.g_to, vb = coalesce(excluded.vb, o.vb),
+    va = coalesce(excluded.va, o.va), mb = coalesce(excluded.mb, o.mb), ma = coalesce(excluded.ma, o.ma);
+end $$;
+
+-- Moments : mêmes règles que moments() de legacy.js. Une minute d'au moins 10 messages et 2,5 fois la médiane des minutes des 20 min
+-- d'avant (5 au moins) ; les 3 plus forts scores (m / max(médiane, 1)) de chaque chaîne, à 10 min d'écart au moins.
+create or replace function build_daily_moments(target_date date) returns void
+language plpgsql set search_path = public, pg_catalog as $$
+declare
+  jour text := to_char(target_date, 'YYYY-MM-DD');
+  t0 bigint := (extract(epoch from (target_date::timestamp at time zone 'Europe/Paris'))*1000)::bigint;
+  t1 bigint := (extract(epoch from ((target_date + 1)::timestamp at time zone 'Europe/Paris'))*1000)::bigint;
+  x record; chaine text; pris bigint[];
+begin
+  if target_date >= (now() at time zone 'Europe/Paris')::date then return; end if;
+  if not jour_entier('minutes', t0) then return; end if;
+  -- journée entière : les chaînes qui ont encore leurs minutes sont refaites
+  delete from daily_moments o where o.d = jour and exists (select 1 from minutes m where m.c = o.c and m.t >= t0 and m.t < t1);
+  for x in
+    select m.c, m.t, m.m, m.g, m.k, m.r, m.h, m.n, m.q, m.e, b.base
+    from minutes m
+    cross join lateral (select count(*) as nb, percentile_cont(0.5) within group (order by p.m) as base
+                        from minutes p where p.c = m.c and p.t >= m.t - 1200000 and p.t < m.t) b
+    where m.t >= t0 and m.t < t1 and m.m >= 10 and b.nb >= 5 and m.m >= greatest(10, 2.5 * b.base)
+    order by m.c, m.m / greatest(b.base, 1) desc, m.t
+  loop
+    if x.c is distinct from chaine then chaine := x.c; pris := '{}'; end if;
+    continue when cardinality(pris) >= 3 or exists (select 1 from unnest(pris) as y where abs(y - x.t) < 600000);
+    pris := pris || x.t;
+    insert into daily_moments (c, t, d, m, base, g, kt, va, r, h, n, q, e)
+    values (x.c, x.t, jour, x.m, x.base, x.g,
+            case when jsonb_typeof(x.k) = 'object' then (select coalesce(sum(value::numeric), 0)::int from jsonb_each_text(x.k)) else 0 end,
+            coalesce((x.k->>'va')::numeric, 0)::int, x.r, x.h, x.n, x.q,
+            case when jsonb_typeof(x.e) = 'array' then x.e->0->>0 end)
+    on conflict (c, t) do nothing;
+  end loop;
+end $$;
+
+-- Participation avec et sans pub déclarée : mêmes règles que partBy() et brandData() de legacy.js. Une minute compte si un relevé live
+-- existe au plus tard 30 s après elle et au plus 2 min 30 avant ; son état de pub est le dernier relevé de chan_meta à cette minute.
+create or replace function build_daily_ads(target_date date) returns void
+language plpgsql set search_path = public, pg_catalog as $$
+declare
+  jour text := to_char(target_date, 'YYYY-MM-DD');
+  t0 bigint := (extract(epoch from (target_date::timestamp at time zone 'Europe/Paris'))*1000)::bigint;
+  t1 bigint := (extract(epoch from ((target_date + 1)::timestamp at time zone 'Europe/Paris'))*1000)::bigint;
+begin
+  if target_date >= (now() at time zone 'Europe/Paris')::date then return; end if;
+  if not (jour_entier('minutes', t0) and jour_entier('snaps', t0)) then return; end if;
+  with x as (select m.c, m.u, m.m, s.v, p.br
+             from minutes m
+             cross join lateral (select q.v from snaps q where q.c = m.c and q.live = 1 and q.t <= m.t + 30000 and q.t >= m.t - 150000
+                                 order by q.t desc limit 1) s
+             cross join lateral (select h.br from chan_meta h where h.c = m.c and h.t <= m.t order by h.t desc limit 1) p
+             where m.t >= t0 and m.t < t1),
+       a as (select x.c,
+                    array[count(*) filter (where br = 1), coalesce(sum(v) filter (where br = 1), 0),
+                          coalesce(sum(u) filter (where br = 1), 0), coalesce(sum(m) filter (where br = 1), 0)]::bigint[] as avec,
+                    array[count(*) filter (where br = 0), coalesce(sum(v) filter (where br = 0), 0),
+                          coalesce(sum(u) filter (where br = 0), 0), coalesce(sum(m) filter (where br = 0), 0)]::bigint[] as sans
+             from x group by x.c),
+       nv as (select q.c, coalesce(a.avec, '{0,0,0,0}'::bigint[]) as avec, coalesce(a.sans, '{0,0,0,0}'::bigint[]) as sans
+              from daily_streamer_rollup q left join a on a.c = q.c where q.d = jour)
+  update daily_streamer_rollup r set ad_on = nv.avec, ad_off = nv.sans
+  from nv
+  where r.d = jour and r.c = nv.c and (r.ad_on is null or nv.avec[1] + nv.sans[1] >= r.ad_on[1] + r.ad_off[1]);
+end $$;
+
+-- Ambiance et types de messages du jour, copiés de « words » (purgée après 30 jours). Renvoie le nombre de lignes écrites.
+create or replace function build_daily_talk(target_date date) returns integer
+language plpgsql set search_path = public, pg_catalog as $$
+declare jour text := to_char(target_date, 'YYYY-MM-DD'); k integer;
+begin
+  if target_date >= (now() at time zone 'Europe/Paris')::date then return 0; end if;
+  update daily_streamer_rollup r set
+    moods = case when jsonb_typeof(w.moods) = 'object' then w.moods else '{}'::jsonb end,
+    kinds = case when jsonb_typeof(w.k) = 'object' then w.k else '{}'::jsonb end,
+    talk_n = w.n
+  from words w
+  where w.d = jour and w.c = r.c and r.d = jour and (r.talk_n is null or w.n >= r.talk_n);
+  get diagnostics k = row_count;
+  return k;
+end $$;
+
+create or replace function backfill_daily_talk() returns integer
+language plpgsql set search_path = public, pg_catalog as $$
+declare k integer := 0; x record;
+begin
+  for x in select distinct d from words where d < to_char((now() at time zone 'Europe/Paris')::date, 'YYYY-MM-DD') order by d loop
+    k := k + build_daily_talk(x.d::date);
+  end loop;
+  return k;
+end $$;
+
+-- Tout ce qui vient des présences et de « switches » : répartition des viewers, concentration et mobilité par chaîne, viewers communs
+-- qui changent de stream, délai des passages, personnes par jeu et jeux communs, esquisses supplémentaires de daily_hll. Les présences
+-- ne sont gardées qu'un jour après la journée : le calcul de nuit ne peut traiter que la veille. Passe APRÈS run_daily_overlap_rollup,
+-- qui supprime et réinsère daily_overlap_matrix et daily_switches_rollup.
+create or replace function build_daily_crowd(target_date date) returns void
+language plpgsql set search_path = public, pg_catalog as $$
+declare
+  jour text := to_char(target_date, 'YYYY-MM-DD');
+  t0 bigint := (extract(epoch from (target_date::timestamp at time zone 'Europe/Paris'))*1000)::bigint;
+  passages boolean;                         -- « switches » a des lignes ce jour-là ; sinon les passages sont inconnus (null)
+begin
+  if target_date >= (now() at time zone 'Europe/Paris')::date then return; end if;
+  if not jour_entier('presence', t0) then return; end if;
+  passages := exists (select 1 from switches where d = jour);
+
+  -- tables de travail, avec leurs statistiques (≈ 80 000 lignes de présence par jour : pas de jointure à l'aveugle)
+  create temporary table crowd_uc on commit drop as          -- un viewer sur une chaîne
+    select u, c, sum(n)::bigint as n from presence where d = jour group by u, c;
+  create temporary table crowd_v on commit drop as           -- un viewer
+    select x.u, count(*)::int as k, sum(x.n)::bigint as msgs, coalesce(max(s.moves), 0)::bigint as moves
+    from crowd_uc x left join (select u, sum(n) as moves from switches where d = jour group by u) s on s.u = x.u
+    group by x.u;
+  create temporary table crowd_ug on commit drop as          -- un viewer sur un jeu connu d'une chaîne
+    select u, c, g, sum(n)::bigint as n from presence where d = jour and g not in ('?', 'Hors ligne') group by u, c, g;
+  analyze crowd_uc; analyze crowd_v; analyze crowd_ug;
+
+  -- répartition (spreadOf). La ligne n'est remplacée que si rien de ce qui ne peut que monter n'a baissé (viewers, viewers sur 2 chaînes
+  -- ou plus, bavards) ; les mobiles gardent le plus grand des deux (greatest ignore un null).
+  insert into daily_spread as o (d, actives, one, two, more, single, talk3, talk3one, movers, often)
+  select jour, count(*), count(*) filter (where k = 1), count(*) filter (where k = 2), count(*) filter (where k > 2),
+         count(*) filter (where msgs = 1), count(*) filter (where msgs >= 3), count(*) filter (where msgs >= 3 and k = 1),
+         case when passages then count(*) filter (where moves >= 1) end, case when passages then count(*) filter (where moves >= 3) end
+  from crowd_v having count(*) > 0
+  on conflict (d) do update set actives = excluded.actives, one = excluded.one, two = excluded.two, more = excluded.more,
+    single = excluded.single, talk3 = excluded.talk3, talk3one = excluded.talk3one,
+    movers = greatest(o.movers, excluded.movers), often = greatest(o.often, excluded.often)
+  where excluded.actives >= o.actives and excluded.two + excluded.more >= o.two + o.more and excluded.talk3 >= o.talk3;
+
+  -- par chaîne. 10 % : arrondi au-dessus, en virgule flottante comme Math.ceil(nombre * .1) du tableau de bord
+  with x as (select u, c, n, row_number() over (partition by c order by n desc) as rang, count(*) over (partition by c) as tot from crowd_uc),
+       a as (select x.c, coalesce(sum(x.n) filter (where x.rang <= ceil(x.tot * 0.1::float8)), 0)::int as top10,
+                    (count(*) filter (where v.k >= 2))::int as multi,
+                    case when passages then (count(*) filter (where v.moves >= 1))::int end as movers,
+                    case when passages then (count(*) filter (where v.moves >= 3))::int end as often
+             from x join crowd_v v on v.u = x.u group by x.c)
+  update daily_streamer_rollup r set top10_msgs = greatest(r.top10_msgs, a.top10), multi = greatest(r.multi, a.multi),
+    movers = greatest(r.movers, a.movers), often = greatest(r.often, a.often)
+  from a where r.d = jour and r.c = a.c;
+
+  -- viewers communs qui ont changé de stream : seuls ceux qui ont un passage et au moins 2 chaînes entrent dans la jointure
+  if passages then
+    with mv as (select x.u, x.c, v.moves from crowd_uc x join crowd_v v on v.u = x.u where v.moves >= 1 and v.k >= 2),
+         p as (select x.c as a, y.c as b, count(*)::int as n, (count(*) filter (where x.moves >= 3))::int as f
+               from mv x join mv y on y.u = x.u and y.c <> x.c group by x.c, y.c),
+         nv as (select o.a, o.b, coalesce(p.n, 0) as n, coalesce(p.f, 0) as f
+                from daily_overlap_matrix o left join p on p.a = o.a and p.b = o.b where o.d = jour)
+    update daily_overlap_matrix m set shared_move = greatest(m.shared_move, nv.n), shared_often = greatest(m.shared_often, nv.f)
+    from nv where m.d = jour and m.a = nv.a and m.b = nv.b;
+  end if;
+
+  -- délai médian des passages (flowsOf) : présences voisines d'un viewer sur deux chaînes, écart entre -10 min et 3 h, plancher 0
+  with p as (select c, f, lag(c) over o as pc, lag(l) over o as pl from presence where d = jour window o as (partition by u order by f, l, c, g)),
+       x as (select pc as a, c as b, percentile_cont(0.5) within group (order by greatest(f - pl, 0)) / 60000.0 as gap
+             from p where pc <> c and f - pl >= -600000 and f - pl <= 10800000 group by pc, c)
+  update daily_switches_rollup s set gap_min = x.gap from x where s.d = jour and s.a = x.a and s.b = x.b;
+
+  -- personnes et messages par jeu, par chaîne et pour toutes ensemble
+  with y as (select c, g, count(*)::int as uniq, sum(n)::int as msgs from crowd_ug group by c, g
+             union all select '*', g, count(distinct u)::int, sum(n)::int from crowd_ug group by g)
+  insert into daily_games as o (d, c, g, uniq, msgs)
+  select jour, y.c, y.g, y.uniq, y.msgs from y
+  on conflict (d, c, g) do update set uniq = greatest(o.uniq, excluded.uniq), msgs = greatest(o.msgs, excluded.msgs);
+  -- jeux diffusés sans un message : mesuré à zéro. Jeux sans relevé, si le temps d'antenne du jour est déjà calculé : de même.
+  update daily_games set uniq = 0, msgs = 0 where d = jour and uniq is null and g <> '?';
+  if exists (select 1 from daily_games where d = jour and snaps is not null) and jour_entier('snaps', t0) then
+    update daily_games set snaps = 0, vsum = 0, slots = 0 where d = jour and snaps is null;
+  end if;
+
+  with x as (select distinct u, g from crowd_ug)
+  insert into daily_game_pairs as o (d, a, b, shared)
+  select jour, x.g, y.g, count(*) from x join x y on y.u = x.u and y.g collate "C" > x.g collate "C"
+  group by x.g, y.g
+  on conflict (d, a, b) do update set shared = greatest(o.shared, excluded.shared);
+
+  -- esquisses (mêmes hachage et registres que build_daily_hll). Fusion avec l'esquisse déjà là, maximum par registre : rien ne baisse.
+  -- « *2 » est écrite même vide, « *> » et « *3 » aussi quand « switches » a le jour : une journée mesurée à zéro compte dans « days ».
+  with h as (select u, ('x' || substr(md5(u), 1, 16))::bit(64) as b from crowd_v),
+       hv as (select u, substring(b from 1 for 11)::bit(11)::int as j,
+                     coalesce(nullif(position('1' in substring(b from 12 for 53)::text), 0), 54) as rang from h),
+       src as (select '*2' as c, u from crowd_v where k >= 2
+               union all select '*>', u from crowd_v where passages and moves >= 1
+               union all select '*3', u from crowd_v where passages and moves >= 3
+               union all select distinct '#' || g, u from crowd_ug),
+       r as (select src.c, hv.j, max(hv.rang) as m from src join hv on hv.u = src.u group by src.c, hv.j),
+       cles as (select c from r union select '*2' union select '*>' where passages union select '*3' where passages),
+       ancien as materialized (select c, regs || ''::bytea as regs from daily_hll where d = jour and c ~ '^[*#].')
+  insert into daily_hll (d, c, regs)
+  select jour, k.c, decode(string_agg(lpad(to_hex(greatest(coalesce(r.m, 0), coalesce(get_byte(a.regs, s.j), 0))), 2, '0'), '' order by s.j), 'hex')
+  from cles k
+  cross join generate_series(0, 2047) as s(j)
+  left join r on r.c = k.c and r.j = s.j
+  left join ancien a on a.c = k.c
+  group by k.c
+  on conflict (d, c) do update set regs = excluded.regs;
+
+  drop table crowd_uc, crowd_v, crowd_ug;
+end $$;
+
+-- Retours : viewers actifs la veille qui ont réécrit le jour d, par chaîne et sur tout le réseau ('*'). Il faut les présences entières
+-- des DEUX jours : avec une journée gardée après la sienne, le calcul doit passer entre minuit à Paris et minuit UTC (job daily-retours).
+create or replace function build_daily_returns(target_date date) returns void
+language plpgsql set search_path = public, pg_catalog as $$
+declare
+  jour text := to_char(target_date, 'YYYY-MM-DD');
+  veille text := to_char(target_date - 1, 'YYYY-MM-DD');
+  t0 bigint := (extract(epoch from (target_date::timestamp at time zone 'Europe/Paris'))*1000)::bigint;
+  t0v bigint := (extract(epoch from ((target_date - 1)::timestamp at time zone 'Europe/Paris'))*1000)::bigint;
+begin
+  if target_date >= (now() at time zone 'Europe/Paris')::date then return; end if;
+  if not (jour_entier('presence', t0v) and jour_entier('presence', t0)) then return; end if;
+  -- des regroupements seulement, aucune jointure entre les deux journées
+  with x as (select u, c, bool_or(d = veille) as hier, bool_or(d = jour) as ce_jour from presence where d in (veille, jour) group by u, c),
+       z as (select c, (count(*) filter (where hier))::int as base, (count(*) filter (where hier and ce_jour))::int as back
+             from x group by c having bool_or(hier) and bool_or(ce_jour)     -- chaînes qui ont des présences les deux jours
+             union all
+             select '*', (count(*) filter (where hier))::int, (count(*) filter (where hier and ce_jour))::int
+             from (select u, bool_or(hier) as hier, bool_or(ce_jour) as ce_jour from x group by u) y
+             having count(*) filter (where hier) > 0)
+  insert into daily_returns as o (d, c, base, back)
+  select jour, z.c, z.base, z.back from z
+  on conflict (d, c) do update set base = greatest(o.base, excluded.base), back = greatest(o.back, excluded.back);
+end $$;
+
+-- Chiffres du chat de chaque clip (clipStats), tant que ses minutes et les 20 min d'avant sont toutes là. La ligne reçoit un nouveau
+-- rev : le tableau de bord la recharge. Un clip sans aucune minute pendant n'est pas écrit. Un clip recalé après coup (ingest change ts
+-- quand la position exacte est connue) est noté de nouveau : cts garde le ts noté, et cm ne vaut que si cts = ts. Renvoie le nombre de
+-- clips notés.
+create or replace function build_clip_scores() returns integer
+language plpgsql set search_path = public, pg_catalog as $$
+declare
+  auj bigint := (extract(epoch from ((now() at time zone 'Europe/Paris')::date::timestamp at time zone 'Europe/Paris'))*1000)::bigint;
+  keep numeric := (select (retention->>'minutes')::numeric from collector_status where id = 1);
+  premiere bigint := (select min(t) from minutes);
+  plancher bigint;
+  n integer;
+begin
+  if premiere is null then return 0; end if;
+  plancher := greatest(premiere, coalesce((extract(epoch from now())*1000 - keep*86400000)::bigint, premiere));
+  with k as (select c, id, (ts / 60000) * 60000 as a, floor((ts + d::numeric * 1000) / 60000)::bigint * 60000 as b
+             from clips where cts is distinct from ts and ts < auj and (ts / 60000) * 60000 - 1200000 >= plancher),
+       x as (select k.c, k.id, p.m, p.k as types, q.base
+             from k
+             cross join lateral (select m.m, m.k from minutes m where m.c = k.c and m.t >= k.a and m.t <= k.b order by m.m desc, m.t limit 1) p
+             cross join lateral (select case when count(*) >= 5 then percentile_cont(0.5) within group (order by m.m) end as base
+                                 from minutes m where m.c = k.c and m.t >= k.a - 1200000 and m.t < k.a) q),
+       y as (select x.c, x.id, x.m, x.base, coalesce((x.types->>'va')::numeric, 0)::float8 as va,
+                    case when jsonb_typeof(x.types) = 'object' then (select sum(value::numeric) from jsonb_each_text(x.types)) end as kn
+             from x)
+  update clips o set cm = y.m, cb = y.base, cw = y.va / nullif(y.kn, 0), cts = o.ts, rev = nextval('rev_seq')
+  from y where o.c = y.c and o.id = y.id;
+  get diagnostics n = row_count;
+  return n;
+end $$;
+
+create or replace function build_daily_clips(target_date date) returns void
+language plpgsql set search_path = public, pg_catalog as $$
+declare
+  jour text := to_char(target_date, 'YYYY-MM-DD');
+  t0 bigint := (extract(epoch from (target_date::timestamp at time zone 'Europe/Paris'))*1000)::bigint;
+  t1 bigint := (extract(epoch from ((target_date + 1)::timestamp at time zone 'Europe/Paris'))*1000)::bigint;
+begin
+  if target_date >= (now() at time zone 'Europe/Paris')::date then return; end if;
+  with s as (select k.c, k.id, k.ts, k.v, k.ti, k.ex, k.cm, k.cw,
+                    case when k.cb is not null then k.cm / greatest(k.cb::float8, 1) end as score, -- greatest() ignore un null
+                    row_number() over (partition by k.c order by k.v desc, k.id) as rang
+             from (select c, id, ts, v, ti, ex, case when cts = ts then cm end as cm, case when cts = ts then cb end as cb,
+                          case when cts = ts then cw end as cw
+                   from clips where ts >= t0 and ts < t1) k)
+  insert into daily_clips as o (d, c, n, ex, scores, top)
+  select jour, s.c, count(*), count(*) filter (where s.ex = 1),
+         coalesce(array_agg(s.score::real order by s.score) filter (where s.score is not null), '{}'),
+         coalesce(jsonb_agg(jsonb_build_object('id', s.id, 'ts', s.ts, 'ti', s.ti, 'v', s.v, 'ex', s.ex, 'm', s.cm, 's', s.score::real, 'w', s.cw)
+                            order by s.rang) filter (where s.rang <= 3), '[]')
+  from s group by s.c
+  on conflict (d, c) do update set n = excluded.n, ex = excluded.ex, scores = excluded.scores, top = excluded.top
+    where excluded.n >= o.n; -- jamais remplacé par moins de clips
+end $$;
+
+-- Additionne par mois les mots et les emotes des journées qui vont être purgées (27 jours et plus ; cleanup() les efface à 30), chaque
+-- journée une seule fois, dans l'ordre : tout ce qui est à max(until) ou avant est déjà compté. Renvoie le nombre de journées ajoutées.
+create or replace function build_monthly_words() returns integer
+language plpgsql set search_path = public, pg_catalog as $$
+declare
+  limite text := to_char((now() at time zone 'Europe/Paris')::date - 27, 'YYYY-MM-DD');
+  x record; k integer := 0;
+begin
+  if not pg_try_advisory_xact_lock(hashtext('monthly_words')) then return 0; end if;
+  for x in select distinct d from words where d > coalesce((select max(until) from monthly_words), '') and d <= limite order by d loop
+    insert into monthly_words as o (m, c, w, e, n, days, until)
+    select substr(x.d, 1, 7), y.c, case when jsonb_typeof(y.w) = 'object' then y.w else '{}'::jsonb end,
+           case when jsonb_typeof(y.e) = 'object' then y.e else '{}'::jsonb end, y.n, 1, x.d
+    from words y where y.d = x.d
+    on conflict (m, c) do update set w = jsonb_add_counts(o.w, excluded.w), e = jsonb_add_counts(o.e, excluded.e),
+      n = o.n + excluded.n, days = o.days + 1, until = excluded.until;
+    -- additionner d'abord, couper ensuite
+    update monthly_words set w = jsonb_top_counts(w, 300), e = jsonb_top_counts(e, 100) where m = substr(x.d, 1, 7) and until = x.d;
+    k := k + 1;
+  end loop;
+  return k;
+end $$;
+
+-- Toute la nuit en un appel (jobs daily-periodes) : les « days » derniers jours terminés (1 à 14), puis, si textes, ce qui garde du texte
+-- au-delà de 30 jours (daily_clips : titres de clips ; monthly_words : mots et emotes), et enfin les chiffres des clips. Chaque
+-- calcul est isolé : son échec n'annule pas les autres. Les erreurs sont renvoyées ('' : tout va bien), écrites dans
+-- daily_processing_status.last_error de la veille (« périodes : … ») et signalées par un warning. NON COUVERT : une annulation par
+-- statement_timeout (57014) n'est pas attrapée par « when others » et annule l'appel entier.
+create or replace function build_period_rollups(days int default 6, textes boolean default true) returns text
+language plpgsql set search_path = public, pg_catalog as $$
+declare
+  auj date := (now() at time zone 'Europe/Paris')::date;
+  appels text[] := '{}'; a text; f text; i int; erreurs text := '';
+begin
+  if not pg_try_advisory_xact_lock(hashtext('periodes')) then return ''; end if; -- une seule exécution à la fois
+  for i in 1..least(greatest(coalesce(days, 6), 1), 14) loop
+    foreach f in array array['build_daily_hours', 'build_daily_airtime', 'build_game_changes', 'build_daily_moments',
+                             'build_daily_ads', 'build_daily_talk', 'build_daily_crowd'] loop
+      appels := appels || format('%s(date %L)', f, auj - i);
+    end loop;
+  end loop;
+  if textes then
+    foreach i in array array[29, 28, 27] loop -- les clips sont purgés à 30 jours : leur résumé est pris juste avant
+      appels := appels || format('build_daily_clips(date %L)', auj - i);
+    end loop;
+    appels := appels || 'build_monthly_words()'::text;
+  end if;
+  -- en tout dernier : cette mise à jour en masse de « clips » prend des verrous que ingest attend et des rev que le tableau de bord ne
+  -- doit pas dépasser avant la validation
+  appels := appels || 'build_clip_scores()'::text;
+
+  foreach a in array appels loop
+    begin
+      execute 'select ' || a;
+    exception when others then
+      erreurs := concat_ws(' ; ', nullif(erreurs, ''), a || ' : ' || sqlerrm);
+    end;
+  end loop;
+
+  if erreurs <> '' then
+    raise warning 'résumés par période : %', erreurs;
+    -- l'erreur d'un autre traitement de la même journée est gardée devant ; la nôtre, déjà écrite, est remplacée
+    insert into daily_processing_status as o (day, last_error) values (auj - 1, left('périodes : ' || erreurs, 1000))
+    on conflict (day) do update set updated_at = now(),
+      last_error = left(concat_ws(' | ', nullif(regexp_replace(o.last_error, '( [|] )?périodes : .*$', ''), ''), excluded.last_error), 1000);
+  else
+    update daily_processing_status set updated_at = now(), last_error = nullif(regexp_replace(last_error, '( [|] )?périodes : .*$', ''), '')
+    where day = auj - 1 and last_error like '%périodes : %';
+  end if;
+  return erreurs;
+end $$;
+
+-- Lectures du tableau de bord : deux chaînes ensemble sur une période, additionnées par la base (une année ferait 250 000 lignes à
+-- télécharger). Journées d0 à d1 comprises, textes AAAA-MM-JJ. Des sommes de journées : une même personne vue deux jours compte deux
+-- fois. security invoker : la RLS des deux tables s'applique (sans le bon code : aucune paire).
+--   period_pairs : pairs = [a, b, communs, communs qui ont changé de stream, communs qui changent souvent, communs des seules journées où
+--   ces deux compteurs sont connus] ; move_from : la première de ces journées.
+create or replace function period_pairs(d0 text, d1 text) returns jsonb
+language sql stable set search_path = public, pg_catalog as $$
+  with m as materialized (select x.d, x.a, x.b, x.shared_viewers, x.shared_move, x.shared_often from daily_overlap_matrix x where x.d >= d0 and x.d <= d1),
+  p as (select m.a, m.b, sum(m.shared_viewers)::bigint as s, sum(m.shared_move)::bigint as mv, sum(m.shared_often)::bigint as o,
+               sum(m.shared_viewers) filter (where m.shared_move is not null)::bigint as sm from m group by m.a, m.b)
+  select jsonb_build_object('from', (select min(d) from m), 'to', (select max(d) from m), 'days', (select count(distinct d) from m),
+    'move_from', (select min(d) from m where shared_move is not null),
+    'pairs', coalesce((select jsonb_agg(jsonb_build_array(p.a, p.b, p.s, p.mv, p.o, p.sm) order by p.s desc, p.a, p.b) from p), '[]'))
+$$;
+--   period_flows : flows = [a, b, viewers, passages, organiques, avec raid, délai] ; viewers : personnes distinctes de chaque journée,
+--   additionnées ; délai : moyenne des délais médians des journées, en minutes, pondérée par les viewers ; gap_from : depuis quand il est connu.
+create or replace function period_flows(d0 text, d1 text) returns jsonb
+language sql stable set search_path = public, pg_catalog as $$
+  with m as materialized (select x.d, x.a, x.b, x.viewers, x.switches, x.organic_switch_count, x.raid_switch_count, x.gap_min
+                          from daily_switches_rollup x where x.d >= d0 and x.d <= d1),
+  p as (select m.a, m.b, sum(m.viewers)::bigint as v, sum(m.switches)::bigint as s, sum(m.organic_switch_count)::bigint as o, sum(m.raid_switch_count)::bigint as r,
+               round((sum(m.gap_min * m.viewers) / nullif(sum(m.viewers) filter (where m.gap_min is not null), 0))::numeric, 1) as g
+        from m group by m.a, m.b)
+  select jsonb_build_object('from', (select min(d) from m), 'to', (select max(d) from m), 'days', (select count(distinct d) from m),
+    'gap_from', (select min(d) from m where gap_min is not null),
+    'flows', coalesce((select jsonb_agg(jsonb_build_array(p.a, p.b, p.v, p.s, p.o, p.r, p.g) order by p.v desc, p.a, p.b) from p), '[]'))
+$$;
+
+revoke all on function period_pairs(text, text) from public;
+grant execute on function period_pairs(text, text) to anon, authenticated, service_role;
+revoke all on function period_flows(text, text) from public;
+grant execute on function period_flows(text, text) to anon, authenticated, service_role;
+revoke all on function jour_entier(text, bigint) from public, anon, authenticated;
+grant execute on function jour_entier(text, bigint) to service_role;
+revoke all on function build_daily_hours(date) from public, anon, authenticated;
+grant execute on function build_daily_hours(date) to service_role;
+revoke all on function build_daily_airtime(date) from public, anon, authenticated;
+grant execute on function build_daily_airtime(date) to service_role;
+revoke all on function build_game_changes(date) from public, anon, authenticated;
+grant execute on function build_game_changes(date) to service_role;
+revoke all on function build_daily_moments(date) from public, anon, authenticated;
+grant execute on function build_daily_moments(date) to service_role;
+revoke all on function build_daily_ads(date) from public, anon, authenticated;
+grant execute on function build_daily_ads(date) to service_role;
+revoke all on function build_daily_talk(date) from public, anon, authenticated;
+grant execute on function build_daily_talk(date) to service_role;
+revoke all on function backfill_daily_talk() from public, anon, authenticated;
+grant execute on function backfill_daily_talk() to service_role;
+revoke all on function build_daily_crowd(date) from public, anon, authenticated;
+grant execute on function build_daily_crowd(date) to service_role;
+revoke all on function build_daily_returns(date) from public, anon, authenticated;
+grant execute on function build_daily_returns(date) to service_role;
+revoke all on function build_clip_scores() from public, anon, authenticated;
+grant execute on function build_clip_scores() to service_role;
+revoke all on function build_daily_clips(date) from public, anon, authenticated;
+grant execute on function build_daily_clips(date) to service_role;
+revoke all on function build_monthly_words() from public, anon, authenticated;
+grant execute on function build_monthly_words() to service_role;
+revoke all on function build_period_rollups(int, boolean) from public, anon, authenticated;
+grant execute on function build_period_rollups(int, boolean) to service_role;
+
+-- Rattrapage à l'exécution de ce script : l'ambiance et les types de messages des journées encore dans « words ».
+select backfill_daily_talk();
 
 -- Insertion d'événements de raid (Étape 2 : table raid_events séparée)
 -- 29/11/2026 : un raid déjà connu (même chaîne d'origine, même chaîne raidée, mêmes viewers) à moins de 5 s est ignoré. Chaque

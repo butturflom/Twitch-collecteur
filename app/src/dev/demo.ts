@@ -2,6 +2,8 @@
 // Remplace les données de la vue d'ensemble par un jeu fictif, pour travailler le design sans vraie base.
 // N'est jamais inclus dans le build (main.tsx ne l'importe que si import.meta.env.DEV).
 import { VITRINE } from "@/lib/mode-vitrine"
+import { PAS_DE, PAS_DIT, tranches, tranchesHeures } from "@/lib/periodes"
+import { dayLbl } from "@/lib/time"
 import type { PeriodInfo, ClipTabData, LiveRun, LiveToday, ChannelHistory, ChannelSticky, NetworkHistory, PeriodReach, LineSpec, RostersData, SettingsData, ChannelData, ChatData, FlowsData, GameData, OverlapData, OverviewData, StatusData, TopStreamerRow, InvestedCommunityRow, RaidExchanges, RaidPartner, RaidBilans, RaidBilanRow, RaidFactRows } from "@/legacy/bridge"
 
 declare global { interface Window { renderOverview?: (q: unknown) => void; renderChannel?: (q: unknown) => void; renderChat?: (q: unknown) => void; renderClip?: (q: unknown) => void; renderGame?: (q: unknown) => void; renderSettings?: () => void; renderOverlap?: (q: unknown) => void; renderFlows?: (q: unknown) => void; renderRosters?: (q: unknown) => void; channelHistory?: (c: string, days: number) => Promise<ChannelHistory | null>; periodReach?: (chans: string[], days: number) => Promise<PeriodReach | null>; networkHistory?: (days: number) => Promise<NetworkHistory | null>; statusOf?: () => StatusData; periodInfo?: () => PeriodInfo } }
@@ -33,16 +35,24 @@ const ALL: [string, string][] = CAT.map((x) => [x.c, x.color])
 const fmt = (n: number) => Math.round(n).toLocaleString("fr-FR")
 const MIN = 60000
 
-const spec = (series: LineSpec["series"], o: Partial<LineSpec> = {}): LineSpec => ({ series, unit: "", pct: false, yFloor: 0, gaps: [], height: 190, ...o })
-
-function series(seed: number, base: number, now: number): [number, number | null][] {
-  const pts: [number, number | null][] = []
-  for (let i = 240; i >= 0; i--) {
-    const t = now - i * MIN
-    const v = base * (1 + 0.35 * Math.sin(i / 17 + seed) + 0.15 * Math.sin(i / 5 + seed * 3)) + (i % 37 === 0 ? base * 1.6 : 0)
-    pts.push([t, i > 150 && i < 165 && seed === 2 ? null : Math.max(0, Math.round(v))])
+/** La période choisie, et l'axe que l'ancien code lui donne (stepAxis) ; l'historique fictif remonte à HISTO jours, comme en base. */
+const clePeriode = () => document.querySelector<HTMLButtonElement>("#period button.on")?.dataset.p ?? "today"
+const HISTO = 34, JOURS_DE: Record<string, number> = { today: 1, "7d": 7, "30d": 30, "90d": 90, all: 366 }
+function axeDemo(key = clePeriode()) {
+  const unite = PAS_DE[key] ?? "jour"
+  return { unite, T: unite === "heure" ? tranchesHeures(new Date().getHours() + 1, (i) => i) : tranches(unite, dayStr(Math.min(HISTO, (JOURS_DE[key] ?? 7) - 1)), dayStr(0)) }
+}
+/** Un graphique au pas de la période (stepSpec, legacy.js). heure, jour : ordre de grandeur d'une tranche d'une heure, ou d'une journée ;
+ *  note : ce que dit l'étiquette d'une valeur (n : journées de la tranche) ; vides : rangs sans valeur, en partant de la fin. */
+function auPas(S: { name: string; c?: string; color: string; heure: number; jour: number; note?: (v: number, n: number) => string }[], o: Partial<LineSpec> = {}, vides: number[] = []): LineSpec {
+  const { unite, T } = axeDemo(), n = (t: (typeof T)[number]) => (t.de ? Math.round((Date.parse(t.a) - Date.parse(t.de)) / 86400000) + 1 : 1)
+  return {
+    series: S.map((s, k) => {
+      const v = T.map((_, i) => (vides.includes(T.length - 1 - i) ? null : (unite === "heure" ? s.heure : s.jour) * (1 + 0.22 * Math.sin(i * 1.3 + k * 2) + 0.1 * Math.sin(i * 3.1 + k)) * (unite === "jour" && i === T.length - 1 ? 0.6 : 1)))
+      return { name: s.name, c: s.c ?? "", color: s.color, pts: v.map((x, i): [number, number | null] => [i, x]), notes: v.map((x, i) => (x == null ? "" : s.note?.(x, n(T[i])) ?? "")) }
+    }),
+    unit: "", pct: false, yFloor: 0, gaps: [], height: 190, pas: { unite, T: T.map((t) => ({ court: t.court, long: t.long, vide: "" })) }, ...o,
   }
-  return pts
 }
 
 // bandeau des raids ; ?demo&raidsbande=2 : deux raids (pas de défilement), =0 : aucun (pas de bandeau), =anciens : aucun aujourd'hui
@@ -100,6 +110,8 @@ function liveDemo(): OverviewData["now"] {
 // loin. &histo=non : pas de résumés, tout vient du détail.
 const DETAIL_DAYS = 3
 const demoRollups = (key: string) => key !== "today" && new URLSearchParams(location.search).get("histo") !== "non"
+/** Étiquette d'un bloc tiré des résumés : « » tant que l'historique fictif (HISTO jours) couvre la période. */
+const demoSince = (key: string) => ((JOURS_DE[key] ?? 7) > HISTO + 1 ? `depuis le ${new Date(Date.now() - HISTO * 86400000).toLocaleDateString("fr-FR", { day: "numeric", month: "short" })}` : "")
 
 // Activité de la période choisie et journée en cours. &activite=partiel : relevés détaillés plus courts encore, avec un trou d'écoute
 // (voir avec « 7 jours ») ; =sansapi : pas de viewers ; =vide : aucun relevé (comptes à 0, comme les envoie l'ancien code) ;
@@ -108,7 +120,7 @@ function activityDemo(): Pick<OverviewData, "activity" | "today"> {
   const m = new URLSearchParams(location.search).get("activite")
   const key = document.querySelector<HTMLButtonElement>("#period button.on")?.dataset.p ?? "today"
   const now = Date.now(), midnight = new Date().setHours(0, 0, 0, 0)
-  const asked = key === "today" ? 1 : key === "7d" ? 7 : key === "30d" ? 30 : null
+  const asked = key === "all" ? null : JOURS_DE[key] ?? null
   const short = demoRollups(key)
   const from = m === "partiel" ? (key === "today" ? midnight + 14 * 3600e3 : midnight - 86400000) : midnight - ((short ? DETAIL_DAYS : asked ?? 5) - 1) * 86400000
   const direct = new URLSearchParams(location.search).get("direct")
@@ -129,50 +141,42 @@ function chatZero(d: OverviewData): OverviewData {
   return {
     ...d,
     kpis: d.kpis.map((k) => ({ label: k.label, value: "0", hint: k.label.startsWith("Actifs dans") ? "" : k.hint })),
+    heures: d.heures?.map((h) => (m === "vide" ? { ...h, peak: null, msgs: null, actives: null, chans: null } : { ...h, msgs: 0, actives: 0, chans: 0 })),
+    deux: d.deux && { n: null, base: null, label: "" },
     channels: d.channels.map((ch) => ({ ...ch, uniq: 0, msgs: 0, ...(m === "vide" ? { peak: null, recent: null, wrote: null } : {}) })),
   }
 }
 
+/** « Aujourd'hui » heure par heure (hoursData, legacy.js) : les heures écoulées, le soir plus chargé que le matin. */
+function heuresDemo(): OverviewData["heures"] {
+  const n = new Date().getHours() + 1, poids = (h: number) => 0.25 + Math.max(0, Math.sin(((h - 6) / 24) * 2 * Math.PI)) + (h < 2 ? 0.6 : 0)
+  const T = tranchesHeures(n, (i) => i), total = T.reduce((s, _, i) => s + poids(i), 0)
+  return T.map((t, i) => ({ k: t.k, court: t.court, long: t.long, deaf: false, peak: Math.round(48300 * Math.min(1, 0.2 + poids(i) * 0.6)),
+    msgs: Math.round((246118 * poids(i)) / total), actives: Math.round((18432 * poids(i)) / total), chans: Math.min(FOLLOWED, 4 + (i % 7)) }))
+}
+
 function demo(): OverviewData {
-  const now = Date.now()
+  const key = clePeriode(), auj = key === "today", pas = axeDemo().unite
   const who = (c: string, color: string) => ({ c, color, img: "" })
-  const chart = (k: number) =>
-    spec(CH.map(([c, color], i) => ({ name: c, c, color, pts: series(i, k * (4 - i), now) })), {
-      unit: k > 50 ? " viewers" : " msg/min",
-      gaps: k > 50 ? [] : [[now - 100 * MIN, now - 82 * MIN]], // une période sans écoute, pour la voir
-    })
+  // les graphiques de Trafic, au pas de la période (volumeCharts, legacy.js)
+  const chart = (heure: number, jour: number, note: (v: number, n: number) => string) =>
+    auPas(CH.map(([c, color], i) => ({ name: c, c, color, heure: (heure * (4 - i)) / 4, jour: (jour * (4 - i)) / 4, note })), {}, auj ? [] : pas === "jour" ? [2] : [])
   return {
     ...activityDemo(),
     now: liveDemo(),
     kpis: [
       { label: "Viewers actifs uniques", value: "18 432", hint: "ont écrit au moins un message" },
       { label: "Actifs dans 2 chats ou plus", value: "3 271", hint: "17,7 % du total", part: 0.177 },
-      { label: "Messages", value: "246 118", hint: "au total", trendLabel: "courbe par heure", trend: [12, 18, 15, 22, 30, 41, 38, 52, 47, 61, 58, 72] },
+      { label: "Messages", value: "246 118", hint: "au total", trendLabel: `messages, ${PAS_DIT[pas]}`, trend: [12, 18, 15, 22, 30, 41, 38, 52, 47, 61, 58, 72] },
       { label: "Abonnements et subs offerts", value: "1 284", hint: "annoncés dans le chat" },
     ],
-    // ?demo&recoup=vide : bloc Recoupements sans données (état vide)
-    recoup: new URLSearchParams(location.search).get("recoup") === "vide"
-      ? { channels: 4, period: "today", pairMax: 25, pairMin: 10, pairs: [], flows: [], raid: null }
-      : {
-          channels: 4,
-          period: "today",
-          pairMax: 25,
-          pairMin: 10,
-          pairs: [
-            { a: who("perseide", "#d95926"), b: who("orbitale", "#3987e5"), n: 1304, share: 0.21, j: 0.14 },
-            { a: who("cassiope", "#199e70"), b: who("orbitale", "#3987e5"), n: 745, share: 0.13, j: 0.07 },
-            { a: who("novae", "#c98500"), b: who("perseide", "#d95926"), n: 290, share: 0.11, j: 0.06 },
-          ],
-          flows: [
-            { from: who("perseide", "#d95926"), to: who("orbitale", "#3987e5"), n: 612, gap: "8 min" },
-            { from: who("orbitale", "#3987e5"), to: who("perseide", "#d95926"), n: 540, gap: "11 min" },
-            { from: who("cassiope", "#199e70"), to: who("novae", "#c98500"), n: 310, gap: "25 min" },
-          ],
-          raid: { from: { ...who("ganymede", "#d55181"), name: "Ganymede" }, to: who("orbitale", "#3987e5"), n: 4120, ago: "2 h 05", when: demoWhen(Date.now() - 125 * MIN) },
-        },
     raids: tickerDemo(),
     // abonnements des résumés quotidiens (7 jours, 30 jours, Tout)
     roll: { subs: 8420, dates: "des résumés quotidiens" },
+    heures: auj ? heuresDemo() : null,
+    // « Actifs dans 2 chats ou plus » des résumés ; &histo=non : pas de résumés
+    deux: demoRollups(key) ? { n: 3271, base: 19870, label: key === "7d" ? "" : "depuis le " + dayLbl(Date.now() - 20 * 86400000).replace(/^\S+ /, "") } : null,
+    volLabel: "",
     channels: [
       { ...who("orbitale", "#3987e5"), langs: ["fr"], live: true, game: "Astro Tactique", title: "Astro Tactique avec la commu", viewers: 14520, uniq: 6210, peak: 16204, msgs: 98432, recent: 412.6, wrote: 0.214 },
       { ...who("perseide", "#d95926"), langs: ["fr"], live: true, game: "Discussion", title: "On parle de tout", viewers: 6230, uniq: 4120, peak: 8300, msgs: 71204, recent: 288.2, wrote: 0.383 },
@@ -203,8 +207,8 @@ function demo(): OverviewData {
         { ...who("cassiope", "#199e70"), limited: "", ban: 1, to: 9, clr: 0, del: 20, rate: null, drate: null },
       ],
     },
-    msgChart: chart(30),
-    viewerChart: chart(3000),
+    msgChart: chart(3200, 61000, (v, n) => (n > 1 ? `${fmt(v * n)} au total` : "")),
+    viewerChart: chart(12600, 12100, (v) => `jusqu’à ${fmt(v * 1.3)}`),
     chartOf: { shown: 4, total: FOLLOWED },
     // croissance des followers : novae a une petite base (60 followers au départ, +179 000 % sans le seuil) et doit afficher « — »
     topStreamers: [
@@ -297,20 +301,6 @@ function livesDemo(c: string): LiveRun[] | null {
   return [...same, ...past]
 }
 
-/** Par chaîne : une série par minute pendant les lives donnés, coupée entre deux lives et pendant « sourd » (écoute arrêtée). */
-function serieLives(lives: LiveRun[], base: number, bruit: number, sourd: [number, number][] = []): [number, number | null][] {
-  const pts: [number, number | null][] = []
-  for (const l of [...lives].sort((a, b) => a.s - b.s)) {
-    for (let t = l.s, i = 0; t <= l.e; t += MIN, i++) {
-      if (sourd.some(([a, b]) => t >= a && t < b)) { pts.push([t, null]); continue }
-      const entree = Math.min(1, 0.35 + i / 24), vague = 1 + 0.09 * Math.sin(i / 41) + bruit * (0.3 * Math.sin(i / 7) * Math.sin(i / 2.3) + (i % 37 === 20 ? 0.8 : 0))
-      pts.push([t, Math.max(0, Math.round(base * entree * vague))])
-    }
-    pts.push([l.e + MIN, null])
-  }
-  return pts
-}
-
 function channelDemo(c: string): ChannelData {
   const cat = catOf(c), color = cat.color
   const f = echelle = cat.avg / 13900 // échelle de la chaîne par rapport à orbitale, dont les chiffres ci-dessous sont la référence
@@ -318,6 +308,8 @@ function channelDemo(c: string): ChannelData {
   const day = liveDayDemo(liveParam() ?? (cat.v != null ? "encours" : "termine"))
   const live = !!day.today[0]?.ongoing
   const inLive = window.periodInfo?.().key === "today"
+  // résumés (hors « Aujourd'hui », &histo=non) : communs « le même jour », trajets et jeux sur toute la période
+  const key = clePeriode(), roll = demoRollups(key), nJours = Math.min(HISTO, (JOURS_DE[key] ?? 7) - 1)
   const who = (x: string, col: string) => ({ c: x, color: col, img: "" })
   // voisines : les chaînes du même groupe de la Carte d'abord
   const near = CAT.filter((x) => x.c !== c).sort((a, b) => Number(b.grp === cat.grp) - Number(a.grp === cat.grp))
@@ -327,9 +319,6 @@ function channelDemo(c: string): ChannelData {
   // rang dans « Communautés investies » : &rang=non (chaîne non classée)
   const rang = new URLSearchParams(location.search).get("rang")
   const rank = rang === "non" ? "non classée : moins de 10 minutes de live, moins de 50 viewers en moyenne" : "3e sur 42 chaînes classées"
-  // courbes : pendant les lives du jour, ou ceux des derniers jours sur une période plus longue ; 12 minutes d'écoute manquées
-  const passes = inLive ? [] : [1, 2].map((k) => runDemo(new Date().setHours(18, 6 + 9 * k, 0, 0) - k * 86400000, 190 + 20 * k))
-  const lives = [...day.today, ...passes], sourd: [number, number][] = lives[0]?.dur ? [[lives[0].s + 70 * MIN, lives[0].s + 82 * MIN]] : []
   return {
     ch: { ...who(c, color), langs: ["fr"], live, game: live ? cat.game : "", title: live ? `${cat.game} avec la commu, on vise le sommet` : "", viewers: live ? cat.v : null, since: live ? "18h02" : "" },
     list: CAT.map((x) => ({ ...who(x.c, x.color), live: x.v != null })),
@@ -343,8 +332,8 @@ function channelDemo(c: string): ChannelData {
     ],
     more: [
       { label: "Interactions", value: "12 %", hint: "55 % de réactions · détail dans Chat", src: "textes" as const },
-      { label: "Viewers actifs fidèles", value: "38 %", hint: "revenus sur 2 jours ou plus", src: "pres" as const },
-      { label: "Messages du top 10 %", value: "47 %", hint: "concentration du chat", src: "pres" as const },
+      { label: "Reviennent le lendemain", value: "38 %", hint: "part des viewers actifs d’une journée qui réécrivent sur la chaîne le lendemain", ...(roll ? { depuis: "" } : { src: "pres" as const }) },
+      { label: "Messages du top 10 %", value: "47 %", hint: "messages écrits par les 10 % qui écrivent le plus, chaque jour", ...(roll ? { depuis: "" } : { src: "pres" as const }) },
       { label: "Premiers messages", value: "812", hint: "nouveaux venus dans le chat" },
       { label: "Abonnements", value: "642", hint: "dont 230 offerts" },
       { label: "Bits", value: fmt(48200 * f) },
@@ -354,15 +343,11 @@ function channelDemo(c: string): ChannelData {
       { label: "Pub déclarée", value: "Non", hint: "mode lent 3 s" },
     ],
     hasApi: reco !== "sansapi",
-    talk: talkDemo,
-    switches: [
-      { when: demoStamp(now - 4 * 3600e3), from: "Astro Tactique", to: "Discussion", vB: Math.round(14800 * f), vA: Math.round(12100 * f), mB: 58.2, mA: 71.4 },
-      { when: demoStamp(now - 6 * 3600e3), from: "Discussion", to: "Astro Tactique", vB: Math.round(9200 * f), vA: null, mB: 44.1, mA: null },
-    ],
     // &also=petit : petite chaîne (6 viewers actifs), un viewer sur 6 = 17 % : le pourcentage ne doit pas s'afficher
     ...(new URLSearchParams(location.search).get("also") === "petit"
       ? { alsoBase: 6, also: near.slice(0, 3).map((x, k) => ({ ...who(x.c, x.color), share: [2 / 6, 1 / 6, 1 / 6][k], n: [2, 1, 1][k] })) }
-      : { alsoBase: Math.round(6210 * f), also: near.slice(0, 8).map((x, k) => { const share = [0.21, 0.13, 0.12, 0.102, 0.064, 0.05, 0.031, 0.012][k]; return { ...who(x.c, x.color), share, n: Math.round(6210 * f * share) } }) }),
+      : { alsoBase: Math.round(6210 * f) * (roll ? nJours : 1), also: near.slice(0, 8).map((x, k) => { const share = [0.21, 0.13, 0.12, 0.102, 0.064, 0.05, 0.031, 0.012][k], n = Math.round(6210 * f * share); return { ...who(x.c, x.color), share, n: n * (roll ? nJours : 1), perDay: roll ? n : undefined } }) }),
+    ...(roll ? { alsoDays: nJours, alsoLabel: "", gamesLabel: "", raidsLabel: "", hourLabel: "" } : {}),
     games: [{ g: "Astro Tactique", hours: 21.5 }, { g: "Discussion", hours: 8.2 }, { g: "Arène Stellaire", hours: 3.1 }],
     raids: reco === "vide" ? [] : live && reco !== "peu" && reco !== "sansapi" ? [
       { to: who(near[0].c, near[0].color), name: near[0].c, live: near[0].v != null, score: 87, viewers: Math.round(1304 * f), share: 21, organicAB: Math.round(612 * f) },
@@ -370,11 +355,25 @@ function channelDemo(c: string): ChannelData {
       { to: who(near[2].c, near[2].color), name: near[2].c, live: near[2].v != null, score: 42, viewers: Math.round(310 * f), share: 5, organicAB: Math.round(92 * f) },
     ] : null,
     raidsKey: "demo",
-    hourDays: inLive ? 0 : 7,
-    msgChart: spec([{ name: c, c, color, pts: serieLives(lives, 240 * f, 1, sourd) }].filter((x) => x.pts.length), { unit: " msg/min", gaps: sourd }),
-    viewerChart: spec([{ name: c, c, color, pts: serieLives(lives, 12600 * f, 0.08) }].filter((x) => x.pts.length), { unit: " viewers" }),
+    hourDays: inLive ? 0 : nJours,
+    bars: barsDemo(f, cat.avg, inLive ? new Date().getHours() + 1 : 0),
+    hist: {
+      pas: inLive ? "jour" : PAS_DE[key] ?? "jour", days: inLive ? 6 : (JOURS_DE[key] ?? 7) - 1, d0: dayStr(inLive ? 6 : (JOURS_DE[key] ?? 7) - 1), auj: inLive,
+      dit: inLive || key === "7d" ? "les 7 derniers jours" : key === "all" ? "depuis le début du suivi" : `les ${JOURS_DE[key] ?? 7} derniers jours`,
+      jours: [{ d: dayStr(0), chatters: Math.round(2900 * f), msgs: Math.round(30000 * f), peak: Math.round(15800 * f), snaps: 120, vsum: Math.round(cat.avg * 120) }],
+      passes: null,
+    },
+    msgChart: auPas([{ name: c, c, color, heure: 14400 * f, jour: 98432 * f, note: (v, n) => (n > 1 ? `${fmt(v * n)} au total` : "") }], { unit: " messages" }, inLive ? [] : [2]),
+    viewerChart: auPas([{ name: c, c, color, heure: 12600 * f, jour: 12100 * f, note: (v) => `jusqu’à ${fmt(v * 1.3)}` }], { unit: " viewers" }, inLive ? [] : [2]),
     hourChart: { items: hours, color, unit: inLive ? " messages" : " messages par jour" },
   }
+}
+
+/** Mini-barres des indicateurs de Par chaîne, au pas de la période (chanBars, legacy.js). heures : rang de l'heure en cours + 1 sur « Aujourd'hui ». */
+function barsDemo(f: number, avg: number, heures: number): ChannelData["bars"] {
+  const { T } = axeDemo(), n = heures || T.length
+  const col = (i: number, v: number) => ({ d: T[i]?.de || String(i), nom: T[i]?.long ?? "", v: Math.round(v * (1 + 0.2 * Math.sin(i * 1.7))), today: i === n - 1 && (!!heures || T[i]?.de === dayStr(0)) })
+  return { pics: Array.from({ length: n }, (_, i) => col(i, avg * 1.15)), actifs: Array.from({ length: n }, (_, i) => col(i, heures ? 300 * f : 2700 * f)) }
 }
 
 // « Échanges de raids » (Par chaîne). &echanges=vide (aucun pour la chaîne), =base (aucun raid lu), =recus ou =envoyes (un seul sens),
@@ -468,13 +467,6 @@ async function raidFactRowsDemo(): Promise<RaidFactRows> {
   return { state: "ok", lo, hi, rows: m === "ecartes" ? rows.filter((x) => !x.readable || x.from === "ganymede") : rows, truncated: false }
 }
 
-const talkDemo: ChannelData["talk"] = {
-  sorted: 58710, analysed: 61204,
-  parts: ([["re", "Réactions", "emote seule, « mdr », « GG »…", "#d95926", 0.38], ["va", "Vagues", "même message repris en chœur", "#e66767", 0.11], ["ad", "Vers le streamer", "questions, tutoiement, @", "#3987e5", 0.12], ["co", "Entre viewers", "réponses entre viewers", "#9085e9", 0.06], ["cm", "Commentaires", "4 mots ou plus", "#199e70", 0.17], ["ct", "Courts", "sans signal clair", "#6b6b75", 0.16]] as [string, string, string, string, number][])
-    .map(([key, label, desc, color, share]) => ({ key, label, desc, color, share })),
-  moods: [{ key: "rire", label: "Rire", share: 0.142 }, { key: "hype", label: "Hype", share: 0.087 }, { key: "negatif", label: "Négatif", share: 0.031 }, { key: "question", label: "Questions", share: 0.064 }],
-}
-
 // Onglet Chat (?demo=chat, &chaine=<login> pour l'ouvrir sur une chaîne) : douze chats fictifs, et « Toutes les chaînes » qui en est la somme.
 // &messages=vide : aucun message analysé ; sanstri : messages pas encore triés par type ; sansapi : API Twitch non configurée ; deux : deux
 // chaînes seulement ; aucune : aucune chaîne suivie ; longs : emotes et mots à rallonge.
@@ -508,7 +500,6 @@ const KIND_LINES: [string, string][] = [["Réactions", "#d95926"], ["Interaction
 
 function chatDemo(sel: string): ChatData {
   const m = new URLSearchParams(location.search).get("messages")
-  const now = Date.now()
   const who = (x: Chaine) => ({ c: x.c, color: x.color, img: "" })
   const suivies = m === "aucune" ? [] : m === "deux" ? CAT.slice(0, 2) : CAT
   const all = sel === "*" || !suivies.some((x) => x.c === sel), vus = all ? suivies : [catOf(sel)]
@@ -524,12 +515,18 @@ function chatDemo(sel: string): ChatData {
   const mood = (i: number) => (n ? moyenne((c) => CHATS[c][7 + i]) : null)
   const top = (liste: [string, number][], quoi: string, combien: number) => (!n ? [] : liste.map(([k, p]) => ({ k: m === "longs" ? `${k}VraimentTresTresLongJusquauBout` : k, v: Math.round(vus.reduce((s, x) => s + p * (0.5 + tirage(x.c, quoi + k)) * CHATS[x.c][0], 0)) }))
     .sort((a, b) => b.v - a.v).slice(0, combien))
-  // une valeur par tranche de 10 minutes, depuis 8 heures ; sur une seule chaîne, quarante minutes sans assez de messages
-  const serie = (graine: number, base: number | null): [number, number | null][] => (!base ? [] : Array.from({ length: 57 }, (_, i) => {
-    const t = (Math.floor(now / 600000) - 56 + i) * 600000, k = graine + (all ? 0 : vus[0].c.length)
-    const v = base * 100 * (1 + 0.14 * Math.sin(i / (4 + (k % 5)) + k * 1.7) + 0.1 * (tirage(`${i}`, `serie${k}`) - 0.5) + (graine === 1 && i === 38 ? 1.1 : 0))
-    return [t, !all && i > 21 && i < 26 ? null : v]
-  }))
+  // au pas de la période (chatSteps, legacy.js) ; aujourd'hui sur une seule chaîne, une heure sans assez de messages et une sans écoute
+  const courbes = (S: [string, string][], base: (k: number) => number | null, o: Partial<LineSpec> = {}): LineSpec => {
+    const { unite, T } = axeDemo(), h = unite === "heure"
+    return {
+      series: !n ? [] : S.map(([name, color], k) => ({ name, c: "", color, pts: T.map((_, i): [number, number | null] => [i, h && !all && (i === 1 || i === 3) ? null : base(k)! * 100 * (1 + 0.14 * Math.sin(i * 1.3 + k * 1.7) + 0.1 * (tirage(`${i}`, `serie${k}${vus[0]?.c}`) - 0.5))]) })),
+      unit: "", pct: true, yFloor: 10, gaps: [], height: 190,
+      pas: { unite, T: T.map((t, i) => ({ court: t.court, long: t.long, vide: h && !all && i === 1 ? "pas d’écoute" : "", encours: i === T.length - 1 && (h || unite === "jour") })) }, ...o,
+    }
+  }
+  // au-delà de l'historique fictif, les plages des résumés se disent
+  const cle = clePeriode(), long = cle === "90d" || cle === "all", jour = (back: number) => new Date(dayStr(back) + "T12:00:00").toLocaleDateString("fr-FR", { day: "numeric", month: "short" })
+  const depuis = (ajour: number) => (cle !== "today" && JOURS_DE[cle] > ajour ? `depuis le ${jour(ajour)}` : "")
   const lignes = all && n > 0 && vus.length > 1 ? vus : null
   const limite = (c: string) => LIMITES[c] ?? ""
   return {
@@ -542,13 +539,15 @@ function chatDemo(sel: string): ChatData {
     moodRows: lignes ? lignes.map((x) => ({ ...who(x), n: CHATS[x.c][0], moods: CHATS[x.c].slice(7), emote: [...EMOTES].sort((a, b) => b[1] * (0.5 + tirage(x.c, "emote" + b[0])) - a[1] * (0.5 + tirage(x.c, "emote" + a[0])))[0][0] })).sort((a, b) => b.n - a.n) : null,
     emotes: top(EMOTES, "emote", 15).map((x) => ({ ...x, share: x.v / n })),
     words: top(MOTS, "mot", 20),
-    moodChart: spec(MOODS.map(([name, c], k) => ({ name, c: "", color: c, pts: serie(k, mood(k)) })), { pct: true, yFloor: 10 }),
-    kindChart: trie ? spec(KIND_LINES.map(([name, c], k) => ({ name, c: "", color: c, pts: serie(k + 4, [part("re") + part("va"), part("ad") + part("co"), part("cm")][k]) })), { pct: true, yFloor: 10, height: 170 }) : null,
+    moodChart: courbes(MOODS, mood),
+    kindChart: trie ? courbes(KIND_LINES, (k) => [part("re") + part("va"), part("ad") + part("co"), part("cm")][k], { height: 170 }) : null,
+    talkDepuis: depuis(HISTO), wordsDepuis: cle === "90d" ? `du 1er ${jour(HISTO).replace(/^\d+ /, "")} au ${jour(0)}` : depuis(HISTO),
+    partDepuis: cle === "today" ? undefined : depuis(HISTO), brandDepuis: cle === "today" ? undefined : depuis(2),
     // onglet « Participation » : toujours toutes les chaînes affichées
     part: m === "sansapi" ? null : !n ? [] : [...suivies].sort((a, b) => b.avg - a.avg).map((x) => { const t = types(x.c); return { ...who(x), limited: limite(x.c), ...participe(x), react: t.re + t.va, inter: t.ad + t.co } }),
     brand: m === "sansapi" ? null : !n || m === "deux" ? [] : PUBS.map(([c, dm, dp]) => { const x = catOf(c), p = participe(x); return { ...who(x), with: { msgK: p.msgK * dm, perMin: p.perMin * dp }, without: { msgK: p.msgK, perMin: p.perMin } } }),
     brandWide: true,
-    mod: !n ? null : { noDel: false, rows: suivies.map((x) => {
+    mod: !n ? null : { noDel: false, depuis: cle === "today" ? undefined : depuis(HISTO), delDepuis: long ? `depuis le ${jour(12)}` : "", rows: suivies.map((x) => {
       const M = CHATS[x.c][0], ban = Math.round((M / 14000) * (0.4 + tirage(x.c, "ban"))), to = Math.round((M / 950) * (0.4 + tirage(x.c, "to"))), del = Math.round((M / 420) * (0.4 + tirage(x.c, "del")))
       return { ...who(x), limited: limite(x.c), ban, to, clr: tirage(x.c, "clr") > 0.7 ? 1 : 0, del, rate: ((ban + to) / M) * 1000, drate: (del / M) * 1000 }
     }).sort((a, b) => b.rate - a.rate) },
@@ -583,8 +582,10 @@ function clipDemo(sel: string): ClipTabData {
   const who = (x: Chaine) => ({ c: x.c, color: x.color, img: "" })
   const normale = (x: Chaine) => Math.max(8, Math.round((participe(x).msgK * x.avg) / 1000))
   const jeu = (g: string) => (long ? `${g} : l’extension de la comète perdue, édition intégrale` : g)
+  // sur une période, les moments et leurs clips se répartissent sur les journées passées
+  const cle = clePeriode(), rollups = demoRollups(cle), recul = (k: string) => Math.floor(melange(k) * Math.min(HISTO, (JOURS_DE[cle] ?? 7) - 1)) * 86400000
   const pics = (x: Chaine): ClipTabData["moments"] => Array.from({ length: 2 + Math.floor(6 * melange(x.c + "nb")) }, (_, i) => {
-    const L = 2 + Math.floor(6 * melange(x.c + "nb")), r = (q: string) => melange(x.c + q + i), t = instant(0.45 + (0.52 * (i + 0.2 + 0.6 * r("t"))) / L), n = normale(x), msg = Math.round((2.5 + 4.9 * r("s") ** 2.6) * n)
+    const L = 2 + Math.floor(6 * melange(x.c + "nb")), r = (q: string) => melange(x.c + q + i), t = instant(0.45 + (0.52 * (i + 0.2 + 0.6 * r("t"))) / L) - recul(x.c + "jour" + i), n = normale(x), msg = Math.round((2.5 + 4.9 * r("s") ** 2.6) * n)
     return {
       ...who(x), t, when: demoStamp(t), game: jeu(x.game || JEUX_CLIP[Math.floor(3 * r("j"))]), m: msg, score: msg / n, wave: 0.14 + 0.52 * r("w"), mood: r("a") > 0.3 ? ["Hype", "Rire", "Négatif", "Questions"][Math.floor(4 * r("b"))] : "",
       emote: EMOTES[Math.floor(EMOTES.length * r("e"))][0] + (long ? "VraimentTresTresLong" : ""), vod: r("v") > 0.1 ? "https://www.twitch.tv/videos/demo" : "",
@@ -608,7 +609,10 @@ function clipDemo(sel: string): ClipTabData {
   return {
     all, ch: all ? null : { ...channelDemo(sel).ch }, list: suivies.map((x) => ({ ...who(x), live: x.v != null })),
     moments: m === "deux" ? moments.filter((r) => r.game !== "Hors ligne").slice(0, 2) : moments,
+    momentsSince: rollups ? demoSince(cle) : undefined,
     clips: !clips.length ? null : {
+      // sur 90 jours et Tout, les résumés complètent les clips gardés 30 jours
+      ...(rollups && (cle === "90d" || cle === "all") ? { since: demoSince(cle), archived: true } : null),
       total: clips.length, exact: clips.filter((k) => k.exact).length, comparable: S.length, hitRate: S.length ? S.filter((x) => x >= 2.5).length / S.length : null,
       medianScore: S.length ? (S.length % 2 ? S[milieu] : (S[milieu - 1] + S[milieu]) / 2) : null, rows: vusParLeChat.sort((a, b) => b.views - a.views).slice(0, 12),
     },
@@ -644,20 +648,25 @@ function gameDemo(): GameData {
   const taille = (i: number) => (m === "muet" ? 0 : m === "deux" ? (i ? 2547 : 185) : JEUX[i][4])
   const top = garde.filter((i) => taille(i)).slice(0, 8)
   const n = (a: number, b: number) => (m === "deux" ? 167 : COMMUNS.find(([x, y]) => (x === a && y === b) || (x === b && y === a))?.[2] ?? 0)
+  const cle = clePeriode(), res = demoRollups(cle), depuis = res ? demoSince(cle) : undefined
+  // grille des résumés : des moyennes par jour (journées terminées)
+  const jours = res ? Math.min(HISTO, (JOURS_DE[cle] ?? 7) - 1) : 1, parJour = (x: number) => (res ? (x / jours >= 10 ? Math.round(x / jours) : Math.round((x / jours) * 10) / 10) : x)
   return {
-    hasApi: true,
+    hasApi: true, byDay: res, since: depuis, peopleSince: depuis, switchSince: depuis, matrixByDay: res, matrixSince: depuis,
     games: garde.map((i) => {
       const [, chans, air, avgV, , total] = JEUX[i], users = taille(i), msgs = users ? (m === "deux" ? Math.round(users * 11.8) : total) : 0
-      return { g: nom(i), chans: (m === "longs" && !i ? Array.from({ length: 30 }, (_, k) => k) : m === "deux" ? (i ? [6, 3] : [6]) : chans).map(qui), air, avgV, users, msgs, perUser: users ? msgs / users : null }
+      // sur une période, les personnes différentes ne s'additionnent pas : le « par jour » reste celui d'une journée
+      return { g: nom(i), chans: (m === "longs" && !i ? Array.from({ length: 30 }, (_, k) => k) : m === "deux" ? (i ? [6, 3] : [6]) : chans).map(qui), air, avgV, users, msgs, perUser: users ? (res ? msgs / users / 1.4 : msgs / users) : null }
     }),
     switchGames: m === "deux" || m === "muet" ? [] : PASSAGES.map(([i, k, dv, dm]) => ({ g: nom(i), n: k, dv, dm })),
-    matrix: top.length < 2 ? null : { rows: top.map((a) => ({ k: nom(a), size: taille(a), who: null, cells: top.map((b) => (a === b ? null : { r: n(a, b) / taille(a), n: n(a, b) })) })) },
+    matrix: top.length < 2 ? null : { rows: top.map((a) => ({ k: nom(a), size: parJour(taille(a)), who: null, cells: top.map((b) => (a === b ? null : { r: n(a, b) / taille(a), n: parJour(n(a, b)) })) })) },
   }
 }
 
 // Onglet Audiences (?demo=audiences ; ?demo=overlap et ?demo=flows y mènent aussi) : huit chaînes, chiffres fictifs.
 // &aud=vide : aucune donnée ; &aud=calme : aucun trajet aujourd'hui ; &beaucoup : 30 chaînes dans « Chaîne par chaîne » ;
-// &byday=N journées passées (4 par défaut, 0 : aucune encore), &byday=non : base pas à jour.
+// &byday=N journées passées (4 par défaut, 0 : aucune encore), &byday=non : base pas à jour. Sur 7 jours et plus (sauf &histo=non),
+// comme avec la base : viewers communs d'un même jour, répartition et filtres en moyenne par jour, trajets additionnés par journée.
 const AUD: [string, string][] = ALL // mêmes douze chaînes que la Carte et Par chaîne, dans le même ordre (indices du catalogue)
 const audWho = (i: number) => ({ c: AUD[i][0], color: AUD[i][1], img: "" })
 const audParam = () => new URLSearchParams(location.search).get("aud")
@@ -681,6 +690,7 @@ function overlapDemo(): OverlapData {
     const [x, y] = ACTIVES[a] <= ACTIVES[b] ? [a, b] : [b, a]
     return { a: audWho(x), b: audWho(y), n: shared(a, b), share: share(x, y), j: shared(a, b) / (ACTIVES[a] + ACTIVES[b] - shared(a, b)) }
   }).sort((p, q) => q.j - p.j).slice(0, 7).sort((p, q) => q.share - p.share || q.n - p.n)
+  const jj = journeesDemo()
   const d: OverlapData = {
     filter: overlapFilter,
     filters: [["all", "Tous"], ["multi", "Sur 2 chaînes ou plus"], ["move", "Ont changé de stream"], ["often", "Souvent (3 fois ou plus)"]].map(([key, label]) => ({ key, label, tip: "", count: counts[key] })),
@@ -689,11 +699,30 @@ function overlapDemo(): OverlapData {
     matrix: { rows: top.map((a) => ({ k: AUD[a][0], size: sizes[a], who: audWho(a), cells: top.map((b) => (a === b ? null : { r: share(a, b), n: shared(a, b) })) })) },
     chans: AUD.length,
     pairs,
-    // comme legacy.js (renderOverlap) : chaînes affichées, jour en cours, seuils des paires et bandeau des raids (&raidsbande=…)
-    ctx: { channels: AUD.map((_, i) => audWho(i)), todayD: dayStr(0), pairMax: 25, pairMin: 10, raids: tickerDemo(), since: dayStr(1) },
+    // comme legacy.js (renderOverlap) : bandeau des raids (&raidsbande=…) et première journée montrée
+    ctx: { raids: tickerDemo(), since: jj ? dayStr(jj.n) : dayStr(1) },
+  }
+  if (jj) {
+    // mêmes ordres de grandeur que le détail, en moyennes par jour ; la répartition garde les totaux des journées (les parts)
+    const x = (v: number) => v * jj.n
+    d.jours = { label: jj.label }
+    d.spreadJours = { total: d.spread.total, one: d.spread.one, two: d.spread.two, more: d.spread.more, label: jj.label }
+    d.spread = { ...d.spread, total: x(d.spread.total), one: x(d.spread.one), two: x(d.spread.two), more: x(d.spread.more), single: x(d.spread.single), talk3: x(d.spread.talk3), talk3one: x(d.spread.talk3one) }
+    d.filtersLabel = jj.label
+    d.pairs = d.pairs.map((p) => ({ ...p, n: p.n / 4 }))
+    d.matrix = { rows: d.matrix.rows.map((r) => ({ ...r, cells: r.cells.map((c) => c && { ...c, n: c.n / 4 }) })) }
   }
   if (audParam() !== "vide") return d
   return { ...d, filters: d.filters.map((x) => ({ ...x, count: 0 })), spread: { ...d.spread, total: 0, one: 0, two: 0, more: 0, single: 0, talk3: 0, talk3one: 0 }, matrix: { rows: [] }, chans: 0, pairs: [] }
+}
+
+/** 7 jours et plus avec la base (sauf &histo=non) : journées terminées de la période, et leur étiquette quand l'historique fictif
+ *  (HISTO) commence après elle. null : « Aujourd'hui ». */
+function journeesDemo() {
+  const key = clePeriode()
+  if (!demoRollups(key)) return null
+  const voulu = (JOURS_DE[key] ?? 7) - 1
+  return { n: Math.min(voulu, HISTO), label: voulu > HISTO ? `depuis le ${new Date(Date.now() - HISTO * 86400000).toLocaleDateString("fr-FR", { day: "numeric", month: "short" })}` : "" }
 }
 
 const dayStr = (back: number) => {
@@ -730,6 +759,16 @@ function flowsDemo(): FlowsData {
       const i = AUD.findIndex(([c]) => c === de?.toLowerCase())
       return { when: demoStamp(Date.now() - min * MIN), from: de ? { ...(i < 0 ? { c: de.toLowerCase(), color: "#8a8a93", img: "" } : audWho(i)), name: de } : null, to: audWho(a), n }
     }),
+  }
+  const jj = journeesDemo()
+  if (jj) {
+    const x = (v: number) => v * jj.n
+    d.jours = { dates: `du ${new Date(Date.now() - jj.n * 86400000).toLocaleDateString("fr-FR")} au ${new Date(Date.now() - 86400000).toLocaleDateString("fr-FR")}`, label: jj.label, gapLabel: jj.label, partLabel: jj.label }
+    d.uniques = { label: jj.label }
+    d.total = x(d.total)
+    d.flows = d.flows.map((f) => ({ ...f, n: x(f.n), passages: Math.round(x(f.n) * 1.3) }))
+    d.rows = d.rows.map((r) => ({ ...r, in: x(r.in), out: x(r.out), net: x(r.net) }))
+    if (clePeriode() === "90d" || clePeriode() === "all") d.raidsDepuis = ""
   }
   if (audParam() !== "vide") return d
   return { ...d, total: 0, routes: 0, medianGap: "", actives: 0, move: 0, often: 0, swStart: "", raidCount: 0, raidViewers: 0, flows: [], rows: [], top: [], today: { d: dayStr(0), routes: [] }, raids: [] }
@@ -834,7 +873,19 @@ function rostersDemo(): RostersData {
   const range = (a: number, b: number) => Array.from({ length: b - a }, (_, i) => "v" + (a + i))
   const U = [range(0, 4000), range(3000, 7000), range(6500, 10000), [...range(0, 500), ...range(9500, 11000)],
     range(20000, 21500), [...range(21000, 21300), ...range(22000, 22020)], [...range(30000, 30600), ...range(0, 6)]]
-  return { chans: ROSTER_CHANS.map((c, i) => ({ c, color: catOf(c).color, img: "", users: new Set(U[i]), msgs: U[i].length * (3 + (i % 4)) })) }
+  const key = clePeriode(), auj = key === "today", span = demoRollups(key) ? (key === "all" ? 366 : (JOURS_DE[key] ?? 7) - 1) : 0
+  const noms = ROSTER_CHANS, communs = (i: number, j: number) => { const s = new Set(U[i]); return U[j].filter((u) => s.has(u)).length }
+  return {
+    span, today: auj,
+    proches: span ? {
+      top: noms.map((c, i) => ({ c, n: U[i].length })).sort((a, b) => b.n - a.n).map((x) => x.c), label: "",
+      duos: noms.flatMap((a, i) => noms.slice(i + 1).map((b, k) => ({ a, b, n: communs(i, i + 1 + k) / 8 }))).filter((p) => p.n > 0).sort((x, y) => y.n - x.n).slice(0, 5),
+    } : null,
+    chans: ROSTER_CHANS.map((c, i) => {
+      const msgs = U[i].length * (3 + (i % 4))
+      return { c, color: catOf(c).color, img: "", users: new Set(U[i]), msgs, msgsLong: span ? msgs * Math.min(span, HISTO) : null, ...(auj ? { avg: catOf(c).avg, peak: Math.round(catOf(c).avg * 1.2) } : {}) }
+    }),
+  }
 }
 
 // Rosters de démo (2.5.0), posés dans ce navigateur au premier passage sur ?demo=rosters (&exemples=non : aucun, pour voir l'état
@@ -1065,7 +1116,7 @@ export function installDemo() {
     }
     // &histo=non : base pas à jour ; &histo=1 : une seule journée agrégée
     const histo = () => new URLSearchParams(location.search).get("histo")
-    window.channelHistory = async (c, days) => (histo() === "non" ? null : historyDemo(c, histo() === "1" ? 1 : days))
+    window.channelHistory = async (c, days) => (histo() === "non" ? null : historyDemo(c, histo() === "1" ? 1 : days > 90 ? HISTO : days))
     window.channelLives = async (c) => livesDemo(c)
     window.periodReach = async (chans, days) => {
       if (histo() === "non") return null
@@ -1112,47 +1163,19 @@ export function installDemo() {
       return { chans: list.map((x) => ({ c: x, added: 0 })), rows: Array.from({ length: days }, (_, i) => i + 1).flatMap((n) => list.map((x) => ({ d: dayStr(n), c: x, listened_s: Math.round(86400 * (trous[n] ?? 1)) }))) }
     }
     window.networkHistory = async (days) => (histo() === "non" ? null : networkDemo(days))
-    // participation sur les jours terminés : sommes reconstruites pour que les formules retrouvent les chiffres de la démo (d.part) ;
-    // les « actifs de la période » viennent de reachDemo (period_reach), donc ne retombent pas sur ceux du détail brut.
-    // Comme en base, la participation commence après le début de la fenêtre : 3 journées terminées au plus (&histo=1 : une seule)
-    window.participationRange = async (d0, avant) => {
-      if (histo() === "non") return null
-      const first = dayStr(histo() === "1" ? 1 : 3), from = first > d0 ? first : d0
-      return from < avant ? { from, to: dayStr(1) } : null
-    }
-    window.channelParticipation = async () => (histo() === "non" ? null : CAT.map((x) => {
-      const { avgV, perMin, msgK } = participe(x), [, R, , ad, co] = CHATS[x.c]
-      return { c: x.c, snaps: 100, vsum: avgV * 100, mins: 600, writers: perMin * 600 * avgV, msgs: (msgK * 600 * avgV) / 1000, react: R * 1000, inter: (ad + co) * 1000, total: 1000 }
-    }))
-    // modération résumée par jour : l'historique commence avec le résumé, donc 3 journées terminées au plus (&histo=1 : une seule).
-    // &modroll=non : base sans cette fonction (le reste est à jour) ; =vide : fonction là, aucune journée encore résumée (les deux gardent
-    // le détail brut) ; =plein : toute la fenêtre ; =trou : une journée manque ; =sansdel : messages supprimés pas encore résumés
-    window.channelModeration = async (days) => {
-      const m = new URLSearchParams(location.search).get("modroll")
-      if (histo() === "non" || m === "non") return null
-      if (m === "vide") return { from: null, to: null, days: 0, delFrom: null, delTo: null, delDays: 0, chans: [] }
-      const back = m === "plein" ? Math.min(days, 40) : m === "trou" ? 5 : Math.min(days, histo() === "1" ? 1 : 3)
-      const n = m === "trou" ? 3 : back, noDel = m === "sansdel"
-      const from = dayStr(back), to = dayStr(1)
-      return { from, to, days: n, delFrom: noDel ? null : from, delTo: noDel ? null : to, delDays: noDel ? 0 : n,
-        // par jour : bans, timeouts, chats vidés, supprimés, messages
-        chans: CAT.map((x) => { const M = CHATS[x.c][0], q = (k: string, tous: number) => (M / tous) * (0.4 + tirage(x.c, k)); return { c: x.c, ban: q("ban", 14000), to2: q("to", 950), clr: tirage(x.c, "clr") > 0.7 ? 0.4 : 0, del: q("del", 420), msgs: M } })
-          .map(({ c, ban, to2, clr, del, msgs }) => ({ c, ban: Math.round(ban * n), timeout: Math.round(to2 * n), clear: Math.round(clr * n), msgs: msgs * n,
-            del: noDel ? null : Math.round(del * n), delMsgs: noDel ? null : msgs * n })) }
-    }
     // la ligne de période sous le titre vient de la base locale, vide en démo (« Pas encore de relevé ») : plage fictive
     const realPeriod = window.periodInfo!
     window.periodInfo = () => {
       const p = realPeriod()
       if (audParam() === "vide") return p
       const rollups = demoRollups(p.key)
-      const days = p.key === "today" ? 1 : rollups ? DETAIL_DAYS : p.key === "7d" ? 7 : p.key === "30d" ? 30 : 5
+      const days = p.key === "today" ? 1 : rollups ? DETAIL_DAYS : p.key === "7d" ? 7 : p.key === "30d" ? 30 : p.key === "90d" ? 90 : 5
       const dm = (back: number) => new Date(Date.now() - back * 86400000).toLocaleDateString("fr-FR", { day: "numeric", month: "short" })
       const plage = (n: number) => (n === 1 ? `Aujourd'hui, ${dm(0)}` : `Du ${dm(n - 1)} au ${dm(0)} (${n} jours)`)
       // avec résumés, la demande remonte plus loin que le détail (DETAIL_DAYS) : les blocs sans résumé portent leur étiquette
-      const demandes = !rollups ? days : p.key === "7d" ? 7 : p.key === "30d" ? 30 : 34
+      const demandes = !rollups ? days : p.key === "7d" ? 7 : p.key === "30d" ? 30 : HISTO + 1
       const court = rollups ? `depuis le ${dm(DETAIL_DAYS - 1)}` : ""
-      const detail = { pres: court, snaps: court, mins: rollups && p.key !== "7d" ? `depuis le ${dm(6)}` : "", textes: rollups && p.key === "all" ? "30 derniers jours" : "", raids: "" }
+      const detail = { pres: court, snaps: court, mins: rollups && p.key !== "7d" ? `depuis le ${dm(6)}` : "", textes: rollups && (p.key === "all" || p.key === "90d") ? "30 derniers jours" : "", raids: "" }
       return { ...p, rollups, range: plage(days), asked: plage(demandes), days: demandes, detail }
     }
     window.raidExchanges = raidExchangesDemo
@@ -1172,6 +1195,12 @@ export function installDemo() {
       return { since: now - 15 * 24 * h, items: m === "vide" ? [] : L.map(([c, raids, viewers, to], k) => ({ c, raids, viewers, to, last: now - (k + 3) * 20 * h })) }
     }
     window.renderRosters = () => window.dispatchEvent(new CustomEvent("legacy:rosters", { detail: rostersDemo() }))
+    // étiquette d'une estimation qui commence après le début de la période (sinceLabel, legacy.js)
+    window.sinceLabel = (first) => {
+      const key = clePeriode()
+      if (!demoRollups(key) || key === "all" || first <= dayStr((JOURS_DE[key] ?? 7) - 1)) return ""
+      return `depuis le ${new Date(first + "T12:00:00").toLocaleDateString("fr-FR", { day: "numeric", month: "short" })}`
+    }
     // pilule d'état : collecteur en ligne ; ?demo&etat=erreur : synchro et API en échec (problèmes affichés avant l'état)
     window.statusOf = () => statusDemo(new URLSearchParams(location.search).get("etat") === "erreur")
     const t = new URLSearchParams(location.search).get("demo")

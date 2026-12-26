@@ -130,7 +130,7 @@ describe("image du Comparateur (Versus)", () => {
     assert.deepEqual(by["Messages par viewer actif"].values, ["11,7", "20,0"])
     assert.deepEqual(by["Fidélité du chat, sur 100"].values, ["93", "—"])
     assert.deepEqual(by["Fidélité du chat, sur 100"].best, [false, false]) // une seule valeur connue : pas de gagnante
-    assert.ok(v.notes.some((n) => n === "Fidélité non donnée sous 200 personnes-jours de viewers actifs."))
+    assert.ok(v.notes.some((n) => n === "Fidélité non donnée sous 200 viewers actifs additionnés jour après jour."))
     assert.deepEqual(v.pairs, [{ a: "etoiles", b: "xari", value: "21 %", details: ["640 en commun par jour", "médiane sur 12 jours"], brief: ["640 en commun par jour sur 12 jours"], kind: "ok" }])
     assert.ok(versusTexts(v).every((t) => !/audience/i.test(t)))
   })

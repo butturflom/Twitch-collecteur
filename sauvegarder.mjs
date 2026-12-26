@@ -1,4 +1,5 @@
-// Sauvegarde des résumés de la base : ce qui ne peut pas être recalculé une fois le détail purgé (aucune empreinte de viewer, aucun mot).
+// Sauvegarde des résumés de la base : ce qui ne peut pas être recalculé une fois le détail purgé (aucune empreinte de viewer ; des mots
+// seulement additionnés par mois, monthly_words, et des titres de clips, daily_clips).
 //   node sauvegarder.mjs                              sauvegarde maintenant
 //   node sauvegarder.mjs --si-ancienne                seulement si la dernière a 7 jours ou plus (appelé par le collecteur)
 //   node sauvegarder.mjs --restaurer <fichier> [--oui]  remet les lignes qui MANQUENT (sans --oui : dit seulement ce que contient le fichier)
@@ -16,6 +17,9 @@ const TABLES = {
   channels: 'c', daily_streamer_rollup: 'd,c', daily_overlap_matrix: 'd,a,b', daily_switches_rollup: 'd,a,b', daily_hll: 'd,c',
   daily_network_rollup: 'd', daily_followers: 'd,c', daily_coverage: 'd,c', lives: 'c,s', raid_events: 'id', raid_bilan: 'ts,from_channel,to_channel',
   rosters: 'id', roster_streamers: 'roster_id,c',
+  // résumés par période (26/12/2026)
+  daily_hours: 'd,c', daily_games: 'd,c,g', daily_game_pairs: 'd,a,b', game_changes: 'c,t', daily_moments: 'c,t', daily_spread: 'd',
+  daily_returns: 'd,c', daily_clips: 'd,c', monthly_words: 'm,c',
 };
 
 const args = process.argv.slice(2);

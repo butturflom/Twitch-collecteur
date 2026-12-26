@@ -4,7 +4,7 @@ import { Component, useEffect, useState, type ReactNode } from "react"
 import { fmt, fmt1 } from "@/lib/format"
 import { Avis, Info, LienReglages, nb, Tableau, Titre, type Colonne } from "@/playful/briques"
 import { Echec, Lecture, Nom, Raideur } from "./listes"
-import type { RaidBilanRow, RaidBilans } from "@/legacy/bridge"
+import type { ChannelHist, RaidBilanRow, RaidBilans } from "@/legacy/bridge"
 
 const when = new Intl.DateTimeFormat("fr-FR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" })
 const TITLE = "Bilan des viewers après les raids reçus"
@@ -78,9 +78,10 @@ function List({ rows, truncated }: { rows: RaidBilanRow[]; truncated: boolean })
   )
 }
 
+interface BlocProps { ch: string; refresh: string; /** la fenêtre des raids : la période choisie */ hist: ChannelHist }
 type State = { s: "loading" } | { s: "error"; msg: string } | { s: "done"; d: RaidBilans }
 
-function Block({ ch, refresh }: { ch: string; refresh: string }) {
+function Block({ ch, refresh, hist: { d0, dit } }: BlocProps) {
   const [st, setSt] = useState<State>({ s: "loading" })
   const [tries, setTries] = useState(0)
 
@@ -88,20 +89,20 @@ function Block({ ch, refresh }: { ch: string; refresh: string }) {
     let gone = false
     const f = window.raidBilans
     if (!f) return setSt({ s: "done", d: { state: "local" } })
-    f(ch).then(
+    f(ch, d0).then(
       (d) => { if (!gone) setSt({ s: "done", d }) },
       (e) => { if (!gone) setSt({ s: "error", msg: e instanceof Error ? e.message : String(e) }) }
     )
     return () => { gone = true }
-  }, [ch, refresh, tries])
+  }, [ch, d0, refresh, tries])
 
   const d = st.s === "done" ? st.d : null
   const rows = d?.state === "ok" ? d.rows : []
 
   return (
-    <Bloc info={rows.length > 0 && (
+    <Bloc fin={rows.length > 0 && <span className="pi-unite">{dit}</span>} info={rows.length > 0 && (
       <Info titre={TITLE} label="Comment lire ce bilan">
-        <p>Constat sur des raids passés, quelle que soit la période. Relevés environ toutes les 2 min ; bilans calculés chaque nuit, depuis fin novembre.</p>
+        <p>Constat sur les raids reçus ({dit}). Relevés environ toutes les 2 min ; bilans calculés chaque nuit, depuis fin novembre.</p>
         <p><b>« Plus forte que d’habitude »</b> : de la moyenne d’avant au pic, la hausse dépasse celle de 9 moments sur 10 sans raid reçu sur la même chaîne.</p>
       </Info>
     )}>
@@ -110,14 +111,14 @@ function Block({ ch, refresh }: { ch: string; refresh: string }) {
         : d?.state === "local" ? <p className="pi-expl">Les bilans de raids demandent la base Supabase du collecteur.</p>
         : d?.state === "absent" ? <Avis>La base n’a pas encore la table des bilans : rejoue schema.sql en entier dans le SQL Editor de Supabase.</Avis>
         : d?.state === "denied" ? <Avis erreur><b>La base refuse la lecture des bilans.</b> Vérifie la clé et le code du tableau de bord dans <LienReglages />.</Avis>
-        : !rows.length ? <p className="pi-expl">Aucun bilan de raid reçu pour cette chaîne. Ils sont calculés chaque nuit, depuis fin novembre. Si la base en contient, vérifie le code du tableau de bord.</p>
+        : !rows.length ? <p className="pi-expl">Aucun bilan de raid reçu pour cette chaîne ({dit}). Ils sont calculés chaque nuit, depuis fin novembre. Si la base en contient, vérifie le code du tableau de bord.</p>
         : <List rows={rows} truncated={d?.state === "ok" && d.truncated} />}
     </Bloc>
   )
 }
 
-const Bloc = ({ info, children }: { info?: ReactNode; children: ReactNode }) => (
-  <div role="region" aria-label={TITLE} className="pi-carte pi-bloc pi-section"><Titre icone="barres" info={info}>{TITLE}</Titre>{children}</div>
+const Bloc = ({ info, fin, children }: { info?: ReactNode; fin?: ReactNode; children: ReactNode }) => (
+  <div role="region" aria-label={TITLE} className="pi-carte pi-bloc pi-section"><Titre icone="barres" info={info} fin={fin}>{TITLE}</Titre>{children}</div>
 )
 
 /** Une donnée inattendue dans ce bloc ne doit pas vider la page « Par chaîne » : l'erreur reste ici. */
@@ -134,10 +135,10 @@ class Guard extends Component<{ children: ReactNode }, { failed: boolean }> {
 
 /** refresh : clé donnée par l'ancien code ; quand elle change, on relit sans effacer ce qui est affiché.
  *  La page est recréée à chaque changement de chaîne (key dans channel.tsx) : l'état ne passe jamais d'une chaîne à l'autre. */
-export function RaidBilanBlock({ ch, refresh }: { ch: string; refresh: string }) {
+export function RaidBilanBlock(p: BlocProps) {
   return (
     <Guard>
-      <Block ch={ch} refresh={refresh} />
+      <Block {...p} />
     </Guard>
   )
 }

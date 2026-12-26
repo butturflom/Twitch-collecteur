@@ -7,6 +7,7 @@ import { Attente, Forme } from "@/playful/attente"
 import { Ic } from "@/playful/icones"
 import { Plage } from "@/playful/plage"
 import { useChatData, usePeriodInfo } from "@/legacy/bridge"
+import { PAS_DIT } from "@/lib/periodes"
 import { Ambiance } from "./ambiance"
 import { Comparaison } from "./comparaison"
 import { Participation } from "./participation"
@@ -25,10 +26,10 @@ export function Chat() {
   return (
     <>
       <div className="pi-ti"><Plage p={period}>ambiance, types de messages, emotes et mots du chat ; participation et modération</Plage></div>
-      <div className="pi-r2 pi-chat-id"><Scene d={d} /><Types k={d.kinds} /></div>
-      <Tonalites moods={d.moods} />
+      <div className="pi-r2 pi-chat-id"><Scene d={d} /><Types k={d.kinds} depuis={d.talkDepuis} /></div>
+      <Tonalites moods={d.moods} depuis={d.talkDepuis} />
       <PageTabs param={CHAT_TABS} label="Sections du chat" className="pi-chat-o" tabs={[
-        { id: "ambiance", label: "Ambiance", note: "ce qui s’écrit, heure par heure, puis les emotes et les mots", content: <Ambiance d={d} /> },
+        { id: "ambiance", label: "Ambiance", note: `ce qui s’écrit, ${d.moodChart.pas ? PAS_DIT[d.moodChart.pas.unite] : "au fil du temps"}, puis les emotes et les mots`, content: <Ambiance d={d} /> },
         { id: "comparaison", label: "Comparaison", note: "les chaînes côte à côte", content: <Comparaison d={d} /> },
         { id: "participation", label: "Participation", note: "qui écrit, l’effet de la pub déclarée et la modération", content: <Participation d={d} /> },
       ]} />

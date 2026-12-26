@@ -150,11 +150,16 @@ export interface VersusShareIn {
   stats: VersusStat[]
   /** couleur de chaque chaîne (planète) */
   colors: Record<string, string>
-  /** durée choisie (30 ou 90 jours) ; journées agrégées lues (period_reach) et leur plage */
+  /** journées terminées demandées (7 jours et plus) ; journées agrégées lues (period_reach) et leur plage. label : la période du haut de
+   *  page (pastille) ; exact : « Aujourd'hui », comptes exacts sans journées agrégées ; overlapForced : les viewers en commun portent sur
+   *  30 jours, pas sur la période affichée */
   days: number
   covered: number
   from: string | null
   to: string | null
+  label?: string
+  exact?: boolean
+  overlapForced?: boolean
   /** seuil de la fidélité, en personnes-jours (components/channel/sticky.tsx) */
   stickyMin: number
   /** viewers actifs en commun par jour (chevauchement sur la durée, lib/overlap-days.ts) : ok, trop peu de journées, ou non lus */
@@ -198,7 +203,9 @@ export function versusShare(inp: VersusShareIn, now: Date): VersusShare | null {
   const rows = VERSUS_IMAGE_ROWS.map((k) => {
     const row = VERSUS_ROWS.find((r) => r.key === k)!
     const vals = inp.stats.map((x) => row.val(x))
-    return { label: row.label, values: vals.map((v) => (v == null ? "—" : row.f(v))), best: bestOf(vals) }
+    // « Aujourd'hui » : des comptes exacts, pas d'estimation
+    const label = !inp.exact ? row.label : k === "uniq" ? "Viewers actifs uniques" : k === "avg" ? "Viewers moyens (en live)" : row.label
+    return { label, values: vals.map((v) => (v == null ? "—" : row.f(v))), best: bestOf(vals) }
   })
   const pairs: VersusShare["pairs"] = []
   let pairsEmpty = ""
@@ -214,9 +221,12 @@ export function versusShare(inp: VersusShareIn, now: Date): VersusShare | null {
     if (!pairs.length) pairsEmpty = overlapText.none
   } else pairsEmpty = o.s === "few" ? `Viewers actifs en commun : ${overlapText.notEnough(o.days)}` : "Viewers actifs en commun : non lus."
   const notes: string[] = [
-    "Viewers actifs : au moins un message. Uniques estimés à ± 2,3 % ; une personne compte une fois par chaîne. Viewers moyens : moyenne des jours avec du live.",
+    inp.exact ? "Viewers actifs : au moins un message aujourd’hui ; une personne compte une fois par chaîne. Viewers moyens : moyenne des relevés en live."
+      : "Viewers actifs : au moins un message. Uniques estimés à ± 2,3 % ; une personne compte une fois par chaîne. Viewers moyens : moyenne des jours avec du live.",
   ]
-  if (inp.stats.some((x) => x.sticky == null)) notes.push(`Fidélité non donnée sous ${inp.stickyMin} personnes-jours de viewers actifs.`)
+  if (inp.exact) notes.push("Fidélité : pas calculée sur un seul jour.")
+  else if (inp.stats.some((x) => x.sticky == null)) notes.push(`Fidélité non donnée sous ${inp.stickyMin} viewers actifs additionnés jour après jour.`)
+  if (inp.overlapForced && o.s === "ok" && pairs.length) notes.push(`Viewers en commun : sur les ${o.days} dernières journées terminées, pas la période affichée.`)
   if (pairs.length) notes.push(`En commun par jour : viewers actifs de la plus petite des deux chaînes vus aussi chez l’autre, médiane des journées où les deux en ont au moins ${OVERLAP_MIN_ACTIVES} ; pas un total.`)
   if (pairs.some((p) => p.kind === "low")) notes.push(`Moins de ${SHARE_MIN_COMMON} viewers actifs en commun par jour : aucun chiffre donné.`)
   if (pairs.some((p) => p.kind === "shared")) notes.push("Chat partagé : plus de 80 % de viewers actifs en commun par jour (médiane, rapporté à la plus petite chaîne) ; la part n’est pas donnée.")
@@ -226,8 +236,8 @@ export function versusShare(inp: VersusShareIn, now: Date): VersusShare | null {
   const plage = sharePlage(inp.from, inp.to)
   return {
     title,
-    chip: `${inp.days} jours`,
-    context: `${inp.covered} journée${s(inp.covered)} terminée${s(inp.covered)} agrégée${s(inp.covered)}${plage ? `, ${plage}` : ""}`,
+    chip: inp.label || `${inp.days} jours`,
+    context: inp.exact ? "Aujourd’hui, journée en cours, comptes exacts" : `${inp.covered} journée${s(inp.covered)} terminée${s(inp.covered)} agrégée${s(inp.covered)}${plage ? `, ${plage}` : ""}`,
     method: rows.some((r) => r.best.some(Boolean)) ? "La meilleure valeur de chaque ligne est surlignée." : "",
     cols: names.map((c) => ({ name: c, color: inp.colors[c] ?? "" })),
     rows,

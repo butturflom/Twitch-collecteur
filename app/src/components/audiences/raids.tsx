@@ -77,7 +77,7 @@ export function Raids({ d, period }: { d: FlowsData; period: string }) {
   ]
   return (
     <div role="region" aria-label="Raids reçus" className="pi-carte pi-bloc">
-      <Titre couvert="raids" icone="liste" info={
+      <Titre couvert="raids" depuis={d.raidsDepuis} icone="liste" info={
         <Info titre="Raids reçus" label="D’où viennent ces raids">
           <p>L’annonce d’un raid passe dans le chat de la chaîne qui le reçoit : seuls les raids qui arrivent sur une chaîne suivie sont vus. Viewers : le nombre annoncé.</p>
         </Info>
@@ -102,7 +102,7 @@ const Parcours = ({ r }: { r: TopRow }) => (
   </>
 )
 
-export function Nomads({ rows }: { rows: TopRow[] }) {
+export function Nomads({ rows, period }: { rows: TopRow[]; period: string }) {
   const cols: Colonne<TopRow>[] = [
     { tete: "Viewer (anonyme)", gauche: true, cell: (r) => <code>{r.id}</code> },
     { tete: "Changements", cell: (r) => <b>{f(r.moves)}</b> },
@@ -117,7 +117,7 @@ export function Nomads({ rows }: { rows: TopRow[] }) {
         </Info>
       }>Les parcours les plus nomades</Titre>
       {rows.length ? <Tableau cols={cols} rows={rows} cle={(r) => r.id + r.span} limite={4} noun={["parcours", "parcours"]} label="Les parcours les plus nomades" /> : <p className="pi-expl">Personne n’a encore changé de stream sur cette période.</p>}
-      <Note>Un viewer n’est connu que par une empreinte, jamais par son pseudo.</Note>
+      <Note>Un viewer n’est connu que par une empreinte, jamais par son pseudo.{period !== "today" && " Ces parcours ne viennent que des relevés détaillés, gardés quelques jours : au-delà, aucune trace de chaque personne n’est conservée."}</Note>
     </div>
   )
 }

@@ -116,3 +116,77 @@ export function rollChannel(rows: RollRow[], detailFrom: string, detail: DetailP
 /** Change toutes les 10 min de 00:00 à 07:00 (heure de Paris), puis se fige jusqu'à minuit : les résumés de la veille arrivent
  *  pendant la nuit, une page restée ouverte doit les relire sans être rechargée. day : jour de Paris ; hour, minute : heure de Paris. */
 export const nightTick = (day: string, hour: number, minute: number) => `${day}|${Math.min(42, Math.floor((hour * 60 + minute) / 10))}`
+
+/* ---------- découpage des courbes et des barres (2.21.0) ----------
+   Aujourd'hui heure par heure, 7 jours jour par jour, 30 jours semaine par semaine (du lundi au dimanche), 90 jours et Tout mois par
+   mois (demande de l'utilisateur, 26/12). Un graphique découpé ainsi n'a plus d'axe en millisecondes : ses points sont à 0, 1, 2…, et
+   LineSpec.pas dit ce que vaut chaque tranche. */
+export type Pas = "heure" | "jour" | "semaine" | "mois"
+/** Le pas de chaque période (boutons Période). */
+export const PAS_DE: Record<string, Pas> = { today: "heure", "7d": "jour", "30d": "semaine", "90d": "mois", all: "mois" }
+/** « par jour », « semaine par semaine »… */
+export const PAS_DIT: Record<Pas, string> = { heure: "heure par heure", jour: "jour par jour", semaine: "semaine par semaine", mois: "mois par mois" }
+
+/** Une tranche de l'axe. de, a : première et dernière journée, bornées à la fenêtre (« » pour une heure). */
+export interface Tranche { k: string; de: string; a: string; court: string; long: string }
+
+const JOURS = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"]
+const MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"]
+const MOIS_C = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."]
+const midi = (d: string) => new Date(d + "T12:00:00Z")
+const plus = (d: string, n: number) => new Date(+midi(d) + n * 24 * HOUR).toISOString().slice(0, 10)
+const num = (d: string) => { const n = +d.slice(8); return n === 1 ? "1er" : String(n) }
+const mois = (d: string) => +d.slice(5, 7) - 1
+/** « 22–28 déc. » ; « 29 nov.–5 déc. » ; « 26 déc. » pour une seule journée. */
+const plage = (a: string, b: string) => (a === b ? `${num(a)} ${MOIS_C[mois(a)]}` : mois(a) === mois(b) ? `${+a.slice(8)}–${+b.slice(8)} ${MOIS_C[mois(b)]}` : `${+a.slice(8)} ${MOIS_C[mois(a)]}–${+b.slice(8)} ${MOIS_C[mois(b)]}`)
+const duAu = (a: string, b: string) => (a === b ? `le ${num(a)} ${MOIS[mois(a)]}` : mois(a) === mois(b) ? `du ${num(a)} au ${num(b)} ${MOIS[mois(b)]}` : `du ${num(a)} ${MOIS[mois(a)]} au ${num(b)} ${MOIS[mois(b)]}`)
+
+/** Les tranches de « from » à « to » compris (AAAA-MM-JJ). Une semaine va du lundi au dimanche ; la première et la dernière tranche sont
+ *  coupées aux bornes, et leur étiquette le dit. */
+export function tranches(pas: Exclude<Pas, "heure">, from: string, to: string): Tranche[] {
+  const out: Tranche[] = []
+  for (let d = from; d <= to;) {
+    let fin = d
+    if (pas === "semaine") fin = plus(d, (7 - midi(d).getUTCDay()) % 7)
+    else if (pas === "mois") { const n = new Date(Date.UTC(+d.slice(0, 4), mois(d) + 1, 0, 12)); fin = n.toISOString().slice(0, 10) }
+    const a = fin > to ? to : fin
+    const nomJour = JOURS[midi(d).getUTCDay()], entier = pas === "mois" && d.endsWith("-01") && a === fin
+    out.push(pas === "jour" ? { k: d, de: d, a, court: `${nomJour.slice(0, 3)}. ${+d.slice(8)}`, long: `${nomJour} ${num(d)} ${MOIS[mois(d)]}` }
+      : pas === "semaine" ? { k: d, de: d, a, court: plage(d, a), long: `semaine ${duAu(d, a)}` }
+      : { k: d.slice(0, 7), de: d, a, court: MOIS_C[mois(d)], long: `${MOIS[mois(d)]} ${d.slice(0, 4)}${entier ? "" : `, ${duAu(d, a)}`}` })
+    d = plus(fin, 1)
+  }
+  return out
+}
+/** Les heures écoulées de la journée : n tranches, hourOf(i) : heure de Paris de la i-ième (un jour de changement d'heure en a 23 ou 25). */
+export const tranchesHeures = (n: number, hourOf: (i: number) => number): Tranche[] =>
+  Array.from({ length: n }, (_, i) => { const h = hourOf(i); return { k: String(i), de: "", a: "", court: `${h}h`, long: `de ${h}h à ${(h + 1) % 24}h` } })
+/** Rang de la tranche d'une journée ; -1 : hors de l'axe. */
+export const rangDe = (T: Tranche[], d: string) => T.findIndex((t) => t.de <= d && d <= t.a)
+
+/** Une valeur par tranche, en moyenne par journée terminée : les tranches n'ont pas toutes la même longueur (semaine ou mois entamés,
+ *  journée sans collecte), leurs cumuls ne se comparent pas. total : le cumul, aujourd'hui compris ; n : journées terminées comptées ;
+ *  enCours : la tranche n'a que la journée d'aujourd'hui, montrée telle quelle. v null : rien de relevé. */
+export interface ParJour { v: number | null; total: number; n: number; enCours: boolean }
+/** vals : la valeur de chaque journée (aujourd'hui compris) ; jours : les journées résumées, celles sans valeur comptent pour zéro. */
+export function moyennesParJour(T: Tranche[], vals: ReadonlyMap<string, number>, jours: Iterable<string>, today: string): ParJour[] {
+  const out = T.map(() => ({ s: 0, jour: null as number | null, vu: 0, n: 0 }))
+  for (const d of new Set(jours)) { const i = d < today ? rangDe(T, d) : -1; if (i >= 0) out[i].n++ }
+  for (const [d, v] of vals) {
+    const i = rangDe(T, d)
+    if (i < 0) continue
+    if (d >= today) out[i].jour = v
+    else { out[i].s += v; out[i].vu++ }
+  }
+  return out.map((o) => {
+    const total = o.s + (o.jour ?? 0)
+    if (o.vu) return { v: o.s / Math.max(o.n, o.vu), total, n: Math.max(o.n, o.vu), enCours: false }
+    return { v: o.jour, total, n: 0, enCours: o.jour != null }
+  })
+}
+/** Une valeur par tranche, calculée sur toutes ses lignes à la fois (part, moyenne pondérée, maximum) ; null : aucune ligne. */
+export function parTranche<R extends { d: string }>(T: Tranche[], rows: Iterable<R>, f: (rows: R[]) => number | null): (number | null)[] {
+  const G = T.map((): R[] => [])
+  for (const r of rows) { const i = rangDe(T, r.d); if (i >= 0) G[i].push(r) }
+  return G.map((g) => (g.length ? f(g) : null))
+}

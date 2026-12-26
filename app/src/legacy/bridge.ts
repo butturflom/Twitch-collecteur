@@ -20,12 +20,24 @@ export type TabId = "overview" | "channel" | "game" | "chat" | "clip" | "audienc
 export interface Who { c: string; color: string; img: string }
 /** Graphique en courbes (préparé par lineSpec() dans l'ancien code). */
 export interface LineSpec {
-  series: { name: string; c: string; color: string; pts: [number, number | null][] }[]
+  series: { name: string; c: string; color: string; pts: [number, number | null][]; /** précision d'un point, dans son étiquette (« 5 712 300 au total ») */ notes?: string[] | null }[]
   unit: string; pct: boolean; yFloor: number; gaps: [number, number][]; height: number
+  /** découpage de la période (lib/periodes.ts, PAS_DE) : les points sont alors à 0, 1, 2…, un par tranche ; absent : axe en millisecondes */
+  pas?: { unite: periodes.Pas; T: { court: string; long: string; /** pourquoi la tranche n'a pas de valeur ; « » : le graphique le dit */ vide: string; /** heure ou journée pas encore finie */ encours?: boolean }[] }
 }
 /** Diagramme en barres. */
 export interface BarSpec { items: { k: string; lbl: string; v: number }[]; color: string; unit: string }
-export interface Kpi { label: string; value: string; hint?: string; trend?: number[] | null; trendLabel?: string; /** source du détail dont vient la valeur : son étiquette de plage s'affiche ; absent : la période entière */ src?: DetailSource; /** la valeur en part du total (« Actifs dans 2 chats ou plus »), pour sa jauge */ part?: number | null }
+export interface Kpi {
+  label: string; value: string; hint?: string; trend?: number[] | null; trendLabel?: string
+  /** source du détail dont vient la valeur : son étiquette de plage s'affiche ; absent : la période entière */
+  src?: DetailSource
+  /** valeur tirée des résumés : ce qu'ils couvrent (sinceLabel), « » : toute la période ; passe devant src */
+  depuis?: string
+  /** la valeur en part du total (« Actifs dans 2 chats ou plus »), pour sa jauge */
+  part?: number | null
+  /** le total de cette part, quand ce n'est pas la valeur affichée des viewers actifs (autres journées) */
+  base?: string
+}
 export interface ChannelInfo extends Who {
   langs: string[] // codes de langue (fr, us, ru…) : plusieurs = chaîne multilingue
   live: boolean | null // null : état inconnu (pas d'API Twitch)
@@ -39,38 +51,13 @@ export interface ChannelInfo extends Who {
   roll?: { peak: number | null; uniq: number | null; msgs: number } | null
 }
 export interface PartRow extends Who {
-  limited: string; avgV: number; perMin: number; msgK: number; uniq: number; react: number | null; inter: number | null
+  limited: string; avgV: number; perMin: number; msgK: number; /** actifs de la période ÷ viewers moyens ; null : estimation pas (encore) lue */ uniq: number | null; react: number | null; inter: number | null
 }
-export interface FollowerRow extends Who { fol: number; avgV: number | null; grow: number | null }
+export interface FollowerRow extends Who { fol: number; avgV: number | null; grow: number | null; /** plage des relevés (« depuis le 24 déc. ») ; « » : toute la période */ depuis?: string }
 export interface BrandRow extends Who { with: { msgK: number; perMin: number }; without: { msgK: number; perMin: number } }
 /** Une ligne du bloc « Modération du chat ». Compteurs null : inconnus sur la période (résumés quotidiens seulement), 0 : mesuré à zéro. */
 export interface ModRow extends Who {
   limited: string; ban: number | null; to: number | null; clr: number | null; del: number | null; rate: number | null; drate: number | null
-}
-/** Modération sur des jours terminés, lue dans les rollups quotidiens (schema.sql, channel_moderation). from, to, days : journées où les
- *  sanctions sont connues (null, 0 : aucune) ; delFrom, delTo, delDays : de même pour les messages supprimés. */
-export interface ChannelModeration {
-  from: string | null; to: string | null; days: number
-  delFrom: string | null; delTo: string | null; delDays: number
-  chans: { c: string; ban: number | null; timeout: number | null; clear: number | null; msgs: number | null; del: number | null; delMsgs: number | null }[]
-}
-/** Bloc « Recoupements » de la Vue d'ensemble (recoupData dans legacy.js), sur le détail brut. Avec une base, sur 7 jours, 30 jours et
- *  Tout, ses paires sont remplacées par celles des résumés quotidiens, en personnes-jours (overview.tsx, rollupPairs). */
-export interface RecoupData {
-  /** chaînes suivies avec des viewers actifs sur la période */
-  channels: number
-  /** période affichée (boutons Période : all, today, 7d, 30d), pour proposer de l'élargir quand le bloc est vide */
-  period: string
-  /** les paires ne portent que sur les pairMax chaînes qui ont le plus de viewers actifs */
-  pairMax: number
-  /** une paire n'est retenue qu'à partir de pairMin viewers actifs en commun */
-  pairMin: number
-  /** les 3 paires les plus proches : classées par ressemblance j (communs ÷ réunion) ; share = part des viewers de a (la plus petite) vus chez b */
-  pairs: { a: Who; b: Who; n: number; share: number; j: number }[]
-  /** les 3 trajets les plus fréquents : n personnes, délai médian entre les deux chats */
-  flows: { from: Who; to: Who; n: number; gap: string }[]
-  /** le raid le plus récent reçu par une chaîne suivie */
-  raid: { from: (Who & { name: string }) | null; to: Who; n: number; ago: string; when: string } | null
 }
 
 /** Top Streamers : analyse des streamers par viewers, heures de stream, croissance */
@@ -157,9 +144,15 @@ export interface LiveNowData {
   history: boolean
 }
 
+/** Une heure d'aujourd'hui. actives : personnes dont le premier message du jour tombe dans l'heure ; peak : pic de viewers simultanés ;
+ *  null : inconnu (pas d'écoute, pas de relevé). */
+export interface OverviewHour { k: string; court: string; long: string; deaf: boolean; peak: number | null; msgs: number | null; actives: number | null; chans: number | null }
+
 export interface OverviewData {
   activity: ActivityData
   today: TodayData
+  /** la journée d'hier d'après le détail (7 jours et plus) : sert seulement tant que la nuit ne l'a pas résumée */
+  hier?: TodayData | null
   now: LiveNowData
   kpis: Kpi[]
   channels: ChannelInfo[]
@@ -167,10 +160,18 @@ export interface OverviewData {
    *  subs : abonnements et subs offerts (null : aucune journée ne les porte), sur « dates » (« du 27 nov. au 26 déc. ») ;
    *  liveSince, evSince : « depuis le 11 déc. » quand viewers moyens, ou subs et bits, ne couvrent qu'une partie de la période */
   roll?: { subs: number | null; dates: string; liveSince?: string; evSince?: string } | null
-  recoup: RecoupData
   hasApi: boolean
   /** graphiques : chaînes tracées (les plus actives) sur le total suivi */
   chartOf: { shown: number; total: number }
+  /** graphiques de Trafic : « depuis le 24 déc. » quand les données commencent après le début de la période ; « » sinon */
+  volLabel?: string
+  /** croissance des followers du Top des chaînes : « depuis le 23 nov. » quand aucun relevé ne remonte au début demandé */
+  folSince?: string
+  /** « Aujourd'hui » heure par heure (« Heure par heure » et mini-barres des chiffres) ; null : autre période */
+  heures?: OverviewHour[] | null
+  /** « Actifs dans 2 chats ou plus » le même jour, sur les journées terminées de la période (± 2,3 %) : n sur base viewers actifs des mêmes
+   *  journées ; n null : pas encore de résumé. null : « Aujourd'hui », ou pas (encore) lu */
+  deux?: { n: number | null; base: number | null; label: string } | null
   part: PartRow[] | null
   followers: FollowerRow[]
   brand: BrandRow[] | null
@@ -194,8 +195,11 @@ export interface ClipRow extends Who {
 }
 export interface ClipsData {
   total: number; exact: number; comparable: number; hitRate: number | null; medianScore: number | null; rows: ClipRow[]
+  /** 90 jours et Tout, une fois les résumés lus : « depuis le 27 nov. » ou « » ; absent : l'étiquette du détail (30 derniers jours) */
+  since?: string
+  /** des journées viennent des résumés : au-delà de 30 jours, seuls les 3 clips les plus vus par chaîne et par jour sont listés */
+  archived?: boolean
 }
-export interface SwitchRow { when: string; from: string; to: string; vB: number | null; vA: number | null; mB: number | null; mA: number | null }
 /** Recommandation de raid : chaîne cible avec score de synergie */
 export interface RaidRecommendation {
   /** Chaîne cible (avec photo et couleur) */
@@ -206,7 +210,7 @@ export interface RaidRecommendation {
   live: boolean | null
   /** Score de synergie (0-100) */
   score: number
-  /** Viewers actifs communs sur 24h */
+  /** Viewers actifs communs ; sur plus d'une journée (raidsLabel défini) : par jour en moyenne */
   viewers: number
   /** Pourcentage des viewers actifs qui se trouvent chez la cible */
   share: number
@@ -252,23 +256,47 @@ export interface ChannelData {
   live: LiveToday | null // null : pas d'API Twitch
   /** période « Aujourd'hui » : les viewers max et les jeux sont dans le bloc du live, pas répétés plus bas */
   gamesInLive: boolean
-  /** types de messages (sorted : messages triés) et ambiance (analysed : messages analysés) de la chaîne */
-  talk: {
-    sorted: number; parts: { key: string; label: string; desc: string; color: string; share: number }[] | null
-    analysed: number; moods: { key: string; label: string; share: number | null }[]
-  }
-  switches: SwitchRow[] | null // null : pas d'API Twitch
-  also: (Who & { share: number; n: number })[]
+  /** voisines. Sur la période (alsoDays défini) : n = communs le même jour, additionnés jour par jour ; share = n ÷ alsoBase, sur les
+   *  mêmes journées ; perDay : leur nombre moyen par journée terminée. Sinon (détail) : communs et viewers actifs du détail. */
+  also: (Who & { share: number; n: number; perDay?: number })[]
   alsoBase: number // viewers actifs de la chaîne : la base des pourcentages de « also »
+  /** journées terminées de la chaîne derrière « also » ; absent : « also » vient du détail */
+  alsoDays?: number
+  alsoLabel?: string
   games: { g: string; hours: number }[] | null // null : pas d'API Twitch
+  gamesLabel?: string // défini : « games » vient des résumés
   raids: RaidRecommendation[] | null // null : pas d'API Twitch ou pas en live
+  raidsLabel?: string // défini : « raids » porte sur la période, d'après les résumés
+  /** mini-barres des indicateurs au pas de la période ; null : résumés pas lus, les dernières journées de l'historique servent */
+  bars?: { pics: ChannelBar[]; actifs: ChannelBar[] } | null
+  hist: ChannelHist
   /** change quand les échanges de raids sont à relire (source, liste, tranche de 10 min) */
   raidsKey: string
+  /** étiquette des deux courbes : « », ou ce que couvre le détail quand les résumés ne sont pas (encore) lus */
+  volLabel?: string
   msgChart: LineSpec
   viewerChart: LineSpec | null // null : pas d'API Twitch
   /** journées couvertes par « Activité selon l'heure » (0 sur « Aujourd'hui », où les messages sont cumulés) */
   hourDays?: number
+  hourLabel?: string // défini : « Activité selon l'heure » vient des résumés
   hourChart: BarSpec
+}
+export interface ChannelBar { d: string; nom: string; v: number | null; today: boolean }
+/** « Historique », « Arrivées et départs », « Fidélité du chat », « Chemin de croissance », lives et raids passés : ils suivent la période choisie (« Aujourd'hui » : 7 jours). */
+export interface ChannelHist {
+  pas: periodes.Pas
+  /** journées terminées à demander à channel_history et channel_stickiness */
+  days: number
+  /** première journée demandée (AAAA-MM-JJ) */
+  d0: string
+  /** période « Aujourd'hui » : les 7 derniers jours, jour par jour */
+  auj: boolean
+  /** la même fenêtre, en mots : « les 7 derniers jours », « depuis le début du suivi » */
+  dit: string
+  /** ce que la page sait déjà de chaque journée : celle en cours, et les relevés en live pour pondérer la moyenne des viewers */
+  jours: { d: string; chatters: number; msgs: number; peak: number; snaps: number | null; vsum: number | null }[]
+  /** passages sur la période, journée en cours comprise ; null : pas (encore) lus, channel_history les donne */
+  passes: { out: HistoryRoute[]; in: HistoryRoute[]; days: number; label: string } | null
 }
 
 export interface ChatData {
@@ -285,6 +313,13 @@ export interface ChatData {
   moodRows: (Who & { n: number; moods: number[]; emote: string })[] | null
   emotes: { k: string; v: number; share: number | null }[]
   words: { k: string; v: number }[]
+  /** ce que couvrent ambiance et types (talk), emotes et mots (words), participation, pub : « depuis le 24 déc. », « » : toute la
+   *  période ; absent : le détail gardé, dit par son étiquette habituelle */
+  talkDepuis?: string
+  wordsDepuis?: string
+  partDepuis?: string
+  brandDepuis?: string
+  /** au pas de la période (LineSpec.pas) ; « Ce navigateur », ou 90 jours et Tout sans résumés : par tranches de 10 minutes */
   moodChart: LineSpec
   kindChart: LineSpec | null
   /** Onglet « Participation et modération » : mêmes données que la Vue d'ensemble d'avant (partData, brandOf, modData dans legacy.js),
@@ -292,7 +327,7 @@ export interface ChatData {
   part: PartRow[] | null
   brand: BrandRow[] | null
   brandWide?: boolean
-  mod: { rows: ModRow[]; noDel: boolean } | null
+  mod: { rows: ModRow[]; noDel: boolean; /** comme talkDepuis */ depuis?: string; /** messages supprimés, quand leur plage diffère */ delDepuis?: string } | null
 }
 
 /** Onglet « Clip » : moments à clipper et clips, d'une chaîne ou de toutes. */
@@ -301,6 +336,8 @@ export interface ClipTabData {
   ch: ChannelHead | null
   list: (Who & { live: boolean })[]
   moments: MomentRow[]
+  /** les moments des jours sans minutes viennent des résumés : depuis quand la période est couverte (« » : en entier) ; absent : minutes seules */
+  momentsSince?: string
   clips: ClipsData | null
 }
 
@@ -308,16 +345,29 @@ export interface ClipTabData {
 export interface MatrixData { rows: { k: string; size: number; who: Who | null; cells: ({ r: number | null; n: number } | null)[] }[] }
 export interface GameData {
   hasApi: boolean
-  games: { g: string; chans: Who[]; air: string; avgV: number | null; users: number; msgs: number; perUser: number | null }[]
+  /** users : viewers actifs distincts ; byDay (résumés lus) : sur les journées terminées, perUser = messages par viewer actif et par
+   *  jour ; null : pas compté (jeu vu seulement aujourd'hui, par exemple) */
+  games: { g: string; chans: Who[]; air: string; avgV: number | null; users: number | null; msgs: number | null; perUser: number | null }[]
+  byDay?: boolean
+  /** « depuis le 24 déc. » ou « » quand le classement vient des résumés ; peopleSince : de même pour les personnes et les messages */
+  since?: string
+  peopleSince?: string
+  /** « 24 déc. » quand les viewers actifs (estimés) ne comprennent pas encore la journée d'hier, avant les calculs de la nuit ; sinon « » */
+  peopleTo?: string
   switchGames: { g: string; n: number; dv: number | null; dm: number | null }[]
+  switchSince?: string
   matrix: MatrixData | null
+  /** grille des résumés : « le même jour », nombres en moyenne par jour */
+  matrixByDay?: boolean
+  matrixSince?: string
 }
 
 /** Onglet Audiences, partie « En commun » (renderOverlap dans legacy.js). Le filtre de viewers ne touche pas `spread`. */
 export interface OverlapData {
   filter: string
-  filters: { key: string; label: string; tip: string; count: number }[]
-  filterNote: { count: number; desc: string; share: number; total: number } | null
+  /** count null : inconnu (compteurs des résumés pas encore lus) ; avec « jours », en moyenne par jour (filtersLabel) */
+  filters: { key: string; label: string; tip: string; count: number | null }[]
+  filterNote: { count: number | null; desc: string; share: number | null; total: number | null } | null
   /** viewers actifs (total) répartis selon le nombre de chaînes où ils écrivent : one, two, more (3 ou plus). single : un seul
    *  message ; talk3 : au moins 3 messages, dont talk3one sur une seule chaîne. chans : chaînes suivies. */
   spread: { total: number; one: number; two: number; more: number; single: number; talk3: number; talk3one: number; chans: number }
@@ -327,10 +377,16 @@ export interface OverlapData {
   chans: number
   /** les paires les plus proches, rangées sur le pourcentage affiché (share) */
   pairs: { a: Who; b: Who; n: number; share: number; j: number }[]
-  /** ce que la page lit en plus, recalculé à chaque rendu d'Audiences (elle ne dépend pas de la Vue d'ensemble) : chaînes affichées,
-   *  jour en cours (clé du cache des paires), seuils des paires en personnes-jours et bandeau des raids de la période */
-  ctx: { channels: Who[]; todayD: string; pairMax: number; pairMin: number; raids: RaidTickerData
-    /** 2.5.1 : premier jour (heure de Paris) du détail brut de la période, pour signaler le chat partagé probable ; vide sans donnée */
+  /** 2.21.0, 7 jours et plus avec la base : paires et grille comptent les viewers communs d'un même jour, journées additionnées (part) ;
+   *  leur n est une moyenne par journée terminée. label : « depuis le 24 déc. » ou « » ; absent : relevés détaillés (personnes) */
+  jours?: { label: string }
+  /** 2.21.0, de même pour la répartition : « spread » porte alors les totaux des journées (les parts), spreadJours les moyennes par jour */
+  spreadJours?: { total: number; one: number; two: number; more: number; label: string }
+  /** étiquette des journées des compteurs du filtre */
+  filtersLabel?: string
+  /** ce que la page lit en plus, recalculé à chaque rendu d'Audiences (elle ne dépend pas de la Vue d'ensemble) */
+  ctx: { raids: RaidTickerData
+    /** 2.5.1 : première journée montrée par les paires (heure de Paris), pour signaler le chat partagé probable ; vide sans donnée */
     since: string }
 }
 
@@ -338,6 +394,8 @@ export interface FlowRoute {
   a: Who; b: Who; n: number; gap: string
   /** un raid a eu lieu sur ce trajet pendant la période (on ne sait pas quels passages en viennent) */
   raid?: boolean
+  /** 2.21.0, résumés seulement : nombre de passages (une même personne peut en faire plusieurs) */
+  passages?: number
 }
 
 /** Onglet Audiences, partie « Qui va où » (renderFlows dans legacy.js) ; sert aussi au rapport général et au CSV. */
@@ -354,6 +412,14 @@ export interface FlowsData {
   /** journée en cours pour la carte des migrations (jamais dans byDay) : les 12 plus gros trajets */
   today: { d: string; routes: { a: Who; b: Who; n: number; gap: string; raid: boolean }[] }
   raids: { when: string; from: (Who & { name: string }) | null; to: Who; n: number }[]
+  /** 2.21.0, 7 jours et plus avec la base : total, routes, medianGap, flows et rows viennent des journées (personnes de chaque
+   *  journée, additionnées ; rows.n en moyenne par jour). dates : « du 3 déc. au 26 déc. » ; labels : « depuis le … » ou « ».
+   *  Absent : relevés détaillés */
+  jours?: { dates: string; label: string; gapLabel: string; partLabel: string }
+  /** 2.21.0 : actives, move et often sont des personnes différentes sur les journées terminées (estimation à ± 2,3 %) */
+  uniques?: { label: string }
+  /** 2.21.0 : « » quand les raids de 90 jours ou de « Tout » ont été lus en entier ; absent : la copie de 60 jours */
+  raidsDepuis?: string
   /** Passages des journées passées, par jour et par paire (SQL flows_by_day). Absent si pas de base, base pas à jour ou erreur. Les viewers sont distincts
    *  par jour et par paire : ils ne s'additionnent pas d'un jour à l'autre. `raid` est une borne haute ; organic + raid = passages. */
   byDay?: { d: string; a: Who; b: Who; viewers: number; passages: number; organic: number; raid: number }[]
@@ -515,9 +581,6 @@ export interface NetworkDay { d: string; msgs: number; avg: number; chans: numbe
 export interface NetworkTop extends Who { msgs: number; avg: number }
 export interface NetworkHistory { days: NetworkDay[]; top: NetworkTop[] }
 
-/** Somme sur des jours terminés, par chaîne (channel_participation) : relevés live, viewers de ces relevés, minutes de live, auteurs par minute, messages, types. */
-export interface ChannelPartRow { c: string; snaps: number; vsum: number; mins: number; writers: number; msgs: number; react: number; inter: number; total: number }
-
 /** Couleur d'un message d'état : erreur, réussite constatée, ou neutre. */
 export type BulkTone = "bad" | "good" | "idle"
 /** « Ajouter plusieurs » après la réponse de la base : rest, ce qui reste dans le champ (pas ajouté) ; report, le message sous le formulaire. */
@@ -530,13 +593,9 @@ declare global {
     /** Secondes écoutées par chaîne et par journée terminée (daily_coverage), pour « c » ou toutes les chaînes ; null : pas de base, ou base
      *  sans la table. Calcul et seuils : lib/couverture.ts. */
     dailyCoverage?: (days: number, c?: string) => Promise<CoverageRows | null>
-    /** Participation par chaîne sur des jours terminés (schema.sql, channel_participation) ; null : pas de base ou base pas à jour */
-    channelParticipation?: (days: number) => Promise<ChannelPartRow[] | null>
-    /** Première et dernière journées qui ont une participation, de « d0 » (compris) à « avant » (exclu), AAAA-MM-JJ ; null : pas de base, base pas à jour ou aucune journée */
-    participationRange?: (d0: string, avant: string) => Promise<{ from: string; to: string } | null>
-    /** Modération par chaîne sur des jours terminés (schema.sql, channel_moderation) ; null : pas de base ou base pas à jour */
-    channelModeration?: (days: number) => Promise<ChannelModeration | null>
     periodReach?: (chans: string[], days: number) => Promise<PeriodReach | null>
+    /** 2.21.0 : « depuis le 24 déc. » si ce qui commence ce jour-là (AAAA-MM-JJ) ne couvre pas la période, sinon « » */
+    sinceLabel?: (first: string) => string
     /** lignes des rollups quotidiens (lib/overlap-days.ts) : chevauchement sur la durée et recoupements en personnes-jours ; null : pas de
      *  base ou base pas à jour. max : matrice limitée aux max chaînes les plus actives de la fenêtre, rendues dans « kept ». */
     overlapRows?: (chans: string[], days: number, max?: number) => Promise<{ actives: ActiveRow[]; shared: SharedRow[]; kept: string[] } | null>
@@ -553,8 +612,8 @@ declare global {
     channelsRhythm?: (days: number) => Promise<RhythmRow[] | null>
     raidSuggestions?: () => Promise<RaidSuggestions | null>
     /** null : pas de base Supabase (mode local) ou base sans la table raid_events */
-    raidExchanges?: (c: string) => Promise<RaidExchanges | null>
-    raidBilans?: (c: string) => Promise<RaidBilans>
+    raidExchanges?: (c: string, d0: string) => Promise<RaidExchanges | null>
+    raidBilans?: (c: string, d0: string) => Promise<RaidBilans>
     raidFactRows?: () => Promise<RaidFactRows>
     showTab?: (t: TabId) => void
     openAddStreamer?: () => void
@@ -664,8 +723,20 @@ export const useFlowsData = legacyStore<FlowsData>("legacy:flows")
 export const useRaidRecommendations = legacyStore<RaidRecommendation[]>("legacy:raid-recommendations")
 
 /** Rosters : une ligne par chaîne suivie, avec l'ensemble des viewers actifs (empreintes) de la période. */
-export interface RosterChannel extends Who { users: Set<string>; msgs: number }
-export interface RostersData { chans: RosterChannel[] }
+export interface RosterChannel extends Who {
+  users: Set<string>; msgs: number
+  /** 2.21.0 : messages des journées terminées de la période (mêmes journées que period_reach) ; null : pas lus */
+  msgsLong?: number | null
+  /** la part de msgsLong qui vient de la journée d'hier */
+  hier?: { d: string; msgs: number } | null
+  /** « Aujourd'hui » seulement : viewers moyens et pic des relevés en live (Comparateur) */
+  avg?: number | null; peak?: number
+}
+/** span : journées terminées à lire avec period_reach (7 jours et plus, avec la base ; 0 : les ensembles « users » font foi) */
+export interface RostersData { chans: RosterChannel[]; span: number; today: boolean; proches: RostersProches | null }
+/** Ce qui sert aux suggestions sur la période (résumés) : chaînes par viewers actifs, duos par communs du même jour (n : par journée
+ *  terminée, en moyenne). null : les ensembles « users » servent. */
+export interface RostersProches { top: string[]; duos: { a: string; b: string; n: number }[]; label: string }
 export const useRostersData = legacyStore<RostersData>("legacy:rosters")
 
 /** Type pour les données de requête du legacy.js (retour de la fonction Q()) */

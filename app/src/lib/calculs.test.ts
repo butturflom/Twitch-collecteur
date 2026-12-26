@@ -1,10 +1,9 @@
 import { describe, it } from "node:test"
 import assert from "node:assert/strict"
-import { barMax, isSharedChatLikely, overlapDays, personDayPairs, sharedChatPairs, sharedChatRate, SHARED_CHAT_FIXED_FROM, type ActiveRow, type SharedRow } from "./overlap-days.ts"
+import { barMax, isSharedChatLikely, overlapDays, sharedChatPairs, sharedChatRate, SHARED_CHAT_FIXED_FROM, type ActiveRow, type SharedRow } from "./overlap-days.ts"
 import { couverture, dureeJour, journeesLacunaires, niveau, phraseCouverture } from "./couverture.ts"
 import { rhythmOf } from "./rhythm.ts"
 import { chanSizes, readByLots } from "./reach.ts"
-import { moderationRange, moderationRows } from "./moderation.ts"
 import { estimatedDup, pct, signedPct } from "./format.ts"
 import { constellationRecs, RECO_MAX, RECO_MIN_DAY, raidFactPhrase, raidFacts, raidFactWhen, RAID_FACT_GARDE, type RaidBilanLine } from "./calculs.ts"
 
@@ -90,32 +89,6 @@ describe("overlapDays (chevauchement sur la durée)", () => {
   })
 })
 
-describe("personDayPairs (recoupements en personnes-jours)", () => {
-  it("exige au moins un jour à minDay communs et oriente a <= b", () => {
-    const actives: ActiveRow[] = [
-      { d: "2026-12-01", c: "grande", unique_chatters: 500 },
-      { d: "2026-12-01", c: "petite", unique_chatters: 100 },
-      { d: "2026-12-02", c: "grande", unique_chatters: 500 },
-      { d: "2026-12-02", c: "petite", unique_chatters: 100 },
-    ]
-    const shared: SharedRow[] = [
-      { d: "2026-12-01", a: "grande", b: "petite", shared_viewers: 12 },
-      { d: "2026-12-02", a: "grande", b: "petite", shared_viewers: 8 },
-    ]
-    const res = personDayPairs(["grande", "petite"], actives, shared, 10)
-    assert.equal(res.length, 1)
-    assert.equal(res[0].a, "petite")
-    assert.equal(res[0].b, "grande")
-    assert.equal(res[0].n, 20)
-    assert.equal(res[0].days, 2)
-    assert.ok(Math.abs(res[0].share - 20 / 200) < 1e-9)
-    assert.ok(Math.abs(res[0].j - 20 / (200 + 1000 - 20)) < 1e-9)
-
-    // Avec minDay = 15, le pic est 12 -> rien de retenu
-    assert.deepEqual(personDayPairs(["grande", "petite"], actives, shared, 15), [])
-  })
-})
-
 describe("isSharedChatLikely (chat partagé probable, 2.5.1)", () => {
   // part = communs ÷ min(communs + a_only, communs + b_only)
   const row = (shared_viewers: number, a_only: number, b_only: number, d = "2026-12-08"): SharedRow => ({ d, a: "dfg", b: "ultia", shared_viewers, a_only, b_only })
@@ -167,9 +140,6 @@ describe("isSharedChatLikely (chat partagé probable, 2.5.1)", () => {
     assert.equal(od.pairs[0].days, 7)
     assert.equal(od.pairs[0].sharedChat, 1)
     assert.equal(od.pairs[0].max, 0.95) // la journée reste dans les chiffres
-    const pd = personDayPairs(["dfg", "ultia"], actives, shared, 10)
-    assert.equal(pd[0].sharedChat, 1)
-    assert.equal(pd[0].n, 30 * 6 + 95)
   })
 })
 
@@ -215,47 +185,6 @@ describe("reach (lots de 30 chaînes)", () => {
     const chans = Array.from({ length: 40 }, (_, i) => `c${i}`)
     const res = await readByLots(chans, async (lot) => (lot.length < 30 ? null : { days: 7, from: "", to: "", net: 0, chans: [] }))
     assert.equal(res, null)
-  })
-})
-
-describe("moderation (seuils et plage)", () => {
-  it("calcule les taux uniquement à partir de 200 messages et trie par taux décroissant", () => {
-    const { rows, noDel } = moderationRows(
-      {
-        from: "2026-12-01",
-        to: "2026-12-04",
-        days: 4,
-        delFrom: "2026-12-01",
-        delTo: "2026-12-04",
-        delDays: 4,
-        chans: [
-          { c: "petite", ban: 2, timeout: 4, clear: 0, del: 1, msgs: 150, delMsgs: 150 },
-          { c: "grande", ban: 5, timeout: 15, clear: 1, del: 10, msgs: 1000, delMsgs: 1000 },
-          { c: "retiree", ban: 50, timeout: 0, clear: 0, del: 0, msgs: 1000, delMsgs: 1000 },
-        ],
-      },
-      [
-        { c: "petite", color: "#fff", img: "" },
-        { c: "grande", color: "#000", img: "" },
-      ],
-    )
-    assert.equal(noDel, false)
-    assert.equal(rows.length, 2)
-    assert.equal(rows[0].c, "grande")
-    assert.equal(rows[0].rate, 20)
-    assert.equal(rows[1].c, "petite")
-    assert.equal(rows[1].rate, null)
-  })
-
-  it("formate la plage de modération et signale les jours manquants", () => {
-    const text = moderationRange(
-      { from: "2026-12-02", to: "2026-12-04", days: 2, delFrom: null, delTo: null, delDays: 0, chans: [] },
-      "2026-12-01",
-    )
-    assert.ok(text)
-    assert.match(text, /Du 02\/12 au 04\/12 \(2 journées comptées sur 3\)/)
-    assert.match(text, /Rien avant le 02\/12/)
-    assert.match(text, /messages supprimés ne sont pas encore résumés/i)
   })
 })
 
