@@ -111,6 +111,8 @@ function liveDemo(): OverviewData["now"] {
 // loin. &histo=non : pas de résumés, tout vient du détail.
 const DETAIL_DAYS = 3
 const demoRollups = (key: string) => key !== "today" && new URLSearchParams(location.search).get("histo") !== "non"
+/** Étiquette d'un bloc tiré des résumés : « » tant que l'historique fictif (HISTO jours) couvre la période. */
+const demoSince = (key: string) => ((JOURS_DE[key] ?? 7) > HISTO + 1 ? `depuis le ${new Date(Date.now() - HISTO * 86400000).toLocaleDateString("fr-FR", { day: "numeric", month: "short" })}` : "")
 
 // Activité de la période choisie et journée en cours. &activite=partiel : relevés détaillés plus courts encore, avec un trou d'écoute
 // (voir avec « 7 jours ») ; =sansapi : pas de viewers ; =vide : aucun relevé (comptes à 0, comme les envoie l'ancien code) ;
@@ -573,8 +575,10 @@ function clipDemo(sel: string): ClipTabData {
   const who = (x: Chaine) => ({ c: x.c, color: x.color, img: "" })
   const normale = (x: Chaine) => Math.max(8, Math.round((participe(x).msgK * x.avg) / 1000))
   const jeu = (g: string) => (long ? `${g} : l’extension de la comète perdue, édition intégrale` : g)
+  // sur une période, les moments et leurs clips se répartissent sur les journées passées
+  const cle = clePeriode(), rollups = demoRollups(cle), recul = (k: string) => Math.floor(melange(k) * Math.min(HISTO, (JOURS_DE[cle] ?? 7) - 1)) * 86400000
   const pics = (x: Chaine): ClipTabData["moments"] => Array.from({ length: 2 + Math.floor(6 * melange(x.c + "nb")) }, (_, i) => {
-    const L = 2 + Math.floor(6 * melange(x.c + "nb")), r = (q: string) => melange(x.c + q + i), t = instant(0.45 + (0.52 * (i + 0.2 + 0.6 * r("t"))) / L), n = normale(x), msg = Math.round((2.5 + 4.9 * r("s") ** 2.6) * n)
+    const L = 2 + Math.floor(6 * melange(x.c + "nb")), r = (q: string) => melange(x.c + q + i), t = instant(0.45 + (0.52 * (i + 0.2 + 0.6 * r("t"))) / L) - recul(x.c + "jour" + i), n = normale(x), msg = Math.round((2.5 + 4.9 * r("s") ** 2.6) * n)
     return {
       ...who(x), t, when: demoStamp(t), game: jeu(x.game || JEUX_CLIP[Math.floor(3 * r("j"))]), m: msg, score: msg / n, wave: 0.14 + 0.52 * r("w"), mood: r("a") > 0.3 ? ["Hype", "Rire", "Négatif", "Questions"][Math.floor(4 * r("b"))] : "",
       emote: EMOTES[Math.floor(EMOTES.length * r("e"))][0] + (long ? "VraimentTresTresLong" : ""), vod: r("v") > 0.1 ? "https://www.twitch.tv/videos/demo" : "",
@@ -598,7 +602,10 @@ function clipDemo(sel: string): ClipTabData {
   return {
     all, ch: all ? null : { ...channelDemo(sel).ch }, list: suivies.map((x) => ({ ...who(x), live: x.v != null })),
     moments: m === "deux" ? moments.filter((r) => r.game !== "Hors ligne").slice(0, 2) : moments,
+    momentsSince: rollups ? demoSince(cle) : undefined,
     clips: !clips.length ? null : {
+      // sur 90 jours et Tout, les résumés complètent les clips gardés 30 jours
+      ...(rollups && (cle === "90d" || cle === "all") ? { since: demoSince(cle), archived: true } : null),
       total: clips.length, exact: clips.filter((k) => k.exact).length, comparable: S.length, hitRate: S.length ? S.filter((x) => x >= 2.5).length / S.length : null,
       medianScore: S.length ? (S.length % 2 ? S[milieu] : (S[milieu - 1] + S[milieu]) / 2) : null, rows: vusParLeChat.sort((a, b) => b.views - a.views).slice(0, 12),
     },
@@ -634,14 +641,18 @@ function gameDemo(): GameData {
   const taille = (i: number) => (m === "muet" ? 0 : m === "deux" ? (i ? 2547 : 185) : JEUX[i][4])
   const top = garde.filter((i) => taille(i)).slice(0, 8)
   const n = (a: number, b: number) => (m === "deux" ? 167 : COMMUNS.find(([x, y]) => (x === a && y === b) || (x === b && y === a))?.[2] ?? 0)
+  const cle = clePeriode(), res = demoRollups(cle), depuis = res ? demoSince(cle) : undefined
+  // grille des résumés : des moyennes par jour (journées terminées)
+  const jours = res ? Math.min(HISTO, (JOURS_DE[cle] ?? 7) - 1) : 1, parJour = (x: number) => (res ? (x / jours >= 10 ? Math.round(x / jours) : Math.round((x / jours) * 10) / 10) : x)
   return {
-    hasApi: true,
+    hasApi: true, byDay: res, since: depuis, peopleSince: depuis, switchSince: depuis, matrixByDay: res, matrixSince: depuis,
     games: garde.map((i) => {
       const [, chans, air, avgV, , total] = JEUX[i], users = taille(i), msgs = users ? (m === "deux" ? Math.round(users * 11.8) : total) : 0
-      return { g: nom(i), chans: (m === "longs" && !i ? Array.from({ length: 30 }, (_, k) => k) : m === "deux" ? (i ? [6, 3] : [6]) : chans).map(qui), air, avgV, users, msgs, perUser: users ? msgs / users : null }
+      // sur une période, les personnes différentes ne s'additionnent pas : le « par jour » reste celui d'une journée
+      return { g: nom(i), chans: (m === "longs" && !i ? Array.from({ length: 30 }, (_, k) => k) : m === "deux" ? (i ? [6, 3] : [6]) : chans).map(qui), air, avgV, users, msgs, perUser: users ? (res ? msgs / users / 1.4 : msgs / users) : null }
     }),
     switchGames: m === "deux" || m === "muet" ? [] : PASSAGES.map(([i, k, dv, dm]) => ({ g: nom(i), n: k, dv, dm })),
-    matrix: top.length < 2 ? null : { rows: top.map((a) => ({ k: nom(a), size: taille(a), who: null, cells: top.map((b) => (a === b ? null : { r: n(a, b) / taille(a), n: n(a, b) })) })) },
+    matrix: top.length < 2 ? null : { rows: top.map((a) => ({ k: nom(a), size: parJour(taille(a)), who: null, cells: top.map((b) => (a === b ? null : { r: n(a, b) / taille(a), n: parJour(n(a, b)) })) })) },
   }
 }
 

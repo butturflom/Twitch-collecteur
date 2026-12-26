@@ -30,9 +30,11 @@ export function Clips({ d, auj }: { d: ClipTabData; auj: boolean }) {
   ]
   return (
     <div role="region" aria-label="Clips et chat" className="pi-carte pi-bloc pi-clip-b">
-      <Titre couvert="textes" icone="pellicule" fin={rows.length > 1 && <><span className="pi-unite">Trier par</span><Seg className="pi-petit" label="Trier les clips" value={tri} onChange={setTri} choix={TRIS} /></>} info={
+      {/* le tri porte sur ces clips-là, les plus vus : on le dit dès qu'il y en a d'autres */}
+      <Titre couvert="textes" depuis={c?.since} icone="pellicule" fin={rows.length > 1 && <>{c!.total > rows.length && <span className="pi-unite">les {rows.length} plus vus</span>}<span className="pi-unite">Trier par</span><Seg className="pi-petit" label="Trier les clips" value={tri} onChange={setTri} choix={TRIS} /></>} info={
         <Info titre="Clips et chat" label="Comment les clips sont comparés au chat">
-          <p>Les meilleurs clips de la période (jusqu’à 100 par chaîne), placés sur la minute exacte du live grâce à leur position dans le replay.</p>
+          <p>Les meilleurs clips de la période (jusqu’à 100 par chaîne), placés sur la minute exacte du live grâce à leur position dans le replay. Le tableau montre les 12 plus vus.</p>
+          {c?.archived && <p>Les clips de plus de 30 jours ne sont plus gardés un par un{"\u00a0"}: les chiffres les comptent tous, mais seuls les 3 plus vus de chaque chaîne et de chaque jour peuvent apparaître dans le tableau.</p>}
           <p><b>vs normal</b>{"\u00a0"}: le chat pendant le clip, comparé aux 20 minutes d’avant. Un clip sur un pic de chat est un vrai moment fort.</p>
           <p><b>En vague</b>{"\u00a0"}: part des messages de cette minute repris en chœur par plusieurs personnes.</p>
         </Info>

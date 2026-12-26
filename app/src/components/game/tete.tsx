@@ -3,7 +3,7 @@
 // limite que la grille de l'ancien code (renderGame, « top »).
 import type { ReactNode } from "react"
 import { fmt, fmt1, signedPct } from "@/lib/format"
-import { avecInfo, Info, nb, pluriel } from "@/playful/briques"
+import { avecInfo, Couvert, Info, nb, pluriel } from "@/playful/briques"
 import { Ic } from "@/playful/icones"
 import { useImages, type NomObjet } from "@/playful/images"
 import { Planete } from "@/playful/planete"
@@ -34,9 +34,12 @@ export function Tas({ chaines, max }: { chaines: Who[]; max: number }) {
 /** Un nom de jeu peut être long : le titre rétrécit par paliers au lieu de déborder. */
 const taille = (g: string, long: number, tres: number) => (g.length > tres ? "tres" : g.length > long ? "oui" : undefined)
 
-function Vedette({ jeux }: { jeux: Jeu[] }) {
-  const images = useImages(), un = jeux.find((g) => g.users > 0)
-  const podium = jeux.length >= 3 && jeux[2].users > 0
+/** Des viewers actifs comptés (null : pas compté, 0 : personne n'a écrit). */
+const suivi = (g: Jeu) => (g.users ?? 0) > 0
+
+function Vedette({ jeux, depuis }: { jeux: Jeu[]; depuis?: string }) {
+  const images = useImages(), un = jeux.find(suivi)
+  const podium = jeux.length >= 3 && suivi(jeux[2])
   return (
     <div role="region" aria-label="Les catégories les plus suivies" className="pi-carte pi-scene pi-premier pi-jeu">
       <div className="pi-jeu-s">
@@ -46,7 +49,7 @@ function Vedette({ jeux }: { jeux: Jeu[] }) {
             {jeux.slice(0, 3).map((g, i) => (
               <li key={g.g}>
                 <b title={g.g}><span className="pi-lu">{i ? `${i + 1}e` : "1re"} : </span>{g.g}</b>
-                <span><strong>{f(g.users)}<span className="pi-lu"> viewers actifs</span></strong><Tas chaines={g.chans.slice(0, 3)} max={3} /></span>
+                <span><strong>{f(g.users!)}<span className="pi-lu"> viewers actifs</span></strong><Tas chaines={g.chans.slice(0, 3)} max={3} /></span>
               </li>
             ))}
           </ol>
@@ -57,7 +60,8 @@ function Vedette({ jeux }: { jeux: Jeu[] }) {
           <>
             <span className="pi-tit"><Ic n="trophee" />N°{"\u00a0"}1 en audience</span>
             <h2 title={un.g} data-long={taille(un.g, 18, 30)}>{un.g}</h2>
-            <div className="pi-net"><b>{f(un.users)}</b><span><strong>{pluriel(un.users, "viewer actif", "viewers actifs")}</strong><br />pendant un stream du jeu</span></div>
+            {!!depuis && <Couvert depuis={depuis} />}
+            <div className="pi-net"><b>{f(un.users!)}</b><span><strong>{pluriel(un.users!, "viewer actif", "viewers actifs")}</strong><br />pendant un stream du jeu</span></div>
             <p>{un.avgV != null && <><b>{f(un.avgV)}</b> viewers en moyenne sur Twitch<br /></>}<b>{nb(un.air)}</b> de stream</p>
             <div className="pi-actions"><Tas chaines={un.chans} max={un.chans.length > 8 ? 6 : 8} /><span>{f(un.chans.length)} {pluriel(un.chans.length, "chaîne")}</span></div>
           </>
@@ -95,16 +99,16 @@ function Indicateur({ source, point, objet, titre, info, jeu, children }: { sour
 }
 
 export function Tete({ d }: { d: GameData }) {
-  const bavard = d.games.filter((g) => g.users > 0).slice(0, TOP_GRILLE).filter((g) => g.perUser != null)
+  const bavard = d.games.filter(suivi).slice(0, TOP_GRILLE).filter((g) => g.perUser != null)
     .reduce<Jeu | null>((b, g) => (!b || g.perUser! > b.perUser! ? g : b), null)
   const gain = d.switchGames.filter((s) => s.dv != null).reduce<Passage | null>((b, s) => (!b || s.dv! > b.dv! ? s : b), null)
   return (
     <div className="pi-r2 pi-jeu-id">
-      <Vedette jeux={d.games} />
+      <Vedette jeux={d.games} depuis={d.since} />
       <div className="pi-jeu-k">
         <Indicateur source="Dans le chat · messages" point="var(--pi-chat)" objet="bavard" titre="N° 1 en engagement du chat" jeu={bavard?.g}
-          info={<p>Messages par viewer actif, parmi les {TOP_GRILLE} jeux qui ont le plus de viewers actifs : un jeu suivi par trois personnes très bavardes ne passe pas devant.</p>}>
-          {bavard ? <><b>{nb(fmt1(bavard.perUser!))} messages</b> par viewer actif</> : "pas encore de message"}
+          info={<p>Messages par viewer actif{d.byDay && " et par jour"}, parmi les {TOP_GRILLE} jeux qui ont le plus de viewers actifs : un jeu suivi par trois personnes très bavardes ne passe pas devant.</p>}>
+          {bavard ? <><b>{nb(fmt1(bavard.perUser!))} messages</b> par viewer actif{d.byDay && " et par jour"}</> : "pas encore de message"}
         </Indicateur>
         <Indicateur source="Sur Twitch · viewers annoncés" point="var(--pi-twitch)" objet="manette" titre="Meilleur gain de viewers" jeu={gain?.g}
           info={<p>Effet médian sur les viewers quand une chaîne passe sur ce jeu : 20 minutes après le changement, comparées aux 20 minutes avant. <b>Fiable à partir de quelques dizaines de passages.</b></p>}>

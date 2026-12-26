@@ -69,10 +69,11 @@ export function Moments({ d, auj }: { d: ClipTabData; auj: boolean }) {
   ]
   return (
     <div role="region" aria-label="Moments à clipper" className="pi-carte pi-bloc pi-clip-b">
-      <Titre couvert="mins" icone="eclair" fin={rows.length > 0 && <span className="pi-unite">les {combien} plus forts de la période, au plus</span>} info={
+      <Titre couvert="mins" depuis={d.momentsSince} icone="eclair" fin={rows.length > 0 && <span className="pi-unite">les {combien} plus forts de la période, au plus</span>} info={
         <Info titre="Moments à clipper" label="Comment les moments sont choisis">
           <p>Minutes où le chat a écrit au moins 2,5× plus que sa normale des 20 minutes précédentes (et au moins 10 messages), les plus fortes d’abord, espacées d’au moins 10 minutes sur une même chaîne{"\u00a0"}: les {combien} plus fortes de la période.</p>
           <p><b>En vague</b>{"\u00a0"}: part des messages de cette minute repris en chœur par plusieurs personnes.</p>
+          {d.momentsSince !== undefined && <p>Le détail minute par minute n’est gardé que quelques jours. Avant, seuls les 3 plus forts moments de chaque chaîne et de chaque jour sont conservés{"\u00a0"}: le classement les compare avec les autres.</p>}
           {!VITRINE && <p>Le lien VOD ouvre la rediffusion 30 s avant (API Twitch requise, et VOD activée par le streamer).</p>}
         </Info>
       }>Moments à clipper</Titre>

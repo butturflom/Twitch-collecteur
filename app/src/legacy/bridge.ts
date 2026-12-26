@@ -200,6 +200,10 @@ export interface ClipRow extends Who {
 }
 export interface ClipsData {
   total: number; exact: number; comparable: number; hitRate: number | null; medianScore: number | null; rows: ClipRow[]
+  /** 90 jours et Tout, une fois les résumés lus : « depuis le 27 nov. » ou « » ; absent : l'étiquette du détail (30 derniers jours) */
+  since?: string
+  /** des journées viennent des résumés : au-delà de 30 jours, seuls les 3 clips les plus vus par chaîne et par jour sont listés */
+  archived?: boolean
 }
 /** Recommandation de raid : chaîne cible avec score de synergie */
 export interface RaidRecommendation {
@@ -328,6 +332,8 @@ export interface ClipTabData {
   ch: ChannelHead | null
   list: (Who & { live: boolean })[]
   moments: MomentRow[]
+  /** les moments des jours sans minutes viennent des résumés : depuis quand la période est couverte (« » : en entier) ; absent : minutes seules */
+  momentsSince?: string
   clips: ClipsData | null
 }
 
@@ -335,9 +341,19 @@ export interface ClipTabData {
 export interface MatrixData { rows: { k: string; size: number; who: Who | null; cells: ({ r: number | null; n: number } | null)[] }[] }
 export interface GameData {
   hasApi: boolean
-  games: { g: string; chans: Who[]; air: string; avgV: number | null; users: number; msgs: number; perUser: number | null }[]
+  /** users : viewers actifs distincts ; byDay (résumés lus) : sur les journées terminées, perUser = messages par viewer actif et par
+   *  jour ; null : pas compté (jeu vu seulement aujourd'hui, par exemple) */
+  games: { g: string; chans: Who[]; air: string; avgV: number | null; users: number | null; msgs: number | null; perUser: number | null }[]
+  byDay?: boolean
+  /** « depuis le 24 déc. » ou « » quand le classement vient des résumés ; peopleSince : de même pour les personnes et les messages */
+  since?: string
+  peopleSince?: string
   switchGames: { g: string; n: number; dv: number | null; dm: number | null }[]
+  switchSince?: string
   matrix: MatrixData | null
+  /** grille des résumés : « le même jour », nombres en moyenne par jour */
+  matrixByDay?: boolean
+  matrixSince?: string
 }
 
 /** Onglet Audiences, partie « En commun » (renderOverlap dans legacy.js). Le filtre de viewers ne touche pas `spread`. */

@@ -55,8 +55,8 @@ export function Game() {
           <Tete d={d} />
           <PageTabs param={GAME_TABS} label="Sections de Par jeu" className="pi-jeu-o" tabs={[
             { id: "classement", label: "Classement", note: "toutes les catégories streamées par les chaînes suivies", content: <Classement d={d} /> },
-            { id: "changements", label: "Changements", note: "ce qui se passe quand une chaîne change de jeu en plein live", content: <Changements rows={d.switchGames} /> },
-            { id: "chevauchement", label: "Chevauchement", note: "les jeux qui se partagent le même public", content: <Chevauchement data={d.matrix} /> },
+            { id: "changements", label: "Changements", note: "ce qui se passe quand une chaîne change de jeu en plein live", content: <Changements rows={d.switchGames} depuis={d.switchSince} /> },
+            { id: "chevauchement", label: "Chevauchement", note: "les jeux qui se partagent le même public", content: <Chevauchement data={d.matrix} byDay={d.matrixByDay} depuis={d.matrixSince} /> },
           ]} />
         </>
       )}
