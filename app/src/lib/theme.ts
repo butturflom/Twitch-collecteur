@@ -6,8 +6,8 @@
 // pas et embarquerait la feuille claire même coupé). En démo (npm run dev), ?demo=…&theme=clair|sombre|systeme force un thème.
 //
 // Le choix fait dans le menu (playful/choix-theme.tsx) est gardé dans ce navigateur ; le sélecteur n'apparaît que si le thème clair est
-// chargé. Le ciel de la Carte, les images de partage et les rapports restent sombres (lib/jetons.ts) : le thème des exports n'est pas
-// tranché.
+// chargé. N'en dépendent pas : le ciel de la Carte, toujours de nuit (D24-3) ; les images de partage, sombres ou claires au choix dans
+// leur fenêtre (lib/jetons.ts) ; les rapports, sur papier blanc (lib/rapport-papier.mjs ; D25-11).
 import { useSyncExternalStore } from "react"
 
 export type Theme = "sombre" | "clair" | "systeme"

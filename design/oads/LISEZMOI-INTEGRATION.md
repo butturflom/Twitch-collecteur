@@ -36,7 +36,10 @@ Les 84 `DEC-xxx` de [`transfert/REGISTRE-DECISIONS.md`](transfert/REGISTRE-DECIS
 - DEC-013 à 060 restent O, P ou T ; DEC-061 à 074 restent **S** (suspendus).
 - Statuts V, O, P, T, criticités R0 à R3, maturité et autorisation : définis une seule fois dans [`DESIGN.md` §I.2](../../DESIGN.md) (une orientation O guide la conception ; une criticité R n'autorise rien ; seuls les niveaux N0 à N3 et un lot autorisé ouvrent une modification).
 
-## États actuels au 18/12/2026 (réserve R2)
+## État au 26/12/2026
+La refonte d'après la version C est en service : neuf pages, images de partage, rapports, thème clair au choix (OPT-T4 à OPT-T9 clos ou livrés, `SUIVI.md` D22-1 à D26-2). Reste la page d'accueil (OPT-T10, non autorisée) et la clôture (OPT-T11). ENV-C est clos sous réserves (21/12) ; ENV-D n'est pas lancé. Les chantiers DEC-061 à 074 restent suspendus. Le tableau ci-dessous garde l'état du 18/12, à la date de l'intégration.
+
+## États au 18/12/2026 (réserve R2)
 L'OADS décrit des états de référence (constats techniques sur le commit `9a92b27`). L'état actuel est dans `SUIVI.md` et le Control Center ; résumé à la date de l'intégration :
 
 | Sujet | État de référence dans l'OADS | État actuel |
@@ -55,4 +58,4 @@ L'OADS décrit des états de référence (constats techniques sur le commit `9a9
 `implementation/ROADMAP-INDEX.csv` est une vue de transfert, **pas un registre** : ne pas l'importer dans `control-center/`.
 
 ## Réserves ouvertes
-R1 thème (levée le 20/12, `SUIVI.md` D20-2 : clair et sombre au choix de l'utilisateur), R2 états (traitée ici, à tenir à jour par `SUIVI.md`), R3 validation à l'écran (prototype OPT-T5 ; depuis le 22/12, comparaison à la version C, D22-9). Détail : `DESIGN.md` §I.4.
+R1 thème (levée le 20/12, `SUIVI.md` D20-2 : clair et sombre au choix de l'utilisateur), R2 états (traitée ici, à tenir à jour par `SUIVI.md`), R3 validation à l'écran (comparaison à la version C depuis le 22/12, D22-9 ; levée page par page les 25 et 26/12, ouverte pour la page d'accueil, un vrai téléphone et un lecteur d'écran). Détail : `DESIGN.md` §I.4.

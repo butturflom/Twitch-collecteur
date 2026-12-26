@@ -6,7 +6,7 @@
    Deux surfaces : les cartes (défaut, :root) et le fond de l'accueil sans données ([data-surface="fond"], landing.tsx), seul écran qui
    lise encore cette feuille : depuis la 2.15.0, toutes les pages et le cadre suivent playful-clair.css. Les composants lisent des
    rôles (index.css) ; on les redéfinit ici.
-   Sans candidate, donc inchangés : canvas (Carte, images de partage) et rapports. */
+   La Carte, les images de partage et les rapports ont leurs propres couleurs (lib/jetons.ts, lib/rapport-papier.mjs). */
 
 /* ---------- palette ---------- */
 :root[data-theme="clair"] {

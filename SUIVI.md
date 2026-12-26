@@ -1,6 +1,6 @@
 # Suivi du projet Overlap
 
-État au **20/12/2026** (§0 réécrit court le 20/12 ; son texte complet est archivé). Ce fichier est la référence de suivi : la mémoire de Claude y renvoie. À mettre à jour à chaque PR fusionnée ou décision prise.
+État au **26/12/2026** (§0 réécrit court le 20/12, raccourci le 26/12 ; les textes complets sont archivés). Ce fichier est la référence de suivi : la mémoire de Claude y renvoie. À mettre à jour à chaque PR fusionnée ou décision prise.
 
 
 ## Décision du 17/12/2026 — « Playful Intelligence » remplace progressivement « Deep Space »
@@ -18,43 +18,44 @@
 
 La décision du 30/11 (Y2K DREAMSCAPE) et `PLAN-REFONTE-V2.md` sont remplacés (§5). Les fonctionnalités, la collecte, Supabase, les calculs et les modèles de données restent préservés ; aucun changement de données pour des raisons esthétiques.
 
-## 0. Pour reprendre (mis à jour le 24/12)
+## 0. Pour reprendre (mis à jour le 26/12)
 
-### ▶ Reprise (état au 24/12)
+### ▶ Reprise (état au 26/12)
 
 Version courte, à lire avec `grep`. Le §0 complet tel qu'il était le 20/12 (relevés chiffrés, PR, détail de chaque chantier) est dans `archives/suivi-historique.md`, section « §0 au 20/12/2026, avant le ménage du contexte » : rien n'y a été retiré.
 
 **État**
-- Tableau de bord **2.19.0** dans le dépôt, 2.18.0 sur le PC (mis à jour le 26/12). Collecteur **1.6.20** dans le dépôt et en service sur le PC (vu en base le 26/12, 00:24 UTC). Rétention **7, 1, 3, 3** (D1).
-- **Base : 207 Mo sur 500 le 20/12 à 11:10 UTC**, après rattrapage du ménage (D20-1, STO-01, PR #261 : `cleanup()` par paquets, `vacuum full`, job `daily-cleanup` à 04:20 UTC). **Vérifié le 21/12 à 20:43 UTC** : premier passage de `daily-cleanup` en `succeeded` (13 s), aucune présence expirée, ménage horaire du collecteur de nouveau accepté (42 appels en 200 sur 24 h), base 258 Mo (deux jours de présences). Alerte à 400 Mo ; au-delà de 500 Mo, erreurs 402. Journaux Supabase : compteur des journaux **lus** dépassé, pas de `query_logs` sans accord.
+- Tableau de bord **2.19.0** dans le dépôt (filtre Langue retiré, D26-4, PR #295 fusionnée le 26/12) ; 2.18.0 vu sur le PC le 26/12, avant cette fusion. Collecteur **1.6.20** dans le dépôt et en service sur le PC (vu en base le 26/12, 00:24 UTC). Rétention **7, 1, 3, 3** (D1).
+- **Base : 242 Mo sur 500 le 26/12** (100 chaînes, 11 jobs pg_cron actifs, résumés du 23/11 au 24/12). 207 Mo le 20/12 à 11:10 UTC, après rattrapage du ménage (D20-1, STO-01, PR #261 : `cleanup()` par paquets, `vacuum full`, job `daily-cleanup` à 04:20 UTC). **Vérifié le 21/12 à 20:43 UTC** : premier passage de `daily-cleanup` en `succeeded` (13 s), aucune présence expirée, ménage horaire du collecteur de nouveau accepté (42 appels en 200 sur 24 h), base 258 Mo (deux jours de présences). Alerte à 400 Mo ; au-delà de 500 Mo, erreurs 402. Journaux Supabase : compteur des journaux **lus** dépassé, pas de `query_logs` sans accord.
 - Faits : audit du 08/12 (L1 à L11), Deep Space phases 1 à 3 (2.1.0 à 2.5.0), S1 à S4 (`ETUDE-STATISTIQUE.md`), IO-1 et IO-2, chat partagé (1.6.18, 2.5.1), OPT-T0 à OPT-T3, ENV-A, ENV-B, ENV-C de C-1 à C-5 (PR #249 à #260), recette globale d'ENV-C (PR #266).
+- **Audit complet du 25/12, corrections livrées le 26/12** (D26-1, D26-3) : « Resync » qui doublait des données, journées incomplètes signalées (2.17.0, PR #293) ; sauvegarde hebdomadaire des résumés, alerte Discord après 30 min sans données, tests SQL en CI, Docker, restes en base (collecteur 1.6.20, PR #294). Première sauvegarde faite et essai Discord reçu par l'utilisateur.
 - Dépôt GitHub public : voulu. OSOS écarté. Control Center : vue dérivée, statuts par `node scripts/cc.mjs lot`.
 
 - **Trous de collecte** (audit du 25/12) : 26/11 (52 % écoutés), 09/12 (73 %), puis du 16 au 24/12 (19 à 71 % par jour, environ 95 h manquées sur 197). Cause probable, non prouvée : PC éteint ou en veille. Les comparaisons entre jours en sont faussées ; le rejugement S4 doit écarter ces journées.
 
 **Échéances**
-- **À partir du 26/12** : rejugement S4 (S1, C2 tel que défini, chat partagé), avec S2 et S3 sur la période entière (lecture seule, sur accord). **09/01/2027** : premières périodes disjointes pour C1 et C2.
-- **17/01/2027** : première purge d'`ecoute` et de `chan_meta` (60 jours), déjà résumées (`daily_coverage`, `daily_followers`). Avant le **25/12** : purge des mots du 23 au 30/11 (les `kind_*` du 24 au 30/11 sont écrits).
+- **À partir du 26/12, à reporter** : la collecte a été coupée une partie du 16 au 24/12, il faut assez de journées écoutées à 80 % ou plus (`daily_coverage`). Rejugement S4 (S1, C2 tel que défini, chat partagé), avec S2 et S3 sur la période entière (lecture seule, sur accord). **09/01/2027** : premières périodes disjointes pour C1 et C2.
+- **17/01/2027** : première purge d'`ecoute` et de `chan_meta` (60 jours), déjà résumées (`daily_coverage`, `daily_followers`). Les mots du 23 au 25/11 sont purgés depuis le 25/12 (30 jours) ; les `kind_*` du 24 au 30/11 sont écrits.
 
 **Attend l'utilisateur**
-- **OPT, Playful Intelligence, à trancher maintenant (24/12)** : la **version C** de la maquette « Vue d'ensemble » est validée sur le plan artistique et devient la référence visuelle de toute l'application (D22-9 ; `DESIGN.md` §I.6, `design/oads/REFERENCE-VISUELLE-C.md`). « Vif » n'est plus la cible. **Audiences**, en maquette, est validée d'après C, avec trois règles communes (D22-11). Le **thème sombre** de ces deux pages est validé aussi (D22-12), puis **Rosters** (D23-1), **Par chaîne** (D23-2), **Par jeu** (D23-3), **Chat** (D24-1), **Clip, Réglages, Trafic et Hall of Fame** (D24-2) et la **Carte** (D24-3, ciel de nuit dans les deux thèmes) : toutes les pages ont une maquette validée. Passage dans l'application : menu, en-tête et **Vue d'ensemble** validés à l'écran et fusionnés (2.7.0, D24-4 et D25-1) ; **Audiences** aussi (2.8.0, D25-2) ; **Rosters** aussi (2.9.0, D25-3) ; **Par chaîne** aussi (2.10.0, D25-4) ; **Par jeu** aussi (2.11.0, D25-5) ; **Chat** aussi (2.12.0, D25-6) ; **Clip** aussi (2.13.0, D25-7) ; **Réglages** aussi (2.14.0, D25-8) ; **la Carte** (OPT-T8) aussi (2.15.0, D25-9), dernière page : toutes les pages suivent la version C. **Thème clair activé** (2.16.0, D25-10) : au choix en bas du menu, sombre au départ. **Exports** (OPT-T9, 2.18.0) : aussi (D25-11, D26-2, PR #292) : images de partage sombres par défaut, claires au choix ; rapports sur papier blanc. La vitrine n'est pas traitée. Reste l'accueil sans données (OPT-T10), non autorisé.
-- **OPT, historique du 20 au 22/12** : R1 levée le 20/12 (D20-2 : thèmes clair et sombre au choix de l'utilisateur) ; R3, aucune conformité à l'écran avant le prototype OPT-T5. OPT-T4 livré le 22/12 (tableau de bord 2.6.2, PR #267 ; rendu sombre inchangé, thème clair candidat hors production, D22-1), en attente de validation. OPT-T5 : prototype de Par chaîne livré le 22/12 (PR #269), thème clair gardé comme base mais jugé « bien trop pâle » (D22-3) ; force « Vif » retenue, haut et bas de page en violet (D22-4). OPT-T6 fusionné le 22/12 (2.6.3, PR #270) : Par chaîne et le cadre en clair, toujours hors production. Par chaîne et Audiences (2.6.4, PR #271) validées à l'écran par l'utilisateur (D22-6). OPT-T7 terminé : les six autres pages livrées d'affilée (2.6.5 à 2.6.10, PR #272) et validées à l'écran (D22-7). Le thème clair reste désactivé en production ; avant de l'activer : la Carte (OPT-T8, non autorisé), le sélecteur de thème, le thème des exports ; anomalies OPT-A1 à A3 sur autorisation séparée.
-- **Environnement Claude** : recette globale d'ENV-C exécutée du 18 au 21/12 (restitutions hors dépôt, `rec-07-09/env-c/recette/`) : tests, essais D2 et B07 conformes ; documentation, sonde P0 et essai B09 conformes sous réserves ; deux écarts sur la règle de clôture (écritures sans accord, +469 tokens au démarrage pour un plafond de 300), corrigés par D21-1 (PR #266) et revérifiés sur le PC le 21/12 : essai de clôture sans aucune écriture, +295 tokens. **ENV-C clos par l'utilisateur le 21/12, recevable sous réserves** : un seul essai de clôture, modèle passé de Sonnet 5.5 à 5.6 entre les deux essais, marge de 5 tokens, arrêt avant un accès à la base non prouvé outils visibles (VER-06). ENV-D : inventaire seulement. C12 suivi par VER-06 : aucun appel Supabase autorisé. Ménage du contexte de démarrage : PR #262 fusionnée le 20/12 (`61bc8b5`) ; mesure sur le PC : démarrage de l'orchestrateur 69 444 → 62 198 tokens, B08 conforme (avant : compactions en boucle) ; ensuite, côté PC (réglages de l'utilisateur, 20/12) : démarrage à 55,6 k, fenêtre `CLAUDE_CODE_AUTO_COMPACT_WINDOW` portée durablement à 400 000. Chantier clos par l'utilisateur le 20/12.
+- **OPT, Playful Intelligence** : refonte finie pour les neuf pages, les images de partage et les rapports, d'après la **version C** (D22-9), validés à l'écran un par un (2.7.0 à 2.15.0, D25-1 à D25-9 ; 2.18.0, D26-2). Thème clair au choix depuis la 2.16.0, sombre au départ (D25-10). **Restent, sur sa décision** : la page d'accueil, encore dans l'ancien style (OPT-T10, non autorisée) ; la rotation permanente de la Carte, gardée alors que l'OADS la déconseille ; la vitrine, non traitée (D26-2). Jamais essayés : un vrai téléphone, un lecteur d'écran. Anomalies OPT-A1 à A3 sur autorisation séparée. Détail : `DESIGN.md` §I.4 et §I.6.
+- **Environnement Claude** : ENV-A à ENV-C clos (ENV-C le 21/12, recevable sous réserves, D21-1) ; ENV-D (inventaire seulement) non lancé. VER-06 ouvert : règle `ask` Supabase jamais observée en action.
 - **Vitrine démo** (V0, V1 faits, non publiée) : reste V2 et V3 ; le bundle contient encore de vrais noms jamais affichés.
 - **B0, contrat de Twitch** : no-go sans permission écrite de Twitch ; à trancher : demander la permission, vitrine sans donnée de Twitch, ou rester sur A (`CONFORMITE.md` §2).
 - **S4** : aucune métrique robuste. À trancher : « Communautés les plus impliquées », le rang « Nᵉ sur M » de Par chaîne et la phrase du bilan des raids classent ou jugent encore par des métriques instables.
 - **S3** : cinq choix (§11.6) et dix écarts avec l'existant (§11.4) de `ETUDE-STATISTIQUE.md`. **S1** : R10 à relire entre 23:00 et 23:59 UTC ; `unique_raiders` vaut toujours 1.
 - **Débit disque** : après IO-2, les mises à jour baissent mais pas les écritures disque ; IO-3 à évaluer (`IDEES.md`).
-- **ATT-00, séance de verdict sur les vraies données** : tout ce qui depuis la 2.0.43 n'a été vu qu'en démo (Deep Space, Ma Constellation, partage, chat partagé, rapports).
-- Ordre à fixer : restes de D4 à D6, L5, S5. Suites Deep Space proposées le 10/12 (phase 3 bis, phase 4) : `IDEES.md`, « Plan en cours ». Repoussés : Agences et rendez-vous (D9-9), hébergement, ouverture publique (D9-14).
+- **ATT-00, séance de verdict sur les vraies données** : l'utilisateur se sert de la 2.15.0 puis de la 2.18.0 avec ses données (« Tout fonctionne bien », 25/12), sans verdict page par page (Ma Constellation, partage, chat partagé, rapports).
+- **PC** : mise en veille Windows sur « Jamais » et copie de `config.json` hors du PC, conseillées le 26/12, sans réponse ; `dossierSauvegarde` vers un dossier en ligne, à proposer.
+- Ordre à fixer : restes de D4 à D6, L5, S5 (la couverture d'écoute est affichée depuis la 2.17.0 ; le reste de S5 attend S4). Suites Deep Space proposées le 10/12 (phase 3 bis, phase 4) : `IDEES.md`, « Plan en cours ». Repoussés : Agences et rendez-vous (D9-9), hébergement, ouverture publique (D9-14).
 
 **Ouvert**
 - Plantage natif de Node (L3, code 0xC0000409, rare, relance en 5 min) et restes de L3 (`lots-refuses/` sans outil de renvoi, `en-attente.json` sans limite d'âge).
 - Restes de D4 à D6 (petits défauts mobiles et PDF) ; Net Reach limité aux 30 premières chaînes ; erreur 401 en console non identifiée. Écarts de la base et des rollups : §6 bis.
 
 **Non vérifié et limites**
-- Interface jamais vue sur vrai téléphone, Firefox, Safari ni lecteur d'écran ; collecteur : relance automatique jamais éprouvée ; `schema.sql` jamais essayé sur un projet neuf, **pas de rejeu complet en production sans « oui » explicite**.
-- Données : trou du 02/12 (15:09 à 17:53), 01/12 partiel, 23 et 24/11 probablement gonflés.
+- Interface jamais vue sur vrai téléphone, Firefox, Safari ni lecteur d'écran ; collecteur : relance automatique jamais éprouvée ; `schema.sql` rejoué en entier par la CI sur une base en mémoire (PGlite), jamais sur un vrai projet neuf, **pas de rejeu complet en production sans « oui » explicite**.
+- Données : 23 et 24/11 probablement gonflés ; journées mal écoutées ci-dessus (« Trous de collecte »), 01 et 02/12 en partie.
 
 **Dossiers et pièges**
 - Le contrôle d'auto-mode a refusé le 05/12 des écritures en base, une fusion, un push, une branche et un agent : ne pas contourner. Un accord qui nomme les actions a suffi ; sinon, donner la commande à l'utilisateur.

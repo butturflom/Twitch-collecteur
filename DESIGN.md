@@ -1,10 +1,10 @@
 ---
 name: Overlap
-description: Point d'entrée artistique d'Overlap — direction Playful Intelligence (référentiel OADS dans design/oads/, référence visuelle C) ; Deep Space v2.0 conservée comme référence de l'implémentation existante.
+description: Point d'entrée artistique d'Overlap — direction Playful Intelligence (référentiel OADS dans design/oads/, référence visuelle C), en service sur toutes les pages ; Deep Space v2.0 ne décrit plus que la page d'accueil.
 ---
 
 # OVERLAP — DESIGN : POINT D'ENTRÉE ARTISTIQUE
-Version 3.1 — 22/12/2026 (référence visuelle C, D22-9 ; son thème sombre, D22-12 ; §I.6). Version 3.0 — 18/12/2026 (OPT-T3, bascule documentaire ; décisions D17-1 à D17-14 de `SUIVI.md`).
+Version 3.2 — 26/12/2026 (C en service sur toutes les pages, les images de partage et les rapports ; ce que vaut encore la Partie II). Version 3.1 — 22/12/2026 (référence visuelle C, D22-9 ; son thème sombre, D22-12 ; §I.6). Version 3.0 — 18/12/2026 (OPT-T3, bascule documentaire ; décisions D17-1 à D17-14 de `SUIVI.md`).
 
 Ce fichier est la **porte d'entrée** pour toute question d'apparence. Il dit où se trouve chaque règle ; il ne recopie pas l'OADS.
 
@@ -15,10 +15,10 @@ Ce fichier est la **porte d'entrée** pour toute question d'apparence. Il dit o�
 | Direction | Statut | Où |
 |---|---|---|
 | **Playful Intelligence** | direction artistique **officielle** (D17-1, D17-5, D17-11) | référentiel **OADS v1.0** : [`design/oads/`](design/oads/00-START-HERE.md), reçu le 18/12/2026, **recevable sous réserves** (D17-14) ; **référence visuelle : version C** (D22-9), [`REFERENCE-VISUELLE-C.md`](design/oads/REFERENCE-VISUELLE-C.md), §I.6 |
-| **Deep Space v2.0** | **référence de l'implémentation existante** jusqu'à la bascule visuelle par lots ; plus une cible | Partie II de ce fichier |
+| **Deep Space v2.0** | **remplacée** sur toutes les pages (2.7.0 à 2.15.0), les images de partage et les rapports (2.18.0) ; ne décrit plus que la page d'accueil (`landing.tsx`), et garde quelques règles communes | Partie II de ce fichier, avec la liste de ce qui vaut encore |
 | Y2K DREAMSCAPE | historique (D9-15) | `ART_DIRECTION.md`, `UI_DESIGN_SYSTEM.md`, `PLAN-REFONTE-V2.md`, `archives/` |
 
-Recevable veut dire **validation documentaire** : aucune spécification de l'OADS n'est conforme à l'écran avant une validation effective (réserve R3). Le code en service reste décrit par la Partie II tant qu'un lot autorisé ne l'a pas changé.
+Recevable veut dire **validation documentaire** : aucune spécification de l'OADS n'est conforme à l'écran avant une validation effective (réserve R3). Ce que l'utilisateur a validé à l'écran, page par page, est la version C (§I.6).
 
 ## I.2 Qui fait foi, pour quoi
 
@@ -29,7 +29,7 @@ Recevable veut dire **validation documentaire** : aucune spécification de l'OAD
 | Calculs, métriques | `CALCULS.md`, `ETUDE-STATISTIQUE.md` | l'OMR les **indexe**, sans nouvelle formule |
 | Conformité, vie privée | `CONFORMITE.md`, `CLAUDE.md` (invariants) | jamais affaiblis par une orientation |
 | Apparence cible (Playful) | **référence visuelle C** pour les valeurs et le rendu (`design/oads/REFERENCE-VISUELLE-C.md`), puis l'**OADS** (`design/oads/`) | référentiel artistique et fonctionnel spécialisé ; ses valeurs candidates cèdent devant celles de C |
-| Apparence en service | Partie II (Deep Space v2.0) | référence de non-régression avec `scripts/reference-t1.mjs` |
+| Apparence en service | la version C, telle qu'elle est codée dans `app/src/playful/` (valeurs claires : `app/src/themes/playful-clair.css`) ; Partie II pour la seule page d'accueil | les 64 captures d'OPT-T1 (`scripts/reference-t1.mjs`) montrent l'état d'avant la refonte : historique |
 | Outils de design (`ui-ux-pro-max`…) | consultatifs | pas de design system concurrent de l'OADS |
 
 Dans l'OADS, **statut, criticité, maturité et autorisation sont distincts** (décision de l'utilisateur du 18/12) :
@@ -54,13 +54,13 @@ L'état actuel (lots, PR, décisions) n'est pas dans l'OADS, qui décrit des ét
 
 ## I.4 Réserves (D17-14)
 
-- **R1 — Thème** : **levée le 20/12** (`SUIVI.md` D20-2) : un thème clair et un thème sombre, **au choix de l'utilisateur** de l'application. Orientations acquises, inchangées : F03 pour les espaces analytiques, environnements sombres pour les expériences immersives. Précisé depuis : thème par défaut, le sombre (D25-10, qui remplace D21-2) ; Carte au ciel sombre et panneaux clairs en thème clair (D22-1, D24-3) ; thème clair en production depuis la 2.16.0, au choix en bas du menu (D25-10) ; exports : images en sombre par défaut avec un choix Sombre ou Clair, rapports sur papier blanc (D25-11). **Depuis D22-9 (22/12)** : l'apparence du thème clair est celle de C, plus F03 désaturé ni « Vif » ; la Carte et le thème sombre sont définis depuis (D22-12, D24-3). La levée n'autorise aucun lot (OPT-T4 et suivants restent non autorisés).
+- **R1 — Thème** : **levée le 20/12** (`SUIVI.md` D20-2) : un thème clair et un thème sombre, **au choix de l'utilisateur** de l'application. Orientations acquises, inchangées : F03 pour les espaces analytiques, environnements sombres pour les expériences immersives. Précisé depuis : thème par défaut, le sombre (D25-10, qui remplace D21-2) ; Carte au ciel sombre et panneaux clairs en thème clair (D22-1, D24-3) ; thème clair en production depuis la 2.16.0, au choix en bas du menu (D25-10) ; exports : images en sombre par défaut avec un choix Sombre ou Clair, rapports sur papier blanc (D25-11). **Depuis D22-9 (22/12)** : l'apparence du thème clair est celle de C, plus F03 désaturé ni « Vif » ; la Carte et le thème sombre sont définis depuis (D22-12, D24-3). La levée n'autorisait aucun lot ; OPT-T4 à OPT-T9 ont été autorisés un par un et livrés depuis (`SUIVI.md` §4).
 - **R2 — États** : les états datés de l'OADS sont réconciliés dans `design/oads/LISEZMOI-INTEGRATION.md` (OPT-T3).
-- **R3 — Écran** : aucune conformité artistique déclarée avant validation effective (prototype OPT-T5, comparé à l'OADS et à la référence OPT-T1). La décision finale sur le rendu appartient à l'utilisateur. **Depuis D22-9** : l'écran se compare à C ; les validations de pages en « Vif » (D22-6, D22-7) ne valent pas conformité à C, R3 est donc ouverte pour toutes les pages.
+- **R3 — Écran** : aucune conformité artistique déclarée avant validation effective (prototype OPT-T5, comparé à l'OADS et à la référence OPT-T1). La décision finale sur le rendu appartient à l'utilisateur. **Depuis D22-9** : l'écran se compare à C ; les validations de pages en « Vif » (D22-6, D22-7) ne valent pas conformité à C. **Levée page par page les 25 et 26/12**, dans les deux thèmes, sur des pages de démonstration à données fictives : les neuf pages (D25-1 à D25-9), les images de partage et les rapports (D26-2). **Reste ouverte** pour la page d'accueil, un vrai téléphone et un lecteur d'écran, jamais essayés.
 
-## I.5 Ce qui ne change pas avec cette version
+## I.5 Ce que la refonte n'a pas changé
 
-Aucun jeton, aucune couleur, aucun composant, aucun calcul, aucune donnée. Les règles de lecture gardées par D9-15 tiennent toujours : couleur propre à chaque chaîne, contraste 4,5:1, `prefers-reduced-motion`, cibles tactiles, mobile lisible (320 et 390 px). Les 14 chantiers artistiques suspendus de l'OADS (DEC-061 à 074) et les travaux suspendus par D17-9 restent suspendus.
+Aucun calcul, aucune donnée, aucune fonction de collecte ou d'accès à la base. Les règles de lecture gardées par D9-15 tiennent toujours : couleur propre à chaque chaîne, contraste 4,5:1, `prefers-reduced-motion`, cibles tactiles, mobile lisible (320 et 390 px). Les 14 chantiers artistiques suspendus de l'OADS (DEC-061 à 074) et les travaux suspendus par D17-9 restent suspendus.
 
 ## I.6 Référence visuelle : la version C (D22-9, 22/12/2026)
 
@@ -73,13 +73,19 @@ L'utilisateur a validé la **version C** de la maquette « Vue d'ensemble » sur
 - **Déclinée**, en maquette, validée sur le plan artistique : Audiences le 22/12 (D22-11 ; §4 bis du même fichier), Rosters (D23-1 ; §4 ter), Par chaîne (D23-2 ; §4 quater) et Par jeu (D23-3 ; §4 quinquies) le 23/12, Chat (D24-1 ; §4 sexies), Clip, Réglages, Trafic et Hall of Fame (D24-2 ; §4 septies) et la Carte (D24-3 ; §4 octies) le 24/12, dans les deux thèmes.
 - **Thème sombre** : validé sur le plan artistique le 22/12, en maquette, sur la Vue d'ensemble et Audiences (D22-12 ; §3.14 du même fichier), puis sur Rosters (D23-1), Par chaîne (D23-2), Par jeu (D23-3), Chat (D24-1), Clip, Réglages, Trafic et Hall of Fame (D24-2) et la Carte (D24-3). Violet de nuit, mêmes formes que le clair ; la Carte garde ce ciel de nuit en thème clair.
 - **Dans l'application** (D24-4) : le menu, l'en-tête et la Vue d'ensemble depuis la 2.7.0, validés à l'écran le 25/12 (D25-1) ; Audiences depuis la 2.8.0, validée à l'écran le même jour (D25-2) ; Rosters depuis la 2.9.0, validée aussi (D25-3) ; Par chaîne depuis la 2.10.0, validée aussi (D25-4) ; Par jeu depuis la 2.11.0, validée aussi (D25-5) ; Chat depuis la 2.12.0, validée aussi (D25-6) ; Clip depuis la 2.13.0, validée aussi (D25-7) ; Réglages depuis la 2.14.0, validée aussi (D25-8) ; la Carte depuis la 2.15.0, validée aussi (D25-9). Styles `pi-…` et jetons `--pi-*` dans `app/src/playful/playful.css`, Carte dans `carte.css` du même dossier, valeurs claires dans `app/src/themes/playful-clair.css`. Seul l'accueil sans données garde la Partie II.
+- **Filtre des pages** : la période seulement, depuis la 2.19.0 (filtre Langue retiré, D26-4).
 - **À définir** : les états de chargement et d'erreur des autres pages, le logo final (§5 du même fichier).
-- **N'autorise rien de plus dans l'application** : chaque page demande l'accord de l'utilisateur. Le thème clair est au choix de l'utilisateur depuis la 2.16.0 (D25-10) ; le « Vif » ne sert plus qu'à l'accueil sans données, et la Partie II (thème sombre Deep Space) ne décrit plus que cet accueil (les images de partage et les rapports suivent C depuis la 2.18.0, D25-11).
+- **N'autorise rien de plus dans l'application** : la page d'accueil et tout nouvel écran demandent l'accord de l'utilisateur. Le thème clair est au choix de l'utilisateur depuis la 2.16.0 (D25-10) ; le « Vif » ne sert plus qu'à l'accueil sans données, et la Partie II (thème sombre Deep Space) ne décrit plus que cet accueil (les images de partage et les rapports suivent C depuis la 2.18.0, D25-11).
 
 ---
 
-# Partie II — Deep Space v2.0 : référence de l'implémentation existante
-Version 2.0 du 09/12/2026, inchangée sur le fond. Numérotation des sections conservée (les renvois `DESIGN.md §2`, `§3`, `§5`, `§8` du code et de `CALCULS.md` restent valides). S'applique aux corrections et à la maintenance de l'existant, pas à un nouveau design.
+# Partie II — Deep Space v2.0 : page d'accueil, et règles communes gardées
+Version 2.0 du 09/12/2026, inchangée sur le fond. Numérotation des sections conservée (les renvois `DESIGN.md §2`, `§3`, `§5`, `§8` du code et de `CALCULS.md` restent valides).
+
+**Depuis le 26/12/2026**, les neuf pages, les images de partage et les rapports suivent la version C (Partie I, §I.6). De cette partie :
+
+- **Restent valables partout** : une chaîne garde sa couleur (§3, « Couleur des chaînes »), chiffres tabulaires et casse de phrase (§4), un seul sélecteur de période, notes visibles, états vides et navigation sans silo (§5), arcs entre deux chaînes seulement (§6), `prefers-reduced-motion` (§7), une source, une teinte, et la fidélité des graphiques (§8), impression (§8), accessibilité, mobile, non négociables et méthode (§9 à §13).
+- **Ne décrivent plus que la page d'accueil** : le fond et le verre sombre (§2), les accents et les textes (§3), la police Inter (§4). La palette `--data-*` (§8) est encore définie dans `index.css`, mais plus aucun écran ne s'en sert. Ailleurs, les valeurs sont celles de `design/oads/REFERENCE-VISUELLE-C.md`.
 
 Cette version remplace entièrement Y2K DREAMSCAPE v1.1, abandonnée le 09/12/2026 par décision de l'utilisateur. Sont abandonnés : la palette violet-rose-cyan-or, la typographie Bubble 3D, le Soft 3D et le Glossy, l'alternance Dark Cosmic / Light Editorial / Mixed, les titres laqués en Quantico, le Hero, l'intro Bubble 3D et le logo aux deux orbes irisés. L'ancien texte reste lisible dans l'historique git ; il ne fait plus foi.
 
@@ -266,6 +272,6 @@ Pages lisibles à 320 et 390 px : rien de rogné, rien qui se chevauche. Pas de 
 
 ## Règles d'arbitrage
 
-- Cette charte a fait foi du 09/12/2026 au 17/12/2026 comme cible ; depuis D17-1, elle décrit l'**implémentation existante** jusqu'à la bascule visuelle par lots (OPT-T4 et suivants). Elle avait remplacé Y2K DREAMSCAPE v1.1.
+- Cette charte a fait foi du 09/12/2026 au 17/12/2026 comme cible ; depuis D17-1, elle a décrit l'implémentation existante pendant la bascule par lots (OPT-T4 à OPT-T9, finie le 26/12) ; elle ne décrit plus que la page d'accueil. Elle avait remplacé Y2K DREAMSCAPE v1.1.
 - Les règles de précision des données, d'accessibilité, de confidentialité et de fonctionnement produit ne sont pas annulées par cette charte.
-- Un jeton verrouillé (§2, §3) ne change que par décision de l'utilisateur.
+- Un jeton verrouillé (§2, §3), là où il sert encore, ne change que par décision de l'utilisateur.

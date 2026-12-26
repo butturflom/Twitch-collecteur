@@ -12,15 +12,16 @@ Document de conseil, tenu à jour à chaque nouveau client. Objet : dire quoi pa
 
 ## 2. Ce qui coûte, mesuré
 
-Mesures du projet (`SUIVI.md` §1, §8, §15) :
+Mesures du projet (`SUIVI.md` §0 et §8 ; les postes détaillés datent du 25/11) :
 
 | Poste | Mesure | Source |
 |---|---|---|
-| Base totale | 271 à 285 Mo (les deux chiffres figurent dans SUIVI, à réconcilier) | SUIVI §1, §15 |
+| Base totale, 100 chaînes, conservation 7, 1, 3, 3 jours | **242 Mo le 26/12** ; pic à 426 Mo le 20/12, quand le ménage échouait | SUIVI §0, §8 |
+| Base totale au 25/11 | 271 à 285 Mo | SUIVI §15 |
 | Présence (brut) | 145 Mo | SUIVI §15 |
 | Événements | 40 Mo | SUIVI §15 |
 | Minutes | 33 Mo | SUIVI §15 |
-| Rétention brute | présence 1 j, événements 3 j, minutes détaillées 7 j (valeurs de 24/11, `config.json` non relu) | SUIVI §8 |
+| Rétention brute | présence 1 j, événements 3 j, minutes détaillées 7 j (confirmées le 09/12 par ce que le collecteur déclare à la base) | SUIVI §8 |
 | Rollups quotidiens | jamais purgés : ils croissent chaque jour | SUIVI §8 |
 
 **Conséquence** : la base grossit de façon régulière à cause des rollups, même si les brutes sont purgées. Un client ajouté pèse donc durablement, pas seulement pendant sa période active.
@@ -33,7 +34,7 @@ Quotas Twitch (pour le collecteur) :
 
 | Palier | Prix | Ce que la source tierce indique | Quand |
 |---|---|---|---|
-| Free | 0 $ | 500 Mo de base | Un seul usage, base sous 400 Mo |
+| Free | 0 $ | 500 Mo de base, aucune sauvegarde (d'où `sauvegarder.mjs`) | Un seul usage, base sous 400 Mo |
 | Pro | 25 $/mois | 10 $ de crédit de calcul (une instance Micro), 8 Go de base, puis environ 0,125 $ par Go | Dès deux clients, ou dès que les rollups font dépasser 400 Mo |
 | Team | 599 $/mois | Non détaillé ici | Au-delà de l'équipe de conseil, ou si un client l'exige |
 

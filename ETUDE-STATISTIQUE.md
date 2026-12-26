@@ -592,7 +592,7 @@ Conséquences pour S2 et A9 :
 
 ## 10. S2 · Indice de confiance (11/12/2026)
 
-**Conclusion de la synthèse (e), appliquée : afficher la couverture, pas un score.** S2 définit quatre dimensions lisibles chacune à part, dit lesquelles valent pour quel chiffre, fixe trois niveaux d'affichage pour la couverture d'une journée, et liste les journées à marquer. Rien n'est lu par le tableau de bord avant S5. Le résumé quotidien de la couverture (`daily_coverage`, `schema.sql`, tableau de bord 2.5.4) sauve la couverture avant la première purge d'`ecoute` (vers le 17/01/2027). S2 absorbe L12 (complétude des journées).
+**Conclusion de la synthèse (e), appliquée : afficher la couverture, pas un score.** S2 définit quatre dimensions lisibles chacune à part, dit lesquelles valent pour quel chiffre, fixe trois niveaux d'affichage pour la couverture d'une journée, et liste les journées à marquer. Rien n'était lu par le tableau de bord avant S5 ; depuis la 2.17.0 (26/12, D26-1), la couverture y est affichée avec les seuils de 95 % et 80 % (`app/src/lib/couverture.ts`). Le résumé quotidien de la couverture (`daily_coverage`, `schema.sql`, tableau de bord 2.5.4) sauve la couverture avant la première purge d'`ecoute` (vers le 17/01/2027). S2 absorbe L12 (complétude des journées).
 
 ### 10.1 Les quatre dimensions
 
