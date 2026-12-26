@@ -15,7 +15,7 @@ Aujourd'hui, une seule personne : le propriétaire du projet, qui prépare l'out
 Overlap se compose de deux parties :
 
 - **Le collecteur** (`collecteur.mjs`), un programme Node qui tourne en fond 24h/24 sur le PC Windows. Il écoute les chats, relève viewers, jeux, followers, clips, raids, subs et réglages du chat par l'API Twitch, et envoie des compteurs dans une base Supabase personnelle.
-- **Le tableau de bord** (`twitch-overlap.html`, construit depuis `app/`). Il lit cette base et la présente en onglets : Carte, Vue d'ensemble, Audiences, Rosters, Par chaîne, Par jeu, Chat, Clip, Réglages, rangés en quatre groupes (Observatoire, Analyse et flux, Exploration, Configuration). Une page d'accueil s'affiche une fois par navigateur.
+- **Le tableau de bord** (`twitch-overlap.html`, construit depuis `app/`). Il lit cette base et la présente en onglets : Carte, Vue d'ensemble, Audiences, Rosters, Par chaîne, Par jeu, Chat, Clip, Réglages, rangés dans le menu en groupes (Observatoire, Audiences, Détail, Configuration), sous la Vue d'ensemble. Une page d'accueil s'affiche une fois par navigateur. Thème sombre au départ, clair au choix (D25-10).
 
 Le projet réussit quand on peut répondre, à partir de ses propres données, à des questions qu'aucun site public ne pose : quelles chaînes partagent leurs viewers, comment l'audience circule de l'une à l'autre, ce que le chat dit vraiment de l'ambiance d'un live.
 
@@ -43,6 +43,8 @@ Contrairement aux sites de stats publics (TwitchTracker, SullyGnome…), Overlap
 - Mode démo en dev seulement : `npm run dev` puis `?demo=<onglet>`.
 - La liste des chaînes ne se modifie qu'avec le code du tableau de bord (`codeTableau` dans `config.json`).
 - Limites de rétention : détail minute par minute 7 jours, présences 1 jour, événements et relevés 3 jours (défauts du code depuis le collecteur 1.6.15, confirmés le 09/12 par ce que le collecteur déclare à la base). Les agrégats quotidiens (`daily_*`) sont conservés : ils nourrissent l'historique sur 30 et 90 jours. Les états « du moment » (pub déclarée, labels, réglages du chat) n'ont pas d'historique antérieur à leur ajout.
+- Une journée que le collecteur n'a pas écoutée en entier est signalée (sous 95 %, plus nettement sous 80 %), jamais corrigée ni estimée (depuis la 2.17.0 ; `CALCULS.md`).
+- Le PC est le maillon faible : éteint ou en veille, rien n'est collecté. Une alerte Discord prévient après 30 minutes sans données, et une copie des résumés part chaque semaine dans `sauvegardes/` (depuis le collecteur 1.6.20).
 - Un utilisateur, un ordinateur. Pas de comptes, pas de partage. Sur téléphone, les pages doivent rester lisibles (320 et 390 px), sans fonctions propres au mobile (`DESIGN.md` §10).
 
 ## Brand Commitments
@@ -50,12 +52,12 @@ Contrairement aux sites de stats publics (TwitchTracker, SullyGnome…), Overlap
 - Nom : « Overlap » (décision du 29/11/2026, à cause de la marque Twitch). « Twitch » reste le nom de la plateforme dans les phrases. Icône : `twitch-overlap.ico` (les noms de fichiers ne changent pas).
 - Vie privée : les pseudos des viewers sont remplacés par une empreinte avant l'envoi, le texte des messages n'est jamais conservé, ni le pseudo des personnes qui créent les clips. Aucune fonction future ne doit revenir là-dessus.
 - Langue : français, ton direct et tutoyé, comme dans `LISEZMOI.md`.
-- Apparence : `DESIGN.md` est le point d'entrée (v3.1, 22/12/2026) : direction officielle « Playful Intelligence », référentiel OADS dans `design/oads/`, référence visuelle C (`DESIGN.md` §I.6) ; la Partie II (Deep Space + verre sombre, v2.0) décrit l'implémentation existante jusqu'à la bascule visuelle par lots.
+- Apparence : `DESIGN.md` est le point d'entrée (v3.2, 26/12/2026) : direction officielle « Playful Intelligence », référentiel OADS dans `design/oads/`, référence visuelle C (`DESIGN.md` §I.6), en service sur toutes les pages, les images de partage et les rapports. Seule la page d'accueil garde l'ancien style (Partie II de `DESIGN.md`).
 
 ## Evidence on Hand
 
-- Vraies données dans la base Supabase de l'utilisateur. Claude ne peut pas les ouvrir directement : il faut les exporter par un script Node.
-- `LISEZMOI.md` : documentation complète, avec l'historique des versions.
+- Vraies données dans la base Supabase de l'utilisateur. Claude ne les lit, même en lecture seule, qu'avec l'accord explicite de l'utilisateur, demandé pour chaque travail.
+- `LISEZMOI.md` : guide utilisateur ; `CHANGELOG.md` : historique des versions ; `CALCULS.md` : formule, source et limite de chaque chiffre.
 - `schema.sql` : schéma de la base.
 - Aucun témoignage, aucun utilisateur externe, aucun chiffre public. Il n'y en a pas, il ne faut pas en inventer.
 

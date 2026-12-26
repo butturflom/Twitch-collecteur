@@ -379,7 +379,7 @@ Limites.
 
 ### Couverture d'écoute par chaîne et par jour (2.5.4, 11/12/2026)
 
-Résumé écrit chaque nuit par `run_daily_overlap_rollup` pour la veille (jour de Paris), table `daily_coverage (d, c, listened_s, periods)`, jamais purgée, sans aucune identité. **Aucun écran ne la lit encore** (lot S5). Elle sauve la couverture avant la purge d'`ecoute` (60 jours après la fin de chaque période, première purge vers le 17/01/2027). Règles de lecture et seuils proposés : `ETUDE-STATISTIQUE.md` §10 ; test `scripts/test-couverture.mjs`.
+Résumé écrit chaque nuit par `run_daily_overlap_rollup` pour la veille (jour de Paris), table `daily_coverage (d, c, listened_s, periods)`, jamais purgée, sans aucune identité. **Lue par le tableau de bord depuis la 2.17.0** : « Jour par jour », l'historique de Par chaîne et le rythme des chaînes disent quelles journées ont été écoutées à moins de 80 % (et, pour les deux premiers, entre 80 et 95 %) ; calcul dans `app/src/lib/couverture.ts`. Aucun chiffre n'est corrigé, et aucune journée n'est retirée d'un calcul. Elle sauve la couverture avant la purge d'`ecoute` (60 jours après la fin de chaque période, première purge vers le 17/01/2027). Règles de lecture et seuils : `ETUDE-STATISTIQUE.md` §10 ; test `scripts/test-couverture.mjs`.
 
 | Chiffre | Formule | Source |
 |---|---|---|

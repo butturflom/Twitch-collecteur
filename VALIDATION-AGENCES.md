@@ -6,7 +6,7 @@ Ce fichier est un kit à utiliser à la main. Aucun code n'est à écrire pour c
 
 ## 1. Ce qu'on montre
 
-Un seul objet : le **rapport de roster PDF** (Rosters → un roster → « Exporter le rapport », impression du navigateur). Il contient :
+Un seul objet : le **rapport de roster PDF** (Rosters → un roster → bouton « PDF », puis « Enregistrer en PDF » dans l'impression du navigateur ; papier blanc depuis la 2.18.0). Il contient :
 
 - **Net Reach** : audience active réellement unique du groupe de chaînes ;
 - **Cannibalisation** : part de l'audience qui fait doublon ;
@@ -15,12 +15,12 @@ Un seul objet : le **rapport de roster PDF** (Rosters → un roster → « Expor
 
 Sur 7, 30 ou 90 jours, les chiffres sont des estimations (± 2,3 %) et le rapport ne donne alors ni exclusifs ni paires sur la période : le dire. Le « chevauchement sur la durée » (part en commun par jour, médiane) donne les paires, à partir de 7 journées agrégées.
 
-Option pour la démonstration en direct : la Carte, le Flux (où vont les viewers) et la comparaison de 2 à 4 chaînes. Ne pas montrer plus : le but est de tester le rapport, pas l'outil entier.
+Option pour la démonstration en direct : la Carte, Audiences (onglet « Migrations » : où vont les viewers) et la comparaison de 2 à 4 chaînes. Ne pas montrer plus : le but est de tester le rapport, pas l'outil entier.
 
 ## 2. Préparer le rapport avant chaque rendez-vous
 
 1. Demander à l'agence la **liste de ses créateurs** (10 à 50 chaînes, pseudos Twitch publics).
-2. Les ajouter au suivi (`add_channels`, avec le code du tableau) et **laisser tourner au moins 7 jours** : sinon le rapport est trop pauvre (aujourd'hui, 2 journées agrégées seulement).
+2. Les ajouter au suivi (`add_channels`, avec le code du tableau) et **laisser tourner au moins 7 jours** : sinon le rapport est trop pauvre. Vérifier aussi que la collecte n'a pas été coupée : « Jour par jour » signale les journées écoutées en partie, et le rapport ne le dit pas.
 3. Créer le roster, choisir la période, exporter le PDF. Relire les chiffres : rien d'inventé, une chaîne absente est signalée par le rapport.
    Pour un client suivi dans sa propre base (étape 2), le rapport se génère en ligne de commande : `node scripts/rapport-mensuel.mjs clients/<nom>` (voir `scripts/nouveau-client.mjs`). Il produit un PDF, un HTML et un CSV.
 4. Prévoir aussi le CSV (compatible Excel français), certains clients le demanderont.

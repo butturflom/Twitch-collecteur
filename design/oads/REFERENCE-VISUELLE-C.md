@@ -7,7 +7,7 @@
 - **V sur le plan artistique** : la version C de la maquette « Vue d'ensemble » est la référence visuelle de **toute l'application**, en thème clair, sur ordinateur. Son **thème sombre** est validé depuis D22-12 (§3.14).
 - **Source** : la page C telle qu'elle s'affiche, mesurée dans le navigateur à 1672 × 941. Témoin figé dans le dossier privé du projet, `repartir-de-zero/reference-c/` (page, captures, valeurs mesurées, sources, empreintes). SHA-256 de la page : `cedab61f93c62b41f0e49118a0769397ce680cd87f31742d3ada311ad0b4c180`. Si ce fichier et le témoin se contredisent, **le témoin gagne** et ce fichier est corrigé.
 - **Archives** : les versions A (fond de VR-P117) et B (violet plus soutenu) restent dans le même témoin, pour comparaison seulement.
-- **Rien n'est dans l'application.** D22-9 n'autorise ni code, ni calcul, ni donnée, ni mise en production. Aucun écran de l'application n'est déclaré conforme avant sa validation à l'écran (réserve R3).
+- **Dans l'application depuis le 25/12** : les neuf pages (2.7.0 à 2.15.0, D25-1 à D25-9), puis les images de partage et les rapports (2.18.0, D26-2), chacun validé à l'écran par l'utilisateur (réserve R3). Le 22/12, D22-9 n'autorisait encore ni code ni mise en production : chaque page a eu son propre accord. La page d'accueil n'est pas reprise.
 - Portée : **[T]** vaut pour toute l'application, **[VE]** pour la Vue d'ensemble seulement (§4).
 - Les valeurs sont relevées sur C. Une règle marquée **(P)** est déduite de C pour les autres pages : C ne la prouve pas à elle seule, l'utilisateur la confirme ou la corrige sur la première page déclinée. Trois l'ont été le 22/12 sur Audiences (D22-11), une le 23/12 sur Rosters (D23-1, thème sombre) ; elles ne portent plus le (P).
 
@@ -289,9 +289,9 @@ Maquette validée sur le plan artistique le 24/12, en clair et en sombre, sur or
 
 | Sujet | Ce qui manque |
 |---|---|
-| **Thème sombre** | valeurs fixées (§3.14, D22-12). Sélecteur Clair, Sombre, Système en bas du menu, validé à l'écran avec la 2.7.0 (D25-1) ; en production depuis la 2.16.0, sombre au départ (D25-10). Reste en Deep Space : l'accueil sans données (`DESIGN.md` Partie II) |
+| **Thème sombre** | valeurs fixées (§3.14, D22-12). Sélecteur Clair, Sombre, Système en bas du menu, validé à l'écran avec la 2.7.0 (D25-1) ; en production depuis la 2.16.0, sombre au départ (D25-10). Reste en Deep Space : la page d'accueil (`DESIGN.md` Partie II) |
 | **Carte** | dessinée et validée en maquette (§4 octies), codée dans l'application (2.15.0) et validée à l'écran (D25-9), centrée en largeur. Restent : la rotation permanente ou non ; la fluidité à 100 chaînes sur un vrai PC (43 images par seconde sans carte graphique) |
-| Autres pages | Audiences (§4 bis), Rosters (§4 ter), Par chaîne (§4 quater), Par jeu (§4 quinquies), Chat (§4 sexies), Clip, Réglages, Trafic et Hall of Fame (§4 septies) et la Carte (§4 octies) sont validées d'après C, en maquette : aucune page ne reste à dessiner |
+| Autres pages | Audiences (§4 bis), Rosters (§4 ter), Par chaîne (§4 quater), Par jeu (§4 quinquies), Chat (§4 sexies), Clip, Réglages, Trafic et Hall of Fame (§4 septies) et la Carte (§4 octies) sont validées d'après C, en maquette, puis à l'écran dans l'application : il ne reste que la page d'accueil à dessiner |
 | **Petits textes et petites commandes** | à 1440 × 900, les plus petites légendes de C tombent à 10,1 px (11,5 px à 1672) et les sélecteurs à 28 px de haut (32 px à 1672, 28 px dans une carte), sous la règle historique de 36 à 40 px. **Règle confirmée (V, D22-11)** : aucun texte sous 12 px, et une zone cliquable d'au moins 36 px autour d'un dessin inchangé. Appliquée dans l'application sur la Vue d'ensemble (2.7.0), Audiences (2.8.0), Rosters (2.9.0), Par chaîne (2.10.0), Par jeu (2.11.0), Chat (2.12.0), Clip (2.13.0), Réglages (2.14.0) et la Carte (2.15.0) |
 | Focus dans le menu | sur C, le contour du premier élément d'un groupe touche le titre du groupe ; corrigé sur Audiences par un contour intérieur, à reprendre partout |
 | Tableaux denses | règle posée (§2, D22-11) et dessinée jusqu'à douze lignes sur Audiences ; restent le tri et les longues listes |
@@ -324,7 +324,7 @@ Maquette validée sur le plan artistique le 24/12, en clair et en sombre, sur or
 | 9 | Sources | Twitch et chat nommés, jamais additionnés ; période écrite |
 | 10 | Objets 3D | matières et lumière du §3.12 ; Bean sans visage ; un seul moment illustré ; aucun objet dans un tableau |
 | 11 | Lisibilité | contraste d'au moins 4,5:1 mesuré sur le fond réel ; focus visible |
-| 12 | Fonctions | mêmes chiffres, mêmes commandes et mêmes libellés que la page en service ; rien de perdu |
+| 12 | Fonctions | mêmes chiffres, mêmes commandes et mêmes libellés que la page en service ; rien de perdu, sauf décision (le filtre Langue, retiré partout en 2.19.0, D26-4) |
 
 Essai du 22/12 : C passe les contrôles 1 à 11 (le 12 se juge contre l'application) ; A échoue au contrôle 1 ; le prototype « Vif » échoue aux contrôles 1, 3 et 5 (fond `#7440D8`, barres `#32167A`, rayons de 12 à 16 px, police Inter).
 

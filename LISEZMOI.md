@@ -36,7 +36,19 @@ Pour créer l'icône « Overlap » sur le Bureau et dans le menu Démarrer, lanc
 
 ## 2. Le tableau de bord
 
-Ouvre `twitch-overlap.html` → **Réglages** → **Source et API** → **Source des données** → colle l'URL du projet, la clé **publique** et le **code du tableau de bord** → **Se connecter**.
+Le menu range les neuf pages par groupe :
+
+| Groupe | Pages |
+|---|---|
+| (en tête) | **Vue d'ensemble** : la journée, le trafic, les classements |
+| Observatoire | **Carte** : les chaînes et leurs liens, en direct (page d'ouverture) |
+| Audiences | **Audiences** (migrations, viewers en commun, raids), **Rosters** (groupes de chaînes et comparateur), **Par jeu** |
+| Détail | **Par chaîne**, **Chat**, **Clip** |
+| Configuration | **Réglages** |
+
+En haut de chaque page, sauf la Carte et les Réglages, tu choisis la période. Quand le collecteur n'a pas écouté toute une journée, « Jour par jour » (Vue d'ensemble) et l'historique de Par chaîne le disent : ses chiffres sont plus bas que la réalité.
+
+Pour connecter la page à ta base, ouvre `twitch-overlap.html` → **Réglages** → **Source et API** → **Source des données** → colle l'URL du projet, la clé **publique** et le **code du tableau de bord** → **Se connecter**.
 
 - **Code du tableau** : créé par le collecteur à son premier démarrage, à la ligne `codeTableau` de `config.json`. La clé publique n'est pas un secret ; c'est ce code qui empêche quelqu'un d'autre de modifier ta liste de chaînes. Il fait 16 caractères. Un code plus court (anciennes installations) n'est jamais changé tout seul : le collecteur l'écrit dans `collecteur.log` et envoie chaque jour une notification Windows pour te demander de le remplacer. Pour en changer, efface la ligne `codeTableau`, relance le collecteur, puis colle le nouveau code dans la page.
 - **Ajouter un streamer** : bouton **Ajouter un streamer** (barre latérale), ou **Réglages** → **Chaînes**. Tape un pseudo ou colle un lien `twitch.tv/…`, puis **Ajouter**. Avec l'API Twitch renseignée dans les Réglages (Client ID + secret → **Générer un jeton**, valable environ 60 jours), la recherche trouve aussi par nom et indique qui est en direct, avec combien de viewers. **Ajouter plusieurs** prend une liste collée ; la liste des chaînes suivies, en dessous, se filtre et permet d'en retirer. Le bloc **Suggestions d'après les raids** propose des chaînes non suivies d'après les raids reçus.
@@ -58,11 +70,22 @@ Les états « du moment » (paramètres du chat, pub déclarée, langue) ont un 
 
 ## 4. Mettre à jour
 
-- **Collecteur** : remplace le dossier (ou fais `git pull`), puis relance `lancer.bat`.
-- **Base** : si la note de version le demande, rejoue **tout** `schema.sql` dans le SQL Editor. Le script est idempotent : il ajoute ce qui manque et ne supprime rien.
-- **Tableau de bord seul** : recharge la page.
+Dans PowerShell, une ligne après l'autre (adapte le chemin du dossier) :
 
-Chaque entrée de [CHANGELOG.md](CHANGELOG.md) indique si `schema.sql` doit être rejoué.
+```powershell
+cd C:\Users\User\Documents\twitch-collecteur
+git pull
+```
+
+Ensuite, selon ce qui a changé :
+
+- **Tableau de bord** : `git pull` n'apporte pas la page elle-même, elle se construit sur ton PC. Lance `npm --prefix app install` (la première fois, et quand la note de version parle de nouvelles dépendances), puis `npm --prefix app run build`, et recharge la page.
+- **Collecteur** : il continue avec l'ancienne version tant qu'il n'est pas relancé. Lance `New-Item arreter.flag`, attends une vingtaine de secondes qu'il s'arrête, puis `wscript relancer.vbs`.
+- **Base** : seulement si la note de version le demande, rejoue **tout** `schema.sql` dans le SQL Editor. Le script est idempotent : il ajoute ce qui manque et ne supprime rien.
+
+Chaque entrée de [CHANGELOG.md](CHANGELOG.md) dit ce qui change et si `schema.sql` doit être rejoué.
+
+Pour que le tableau de bord se reconstruise tout seul après chaque `git pull`, lance une fois : `Copy-Item "scripts\hooks\post-merge" ".git\hooks\post-merge" -Force`.
 
 ## 5. Stockage et conservation
 
@@ -116,7 +139,7 @@ Sur une base neuve, `schema.sql` puis `scripts/cron_rollup.sql` sont nécessaire
 
 ## 6. Bon à savoir
 
-- **PC éteint ou en veille** : rien n'est collecté pendant ce temps. Désactive la mise en veille automatique (Paramètres → Système → Alimentation).
+- **PC éteint ou en veille** : rien n'est collecté pendant ce temps. Règle la mise en veille sur « Jamais » (Paramètres → Système → Alimentation) : c'est la cause la plus probable des nuits sans données de décembre 2026.
 - **Coupure internet** : le collecteur garde les données et les envoie au retour du réseau. Ce qui n'est pas encore parti est recopié dans `en-attente.json` toutes les 30 s. Ce fichier est donc presque toujours présent : ne le supprime pas.
 - **Panne très longue** : les données en attente sont plafonnées à 100 Mo, soit environ 8 à 9 heures aux heures chargées avec 100 chaînes (estimation), davantage avec moins d'activité. Au-delà, des données sont **perdues** : d'abord les clips (redemandés à Twitch) et les mots rares, puis les plus anciens événements, relevés, minutes, passages et présences. Le journal le dit (« PERDUES ») et une notification s'affiche. Pendant une telle panne, le collecteur peut occuper près de 1 Go de mémoire.
 - **Arrêt brutal** (Gestionnaire des tâches, coupure de courant) : seules les dernières secondes peuvent se perdre.

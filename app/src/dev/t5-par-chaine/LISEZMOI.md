@@ -1,6 +1,7 @@
 # Prototype des thèmes : les pages en clair et en sombre (OPT-T5, puis D24-4)
 
 Prototype isolé, jetable (SUIVI.md D22-2). Il réutilise les vrais composants du tableau de bord avec les données fictives de la démo.
+Il a servi à montrer chaque page à l'utilisateur avant sa mise en service ; toutes le sont depuis la 2.15.0 (25/12).
 Rien de ce dossier n'entre dans `twitch-overlap.html`.
 
 ## Construire et ouvrir

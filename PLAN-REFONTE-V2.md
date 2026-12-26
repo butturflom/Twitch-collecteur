@@ -1,6 +1,6 @@
 # OVERLAP V2 — PLAN DE REFONTE GLOBAL
 
-> **Historique depuis le 09/12/2026** : Y2K DREAMSCAPE est retirée en entier (décision D9-15, `SUIVI.md` §4). La référence visuelle est `DESIGN.md` v2.0 (« Deep Space + verre sombre »). Ce document ne fait plus foi ; il est gardé pour mémoire.
+> **Historique depuis le 09/12/2026** : Y2K DREAMSCAPE est retirée en entier (décision D9-15, `SUIVI.md` §4). Deep Space, qui l'a remplacée, l'a été à son tour : la référence visuelle est `DESIGN.md`, Partie I (« Playful Intelligence », version C). Ce document ne fait plus foi ; il est gardé pour mémoire.
 ## Plan de reprise pour Claude Code
 Mise à jour : 30/11/2026
 

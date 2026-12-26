@@ -1243,58 +1243,18 @@ La page Clip prend le nouvel habillage « Playful Intelligence », d'après sa m
 - **Thème clair** : repris d'après C, toujours désactivé en production. En démo : `?demo=clip&theme=clair`.
 - **Poids** : `twitch-overlap.html` passe de 2,78 à 2,93 Mo (quatre images de plus).
 
-## Tableau de bord 2.19.0 (26/12/2026)
+## Tableau de bord 2.14.0 (25/12/2026)
 
-Le filtre Langue est retiré, à la demande de l'utilisateur (D26-4) : presque toutes les chaînes suivies sont francophones. **`schema.sql` n'est pas à rejouer** ; collecteur inchangé.
+La page Réglages prend le nouvel habillage « Playful Intelligence », d'après sa maquette validée (`design/oads/REFERENCE-VISUELLE-C.md`, §4 septies). Mêmes réglages, mêmes données : aucun calcul ni requête modifié. **`schema.sql` n'est pas à rejouer** ; collecteur inchangé.
 
-- **Toutes les chaînes suivies sont affichées**, sur toutes les pages. Le choix de langue disparaît de l'en-tête et du menu de la Carte ; il reste la période, et sur la Carte le statut, le jeu et l'audience.
-- **Corrigé** : un choix « Anglophones » ou « Autres » gardé par le navigateur vidait toutes les pages quand aucune chaîne suivie ne parlait cette langue, avec un texte faux (« Aucune chaîne suivie »). Un choix enregistré avant cette version est ignoré, puis effacé.
-- **Ce qui reste** : les pastilles de langue à côté des noms, et la langue dans la recherche d'une chaîne à ajouter.
-- **Couleurs** : les huit couleurs vont toujours aux huit premières chaînes de la liste suivie ; elles ne changent plus avec un filtre.
-- **Image de partage de la Carte** : le titre dit « 42 chaînes en direct », sans la langue.
-
-## Collecteur 1.6.20 (26/12/2026)
-
-Suite de l'audit du 25/12 (D26-1). **`schema.sql` et `scripts/cron_rollup.sql`** : la partie alerte est déjà en place dans la base en service ; à rejouer seulement sur une autre base. Le tableau de bord ne change pas. À faire sur le PC : `git pull`, puis relancer le collecteur.
-
-- **Sauvegarde hebdomadaire des résumés** (`sauvegarder.mjs`, lancée par le collecteur dans un processus à part) : résumés quotidiens, lives, raids et liste des chaînes, dans `sauvegardes/` ou dans `dossierSauvegarde` (`config.json`). Les 8 dernières sont gardées ; une lecture incomplète ou une base vide ne remplace rien. `--restaurer` remet les lignes qui manquent, sans en écraser. Aucune empreinte de viewer.
-- **Alerte d'arrêt** (`schema.sql`, `check_collector_alert`, job `collector-alert` toutes les 10 min) : la base prévient un webhook Discord après 30 min sans signal du collecteur, puis à la reprise, avec un rappel par jour. Muette tant que `set_alert_url` n'a pas reçu d'adresse.
-- **Docker** : données en attente, verrou et journal vont dans le volume conservé (`DOSSIER_DONNEES`) ; reconstruire le conteneur ne les efface plus. Node 24 pour l'image du tableau de bord, SQLite et le volume `collecteur-pid` retirés (inutiles), `deploy.sh` réécrit, `.env.example` supprimé (aucune de ses clés n'était lue). Images non construites ici : à essayer avant un passage sur un serveur.
-- **Contrôles automatiques** : la fumée ouvre les neuf pages et leurs onglets (deux avant) ; les six tests SQL tournent à chaque PR.
-
-## Tableau de bord 2.18.0 (26/12/2026)
-
-Les images de « Partager cette vue » et les rapports prennent l'habillage « Playful Intelligence », d'après la maquette validée le 25/12 (D25-11). Mêmes chiffres, mêmes règles, mêmes garde-fous : aucun calcul ni requête modifié, les fichiers CSV sont identiques. **`schema.sql` n'est pas à rejouer** ; collecteur inchangé.
-
-- **Images de la Carte, des Rosters et du Comparateur** : mêmes matières, polices, figurines et illustrations que les pages, en paysage et en carré. La date est écrite en toutes lettres, et la légende de la Carte n'explique que les signes présents sur l'image.
-- **Sombre ou Clair** : un choix de plus dans la fenêtre de partage. Sombre à chaque ouverture, quel que soit le thème du tableau de bord ; la Carte garde son ciel de nuit dans les deux.
-- **Rapport de roster et rapport général** : sur papier blanc au lieu du fond sombre, avec une couverture illustrée, des chiffres clés, des tableaux à barres et un encadré « Comment lire ce rapport ». Les pages sont numérotées ; un tableau long se coupe entre deux lignes et répète son en-tête. Avant, le texte touchait le haut de la feuille dès la deuxième page.
-- **Chevauchement sur la durée** : le tableau et le graphique qui répétaient les mêmes paires ne font plus qu'un ; la barre est dans le tableau, en contour quand le chiffre est fragile.
-- **Rapport mensuel** (`scripts/rapport-mensuel.mjs`) : même habillage, par le même fichier que l'application (`app/src/lib/rapport-papier.mjs`) au lieu d'une copie du style. Le groupe auquel la fidélité est comparée est écrit une fois dans l'encadré, plus sous chaque score.
-- **Rapport général** : quand la liste des raids est coupée à 15, le rapport le dit.
-- **Lisibilité** : aucun texte sous 9 pt (12 px) dans les rapports.
-- **Poids** : images de 1,2 à 4,3 Mo selon la vue et le thème (0,5 à 0,7 avant) ; PDF de 0,8 à 1,8 Mo ; `twitch-overlap.html` passe de 4,65 à 4,67 Mo.
-
-## Tableau de bord 2.17.0 (26/12/2026)
-
-Deux suites de l'audit du 25/12 (D26-1). **`schema.sql` n'est pas à rejouer** ; collecteur inchangé.
-
-- **Corrigé, « Resync depuis le début »** (Réglages, Données) : le bouton relisait la base sans remplacer les relevés et les événements déjà dans le navigateur ; abonnements, bits et relevés comptaient alors deux fois. Ils sont maintenant remplacés d'un coup, une fois la lecture réussie. Une copie déjà doublée se répare en cliquant sur le bouton. Les journées que la base a déjà purgées restent, et une lecture qui échoue ne change plus rien.
-- **Journées incomplètes signalées** : la part de chaque journée où le collecteur lisait le chat (table `daily_coverage`, déjà en base) est lue par le tableau de bord. « Jour par jour » (Vue d'ensemble) et l'historique de Par chaîne listent les journées écoutées à moins de 80 %, et celles entre 80 et 95 %. Un trait orange souligne les premières sur la courbe ; la vue tableau l'écrit aussi.
-- **Rythme des chaînes** : un avertissement dit combien des 28 dernières journées ont été écoutées à moins de 80 %. Le calcul ne change pas.
-- **Rien n'est corrigé ni estimé** : les chiffres restent ceux qui ont été mesurés, seul le trou est dit. Seuils de l'étude statistique (§10.3).
-- **Tests** : `resync.test.ts` (4) et couverture (7). En démo : `?demo&ecoute=trous`.
-
-## Tableau de bord 2.16.0 (26/12/2026)
-
-Le thème clair est disponible, à la demande de l'utilisateur (D25-10). Rien d'autre ne change : aucun calcul ni requête modifié. **`schema.sql` n'est pas à rejouer** ; collecteur inchangé.
-
-- **Choix du thème** : Clair, Sombre ou Système, en bas du menu, sur ordinateur et sur téléphone. Le choix est gardé dans ce navigateur.
-- **Sombre au départ** : tant qu'on n'a rien choisi, le tableau de bord reste sombre, même sur un ordinateur réglé en clair (avant, il était prévu de suivre le système).
-- **Ce qui reste sombre dans les deux thèmes** : le ciel de la Carte, les images de « Partager cette vue » et les rapports.
-- **Contrôlé dans le fichier publié** : huit pages en sombre, sans données, identiques au pixel près à la 2.15.0, hors du menu ; toutes les pages ouvertes en clair sans erreur ; le thème choisi est posé avant le premier affichage du contenu, donc sans éclair sombre.
-- **Outil** : `verifier:vitrine` cherchait un nom de démonstration disparu depuis la 2.14.0 et échouait à tort ; il cherche maintenant celui qui le remplace.
-- **Poids** : `twitch-overlap.html` passe de 3,18 à 4,65 Mo (les illustrations du thème clair).
+- **Chaînes** : en tête, un pupitre avec le nombre de chaînes suivies et les places libres (jauge sur 100). « Ajouter un streamer » et « Ajouter plusieurs » s'ouvrent à côté. La liste prend toute la largeur, en colonnes, avec les chaînes en direct ; retirer une chaîne demande toujours une confirmation. Les suggestions d'après les raids sont repliées sous la liste, dix par dix.
+- **Source et API** : deux prises montrent l'état réel de la liaison (base et API Twitch), toujours écrit aussi en mots : reliée, en attente, en erreur, à configurer.
+- **Données** : la copie de ce navigateur (sauvegarde, restauration, resynchronisation), son contenu en quatre chiffres, les rapports, et la zone de danger à part.
+- **Corrigé** : quand le tableau de bord est en mode local, le formulaire de la base Supabase était caché et rien ne permettait plus de la relier depuis la page. Il est toujours affiché, et « Se connecter » passe sur la base. Les données locales restent à part ; « Revenir au mode local » est proposé tant que la base n'a jamais répondu.
+- **Lisibilité** : aucun texte sous 12 px, zones cliquables d'au moins 36 px, contrastes d'au moins 4,5:1 (3:1 pour les grands textes), de 320 à 1672 px de large. Au clavier, le curseur ne se perd plus quand un bouton disparaît.
+- **Ménage** : les états communs, cartes et onglets verticaux que Réglages était la dernière à utiliser sont retirés du code, avec le ciel étoilé des anciennes pages. Seule la Carte garde l'ancien habillage.
+- **Thème clair** : repris d'après C, toujours désactivé en production. En démo : `?demo=settings&theme=clair`.
+- **Poids** : `twitch-overlap.html` passe de 2,93 à 3,17 Mo (quatre images de plus).
 
 ## Tableau de bord 2.15.0 (25/12/2026)
 
@@ -1313,15 +1273,55 @@ La Carte prend le nouvel habillage « Playful Intelligence », d'après sa maque
 - **Thème clair** : repris d'après C, toujours désactivé en production. En démo : `?demo=map&theme=clair`.
 - **Poids** : `twitch-overlap.html` reste à 3,18 Mo (3,17 avant ; trois images de plus, du code en moins).
 
-## Tableau de bord 2.14.0 (25/12/2026)
+## Tableau de bord 2.16.0 (26/12/2026)
 
-La page Réglages prend le nouvel habillage « Playful Intelligence », d'après sa maquette validée (`design/oads/REFERENCE-VISUELLE-C.md`, §4 septies). Mêmes réglages, mêmes données : aucun calcul ni requête modifié. **`schema.sql` n'est pas à rejouer** ; collecteur inchangé.
+Le thème clair est disponible, à la demande de l'utilisateur (D25-10). Rien d'autre ne change : aucun calcul ni requête modifié. **`schema.sql` n'est pas à rejouer** ; collecteur inchangé.
 
-- **Chaînes** : en tête, un pupitre avec le nombre de chaînes suivies et les places libres (jauge sur 100). « Ajouter un streamer » et « Ajouter plusieurs » s'ouvrent à côté. La liste prend toute la largeur, en colonnes, avec les chaînes en direct ; retirer une chaîne demande toujours une confirmation. Les suggestions d'après les raids sont repliées sous la liste, dix par dix.
-- **Source et API** : deux prises montrent l'état réel de la liaison (base et API Twitch), toujours écrit aussi en mots : reliée, en attente, en erreur, à configurer.
-- **Données** : la copie de ce navigateur (sauvegarde, restauration, resynchronisation), son contenu en quatre chiffres, les rapports, et la zone de danger à part.
-- **Corrigé** : quand le tableau de bord est en mode local, le formulaire de la base Supabase était caché et rien ne permettait plus de la relier depuis la page. Il est toujours affiché, et « Se connecter » passe sur la base. Les données locales restent à part ; « Revenir au mode local » est proposé tant que la base n'a jamais répondu.
-- **Lisibilité** : aucun texte sous 12 px, zones cliquables d'au moins 36 px, contrastes d'au moins 4,5:1 (3:1 pour les grands textes), de 320 à 1672 px de large. Au clavier, le curseur ne se perd plus quand un bouton disparaît.
-- **Ménage** : les états communs, cartes et onglets verticaux que Réglages était la dernière à utiliser sont retirés du code, avec le ciel étoilé des anciennes pages. Seule la Carte garde l'ancien habillage.
-- **Thème clair** : repris d'après C, toujours désactivé en production. En démo : `?demo=settings&theme=clair`.
-- **Poids** : `twitch-overlap.html` passe de 2,93 à 3,17 Mo (quatre images de plus).
+- **Choix du thème** : Clair, Sombre ou Système, en bas du menu, sur ordinateur et sur téléphone. Le choix est gardé dans ce navigateur.
+- **Sombre au départ** : tant qu'on n'a rien choisi, le tableau de bord reste sombre, même sur un ordinateur réglé en clair (avant, il était prévu de suivre le système).
+- **Ce qui reste sombre dans les deux thèmes** : le ciel de la Carte, les images de « Partager cette vue » et les rapports.
+- **Contrôlé dans le fichier publié** : huit pages en sombre, sans données, identiques au pixel près à la 2.15.0, hors du menu ; toutes les pages ouvertes en clair sans erreur ; le thème choisi est posé avant le premier affichage du contenu, donc sans éclair sombre.
+- **Outil** : `verifier:vitrine` cherchait un nom de démonstration disparu depuis la 2.14.0 et échouait à tort ; il cherche maintenant celui qui le remplace.
+- **Poids** : `twitch-overlap.html` passe de 3,18 à 4,65 Mo (les illustrations du thème clair).
+
+## Tableau de bord 2.17.0 (26/12/2026)
+
+Deux suites de l'audit du 25/12 (D26-1). **`schema.sql` n'est pas à rejouer** ; collecteur inchangé.
+
+- **Corrigé, « Resync depuis le début »** (Réglages, Données) : le bouton relisait la base sans remplacer les relevés et les événements déjà dans le navigateur ; abonnements, bits et relevés comptaient alors deux fois. Ils sont maintenant remplacés d'un coup, une fois la lecture réussie. Une copie déjà doublée se répare en cliquant sur le bouton. Les journées que la base a déjà purgées restent, et une lecture qui échoue ne change plus rien.
+- **Journées incomplètes signalées** : la part de chaque journée où le collecteur lisait le chat (table `daily_coverage`, déjà en base) est lue par le tableau de bord. « Jour par jour » (Vue d'ensemble) et l'historique de Par chaîne listent les journées écoutées à moins de 80 %, et celles entre 80 et 95 %. Un trait orange souligne les premières sur la courbe ; la vue tableau l'écrit aussi.
+- **Rythme des chaînes** : un avertissement dit combien des 28 dernières journées ont été écoutées à moins de 80 %. Le calcul ne change pas.
+- **Rien n'est corrigé ni estimé** : les chiffres restent ceux qui ont été mesurés, seul le trou est dit. Seuils de l'étude statistique (§10.3).
+- **Tests** : `resync.test.ts` (4) et couverture (7). En démo : `?demo&ecoute=trous`.
+
+## Tableau de bord 2.18.0 (26/12/2026)
+
+Les images de « Partager cette vue » et les rapports prennent l'habillage « Playful Intelligence », d'après la maquette validée le 25/12 (D25-11). Mêmes chiffres, mêmes règles, mêmes garde-fous : aucun calcul ni requête modifié, les fichiers CSV sont identiques. **`schema.sql` n'est pas à rejouer** ; collecteur inchangé.
+
+- **Images de la Carte, des Rosters et du Comparateur** : mêmes matières, polices, figurines et illustrations que les pages, en paysage et en carré. La date est écrite en toutes lettres, et la légende de la Carte n'explique que les signes présents sur l'image.
+- **Sombre ou Clair** : un choix de plus dans la fenêtre de partage. Sombre à chaque ouverture, quel que soit le thème du tableau de bord ; la Carte garde son ciel de nuit dans les deux.
+- **Rapport de roster et rapport général** : sur papier blanc au lieu du fond sombre, avec une couverture illustrée, des chiffres clés, des tableaux à barres et un encadré « Comment lire ce rapport ». Les pages sont numérotées ; un tableau long se coupe entre deux lignes et répète son en-tête. Avant, le texte touchait le haut de la feuille dès la deuxième page.
+- **Chevauchement sur la durée** : le tableau et le graphique qui répétaient les mêmes paires ne font plus qu'un ; la barre est dans le tableau, en contour quand le chiffre est fragile.
+- **Rapport mensuel** (`scripts/rapport-mensuel.mjs`) : même habillage, par le même fichier que l'application (`app/src/lib/rapport-papier.mjs`) au lieu d'une copie du style. Le groupe auquel la fidélité est comparée est écrit une fois dans l'encadré, plus sous chaque score.
+- **Rapport général** : quand la liste des raids est coupée à 15, le rapport le dit.
+- **Lisibilité** : aucun texte sous 9 pt (12 px) dans les rapports.
+- **Poids** : images de 1,2 à 4,3 Mo selon la vue et le thème (0,5 à 0,7 avant) ; PDF de 0,8 à 1,8 Mo ; `twitch-overlap.html` passe de 4,65 à 4,67 Mo.
+
+## Collecteur 1.6.20 (26/12/2026)
+
+Suite de l'audit du 25/12 (D26-1). **`schema.sql` et `scripts/cron_rollup.sql`** : la partie alerte est déjà en place dans la base en service ; à rejouer seulement sur une autre base. Le tableau de bord ne change pas. À faire sur le PC : `git pull`, puis relancer le collecteur.
+
+- **Sauvegarde hebdomadaire des résumés** (`sauvegarder.mjs`, lancée par le collecteur dans un processus à part) : résumés quotidiens, lives, raids et liste des chaînes, dans `sauvegardes/` ou dans `dossierSauvegarde` (`config.json`). Les 8 dernières sont gardées ; une lecture incomplète ou une base vide ne remplace rien. `--restaurer` remet les lignes qui manquent, sans en écraser. Aucune empreinte de viewer.
+- **Alerte d'arrêt** (`schema.sql`, `check_collector_alert`, job `collector-alert` toutes les 10 min) : la base prévient un webhook Discord après 30 min sans signal du collecteur, puis à la reprise, avec un rappel par jour. Muette tant que `set_alert_url` n'a pas reçu d'adresse.
+- **Docker** : données en attente, verrou et journal vont dans le volume conservé (`DOSSIER_DONNEES`) ; reconstruire le conteneur ne les efface plus. Node 24 pour l'image du tableau de bord, SQLite et le volume `collecteur-pid` retirés (inutiles), `deploy.sh` réécrit, `.env.example` supprimé (aucune de ses clés n'était lue). Images non construites ici : à essayer avant un passage sur un serveur.
+- **Contrôles automatiques** : la fumée ouvre les neuf pages et leurs onglets (deux avant) ; les six tests SQL tournent à chaque PR.
+
+## Tableau de bord 2.19.0 (26/12/2026)
+
+Le filtre Langue est retiré, à la demande de l'utilisateur (D26-4) : presque toutes les chaînes suivies sont francophones. **`schema.sql` n'est pas à rejouer** ; collecteur inchangé.
+
+- **Toutes les chaînes suivies sont affichées**, sur toutes les pages. Le choix de langue disparaît de l'en-tête et du menu de la Carte ; il reste la période, et sur la Carte le statut, le jeu et l'audience.
+- **Corrigé** : un choix « Anglophones » ou « Autres » gardé par le navigateur vidait toutes les pages quand aucune chaîne suivie ne parlait cette langue, avec un texte faux (« Aucune chaîne suivie »). Un choix enregistré avant cette version est ignoré, puis effacé.
+- **Ce qui reste** : les pastilles de langue à côté des noms, et la langue dans la recherche d'une chaîne à ajouter.
+- **Couleurs** : les huit couleurs vont toujours aux huit premières chaînes de la liste suivie ; elles ne changent plus avec un filtre.
+- **Image de partage de la Carte** : le titre dit « 42 chaînes en direct », sans la langue.
