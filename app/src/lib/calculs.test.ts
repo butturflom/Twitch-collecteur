@@ -1,6 +1,7 @@
 import { describe, it } from "node:test"
 import assert from "node:assert/strict"
 import { barMax, isSharedChatLikely, overlapDays, personDayPairs, sharedChatPairs, sharedChatRate, SHARED_CHAT_FIXED_FROM, type ActiveRow, type SharedRow } from "./overlap-days.ts"
+import { couverture, dureeJour, journeesLacunaires, niveau, phraseCouverture } from "./couverture.ts"
 import { rhythmOf } from "./rhythm.ts"
 import { chanSizes, readByLots } from "./reach.ts"
 import { moderationRange, moderationRows } from "./moderation.ts"
@@ -385,5 +386,45 @@ describe("raidFacts (faits marquants « raid », 03-raids-v2.sql)", () => {
     assert.equal(raidFactWhen(Date.UTC(2026, 11, 7, 8, 5), T), "hier, 9 h 05")
     const nb = (s: string) => s.replace(/[\u202f\u00a0]/g, " ")
     assert.equal(nb(raidFactPhrase(raidFacts([l()])[0])), "hiro_llol a raidé ricadam_lol avec 2 688 viewers ; ricadam_lol est passé de 1 648 à 3 002 viewers en 10 minutes")
+  })
+})
+
+describe("couverture d'écoute (étude, §10)", () => {
+  const added = Date.parse("2026-11-20T00:00:00Z")
+  it("durée du jour de Paris : 24 h, 23 h et 25 h aux changements d'heure, reste du jour pour une chaîne ajoutée", () => {
+    assert.equal(dureeJour("2026-12-02"), 86400)
+    assert.equal(dureeJour("2026-03-29"), 82800)
+    assert.equal(dureeJour("2026-10-25"), 90000)
+    assert.equal(dureeJour("2026-12-02", Date.parse("2026-12-02T11:00:00Z")), 43200) // ajoutée à midi, heure de Paris
+    assert.equal(dureeJour("2026-12-02", Date.parse("2026-12-03T11:00:00Z")), 0)
+  })
+  it("niveaux : complète dès 95 %, partielle dès 80 %, lacunaire en dessous", () => {
+    assert.deepEqual([1, 0.95, 0.9499, 0.8, 0.7999, 0].map(niveau), ["complete", "complete", "partielle", "partielle", "lacunaire", "lacunaire"])
+  })
+  it("réseau : une chaîne suivie jamais écoutée ce jour-là compte au dénominateur", () => {
+    const r = couverture({ rows: [{ d: "2026-12-02", c: "a", listened_s: 86400 }], chans: [{ c: "a", added }, { c: "b", added }] })
+    assert.equal(r.get("2026-12-02"), 0.5)
+  })
+  it("réseau : une chaîne retirée depuis compte encore les jours où elle a été écoutée", () => {
+    const r = couverture({ rows: [{ d: "2026-12-02", c: "a", listened_s: 86400 }, { d: "2026-12-02", c: "partie", listened_s: 43200 }], chans: [{ c: "a", added }] })
+    assert.equal(r.get("2026-12-02"), 0.75)
+  })
+  it("ne dépasse jamais 100 %, et une journée sans aucune ligne reste inconnue", () => {
+    const r = couverture({ rows: [{ d: "2026-12-02", c: "a", listened_s: 86400 }], chans: [{ c: "a", added: Date.parse("2026-12-02T11:00:00Z") }] })
+    assert.equal(r.get("2026-12-02"), 1)
+    assert.equal(r.has("2026-12-03"), false)
+    assert.equal(couverture(null).size, 0)
+  })
+  it("phrase : seulement les journées montrées, lacunaires puis partielles ; vide si tout est complet", () => {
+    const c = new Map([["2026-12-01", 0.99], ["2026-12-02", 0.88], ["2026-12-03", 0.44], ["2026-12-04", 0.7996], ["2026-12-05", 0.1]])
+    const jours = ["2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04"]
+    assert.deepEqual(journeesLacunaires(c, jours), ["2026-12-03", "2026-12-04"])
+    assert.equal(phraseCouverture(c, jours), "2 journées écoutées à moins de 80\u00a0%\u00a0: 03/12 (44\u00a0%), 04/12 (79\u00a0%). 1 autre entre 80 et 95\u00a0%\u00a0: 02/12 (88\u00a0%).")
+    assert.equal(phraseCouverture(c, ["2026-12-02"]), "1 journée écoutée entre 80 et 95\u00a0%\u00a0: 02/12 (88\u00a0%).")
+    assert.equal(phraseCouverture(c, ["2026-12-01"]), "")
+  })
+  it("phrase : au-delà de six journées, les plus basses seulement", () => {
+    const c = new Map(Array.from({ length: 9 }, (_, i) => [`2026-12-1${i}`, (i + 1) / 20] as [string, number]))
+    assert.equal(phraseCouverture(c, [...c.keys()]), "9 journées écoutées à moins de 80\u00a0%, dont les plus basses\u00a0: 10/12 (5\u00a0%), 11/12 (10\u00a0%), 12/12 (15\u00a0%), 13/12 (20\u00a0%), 14/12 (25\u00a0%), 15/12 (30\u00a0%).")
   })
 })

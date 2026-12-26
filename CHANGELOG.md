@@ -1243,7 +1243,7 @@ La page Clip prend le nouvel habillage « Playful Intelligence », d'après sa m
 - **Thème clair** : repris d'après C, toujours désactivé en production. En démo : `?demo=clip&theme=clair`.
 - **Poids** : `twitch-overlap.html` passe de 2,78 à 2,93 Mo (quatre images de plus).
 
-## Tableau de bord 2.17.0 (26/12/2026)
+## Tableau de bord 2.18.0 (26/12/2026)
 
 Les images de « Partager cette vue » et les rapports prennent l'habillage « Playful Intelligence », d'après la maquette validée le 25/12 (D25-11). Mêmes chiffres, mêmes règles, mêmes garde-fous : aucun calcul ni requête modifié, les fichiers CSV sont identiques. **`schema.sql` n'est pas à rejouer** ; collecteur inchangé.
 
@@ -1255,6 +1255,16 @@ Les images de « Partager cette vue » et les rapports prennent l'habillage « P
 - **Rapport général** : quand la liste des raids est coupée à 15, le rapport le dit.
 - **Lisibilité** : aucun texte sous 9 pt (12 px) dans les rapports.
 - **Poids** : images de 1,2 à 4,3 Mo selon la vue et le thème (0,5 à 0,7 avant) ; PDF de 0,8 à 1,8 Mo ; `twitch-overlap.html` passe de 4,65 à 4,67 Mo.
+
+## Tableau de bord 2.17.0 (26/12/2026)
+
+Deux suites de l'audit du 25/12 (D26-1). **`schema.sql` n'est pas à rejouer** ; collecteur inchangé.
+
+- **Corrigé, « Resync depuis le début »** (Réglages, Données) : le bouton relisait la base sans remplacer les relevés et les événements déjà dans le navigateur ; abonnements, bits et relevés comptaient alors deux fois. Ils sont maintenant remplacés d'un coup, une fois la lecture réussie. Une copie déjà doublée se répare en cliquant sur le bouton. Les journées que la base a déjà purgées restent, et une lecture qui échoue ne change plus rien.
+- **Journées incomplètes signalées** : la part de chaque journée où le collecteur lisait le chat (table `daily_coverage`, déjà en base) est lue par le tableau de bord. « Jour par jour » (Vue d'ensemble) et l'historique de Par chaîne listent les journées écoutées à moins de 80 %, et celles entre 80 et 95 %. Un trait orange souligne les premières sur la courbe ; la vue tableau l'écrit aussi.
+- **Rythme des chaînes** : un avertissement dit combien des 28 dernières journées ont été écoutées à moins de 80 %. Le calcul ne change pas.
+- **Rien n'est corrigé ni estimé** : les chiffres restent ceux qui ont été mesurés, seul le trou est dit. Seuils de l'étude statistique (§10.3).
+- **Tests** : `resync.test.ts` (4) et couverture (7). En démo : `?demo&ecoute=trous`.
 
 ## Tableau de bord 2.16.0 (26/12/2026)
 

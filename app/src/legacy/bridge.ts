@@ -11,6 +11,7 @@ import legacyMarkup from "./legacy-markup.html?raw"
 import type { ActiveRow, SharedRow } from "@/lib/overlap-days"
 import type { RaidBilanLine } from "@/lib/calculs"
 import type { MapScene } from "@/lib/share-image"
+import type { CoverageRows } from "@/lib/couverture"
 
 export type TabId = "overview" | "channel" | "game" | "chat" | "clip" | "audiences" | "map" | "settings" | "rosters"
 
@@ -512,6 +513,9 @@ declare global {
   interface Window {
     /** null : pas de base Supabase (mode local) ou base pas à jour */
     networkHistory?: (days: number) => Promise<NetworkHistory | null>
+    /** Secondes écoutées par chaîne et par journée terminée (daily_coverage), pour « c » ou toutes les chaînes ; null : pas de base, ou base
+     *  sans la table. Calcul et seuils : lib/couverture.ts. */
+    dailyCoverage?: (days: number, c?: string) => Promise<CoverageRows | null>
     /** Participation par chaîne sur des jours terminés (schema.sql, channel_participation) ; null : pas de base ou base pas à jour */
     channelParticipation?: (days: number) => Promise<ChannelPartRow[] | null>
     /** Première et dernière journées qui ont une participation, de « d0 » (compris) à « avant » (exclu), AAAA-MM-JJ ; null : pas de base, base pas à jour ou aucune journée */

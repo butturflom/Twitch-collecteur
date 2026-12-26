@@ -255,11 +255,14 @@ async function sbReq(path,opts={}){const r=await fetch(sbBase()+'/rest/v1/'+path
   if(!r.ok)throw new Error('Supabase '+r.status+' '+(await r.text()).slice(0,140));const t=await r.text();return t?JSON.parse(t):null}
 const CLOUD_TABLES=['presence','minutes','snaps','events','words','vods','chan_meta','clips','ecoute','switches'];
 const CLOUD_OPTIONAL=['chan_meta','clips','ecoute','switches']; // tables ajoutées par les collecteurs 1.2, 1.4 et 1.5 : une base plus ancienne peut ne pas les avoir
+// Relevés et événements n'ont pas de clé : une ligne relue s'ajouterait à celle déjà là. Pendant un « Resync depuis le début », ils
+// attendent donc ici et remplacent la copie d'un coup (applyResync), une fois la lecture réussie.
+let resync=null;
 function mergeRow(t,r){
   if(t==='presence')DB.presence[r.u+'|'+r.c+'|'+r.d+'|'+r.g]={u:r.u,c:r.c,d:r.d,g:r.g,f:+r.f,l:+r.l,n:r.n};
   else if(t==='minutes')DB.minutes[r.c+'|'+r.t]={c:r.c,t:+r.t,m:r.m,u:r.u,g:r.g,r:r.r,h:r.h,n:r.n,q:r.q,e:r.e||[],k:r.k||{}};
-  else if(t==='snaps')DB.snaps.push({c:r.c,t:+r.t,live:r.live,v:r.v,g:r.g});
-  else if(t==='events')DB.events.push({t:+r.t,c:r.c,type:r.type,from:r.frm,n:r.n});
+  else if(t==='snaps')(resync||DB).snaps.push({c:r.c,t:+r.t,live:r.live,v:r.v,g:r.g});
+  else if(t==='events')(resync||DB).events.push({t:+r.t,c:r.c,type:r.type,from:r.frm,n:r.n});
   else if(t==='words')DB.words[r.c+'|'+r.d]={c:r.c,d:r.d,w:r.w||{},e:r.e||{},moods:r.moods||{},k:r.k||{},n:r.n};
   else if(t==='vods'){const a=DB.vods[r.c]=DB.vods[r.c]||[];if(!a.some(v=>v.id===r.id))a.push({id:r.id,start:+r.start})}
   else if(t==='chan_meta'){DB.meta=DB.meta||{};const a=DB.meta[r.c]=DB.meta[r.c]||[];
@@ -267,6 +270,15 @@ function mergeRow(t,r){
   else if(t==='clips'){DB.clips=DB.clips||{};DB.clips[r.c+'|'+r.id]={c:r.c,id:r.id,ts:+r.ts,d:+r.d,v:r.v,ti:r.ti||'',ex:r.ex}}
   else if(t==='ecoute'){DB.ecoute=DB.ecoute||{};DB.ecoute[r.c+'|'+r.s]={c:r.c,s:+r.s,e:+r.e}}
   else if(t==='switches'){DB.switches=DB.switches||{};DB.switches[r.u+'|'+r.d+'|'+r.a+'|'+r.b]={u:r.u,d:r.d,a:r.a,b:r.b,n:+r.n}}
+}
+// Remplace la copie par ce que la base vient de rendre, à partir de sa plus ancienne ligne : le navigateur garde des journées que la base a
+// déjà purgées, elles restent. Les raids viennent surtout de raid_events (syncRaids, qui écarte les doublons) : ceux déjà là restent aussi.
+function applyResync(){
+  const oldest=l=>l.reduce((m,x)=>Math.min(m,x.t),Infinity),S=resync.snaps,E=resync.events,s0=oldest(S),e0=oldest(E);
+  const raids=DB.events.filter(e=>e.type==='raid'),known=e=>raids.some(x=>x.c===e.c&&x.from===e.from&&Math.abs(x.t-e.t)<60000);
+  DB.snaps=DB.snaps.filter(x=>x.t<s0).concat(S);
+  DB.events=DB.events.filter(x=>x.t<e0||x.type==='raid').concat(E.filter(e=>e.type!=='raid'||!known(e)));
+  resync=null;
 }
 // Une synchro en cours écrit dans DB au fil des réponses. Si DB est remplacée pendant ce temps (Connecter, Tout effacer,
 // changement de mode), elle doit s'arrêter : sinon elle remplirait la nouvelle base à partir du milieu d'une table, et les
@@ -329,6 +341,7 @@ async function cloudSync(){
       for(const r of rows)mergeRow(t,r);total+=rows.length;if(rows.length)DB.revs[t]=+rows[rows.length-1].rev;
       if(rows.length<1000)break;cloud.progress=total;pushStatus();
     }
+    if(resync)applyResync();
     total+=await syncRaids(stale,syncFromMs);if(stale())return;
     const st=(await sbReq('collector_status?select=*'))[0]||null;if(stale())return;cloud.status=st;
     // Le statut des chaînes (live, viewers, jeu) n'est valable que si le collecteur vient de l'envoyer : sinon c'est
@@ -347,16 +360,20 @@ const collectorOnline=()=>!!(cloud.status&&cloud.status.last_seen&&Date.now()-cl
 async function forceFullResync(){
   if(!isCloud())throw new Error('Mode local : impossible de faire un resync depuis le cloud');
   if(!cloud.status)throw new Error('Cloud non connecté');
-  const savedRevs={...DB.revs};
-  DB.revs={};
-  cloudReset();
+  const db=DB,savedRevs={...DB.revs};
+  cloudReset(); // arrête une synchro en cours : elle ne doit rien écrire dans la copie en attente
+  DB.revs={};resync={snaps:[],events:[]};
   try{
     await cloudSync();
+    if(DB!==db)throw new Error('la source des données a changé pendant la lecture');
     if(cloud.err) throw new Error(cloud.err);
     return true;
-  }finally{
-    DB.revs=savedRevs;
-  }
+  }catch(e){
+    // échec : on reprend où on en était. Après une réussite, au contraire, les nouveaux repères restent : revenir aux anciens relirait
+    // les lignes arrivées depuis, et les compterait deux fois.
+    if(DB===db)DB.revs=savedRevs;
+    throw e;
+  }finally{resync=null}
 }
 const hasApi=()=>cfg.mode==='cloud'?!!((cloud.status&&cloud.status.api==='ok')||DB.snaps.length):apiReady();
 const liveData=()=>running||(isCloud()&&collectorOnline());
@@ -2865,6 +2882,15 @@ async function networkHistory(days){
     return {days:h.days||[],top:(h.top||[]).map(x=>({...who(x.c),msgs:x.msgs,avg:x.avg}))}}
   catch(e){if(/PGRST202|Could not find the function|404/.test(e.message))return null;throw e}}
 window.networkHistory = networkHistory
+// Couverture d'écoute (table daily_coverage, voir schema.sql) : secondes écoutées par chaîne et par journée terminée, pour une chaîne ou
+// toutes, avec la date d'ajout des chaînes suivies. Le calcul est dans app/src/lib/couverture.ts. null : pas de base, ou base sans la table.
+async function dailyCoverage(days,c){
+  if(!isCloud())return null;
+  const today=dayKey(Date.now()),d0=new Date(Date.parse(today+'T00:00:00Z')-days*DAY).toISOString().slice(0,10),un=c?'&c=eq.'+encodeURIComponent(c):'';
+  try{const [rows,chans]=await Promise.all([allRows('daily_coverage?select=d,c,listened_s&d=gte.'+d0+'&d=lt.'+today+un+'&order=d.asc,c.asc'),allRows('channels?select=c,added'+un+'&order=c.asc')]);
+    return {rows,chans:chans.map(x=>({c:x.c,added:+x.added}))}}
+  catch(e){if(/PGRST205|42P01|Supabase 404/.test(e.message))return null;throw e}}
+window.dailyCoverage = dailyCoverage
 // Participation par chaîne sur des jours terminés (fonction SQL channel_participation, voir schema.sql). null : pas de base, ou fonction absente.
 async function channelParticipation(days){
   if(!isCloud())return null;

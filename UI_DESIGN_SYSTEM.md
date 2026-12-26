@@ -97,7 +97,7 @@ Au lieu de dupliquer chaque composant en variante `dark` et `light`, tous les co
 | **ChannelAvatar & Planètes** (`channel-avatar.tsx`, `lib/planet.ts`, `index.css` `.planet`) | Ajouter un vernis spéculaire doux / halo Y2K cohérent (sans casser le liseré exact de couleur de chaîne ni l’anneau top 3 `window.planetRing`) | Préserver `window.planetInner`, `window.planetSvgBody`, `window.planetPhotoChanged` et le cache blob 160 px |
 | **ChannelCard** (`overview/channel-card.tsx`) | Carte Dark Cosmic (`Orbit Surface`) avec capsule glossy, liseré couleur de chaîne lumineux, grille 2×2 en tuiles douces et barre d’écriture en dégradé | Préserver `data-open={ch.c}` géré par `legacy.js` |
 | **MapView & Galaxy** (`map/map.tsx`, `map/galaxy.tsx`, `map/menu.tsx`) | Aligner `BAND` de `galaxy.tsx` sur la palette Y2K (`#F17BD7`, `#B65CFF`, `#7045FF`, `#75DFF5`, `#FFE08A`), rafraîchir les HUDs et tiroirs en Cosmic Glass glossy | **Ne pas réécrire le moteur impératif de `renderMap` dans `legacy.js`** ; seules ses couleurs/CSS tokens via variables CSS sont ajustés |
-| **Rapports PDF** (`rosters/roster-report.ts`, `lib/report.ts`, `scripts/rapport-mensuel.mjs`) | Fait autrement (2.17.0, D25-11) : papier blanc, d'après la version C | Un seul style, `app/src/lib/rapport-papier.mjs` ; chiffres de `roster-report.ts` et de `scripts/rapport-mensuel.mjs` alignés (`CLAUDE.md`) |
+| **Rapports PDF** (`rosters/roster-report.ts`, `lib/report.ts`, `scripts/rapport-mensuel.mjs`) | Fait autrement (2.18.0, D25-11) : papier blanc, d'après la version C | Un seul style, `app/src/lib/rapport-papier.mjs` ; chiffres de `roster-report.ts` et de `scripts/rapport-mensuel.mjs` alignés (`CLAUDE.md`) |
 
 ---
 
