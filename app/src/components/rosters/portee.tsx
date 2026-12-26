@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react"
 import { DUP_MARGIN, estimatedDup } from "@/lib/format"
 import { cutShort, cutText } from "@/lib/reach"
-import { Avis, Info, LienReglages, nb, Suite, Titre } from "@/playful/briques"
+import { Avis, Couvert, Info, LienReglages, nb, Suite, Titre } from "@/playful/briques"
 import { Ic } from "@/playful/icones"
 import { useImages, type NomObjet } from "@/playful/images"
 import { Planete } from "@/playful/planete"
@@ -56,7 +56,7 @@ export function Choisi({ v, tarde, onModifier, onSupprimer, actions }: {
   tarde: boolean
   onModifier: () => void; onSupprimer: () => void; actions: ReactNode
 }) {
-  const images = useImages(), { roster, r, status } = v, e = r?.estimated
+  const images = useImages(), { roster, r, status, repli } = v, e = r?.estimated
   return (
     <div role="region" aria-label="Roster choisi" className="pi-carte pi-scene pi-premier pi-equipe">
       <img src={images.equipage} alt="" />
@@ -74,12 +74,13 @@ export function Choisi({ v, tarde, onModifier, onSupprimer, actions }: {
               <b>{approx(r)}{f(r.net)}</b>
               <span><strong>viewers actifs uniques</strong><br />chacun compté une fois<br />(Net Reach{e?.cut ? `, ${cutShort(e.cut.total)}` : ""})</span>
             </div>
-            {e && <p className="pi-equipe-e">Estimation sur {e.days} {e.days > 1 ? "jours complets" : "jour complet"}{e.from && ` (${duAu(e.from, e.to)})`} : {nb("± 2,3 % en général, un peu plus entre 4 000 et 6 000.")}</p>}
+            {e && <p className="pi-equipe-e">Estimation sur {e.days} {e.days > 1 ? "jours complets" : "jour complet"}{e.from && ` (${duAu(e.from, e.to)})`} : {nb("± 2,3 % en général, un peu plus entre 4 000 et 6 000.")} <Couvert depuis={e.from ? window.sinceLabel?.(e.from) ?? "" : ""} /></p>}
             {e?.cut && <Avis>{texte(cutText(e.cut.total))}</Avis>}
+            {!e && !repli && <p className="pi-equipe-e"><Couvert source="pres" /></p>}
+            {repli && (repli.kind === "error" ? <Avis erreur><b>L’estimation n’a pas pu être lue.</b> {repli.text} En attendant, chiffres exacts des relevés détaillés. <Couvert source="pres" /></Avis>
+              : <p role={repli.kind === "load" ? "status" : undefined} className="pi-equipe-e">{repli.text} {repli.kind === "none" && <>Relie la base dans <LienReglages />, ou rejoue schema.sql. </>}En attendant, chiffres exacts des relevés détaillés. <Couvert source="pres" /></p>)}
           </>
-        ) : status.kind === "error" ? <Avis erreur><b>L’estimation n’a pas pu être lue.</b> {status.text}</Avis>
-          : status.kind === "none" ? <Avis>{status.text} Relie la base dans <LienReglages /> ; si elle est déjà reliée, rejoue schema.sql dans le SQL Editor.</Avis>
-          : status.kind === "load" && tarde ? <Avis>Les données de la période n’arrivent pas. Vérifie la source des données et la connexion dans les <LienReglages />.</Avis>
+        ) : status.kind === "load" && tarde ? <Avis>Les données de la période n’arrivent pas. Vérifie la source des données et la connexion dans les <LienReglages />.</Avis>
           : <p role={status.kind === "load" ? "status" : undefined} className="pi-equipe-s"><strong>{status.text}</strong></p>}
         <div className="pi-actions">{actions}</div>
       </div>
@@ -123,7 +124,7 @@ export function Indicateurs({ r }: { r: Reach | null }) {
             </Info>
           )} />
         <Couche objet="anneaux" titre="Sur 2 chaînes ou plus" valeur={r?.multi != null ? f(r.multi) : null}
-          indice={est ? "pas calculé en estimation : choisis « Période affichée »" : "viewers vus chez plusieurs chaînes du roster"} />
+          indice={est ? "pas calculé sur plusieurs jours : seulement pour « Aujourd’hui »" : "viewers vus chez plusieurs chaînes du roster"} />
       </div>
     </div>
   )
@@ -143,7 +144,7 @@ export function ChaineParChaine({ v }: { v: Vue }) {
       <Titre couvert={exact ? "pres" : undefined} icone="tele" fin={rows.length > 0 && <span className="pi-unite">{exact ? "viewers · exclusifs" : "viewers actifs uniques, estimation"}</span>} info={(
         <Info titre="Chaîne par chaîne" label="Comment lire ces barres">
           <p><b>Exclusifs</b> : les viewers actifs qu’aucune autre chaîne du roster n’a eus, donc ce que la chaîne apporte vraiment au groupe. <b>Partagés</b> : vus aussi chez au moins une autre.</p>
-          <p>La longueur de la barre suit la plus grande chaîne du roster. En estimation (7, 30 ou 90 jours), les exclusifs ne se calculent pas : la différence de deux estimations serait trop imprécise.</p>
+          <p>La longueur de la barre suit la plus grande chaîne du roster. Sur 7 jours et plus (estimation), les exclusifs ne se calculent pas : la différence de deux estimations serait trop imprécise.</p>
         </Info>
       )}>Chaîne par chaîne</Titre>
       {exact && (

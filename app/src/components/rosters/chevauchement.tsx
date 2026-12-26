@@ -9,7 +9,7 @@ import { Avis, Info, LienReglages, nb, pluriel } from "@/playful/briques"
 import { Ic } from "@/playful/icones"
 import { Planete } from "@/playful/planete"
 import type { Who } from "@/legacy/bridge"
-import type { Overlap } from "./donnees"
+import { overlapWindow, type Overlap } from "./donnees"
 
 export const f = (n: number) => nb(fmt(n))
 /** Même formateur que le PDF et le CSV (lib/format.ts). */
@@ -40,7 +40,7 @@ export function Chevauchement({ o, qui, max = OVERLAP_SCREEN_PAIRS, precision, c
   return (
     <>
       <p className="pi-note pi-chv-t">
-        <b>Sur {o.days} jours</b>{o.forced && " (la période affichée ne s’applique pas à ce bloc)"}
+        <b>{overlapWindow(o)}</b>
         {r.days >= OVERLAP_MIN_DAYS && nb(` · ${r.days} journées agrégées, ${duAu(r.from, r.to)} · ${precision}`)}
       </p>
       {r.days < OVERLAP_MIN_DAYS ? <p className="pi-vide-bloc">{texte(overlapText.notEnough(r.days))}</p>

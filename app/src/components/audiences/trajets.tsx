@@ -4,13 +4,15 @@
 // chiffre restent visibles.
 import { useEffect, useMemo, useState } from "react"
 import { daysFromByDay, FlowsMap, longDay, mapOrder, routeKey, useReducedMotion, type FlowDay } from "@/components/flows/flows-map"
-import { fmt, pct } from "@/lib/format"
+import { fmt, fmt1, pct } from "@/lib/format"
 import { Info, Jauge, nb, Qui, Suite, Tableau, Titre, type Colonne } from "@/playful/briques"
 import type { FlowsData } from "@/legacy/bridge"
 import { ListeBarres, Note } from "./parts"
 
 type Row = FlowsData["rows"][number]
 const f = (n: number) => nb(fmt(n))
+/** Une moyenne par jour sous 10 garde une décimale : « 0 » voudrait dire personne. */
+const moyenne = (n: number) => (n > 0 && n < 10 && !Number.isInteger(n) ? nb(fmt1(n)) : f(n))
 
 /** En dessous de ce nombre de journées passées, la page dit que la lecture jour par jour est encore courte. */
 const ENOUGH_DAYS = 14
@@ -47,7 +49,7 @@ function Migrations({ d, period }: { d: FlowsData; period: string }) {
   }, [has])
 
   const past = last
-  const wide = period === "today" || period === "all"
+  const wide = period === "today" || period === "90d" || period === "all"
   const few = !has
     ? late ? "Journées passées indisponibles (base non reliée ou pas à jour) : seule la journée en cours est affichée." : ""
     : past === 0 ? "Aucune journée passée résumée pour l’instant : il s’en ajoute une chaque nuit."
@@ -96,7 +98,7 @@ function Migrations({ d, period }: { d: FlowsData; period: string }) {
 /** Chaîne par chaîne : au-delà de ce nombre, seules les chaînes qui ont le plus de passages restent visibles. */
 const ROWS = 12
 
-function Channels({ rows }: { rows: Row[] }) {
+function Channels({ rows, jours }: { rows: Row[]; jours: FlowsData["jours"] }) {
   const [open, setOpen] = useState(false)
   const maxNet = Math.max(1, ...rows.map((r) => Math.abs(r.net)))
   const maxM = Math.max(0, ...rows.map((r) => r.m ?? 0)) || 1
@@ -105,8 +107,8 @@ function Channels({ rows }: { rows: Row[] }) {
   const shown = cut && !open ? rows.filter((r) => busy.has(r.c)) : rows
   const cols: Colonne<Row>[] = [
     { tete: "Chaîne", gauche: true, cell: (r) => <Qui who={r} /> },
-    { tete: "Viewers actifs", cell: (r) => <b>{f(r.n)}</b> },
-    { tete: "Ont changé de stream", titre: "Part de ses viewers actifs qui ont changé de stream au moins une fois sur la période. Non calculée sous 20 viewers actifs.", cell: (r) => (r.m == null ? "—" : <span className="pi-part"><Jauge part={r.m / maxM} />{nb(pct(r.m))}</span>) },
+    { tete: jours ? "Viewers actifs par jour" : "Viewers actifs", titre: jours ? "En moyenne par jour, journées terminées" : undefined, cell: (r) => <b>{moyenne(r.n)}</b> },
+    { tete: "Ont changé de stream", titre: jours ? "Part de ses viewers actifs qui ont changé de stream le jour même, journées additionnées. Non calculée sous 20 viewers actifs." : "Part de ses viewers actifs qui ont changé de stream au moins une fois sur la période. Non calculée sous 20 viewers actifs.", cell: (r) => (r.m == null ? "—" : <span className="pi-part"><Jauge part={r.m / maxM} />{nb(pct(r.m))}</span>) },
     { tete: "Arrivent d’une autre chaîne", cell: (r) => f(r.in) },
     { tete: "Partent vers une autre chaîne", cell: (r) => f(r.out) },
     {
@@ -122,10 +124,13 @@ function Channels({ rows }: { rows: Row[] }) {
   ]
   return (
     <div role="region" aria-label="Chaîne par chaîne" className="pi-carte pi-bloc">
-      <Titre couvert="pres" icone="tele" fin={<span className="pi-unite">viewers actifs, sur la période</span>} info={
+      <Titre couvert="pres" depuis={jours?.label} icone="tele" fin={<span className="pi-unite">viewers actifs, sur la période</span>} info={
         <Info titre="Chaîne par chaîne" label="Comment lire ce tableau">
-          <p>Un <b>solde</b> positif = la chaîne reçoit plus de viewers actifs des autres qu’elle ne leur en envoie, sur la période. Arrivées et départs : personnes distinctes, une fois par trajet ; quelqu’un parti vers deux chaînes compte dans les deux. Où ils vont se lit sur la carte au-dessus, jour par jour.</p>
-          <p><b>Ont changé de stream</b> : part de ses viewers actifs qui ont changé de stream au moins une fois sur la période. Non calculée sous 20 viewers actifs.</p>
+          <p>Un <b>solde</b> positif = la chaîne reçoit plus de viewers actifs des autres qu’elle ne leur en envoie, sur la période. Arrivées et départs : {jours ? "les personnes de chaque journée, additionnées (une même personne revenue un autre jour compte à nouveau)" : "personnes distinctes"}, une fois par trajet ; quelqu’un parti vers deux chaînes compte dans les deux. Où ils vont se lit sur la carte au-dessus, jour par jour.</p>
+          {jours ? <>
+            <p><b>Viewers actifs par jour</b> : en moyenne par journée terminée.</p>
+            <p><b>Ont changé de stream</b> : part de ses viewers actifs qui ont changé de stream le jour même, journées additionnées. Non calculée sous 20 viewers actifs.</p>
+          </> : <p><b>Ont changé de stream</b> : part de ses viewers actifs qui ont changé de stream au moins une fois sur la période. Non calculée sous 20 viewers actifs.</p>}
         </Info>
       }>Chaîne par chaîne</Titre>
       {rows.length ? (
@@ -133,6 +138,7 @@ function Channels({ rows }: { rows: Row[] }) {
           <Tableau cols={cols} rows={shown} cle={(r) => r.c} label="Chaîne par chaîne" />
           {cut && <Suite ouvert={open} onToggle={() => setOpen((o) => !o)} reste={rows.length - ROWS} noun={["chaîne", "chaînes"]} />}
           {cut && !open && <Note>Replié : les {ROWS} chaînes qui ont le plus de passages.</Note>}
+          {jours && <Note>Arrivées et départs sont comptés jour par jour : une même personne revenue un autre jour compte à nouveau.{jours.partLabel !== jours.label && jours.partLabel && ` Part qui a changé de stream : ${jours.partLabel.replace(/\.$/, "")}.`}</Note>}
         </>
       ) : (
         <p className="pi-expl">Pas encore de données sur cette période.</p>
@@ -144,6 +150,7 @@ function Channels({ rows }: { rows: Row[] }) {
 /** Comment les changements de stream sont comptés : une note qui change la lecture des chiffres quand ils sont estimés. */
 export function switchNote(d: FlowsData): { text: string; estimated: boolean } {
   if (!d.move) return { text: "Personne n’a encore changé de stream sur cette période : il faut que des chaînes suivies soient en live en même temps, ou à la suite.", estimated: false }
+  if (d.uniques) return { text: "Changements comptés message par message, allers-retours compris.", estimated: false }
   if (d.swStart) return { text: `Changements comptés message par message, allers-retours compris, depuis le ${d.swStart} (collecteur 1.5).`, estimated: false }
   return { text: "Changements estimés à partir du premier et du dernier message de chaque journée : les va-et-vient d’une même soirée ne sont pas vus (le collecteur 1.5 les compte message par message).", estimated: true }
 }
@@ -153,7 +160,7 @@ export function Trajets({ d, period }: { d: FlowsData; period: string }) {
   return (
     <>
       <Migrations d={d} period={period} />
-      <Channels rows={d.rows} />
+      <Channels rows={d.rows} jours={d.jours} />
     </>
   )
 }

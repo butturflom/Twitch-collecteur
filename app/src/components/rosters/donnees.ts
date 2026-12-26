@@ -1,11 +1,12 @@
-// Rosters, sans affichage : les groupes gardés dans ce navigateur, leur Net Reach (exact sur la période, estimé sur 7, 30 ou 90 jours),
-// leur chevauchement sur la durée et les suggestions. Lu par la page (rosters.tsx), le comparateur (components/compare) et les exports
-// (roster-report.ts) : l'écran, le PDF, le CSV et l'image ont les mêmes chiffres.
+// Rosters, sans affichage : les groupes gardés dans ce navigateur, leur Net Reach (« Aujourd'hui » : exact ; 7 jours et plus avec la
+// base : estimé sur les journées terminées de la période), leur chevauchement sur la durée et les suggestions. Lu par la page
+// (rosters.tsx), le comparateur (components/compare) et les exports (roster-report.ts) : l'écran, le PDF, le CSV et l'image ont les
+// mêmes chiffres.
 import { useEffect, useRef, useState } from "react"
 import { fmt } from "@/lib/format"
 import { REACH_MAX } from "@/lib/reach"
 import type { PeriodReach, RosterChannel } from "@/legacy/bridge"
-import { overlapDays, type OverlapDays } from "@/lib/overlap-days"
+import { OVERLAP_MIN_DAYS, overlapDays, type OverlapDays } from "@/lib/overlap-days"
 
 /** Types pour les rosters */
 export interface Roster {
@@ -99,7 +100,7 @@ export interface Reach {
   /** paires du roster qui partagent des viewers, les plus fortes d'abord ; share = communs ÷ audience de la plus petite */
   pairs: { a: RosterChannel; b: RosterChannel; shared: number; share: number }[]
   missing: string[]
-  /** présent sur 7, 30 ou 90 jours : estimation HyperLogLog (± 2,3 %), sans exclusifs, messages ni paires.
+  /** présent sur 7 jours et plus : estimation HyperLogLog (± 2,3 %), sans exclusifs ni paires ; messages des journées terminées.
    *  cut : plus de 30 chaînes suivies dans le roster, les chiffres ne portent que sur les 30 premières (lib/reach.ts) ; total : les
    *  chaînes suivies du roster ; left : les suivies non comptées */
   estimated?: { days: number; from: string; to: string; cut?: { total: number; left: string[] } }
@@ -138,7 +139,7 @@ export function reachOf(channels: string[], byChan: Map<string, RosterChannel>):
  *  viewer sur la période affichée : seules les chaînes retirées de la liste suivie en sont absentes. */
 export const followedOf = (channels: string[], byChan: Map<string, RosterChannel>) => channels.filter((c) => byChan.has(c))
 
-/** Reach d'un roster sur 7, 30 ou 90 jours, depuis les esquisses (period_reach). Pas d'exclusifs ni de paires : la différence de deux
+/** Reach d'un roster sur 7 jours et plus, depuis les esquisses (period_reach). Pas d'exclusifs ni de paires : la différence de deux
  *  estimations serait trop bruitée. La cannibalisation compare la réunion à la somme des estimations par chaîne (± 3 points environ).
  *  p doit être la lecture de followedOf(channels, byChan) : la base garde les esquisses des chaînes retirées, qui entreraient sinon
  *  dans la réunion (p.net) sans être dans la somme ni dans le détail. */
@@ -146,7 +147,7 @@ export function reachFromEstimate(channels: string[], byChan: Map<string, Roster
   const followed = followedOf(channels, byChan)
   const rows = p.chans.flatMap((x) => {
     const who = byChan.get(x.c)
-    return who ? [{ who, viewers: x.n, exclusive: null, msgs: null }] : []
+    return who ? [{ who, viewers: x.n, exclusive: null, msgs: who.msgsLong ?? null }] : []
   })
   const gross = rows.reduce((s, x) => s + x.viewers, 0)
   // period_reach n'a lu que les 30 premières chaînes envoyées ; la réunion ne se recompose pas par lots
@@ -164,13 +165,13 @@ export type Est = { s: "loading" } | { s: "none" } | { s: "error"; msg: string }
 
 const cleEst = (channels: string[], win: number) => `${win}|${channels.join(",")}`
 
-/** Lit period_reach pour chaque liste de chaînes suivies quand la fenêtre dépasse un jour (win > 0). Liste vide : aucun appel ; deux
- *  rosters aux mêmes chaînes partagent la lecture. Rend la lecture d'une liste : celle d'une autre fenêtre ou d'une autre liste (chaîne
- *  retirée entre-temps) n'est jamais montrée ni exportée. */
-export function useEstimates(lists: string[][], win: number): (channels: string[]) => Est {
+/** Lit period_reach pour chaque liste de chaînes suivies, sur les journées terminées de la période (span > 0). Liste vide : aucun appel ;
+ *  deux rosters aux mêmes chaînes partagent la lecture. Rend la lecture d'une liste : celle d'une autre période ou d'une autre liste
+ *  (chaîne retirée entre-temps) n'est jamais montrée ni exportée. */
+export function useEstimates(lists: string[][], span: number): (channels: string[]) => Est {
   const lues = useRef(new Map<string, Est>())
   const [, redessiner] = useState(0)
-  const voulues = win ? [...new Map(lists.filter((l) => l.length).map((l) => [cleEst(l, win), l]))] : []
+  const voulues = span ? [...new Map(lists.filter((l) => l.length).map((l) => [cleEst(l, span), l]))] : []
   useEffect(() => {
     const lu = lues.current
     const garder = new Set(voulues.map(([k]) => k))
@@ -183,30 +184,33 @@ export function useEstimates(lists: string[][], win: number): (channels: string[
       const f = window.periodReach
       if (!f) done({ s: "none" })
       else
-        f(l, win).then(
+        f(l, span).then(
           (p) => done(p ? { s: "ok", p } : { s: "none" }),
           (e) => done({ s: "error", msg: String(e?.message ?? e) })
         )
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- la clé résume `voulues`
   }, [voulues.map(([k]) => k).join("\n")])
-  return (channels) => lues.current.get(cleEst(channels, win)) ?? { s: "loading" }
+  return (channels) => lues.current.get(cleEst(channels, span)) ?? { s: "loading" }
 }
 
 type OverlapState = { s: "loading" } | { s: "none" } | { s: "error"; msg: string } | { s: "ok"; r: OverlapDays }
-/** Chevauchement sur la durée d'un roster. days : la fenêtre ; forced : « Période affichée » est choisie, le bloc prend 30 jours. */
+/** Chevauchement sur la durée d'un roster. days : la fenêtre ; forced : la période affichée a moins de journées terminées qu'il n'en faut
+ *  (« Aujourd'hui », « 7 jours »), le bloc prend 30 jours. */
 export type Overlap = OverlapState & { days: number; forced: boolean }
 
 export const overlapWindow = (o: Overlap) =>
-  o.forced ? `Sur ${o.days} jours (la « période affichée » ne s'applique pas à ce bloc)` : `Sur ${o.days} jours`
+  o.forced ? `Sur ${o.days} jours (la période affichée est trop courte pour ce bloc)`
+  : o.days >= 366 ? "Sur tout l’historique (366 jours au plus)"
+  : `Sur ${o.days} jours`
 export const overlapStatus = (o: Overlap) =>
   o.s === "loading" ? "Lecture des journées agrégées…"
   : o.s === "error" ? `Chevauchement illisible : ${o.msg}`
   : "Ce bloc demande la base Supabase à jour (Réglages → Source des données, puis schema.sql à rejouer)."
 
 /** Lit les rollups quotidiens des chaînes du roster ; null tant que le roster a moins de 2 chaînes. Sert aussi à la comparaison. */
-export function useOverlap(channels: string[], win: number): Overlap | null {
-  const days = win || 30
+export function useOverlap(channels: string[], span: number): Overlap | null {
+  const forced = span < OVERLAP_MIN_DAYS, days = forced ? 30 : span
   const key = `${days}|${channels.join(",")}`
   const enough = channels.length >= 2
   const [st, setSt] = useState<{ key: string; v: OverlapState }>({ key: "", v: { s: "loading" } })
@@ -226,16 +230,11 @@ export function useOverlap(channels: string[], win: number): Overlap | null {
   }, [key])
   if (!enough) return null
   // un résultat d'une autre fenêtre ou d'une autre liste n'est jamais montré ni exporté
-  return { ...(st.key === key ? st.v : { s: "loading" as const }), days, forced: !win }
+  return { ...(st.key === key ? st.v : { s: "loading" as const }), days, forced }
 }
 
 /** Les chaînes d'un roster retirées de la liste suivie : la base peut garder leur historique, mais aucun chiffre ne les compte. */
 export const missingText = (missing: string[]) => `Plus suivie${missing.length > 1 ? "s" : ""}, donc non comptée${missing.length > 1 ? "s" : ""} : ${missing.join(", ")}`
-
-
-/** Fenêtres du Net Reach et du chevauchement : 0 = la période choisie en haut de page (calcul exact). */
-export type Win = 0 | 7 | 30 | 90
-export const WINS = [[0, "Période affichée"], [7, "7 jours"], [30, "30 jours"], [90, "90 jours"]] as const
 
 /** Une suggestion de roster, créée en un clic : nom, chaînes, et ce qui la justifie. */
 export type Suggestion = { id: string; name: string; desc: string; channels: string[]; why: string }
@@ -274,23 +273,28 @@ export interface Vue {
   /** ses chaînes encore suivies : Net Reach, audience brute, cannibalisation, détail et chevauchement portent sur ce même ensemble */
   followed: string[]
   r: Reach | null
+  /** pourquoi il n'y a pas de chiffre (r null) */
   status: Status
+  /** 7 jours et plus : pourquoi r vient encore des relevés détaillés au lieu de l'estimation ; null sinon */
+  repli: Status | null
 }
 
-/** win : 0 = période affichée, calcul exact sur les viewers en base ; 7, 30 ou 90 = estimation HyperLogLog sur ces jours. */
-export function vueDe(roster: Roster, byChan: Map<string, RosterChannel>, ready: boolean, win: number, exact: () => Reach, est: Est): Vue {
+/** span : journées terminées à lire avec period_reach (7 jours et plus, avec la base) ; 0 : ensembles exacts du détail. Tant que
+ *  l'estimation n'est pas là (lecture en cours, échec, aucune journée, base pas à jour), les chiffres restent ceux du détail : repli le dit. */
+export function vueDe(roster: Roster, byChan: Map<string, RosterChannel>, ready: boolean, span: number, exact: () => Reach, est: Est): Vue {
   const followed = followedOf(roster.channels, byChan)
   const empty = est.s === "ok" && est.p.days === 0
   const none = ready && !followed.length
-  const r: Reach | null = !ready || none ? null : !win ? exact() : est.s === "ok" && !empty ? reachFromEstimate(roster.channels, byChan, est.p) : null
-  // pourquoi il n'y a pas encore de chiffre : la phrase et son genre (rien à montrer, attente, échec ou base pas à jour)
+  const lue = span && est.s === "ok" && !empty ? est.p : null
+  const r: Reach | null = !ready || none ? null : lue ? reachFromEstimate(roster.channels, byChan, lue) : exact()
+  // pourquoi il n'y a pas de chiffre : la phrase et son genre (rien à montrer, attente)
   const status: Status = !roster.channels.length ? { kind: "empty", text: "Ajoute des chaînes pour calculer la portée cumulée." }
     : none ? { kind: "empty", text: "Aucune chaîne de ce roster n’est suivie : rien à calculer." }
-    : !win ? { kind: "load", text: "Lecture des viewers de la période…" }
-    : !ready ? { kind: "load", text: "Lecture des chaînes suivies…" }
-    : est.s === "loading" ? { kind: "load", text: "Calcul de l’estimation…" }
+    : { kind: "load", text: "Lecture des viewers de la période…" }
+  const repli: Status | null = !r || !span || lue ? null
+    : est.s === "loading" ? { kind: "load", text: "Lecture des journées de la période…" }
     : est.s === "error" ? { kind: "error", text: est.msg }
-    : empty ? { kind: "empty", text: "Aucun jour complet agrégé pour l’instant : les estimations se calculent chaque nuit pour la veille." + (followed.length > REACH_MAX ? ` Seules les ${REACH_MAX} premières chaînes suivies du roster ont été lues.` : "") }
+    : empty ? { kind: "empty", text: "Aucune journée terminée agrégée pour l’instant : les estimations se calculent chaque nuit pour la veille." }
     : { kind: "none", text: "Les estimations sur plusieurs jours demandent la base Supabase à jour." }
-  return { roster, followed, r, status }
+  return { roster, followed, r, status, repli }
 }

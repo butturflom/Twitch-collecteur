@@ -1,7 +1,8 @@
 // Rapport d'un roster (PDF via l'impression du navigateur, et CSV) : Net Reach, détail par chaîne, synergies, chevauchement sur la durée.
 // Les chiffres viennent de reachOf() / reachFromEstimate() (donnees.ts) : mêmes valeurs qu'à l'écran.
-// Sur 7, 30 ou 90 jours (r.estimated), ce sont des estimations HyperLogLog (± 2,3 %) : pas d'exclusifs, de messages ni de synergies.
-// Le chevauchement sur la durée (lib/overlap-days.ts) a sa propre fenêtre et figure dans les deux cas.
+// Sur 7 jours et plus (r.estimated), ce sont des estimations HyperLogLog (± 2,3 %) : pas d'exclusifs ni de synergies ; les messages,
+// quand ils sont lus, sont ceux des journées terminées de la période. Le chevauchement sur la durée (lib/overlap-days.ts) a sa propre
+// fenêtre et figure dans les deux cas.
 import { downloadCsv, enPapier, esc, num, pct, printReport, slug, today } from "@/lib/report"
 import { avis, barre, chaine, chevauchement, kpi, lire, note, paire, prive, section, tableau, TITRE_CHEVAUCHEMENT } from "@/lib/rapport-papier.mjs"
 import { DUP_MARGIN, estimatedDup } from "@/lib/format"
@@ -54,14 +55,15 @@ export function printRosterReport(roster: Roster, r: Reach, period: string, ov: 
   const ap = est ? "≈ " : ""
   const maxV = Math.max(1, ...r.rows.map((x) => x.viewers))
   const o = overlapPdf(ov, r)
+  const msgs = est && r.rows.some((x) => x.msgs !== null)
   const detail = tableau(
     "Détail par chaîne",
-    est ? "" : "Exclusifs : les viewers qu'aucune autre chaîne du roster n'a eus sur la période, ce que la chaîne apporte en propre au roster.",
-    est ? [["Chaîne", 42, "g"], ["Viewers actifs uniques (≈)", 58]] : [["Chaîne", 32, "g"], ["Viewers actifs", 27], ["Exclusifs", 13], ["Part exclusive", 14], ["Messages", 14]],
+    est ? (msgs ? "Messages : ceux des journées terminées de la période." : "") : "Exclusifs : les viewers qu'aucune autre chaîne du roster n'a eus sur la période, ce que la chaîne apporte en propre au roster.",
+    est ? (msgs ? [["Chaîne", 36, "g"], ["Viewers actifs uniques (≈)", 46], ["Messages", 18]] : [["Chaîne", 42, "g"], ["Viewers actifs uniques (≈)", 58]]) : [["Chaîne", 32, "g"], ["Viewers actifs", 27], ["Exclusifs", 13], ["Part exclusive", 14], ["Messages", 14]],
     r.rows.map((x) => [
       chaine(enPapier(x.who.c, x.who.color)),
       barre(x.viewers / maxV, ap + num(x.viewers)),
-      ...(est ? [] : [num(x.exclusive ?? 0), `<span class="fort">${x.viewers ? pct((x.exclusive ?? 0) / x.viewers) : "—"}</span>`, num(x.msgs ?? 0)]),
+      ...(est ? (msgs ? [num(x.msgs ?? 0)] : []) : [num(x.exclusive ?? 0), `<span class="fort">${x.viewers ? pct((x.exclusive ?? 0) / x.viewers) : "—"}</span>`, num(x.msgs ?? 0)]),
     ])
   )
   const paires = r.pairs.slice(0, 10)
@@ -111,6 +113,7 @@ export function printRosterReport(roster: Roster, r: Reach, period: string, ov: 
 export function rosterCsv(roster: Roster, r: Reach, period: string, ov: Overlap | null) {
   const est = !!r.estimated
   const cut = r.estimated?.cut
+  const msgs = est && r.rows.some((x) => x.msgs !== null)
   downloadCsv(`roster-${slug(roster.name)}${est ? "-estimation" : ""}`, [
     ["Roster", roster.name],
     ["Période", period],
@@ -122,8 +125,8 @@ export function rosterCsv(roster: Roster, r: Reach, period: string, ov: Overlap 
     [est ? `Cannibalisation (%), ${DUP_MARGIN}` : "Cannibalisation (%)", !r.gross ? "" : est && r.cannibal < 0.03 ? estimatedDup(r.cannibal) : p1(r.cannibal)],
     ...(r.multi !== null ? [["Viewers sur 2 chaînes ou plus", r.multi]] : [["Jours complets agrégés", r.estimated!.days]]),
     [],
-    est ? ["Chaîne", "Viewers actifs uniques estimés"] : ["Chaîne", "Viewers actifs", "Exclusifs", "Part exclusive (%)", "Messages"],
-    ...r.rows.map((x) => (est ? [x.who.c, x.viewers] : [x.who.c, x.viewers, x.exclusive ?? "", x.viewers ? p1((x.exclusive ?? 0) / x.viewers) : "", x.msgs ?? ""])),
+    est ? ["Chaîne", "Viewers actifs uniques estimés", ...(msgs ? ["Messages (journées terminées)"] : [])] : ["Chaîne", "Viewers actifs", "Exclusifs", "Part exclusive (%)", "Messages"],
+    ...r.rows.map((x) => (est ? [x.who.c, x.viewers, ...(msgs ? [x.msgs ?? ""] : [])] : [x.who.c, x.viewers, x.exclusive ?? "", x.viewers ? p1((x.exclusive ?? 0) / x.viewers) : "", x.msgs ?? ""])),
     ...(est ? [] : [[], ["Chaîne A", "Chaîne B", "Viewers en commun", "Part de la plus petite (%)"], ...r.pairs.map((p) => [p.a.c, p.b.c, p.shared, p1(p.share)])]),
     ...overlapCsv(ov),
   ])

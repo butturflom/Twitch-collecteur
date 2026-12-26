@@ -2862,6 +2862,44 @@ function spreadOf(pres,V){
     if(m>=3){o.talk3++;if(k===1)o.talk3one++}}
   return {...o,chans:shown().length};
 }
+/* « En commun » sur 7 jours et plus (2.21.0) : les viewers communs d'un MÊME JOUR, journées additionnées (pairDays), et les compteurs
+   d'après daily_spread. null : « Aujourd'hui », mode « Ce navigateur », lecture pas encore arrivée ou en échec : le détail, comme avant.
+   OV_KEY : pour chaque filtre, le compte à prendre dans la paire puis dans les viewers actifs de la chaîne. */
+const OV_KEY={all:['n','uniq'],multi:['multi','multi'],move:['move','movers'],often:['often','often']};
+const OV_NOTE_JOUR={multi:'écrivent sur au moins 2 chaînes suivies le même jour',move:'ont changé de stream dans la journée',often:`ont changé de stream ${OV_OFTEN} fois ou plus le même jour`};
+const OV_TIPS_JOUR={all:'Ont écrit au moins un message',multi:'Ont écrit sur au moins 2 chaînes suivies le même jour',
+  move:'Ont changé de stream au moins une fois dans la journée (message suivant chez une autre chaîne, moins de 3 h après)',often:`Ont changé de stream ${OV_OFTEN} fois ou plus dans la journée`};
+function overlapPairs(f){
+  if(!isCloud()||period==='today')return null;
+  const P=pairDays(),R=dayRows();if(!P||!P.first||!R.full)return null;
+  const S=new Set(shown()),today=dayKey(Date.now()),[nk,ak]=OV_KEY[f]||OV_KEY.all;
+  // journées terminées de la moyenne ; avec un filtre, seulement celles où les passages sont connus
+  const done=new Set();for(const r of R.rows)if(r.d<today&&S.has(r.c)&&(f==='all'||(r.movers!=null&&P.moveFirst&&r.d>=P.moveFirst)))done.add(r.d);
+  // aujourd'hui entre dans le cumul (la part), pas dans la moyenne par jour ; 0,01 : « moins de 0,1 », jamais zéro pour une paire vue
+  const T=dayCrowd(today).pairs,moy=p=>{const t=T.get(p.a+'|'+p.b);return Math.max(done.size?(p[nk]-(t?t[nk==='multi'?'n':nk]:0))/done.size:p[nk],0.01)};
+  const act=c=>{const o=P.act.get(c);return o?o[ak]:0},keys=shown().filter(c=>act(c)>0),K=new Set(keys),M=new Map(P.pairs.map(p=>[p.a+'|'+p.b,p]));
+  const pairs=P.pairs.filter(p=>p[nk]>0&&K.has(p.a)&&K.has(p.b)).map(p=>{let a=p.a,b=p.b;if(act(a)>act(b))[a,b]=[b,a];
+    const A=act(a),B=act(b),n=Math.min(p[nk],A);return {a:who(a),b:who(b),n:moy(p),share:n/A,j:n/(A+B-n),total:n}})
+    .sort((x,y)=>y.j-x.j).slice(0,AUD_PAIRS).sort((x,y)=>y.share-x.share||y.total-x.total);
+  const top=[...keys].sort((a,b)=>act(b)-act(a)).slice(0,AUD_MATRIX);
+  const matrix={rows:top.map(a=>({k:a,size:act(a),who:who(a),cells:top.map(b=>{if(a===b)return null;const p=M.get(a<b?a+'|'+b:b+'|'+a),n=p?p[nk]:0;
+    return {r:Math.min(n,act(a))/act(a),n:n?moy(p):0}})}))};
+  return {matrix,chans:keys.length,pairs,jours:{label:f==='all'?P.label:P.moveLabel},since:f==='all'?P.first:P.moveFirst||today}}
+// La répartition (1 chaîne, 2, plus) des viewers actifs de chaque journée. spread : totaux des journées, aujourd'hui compris (les parts) ;
+// spreadJours, counts : en moyenne par journée terminée ; share : part de chaque filtre, sur les journées qui le mesurent.
+function overlapSpread(){
+  const R=sumRows('daily_spread','d,actives,one,two,more,single,talk3,talk3one,movers,often',{order:'d.asc'});
+  if(!R||!R.rows.length)return null;
+  const today=dayKey(Date.now()),rows=R.rows.filter(r=>!R.days.includes(r.d));
+  for(const d of R.days){const x=dayCrowd(d).spread;if(x.actives)rows.push(x)}
+  const somme=(l,k)=>l.reduce((a,r)=>a+(+r[k]||0),0),moy=(l,k)=>{const d=l.filter(r=>r.d<today);return d.length?somme(d,k)/d.length:somme(l,k)};
+  const tot={};for(const k of ['actives','one','two','more','single','talk3','talk3one'])tot[k]=somme(rows,k);
+  if(!tot.actives)return null;
+  const mv=rows.filter(r=>r.movers!=null),mvA=somme(mv,'actives');
+  return {spread:{total:tot.actives,one:tot.one,two:tot.two,more:tot.more,single:tot.single,talk3:tot.talk3,talk3one:tot.talk3one,chans:shown().length},
+    spreadJours:{total:moy(rows,'actives'),one:moy(rows,'one'),two:moy(rows,'two'),more:moy(rows,'more'),label:R.label},
+    counts:{all:moy(rows,'actives'),multi:moy(rows,'two')+moy(rows,'more'),move:mvA?moy(mv,'movers'):null,often:mvA?moy(mv,'often'):null},
+    share:{multi:(tot.two+tot.more)/tot.actives,move:mvA?somme(mv,'movers')/mvA:null,often:mvA?somme(mv,'often')/mvA:null}}}
 // « En commun ». Paires : les AUD_PAIRS qui se ressemblent le plus (pairsOf), puis rangées sur le pourcentage affiché.
 function renderOverlap(q){
   const f=cfg.ovFilter||'all',{V}=moversOf(q.pres,q.sw),vs=[...V.values()],N=vs.length;
@@ -2871,22 +2909,64 @@ function renderOverlap(q){
   const OV_NOTE={multi:'écrivent sur au moins 2 chaînes suivies',move:'ont changé de stream au moins une fois',often:`ont changé de stream ${OV_OFTEN} fois ou plus`};
   const pairs=pairsOf(by,keys).filter(p=>p.n>0).slice(0,AUD_PAIRS).sort((x,y)=>y.share-x.share||y.n-x.n);
   const top=[...keys].sort((a,b)=>by.get(b).size-by.get(a).size).slice(0,AUD_MATRIX);
-  window.dispatchEvent(new CustomEvent('legacy:overlap',{detail:{
+  const detail={
     filter:f,filters:OV_FILTERS.map(([k,l])=>({key:k,label:l,tip:OV_TIPS[k],count:cnt[k]})),
     filterNote:f!=='all'?{count:cnt[f],desc:OV_NOTE[f],share:cnt[f]/(N||1),total:N}:null,
     spread:spreadOf(q.pres,V),matrix:matrixData(top,by,true),chans:keys.length,pairs,
-    // ce que la page lit en plus : bandeau des raids de la période, chaînes affichées, jour en cours et seuils des paires en
-    // personnes-jours (mêmes fonctions et mêmes constantes que la Vue d'ensemble, mais recalculés ici à chaque rendu d'Audiences)
-    ctx:{channels:shown().map(who),todayD:dayKey(Date.now()),pairMax:PAIR_MAX,pairMin:PAIR_MIN,raids:raidTickerData(q),since:q.t0?dayKey(q.t0):''}}}));
+    // ce que la page lit en plus : bandeau des raids de la période et première journée montrée (chat partagé probable)
+    ctx:{raids:raidTickerData(q),since:q.t0?dayKey(q.t0):''}};
+  const L=overlapPairs(f),E=overlapSpread();
+  if(E){detail.spread=E.spread;detail.spreadJours=E.spreadJours}
+  // paires et grille des résumés : les compteurs et la note doivent compter de la même façon, sinon aucun chiffre
+  if(L){const{since,...paires}=L;Object.assign(detail,paires);detail.ctx.since=since;
+    detail.filters=detail.filters.map(x=>({...x,tip:OV_TIPS_JOUR[x.key],count:E?E.counts[x.key]:null}));
+    detail.filterNote=f==='all'?null:{count:E?E.counts[f]:null,desc:OV_NOTE_JOUR[f],share:E?E.share[f]:null,total:E?E.counts.all:null};
+    detail.filtersLabel=E?E.spreadJours.label:''}
+  window.dispatchEvent(new CustomEvent('legacy:overlap',{detail}));
 }
 const OV_TIPS={all:'Ont écrit au moins un message sur la période',multi:'Ont écrit sur au moins 2 chaînes suivies',
   move:'Ont changé de stream au moins une fois (message suivant chez une autre chaîne, moins de 3 h après)',often:`Ont changé de stream ${OV_OFTEN} fois ou plus`};
 
+// Raids de 90 jours et de « Tout » : la copie du navigateur n'en garde que 60 jours, les plus anciens se lisent dans raid_events (gardés
+// à vie). null : période plus courte, pas de base ou lecture pas (encore) arrivée : les raids de la copie, avec leur étiquette.
+function periodRaids(q){
+  if(!isCloud()||(period!=='90d'&&period!=='all'))return null;
+  const cut=parisMidnight(Date.now()-58*DAY),e=sumRead(`raid_events?select=ts,from_channel,to_channel,viewers&ts=gte.${periodStart()}&ts=lt.${cut}&order=ts.asc,id.asc`);
+  if(!e.rows)return null;
+  const S=new Set(shown());
+  return distinctRaids(e.rows).filter(r=>S.has(r.to)).map(r=>({t:r.ts,c:r.to,from:r.from,n:r.viewers})).concat(q.raids.filter(x=>x.t>=cut))}
+// Trajets et tableau chaîne par chaîne sur 7 jours et plus (2.21.0) : journées terminées des résumés et jour en cours (flowDays, dayRows).
+// Des sommes de journées : une même personne revenue un autre jour compte à nouveau. null : « Aujourd'hui » ou résumés pas lus (détail).
+function flowsDays(raids){
+  if(!isCloud()||period==='today')return null;
+  const F=flowDays(),R=dayRows();if(!F||!F.first||!R.full)return null;
+  const S=new Set(shown()),today=dayKey(Date.now()),raided=new Set(raids.map(r=>`${String(r.from||'').toLowerCase()}|${r.c}`));
+  const bal=new Map(),of=c=>{let o=bal.get(c);if(!o)bal.set(c,o={in:0,out:0});return o};
+  for(const f of F.flows){of(f.a).out+=f.n;of(f.b).in+=f.n}
+  const by=new Map(),done=new Set();for(const r of R.rows){if(!S.has(r.c))continue;if(r.d<today)done.add(r.d);let l=by.get(r.c);if(!l)by.set(r.c,l=[]);l.push(r)}
+  const somme=(l,k)=>l.reduce((a,r)=>a+(+r[k]||0),0),rows=[];
+  for(const c of shown()){
+    const l=by.get(c)||[],o=bal.get(c),vus=somme(l,'unique_chatters');if(!o&&vus<AUD_MIN_ROW)continue;
+    // en moyenne par journée terminée depuis la première de la chaîne ; la part, sur les seules journées où les passages sont connus
+    const d1=l.reduce((a,r)=>r.d<a?r.d:a,'9999'),term=l.filter(r=>r.d<today),nj=[...done].filter(d=>d>=d1).length,
+      k=l.filter(r=>r.movers!=null),ku=somme(k,'unique_chatters'),io=o||{in:0,out:0};
+    rows.push({...who(c),n:term.length?somme(term,'unique_chatters')/nj:vus,m:ku>=AUD_MIN_ROW?somme(k,'movers')/ku:null,in:io.in,out:io.out,net:io.in-io.out})}
+  const g=F.flows.filter(f=>f.gap!=null),gn=g.reduce((a,f)=>a+f.n,0);
+  return {total:F.flows.reduce((a,f)=>a+f.n,0),routes:F.flows.length,medianGap:gn?dur(g.reduce((a,f)=>a+f.gap*f.n,0)/gn):'',
+    flows:F.flows.slice(0,20).map(f=>({a:who(f.a),b:who(f.b),n:f.n,passages:f.passages,gap:f.gap!=null?dur(f.gap):'',raid:raided.has(`${f.a}|${f.b}`)})),
+    rows:rows.sort((a,b)=>b.net-a.net||b.n-a.n),
+    jours:{dates:`du ${shortDay(F.first)} au ${shortDay(today)}`,label:F.label,gapLabel:F.gapLabel,partLabel:sinceLabel(colFirst(R.rows,'movers'))}}}
+// « Ont changé de stream » et « Changent souvent » : des personnes différentes sur la période, journées terminées (esquisses de
+// period_reach, ± 2,3 %), toutes sur les mêmes journées (celles où les passages sont connus). null : « Aujourd'hui » ou pas lu.
+function flowsUniques(){
+  const first=sumFirst('daily_hll','&c=eq.'+encodeURIComponent('*>'));if(!first)return null;
+  const U=sumReach(['*','*>','*3'],first);if(!U||!U.n.get('*')||!U.n.has('*>'))return null;
+  return {actives:U.n.get('*'),move:U.n.get('*>'),often:U.n.get('*3')||0,uniques:{label:sinceLabel(U.from)}}}
 // « Qui va où ». Sert aussi au rapport général et au CSV (lib/export-utils.ts).
 function renderFlows(q){
   const {flows}=flowsOf(q.pres,q.sw);
   const bal=new Map();for(const f of flows){bal.set(f.a,(bal.get(f.a)||{in:0,out:0}));bal.set(f.b,(bal.get(f.b)||{in:0,out:0}));bal.get(f.a).out+=f.n;bal.get(f.b).in+=f.n}
-  const raids=[...q.raids].sort((a,b)=>b.t-a.t);
+  const older=periodRaids(q),raids=[...(older||q.raids)].sort((a,b)=>b.t-a.t);
   loadAvatars(raids.slice(0,50).map(r=>String(r.from||'').toLowerCase()).filter(Boolean));
   const gaps=flows.flatMap(f=>f.gaps);
   // On ne sait pas quel passage vient d'un raid : le trajet qui en a connu un sur la période porte seulement un signe.
@@ -2916,6 +2996,8 @@ function renderFlows(q){
     flows:flows.slice(0,20).map(f=>({a:who(f.a),b:who(f.b),n:f.n,gap:f.gaps.length?dur(median(f.gaps)):'',raid:raidPairs.has(`${f.a}|${f.b}`)})),
     rows,top,today:flowsToday(),
     raids:raids.slice(0,50).map(r=>({when:when(r.t),from:r.from?{...who(String(r.from).toLowerCase()),name:String(r.from)}:null,to:who(r.c),n:r.n||0}))};
+  Object.assign(detail,flowsDays(raids),flowsUniques());
+  if(older)detail.raidsDepuis='';
   // Passages des journées passées (chantier C1) : champ « byDay » ajouté à l'événement. La page reçoit d'abord, sans attendre, tout le
   // reste ; la base est interrogée à part (résultat gardé 10 min : le rollup ne change que la nuit) et l'événement est réémis avec
   // byDay à l'arrivée. Échec ou base pas à jour : pas de byDay, aucune erreur visible, la carte garde la journée en cours.
@@ -3080,12 +3162,19 @@ function render(){
 // Onglet « Rosters » : pour chaque chaîne suivie, l'ensemble des viewers actifs (empreintes) de la période et ses messages.
 // React fait les réunions roster par roster (Net Reach). Événement « legacy:rosters », voir app/src/legacy/bridge.ts.
 // Même périmètre que les Recoupements : toute personne qui a écrit au moins un message sur la période.
+// 2.21.0 : span, journées terminées à lire avec period_reach (7 jours et plus, avec la base ; 0 : les ensembles du détail font foi) ;
+// msgsLong, les messages de ces mêmes journées (dayRows), null tant qu'ils ne sont pas lus. « Aujourd'hui » : avg et peak en plus,
+// pour le Comparateur.
 function renderRosters(q){
   const by=usersBy(q.pres,p=>p.c),msgs=new Map();for(const p of q.pres)msgs.set(p.c,(msgs.get(p.c)||0)+p.n);
-  window.dispatchEvent(new CustomEvent('legacy:rosters',{detail:{
-    chans:cfg.chans.map(c=>({...who(c),users:by.get(c)||new Set(),msgs:msgs.get(c)||0})),
+  const auj=period==='today',span=isCloud()&&!auj?spanDays():0;
+  let long=null;if(span){const R=dayRows(),t=dayKey(Date.now());if(R.full){long=new Map();for(const r of R.rows)if(r.d<t)long.set(r.c,(long.get(r.c)||0)+(+r.total_messages||0))}}
+  const releves=c=>{const v=q.snaps.filter(s=>s.c===c&&s.live).map(s=>s.v);return {avg:v.length?Math.round(v.reduce((a,x)=>a+x,0)/v.length):null,peak:v.length?maxOf(v):0}};
+  window.dispatchEvent(new CustomEvent('legacy:rosters',{detail:{span,today:auj,
+    chans:cfg.chans.map(c=>({...who(c),users:by.get(c)||new Set(),msgs:msgs.get(c)||0,msgsLong:long?long.get(c)||0:null,...(auj?releves(c):{})})),
   }}))}
 window.renderRosters = renderRosters
+window.sinceLabel = sinceLabel // étiquette d'une estimation qui commence après le début de la période (Rosters, Comparateur)
 
 function autoRender(){ // ne redessine pas sous les doigts de quelqu'un qui tape
   const a=document.activeElement;if(a&&a.closest&&a.closest('section')&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName))return;

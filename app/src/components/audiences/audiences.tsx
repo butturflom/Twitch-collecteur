@@ -5,8 +5,6 @@
 import { useEffect } from "react"
 import { behavior, scrollUnderHeader } from "@/components/shared/jump-nav"
 import { PageTabs, selectPageTab } from "@/components/ui/page-tabs"
-import { ROLLUP_SPAN } from "@/lib/rollup-memo"
-import { useRollupPairs } from "@/lib/rollup-pairs"
 import { onGotoPart, useFlowsData, useOverlapData, usePeriodInfo } from "@/legacy/bridge"
 import { Attente, Forme } from "@/playful/attente"
 import { Plage } from "@/playful/plage"
@@ -37,10 +35,6 @@ export function Audiences() {
   const f = useFlowsData()
   const info = usePeriodInfo()
   const period = info?.key ?? "today"
-  // 7 jours, 30 jours, Tout : les paires en personnes-jours se lisent dans les résumés quotidiens. Chaînes, jour en cours, seuils et raids
-  // viennent de legacy:overlap (o.ctx), recalculé à chaque rendu d'Audiences : la page ne lit plus la Vue d'ensemble.
-  const rollKey = ROLLUP_SPAN[period] ? period : undefined
-  const roll = useRollupPairs(rollKey, o?.ctx.channels, o?.ctx.todayD, o?.ctx.pairMax, o?.ctx.pairMin)
   const ready = !!o && !!f
 
   // lien venu d'une autre page vers une partie précise (data-goto="audiences" data-part="raids|trajets|commun|haut")
@@ -61,19 +55,11 @@ export function Audiences() {
     <div id="aud-onglets">
       <PageTabs param={AUDIENCES_TABS} label="Sections d’Audiences" aCote={<Plage p={info}>viewers actifs seulement : ceux qui écrivent</Plage>} entete={<Indicateurs o={o} f={f} period={period} />} tabs={[
         { id: "migrations", label: "Migrations", content: <Trajets d={f} period={period} /> },
-        { id: "commun", label: "En commun", content: (
-          <Commun
-            d={o}
-            rp={{
-              roll, rolled: !!rollKey, pairMin: o.ctx.pairMin, pairMax: o.ctx.pairMax, detail: info?.range ?? "",
-              detailOnly: !!rollKey && roll === null && !!info?.rollups && o.ctx.channels.length > 1,
-            }}
-          />
-        ) },
+        { id: "commun", label: "En commun", content: <Commun d={o} /> },
         { id: "raids", label: "Raids et parcours", content: (
           <div id="aud-raids">
             <DerniersRaids d={o.ctx.raids} />
-            <div className="pi-r2 pi-deux-tab"><Raids d={f} period={period} /><Nomads rows={f.top} /></div>
+            <div className="pi-r2 pi-deux-tab"><Raids d={f} period={period} /><Nomads rows={f.top} period={period} /></div>
           </div>
         ) },
       ]} />

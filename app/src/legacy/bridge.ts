@@ -320,8 +320,9 @@ export interface GameData {
 /** Onglet Audiences, partie « En commun » (renderOverlap dans legacy.js). Le filtre de viewers ne touche pas `spread`. */
 export interface OverlapData {
   filter: string
-  filters: { key: string; label: string; tip: string; count: number }[]
-  filterNote: { count: number; desc: string; share: number; total: number } | null
+  /** count null : inconnu (compteurs des résumés pas encore lus) ; avec « jours », en moyenne par jour (filtersLabel) */
+  filters: { key: string; label: string; tip: string; count: number | null }[]
+  filterNote: { count: number | null; desc: string; share: number | null; total: number | null } | null
   /** viewers actifs (total) répartis selon le nombre de chaînes où ils écrivent : one, two, more (3 ou plus). single : un seul
    *  message ; talk3 : au moins 3 messages, dont talk3one sur une seule chaîne. chans : chaînes suivies. */
   spread: { total: number; one: number; two: number; more: number; single: number; talk3: number; talk3one: number; chans: number }
@@ -331,10 +332,16 @@ export interface OverlapData {
   chans: number
   /** les paires les plus proches, rangées sur le pourcentage affiché (share) */
   pairs: { a: Who; b: Who; n: number; share: number; j: number }[]
-  /** ce que la page lit en plus, recalculé à chaque rendu d'Audiences (elle ne dépend pas de la Vue d'ensemble) : chaînes affichées,
-   *  jour en cours (clé du cache des paires), seuils des paires en personnes-jours et bandeau des raids de la période */
-  ctx: { channels: Who[]; todayD: string; pairMax: number; pairMin: number; raids: RaidTickerData
-    /** 2.5.1 : premier jour (heure de Paris) du détail brut de la période, pour signaler le chat partagé probable ; vide sans donnée */
+  /** 2.21.0, 7 jours et plus avec la base : paires et grille comptent les viewers communs d'un même jour, journées additionnées (part) ;
+   *  leur n est une moyenne par journée terminée. label : « depuis le 24 déc. » ou « » ; absent : relevés détaillés (personnes) */
+  jours?: { label: string }
+  /** 2.21.0, de même pour la répartition : « spread » porte alors les totaux des journées (les parts), spreadJours les moyennes par jour */
+  spreadJours?: { total: number; one: number; two: number; more: number; label: string }
+  /** étiquette des journées des compteurs du filtre */
+  filtersLabel?: string
+  /** ce que la page lit en plus, recalculé à chaque rendu d'Audiences (elle ne dépend pas de la Vue d'ensemble) */
+  ctx: { raids: RaidTickerData
+    /** 2.5.1 : première journée montrée par les paires (heure de Paris), pour signaler le chat partagé probable ; vide sans donnée */
     since: string }
 }
 
@@ -342,6 +349,8 @@ export interface FlowRoute {
   a: Who; b: Who; n: number; gap: string
   /** un raid a eu lieu sur ce trajet pendant la période (on ne sait pas quels passages en viennent) */
   raid?: boolean
+  /** 2.21.0, résumés seulement : nombre de passages (une même personne peut en faire plusieurs) */
+  passages?: number
 }
 
 /** Onglet Audiences, partie « Qui va où » (renderFlows dans legacy.js) ; sert aussi au rapport général et au CSV. */
@@ -358,6 +367,14 @@ export interface FlowsData {
   /** journée en cours pour la carte des migrations (jamais dans byDay) : les 12 plus gros trajets */
   today: { d: string; routes: { a: Who; b: Who; n: number; gap: string; raid: boolean }[] }
   raids: { when: string; from: (Who & { name: string }) | null; to: Who; n: number }[]
+  /** 2.21.0, 7 jours et plus avec la base : total, routes, medianGap, flows et rows viennent des journées (personnes de chaque
+   *  journée, additionnées ; rows.n en moyenne par jour). dates : « du 3 déc. au 26 déc. » ; labels : « depuis le … » ou « ».
+   *  Absent : relevés détaillés */
+  jours?: { dates: string; label: string; gapLabel: string; partLabel: string }
+  /** 2.21.0 : actives, move et often sont des personnes différentes sur les journées terminées (estimation à ± 2,3 %) */
+  uniques?: { label: string }
+  /** 2.21.0 : « » quand les raids de 90 jours ou de « Tout » ont été lus en entier ; absent : la copie de 60 jours */
+  raidsDepuis?: string
   /** Passages des journées passées, par jour et par paire (SQL flows_by_day). Absent si pas de base, base pas à jour ou erreur. Les viewers sont distincts
    *  par jour et par paire : ils ne s'additionnent pas d'un jour à l'autre. `raid` est une borne haute ; organic + raid = passages. */
   byDay?: { d: string; a: Who; b: Who; viewers: number; passages: number; organic: number; raid: number }[]
@@ -541,6 +558,8 @@ declare global {
     /** Modération par chaîne sur des jours terminés (schema.sql, channel_moderation) ; null : pas de base ou base pas à jour */
     channelModeration?: (days: number) => Promise<ChannelModeration | null>
     periodReach?: (chans: string[], days: number) => Promise<PeriodReach | null>
+    /** 2.21.0 : « depuis le 24 déc. » si ce qui commence ce jour-là (AAAA-MM-JJ) ne couvre pas la période, sinon « » */
+    sinceLabel?: (first: string) => string
     /** lignes des rollups quotidiens (lib/overlap-days.ts) : chevauchement sur la durée et recoupements en personnes-jours ; null : pas de
      *  base ou base pas à jour. max : matrice limitée aux max chaînes les plus actives de la fenêtre, rendues dans « kept ». */
     overlapRows?: (chans: string[], days: number, max?: number) => Promise<{ actives: ActiveRow[]; shared: SharedRow[]; kept: string[] } | null>
@@ -668,8 +687,15 @@ export const useFlowsData = legacyStore<FlowsData>("legacy:flows")
 export const useRaidRecommendations = legacyStore<RaidRecommendation[]>("legacy:raid-recommendations")
 
 /** Rosters : une ligne par chaîne suivie, avec l'ensemble des viewers actifs (empreintes) de la période. */
-export interface RosterChannel extends Who { users: Set<string>; msgs: number }
-export interface RostersData { chans: RosterChannel[] }
+export interface RosterChannel extends Who {
+  users: Set<string>; msgs: number
+  /** 2.21.0 : messages des journées terminées de la période (mêmes journées que period_reach) ; null : pas lus */
+  msgsLong?: number | null
+  /** « Aujourd'hui » seulement : viewers moyens et pic des relevés en live (Comparateur) */
+  avg?: number | null; peak?: number
+}
+/** span : journées terminées à lire avec period_reach (7 jours et plus, avec la base ; 0 : les ensembles « users » font foi) */
+export interface RostersData { chans: RosterChannel[]; span: number; today: boolean }
 export const useRostersData = legacyStore<RostersData>("legacy:rosters")
 
 /** Type pour les données de requête du legacy.js (retour de la fonction Q()) */
