@@ -1364,3 +1364,13 @@ La carte des migrations d'Audiences suit la durée choisie (D26-9). `schema.sql`
 - **30 jours** : quatre semaines qui se suivent et finissent aujourd'hui (8, 8, 7 et 7 jours), au lieu de cinq semaines de calendrier dont deux coupées. Toujours en moyenne par journée terminée, et sur tous les trajets de chaque journée : avant, seuls les 12 premiers de chaque jour comptaient, ce qui sous-estimait un peu les trajets moyens.
 - **90 jours et Tout** : une seule carte, le condensé des 12 trajets les plus empruntés de toute la période, au lieu d'une carte par mois. Les personnes de chaque journée sont additionnées, comme dans « Chaîne par chaîne » ; la part de ces 12 trajets dans le total est écrite sous la carte.
 - **Téléphone** : les boutons de la carte restent à côté de la date quand elle passe sur deux lignes.
+
+## Tableau de bord 2.23.0 (26/12/2026)
+
+Les chemins entre les planètes de la carte des migrations deviennent plus discrets, à la demande de l'utilisateur. Aucun calcul ne change ; `schema.sql` n'est pas à rejouer, collecteur inchangé.
+
+- **Trait fin** à la place du tube en relief et de son liseré : à peine marqué au départ, plus net à l'arrivée, avec une petite pointe. L'épaisseur suit toujours le nombre de viewers, sur une plage plus étroite.
+- **Couleur adoucie** : celle de la chaîne de départ, fondue dans le violet de la carte, dans les deux thèmes.
+- **Nombres** plus petits, sans contour coloré.
+- **Personnages** plus petits, deux au plus par trajet au lieu de quatre.
+- **Au survol**, le trajet s'épaissit et les autres s'effacent, comme avant.

@@ -98,7 +98,7 @@
   --pi-scene: radial-gradient(1.5px 1.5px at 46% 18%, #fff, transparent), radial-gradient(1px 1px at 55% 62%, #dcc8ff, transparent), radial-gradient(1.5px 1.5px at 92% 14%, #fff, transparent), radial-gradient(1px 1px at 39% 40%, #fff, transparent), radial-gradient(1px 1px at 97% 48%, #dcc8ff, transparent), radial-gradient(circle at 74% 36%, rgba(150, 82, 255, .75) 0, rgba(110, 58, 230, .28) 34%, transparent 60%), linear-gradient(105deg, #2d1d74 26%, #3a2392 72%, #4d2bb4 100%);
   /* Audiences : carte des migrations, soldes et grille */
   --pi-mig: radial-gradient(1.5px 1.5px at 8% 30%, #fff, transparent), radial-gradient(1px 1px at 23% 16%, #dcc8ff, transparent), radial-gradient(1.5px 1.5px at 62% 11%, #fff, transparent), radial-gradient(1px 1px at 78% 20%, #fff, transparent), radial-gradient(1px 1px at 36% 74%, #dcc8ff, transparent), radial-gradient(1.5px 1.5px at 88% 62%, #fff, transparent), radial-gradient(1px 1px at 14% 66%, #fff, transparent), radial-gradient(58% 62% at 50% 44%, rgba(124, 66, 240, .6) 0, transparent 100%), linear-gradient(180deg, #2a1a72 0, #301d86 55%, #41259f 100%);
-  --pi-contour: #1c1054; /* liseré des arcs */
+  --pi-chemin: #d9ccff; /* teinte où se fondent les couleurs des trajets */
   --pi-plaque: #1f1259; /* noms, nombres et journée choisie, sur la carte */
   --pi-plaque-encre: #ffffff;
   --pi-plaque-trait: rgba(178, 142, 255, .5);
@@ -690,12 +690,14 @@ a.pi-tuile:hover { filter: brightness(1.05); }
 .pi-corps > span:last-child { position: absolute; left: 50%; bottom: 0; transform: translate(-50%, 42%); padding: calc(0.12 * var(--u)) calc(0.62 * var(--u)) calc(0.16 * var(--u)); border-radius: var(--u); background: var(--pi-plaque); color: var(--pi-plaque-encre); font: 800 max(12px, calc(0.88 * var(--u)))/1.42 var(--pi-texte); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-shadow: 0 calc(0.1 * var(--u)) calc(0.3 * var(--u)) var(--pi-ombre-objet), inset 0 0 0 1px var(--pi-plaque-trait); pointer-events: auto; }
 .pi-corps[data-colonne] > span:last-child { transform: translate(-50%, 68%); }
 .pi-corps > span[data-bas] { transform: translate(-50%, calc(42% + calc(1.75 * var(--u)))); }
-.pi-nbr { position: absolute; transform: translate(-50%, -50%); display: inline-flex; align-items: center; gap: calc(0.4 * var(--u)); padding: calc(0.14 * var(--u)) calc(0.68 * var(--u)) calc(0.18 * var(--u)); border-radius: var(--u); background: var(--pi-plaque); color: var(--pi-plaque-encre); font: 800 calc(1.12 * var(--u))/1.15 var(--pi-titre); font-variant-numeric: tabular-nums; white-space: nowrap; cursor: default; transition: opacity .15s, transform .15s; }
+.pi-nbr { position: absolute; transform: translate(-50%, -50%); display: inline-flex; align-items: center; gap: calc(0.4 * var(--u)); padding: calc(0.08 * var(--u)) calc(0.5 * var(--u)) calc(0.12 * var(--u)); border-radius: var(--u); background: var(--pi-plaque); color: var(--pi-plaque-encre); box-shadow: inset 0 0 0 1px var(--pi-plaque-trait); font: 800 max(12px, calc(0.92 * var(--u)))/1.15 var(--pi-titre); font-variant-numeric: tabular-nums; white-space: nowrap; cursor: default; transition: opacity .15s, transform .15s; }
 .pi-nbr small { font: 800 max(12px, calc(0.78 * var(--u)))/1 var(--pi-texte); color: var(--pi-vio); }
 .pi-nbr[data-etat="on"] { transform: translate(-50%, -50%) scale(1.13); z-index: 1; }
 .pi-nbr[data-etat="off"] { opacity: .45; }
 [data-arc] { transition: opacity .15s; }
 [data-arc][data-etat="off"] { opacity: .2; }
+.pi-trait { transition: stroke-width .15s; }
+[data-arc][data-etat="on"] .pi-trait { stroke-width: calc(0.34 * var(--u)); }
 .pi-mig-bas { position: relative; z-index: 2; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: calc(0.8 * var(--u)) calc(1.4 * var(--u)); align-items: end; margin-top: calc(0.3 * var(--u)); }
 .pi-mig-note, .pi-sens { align-self: center; font-size: max(12px, calc(0.8 * var(--u))); font-weight: 650; line-height: 1.38; }
 .pi-mig-note { max-width: calc(22 * var(--u)); }
