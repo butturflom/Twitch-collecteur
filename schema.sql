@@ -127,6 +127,11 @@ create table if not exists channels (      -- liste des chaînes suivies, modifi
   c text primary key check (c ~ '^[a-z0-9_]{2,25}$'),
   added bigint not null default (extract(epoch from now())*1000)::bigint
 );
+-- 26/12/2026 (passage à 1 000 chaînes, D26-11) : niveau de suivi. « coeur » : suivi complet, 100 au plus. « peripherie » : viewers, jeux et
+-- lives, chat seulement selon les places d'écoute libres. actif = false : en pause, la chaîne reste dans la liste. Les chaînes déjà là
+-- deviennent « coeur », actives. Rien ne lit encore ces colonnes : le collecteur et le tableau de bord suivent dans d'autres lots.
+alter table channels add column if not exists niveau text not null default 'coeur' check (niveau in ('coeur', 'peripherie'));
+alter table channels add column if not exists actif boolean not null default true;
 
 create table if not exists collector_status (
   id int primary key default 1 check (id = 1),
@@ -674,13 +679,64 @@ language sql stable security definer set search_path = public, pg_catalog as $$ 
 revoke all on function board_ok() from public, authenticated;
 grant execute on function board_ok() to anon, service_role;
 
--- Ajout / retrait de chaînes depuis le tableau de bord : seulement avec le code (100 chaînes au maximum).
+-- Ajout / retrait de chaînes depuis le tableau de bord : seulement avec le code (100 chaînes « coeur » au maximum depuis le 26/12/2026 ;
+-- la périphérie a son propre plafond, plus bas).
 -- Mauvais code ou adresse bloquée : renvoie 0 SANS erreur (une erreur annulerait le comptage de l'échec). Liste de plus de 100 : erreur 22023.
 create or replace function add_channels(code text, list text[]) returns int
-language plpgsql security definer set search_path = public, pg_catalog as $$ DECLARE n int; BEGIN IF NOT public.record_board_code_attempt(code) THEN RETURN 0; END IF; IF list IS NULL THEN RETURN 0; END IF; IF cardinality(list)>100 THEN RAISE EXCEPTION 'liste trop longue (100 maximum)' USING errcode='22023'; END IF; INSERT INTO public.channels(c) SELECT s.x FROM (SELECT DISTINCT lower(trim(x)) AS x FROM unnest(list) AS x) s WHERE s.x~'^[a-z0-9_]{2,25}$' AND NOT EXISTS(SELECT 1 FROM public.channels WHERE channels.c=s.x) LIMIT greatest(0,100-(SELECT count(*) FROM public.channels)) ON CONFLICT DO NOTHING; GET DIAGNOSTICS n=row_count; RETURN n; END; $$;
+language plpgsql security definer set search_path = public, pg_catalog as $$ DECLARE n int; BEGIN IF NOT public.record_board_code_attempt(code) THEN RETURN 0; END IF; IF list IS NULL THEN RETURN 0; END IF; IF cardinality(list)>100 THEN RAISE EXCEPTION 'liste trop longue (100 maximum)' USING errcode='22023'; END IF; INSERT INTO public.channels(c) SELECT s.x FROM (SELECT DISTINCT lower(trim(x)) AS x FROM unnest(list) AS x) s WHERE s.x~'^[a-z0-9_]{2,25}$' AND NOT EXISTS(SELECT 1 FROM public.channels WHERE channels.c=s.x) LIMIT greatest(0,100-(SELECT count(*) FROM public.channels WHERE niveau='coeur')) ON CONFLICT DO NOTHING; GET DIAGNOSTICS n=row_count; RETURN n; END; $$;
 
 create or replace function remove_channels(code text, list text[]) returns int
 language plpgsql security definer set search_path = public, pg_catalog as $$ DECLARE n int; BEGIN IF NOT public.record_board_code_attempt(code) THEN RETURN 0; END IF; IF list IS NULL THEN RETURN 0; END IF; IF cardinality(list)>100 THEN RAISE EXCEPTION 'liste trop longue (100 maximum)' USING errcode='22023'; END IF; DELETE FROM public.channels WHERE c=ANY(SELECT lower(trim(x)) FROM unnest(list) AS x WHERE x~'^[a-z0-9_]{2,25}$'); GET DIAGNOSTICS n=row_count; RETURN n; END; $$;
+
+-- Périphérie (26/12/2026, D26-11) : mêmes règles que ci-dessus (code du tableau, 0 sans erreur sur un mauvais code, 100 noms par envoi).
+-- Plafond : clé « peripherie_max » de private_settings, 900 au plus. Absente ou illisible : 0, donc aucune chaîne de périphérie possible
+-- tant que ce réglage n'est pas posé à la main dans le SQL Editor. Le baisser ne retire aucune chaîne déjà là.
+create or replace function periphery_max() returns int
+language sql stable security definer set search_path = public, pg_catalog as $$
+  select coalesce((select least(v::int, 900) from private_settings where k = 'peripherie_max' and v ~ '^[0-9]{1,4}$'), 0)
+$$;
+
+-- Ajoute des chaînes en périphérie, dans la limite des places. Une chaîne déjà suivie, quel que soit son niveau, n'est pas touchée.
+create or replace function add_periphery_channels(code text, list text[]) returns int
+language plpgsql security definer set search_path = public, pg_catalog as $$
+declare n int;
+begin
+  if not record_board_code_attempt(code) then return 0; end if;
+  if list is null then return 0; end if;
+  if cardinality(list) > 100 then raise exception 'liste trop longue (100 maximum)' using errcode = '22023'; end if;
+  perform pg_advisory_xact_lock(hashtext('channels:niveau')); -- deux envois en même temps ne dépassent pas le plafond
+  insert into channels (c, niveau)
+    select s.x, 'peripherie' from (select distinct lower(trim(x)) as x from unnest(list) as x) s
+    where s.x ~ '^[a-z0-9_]{2,25}$' and not exists (select 1 from channels where channels.c = s.x)
+    order by s.x
+    limit greatest(0, periphery_max() - (select count(*) from channels where niveau = 'peripherie'))
+  on conflict do nothing;
+  get diagnostics n = row_count;
+  return n;
+end $$;
+
+-- Change le niveau (new_level) ou la pause (new_active) de chaînes déjà suivies ; null : inchangé. Renvoie le nombre de lignes changées.
+-- Un changement de niveau qui dépasserait un plafond est refusé en entier (erreur 22023, rien n'est écrit).
+create or replace function set_channels_level(code text, list text[], new_level text default null, new_active boolean default null) returns int
+language plpgsql security definer set search_path = public, pg_catalog as $$
+declare n int; k int; places int;
+begin
+  if not record_board_code_attempt(code) then return 0; end if;
+  if list is null then return 0; end if;
+  if cardinality(list) > 100 then raise exception 'liste trop longue (100 maximum)' using errcode = '22023'; end if;
+  if new_level is not null and new_level not in ('coeur', 'peripherie') then raise exception 'niveau inconnu' using errcode = '22023'; end if;
+  perform pg_advisory_xact_lock(hashtext('channels:niveau'));
+  update channels set niveau = coalesce(new_level, niveau), actif = coalesce(new_active, actif)
+   where c in (select lower(trim(x)) from unnest(list) as x)
+     and (niveau, actif) is distinct from (coalesce(new_level, niveau), coalesce(new_active, actif));
+  get diagnostics n = row_count;
+  if new_level is not null and n > 0 then
+    places := case new_level when 'coeur' then 100 else periphery_max() end;
+    select count(*) into k from channels where niveau = new_level;
+    if k > places then raise exception 'plus assez de places (% au maximum)', places using errcode = '22023'; end if;
+  end if;
+  return n;
+end $$;
 
 -- ============================================================
 -- PROCÉDURE DE ROLLUP QUOTIDIENNE
@@ -2701,6 +2757,9 @@ revoke all on function purge_rare_words(int, int) from public, anon, authenticat
 revoke all on function purge_board_code_attempts(int) from public, anon, authenticated, service_role;
 revoke all on function add_channels(text, text[]) from public, authenticated;
 revoke all on function remove_channels(text, text[]) from public, authenticated;
+revoke all on function periphery_max() from public, anon, authenticated; -- appel interne ; service_role : pour le collecteur
+revoke all on function add_periphery_channels(text, text[]) from public, authenticated;
+revoke all on function set_channels_level(text, text[], text, boolean) from public, authenticated;
 revoke all on function run_daily_overlap_rollup(date) from public, anon, authenticated;
 revoke all on function backfill_daily_rollup(int) from public, anon, authenticated;
 grant execute on function ingest(jsonb) to service_role;
@@ -2742,6 +2801,9 @@ revoke all on raid_bilan from anon, authenticated;
 grant select on raid_bilan to anon, authenticated;
 grant execute on function add_channels(text, text[]) to anon, service_role;
 grant execute on function remove_channels(text, text[]) to anon, service_role;
+grant execute on function periphery_max() to service_role;
+grant execute on function add_periphery_channels(text, text[]) to anon, service_role;
+grant execute on function set_channels_level(text, text[], text, boolean) to anon, service_role;
 
 -- Droits explicites (Supabase en donne déjà par défaut ; on les resserre)
 revoke insert, update, delete on presence, minutes, snaps, events, words, vods, chan_meta, clips, ecoute, switches, collector_status, channels from anon, authenticated;
