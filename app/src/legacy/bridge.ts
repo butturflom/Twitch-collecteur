@@ -20,8 +20,10 @@ export type TabId = "overview" | "channel" | "game" | "chat" | "clip" | "audienc
 export interface Who { c: string; color: string; img: string }
 /** Graphique en courbes (préparé par lineSpec() dans l'ancien code). */
 export interface LineSpec {
-  series: { name: string; c: string; color: string; pts: [number, number | null][] }[]
+  series: { name: string; c: string; color: string; pts: [number, number | null][]; /** précision d'un point, dans son étiquette (« 5 712 300 au total ») */ notes?: string[] | null }[]
   unit: string; pct: boolean; yFloor: number; gaps: [number, number][]; height: number
+  /** découpage de la période (lib/periodes.ts, PAS_DE) : les points sont alors à 0, 1, 2…, un par tranche ; absent : axe en millisecondes */
+  pas?: { unite: periodes.Pas; T: { court: string; long: string; /** pourquoi la tranche n'a pas de valeur ; « » : le graphique le dit */ vide: string; /** heure ou journée pas encore finie */ encours?: boolean }[] }
 }
 /** Diagramme en barres. */
 export interface BarSpec { items: { k: string; lbl: string; v: number }[]; color: string; unit: string }
@@ -59,7 +61,7 @@ export interface ChannelModeration {
 export interface RecoupData {
   /** chaînes suivies avec des viewers actifs sur la période */
   channels: number
-  /** période affichée (boutons Période : all, today, 7d, 30d), pour proposer de l'élargir quand le bloc est vide */
+  /** période affichée (boutons Période : all, today, 7d, 30d, 90d), pour proposer de l'élargir quand le bloc est vide */
   period: string
   /** les paires ne portent que sur les pairMax chaînes qui ont le plus de viewers actifs */
   pairMax: number
@@ -264,6 +266,8 @@ export interface ChannelData {
   raids: RaidRecommendation[] | null // null : pas d'API Twitch ou pas en live
   /** change quand les échanges de raids sont à relire (source, liste, tranche de 10 min) */
   raidsKey: string
+  /** étiquette des deux courbes : « », ou ce que couvre le détail quand les résumés ne sont pas (encore) lus */
+  volLabel?: string
   msgChart: LineSpec
   viewerChart: LineSpec | null // null : pas d'API Twitch
   /** journées couvertes par « Activité selon l'heure » (0 sur « Aujourd'hui », où les messages sont cumulés) */

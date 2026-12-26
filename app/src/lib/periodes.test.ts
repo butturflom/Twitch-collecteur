@@ -1,7 +1,7 @@
 // Calculs des périodes (lib/periodes.ts) : étiquettes du détail, activité selon l'heure, chiffres des résumés quotidiens, tic de nuit.
 import { describe, it } from "node:test"
 import assert from "node:assert/strict"
-import { horizonLabel, hourlyAverage, nightTick, rollChannel, sourceLabel, type DetailPart, type RollRow } from "./periodes.ts"
+import { horizonLabel, hourlyAverage, moyennesParJour, nightTick, parTranche, PAS_DE, rangDe, rollChannel, sourceLabel, tranches, tranchesHeures, type DetailPart, type RollRow } from "./periodes.ts"
 
 const H = 3600000, D = 24 * H, MIN = 60000
 const today = Date.UTC(2026, 11, 26), yesterday = today - D
@@ -105,5 +105,62 @@ describe("nightTick", () => {
     assert.equal(nightTick("2026-12-26", 0, 1), nightTick("2026-12-26", 0, 9))
     assert.equal(nightTick("2026-12-26", 7, 0), nightTick("2026-12-26", 23, 59))
     assert.notEqual(nightTick("2026-12-26", 23, 59), nightTick("2026-12-27", 0, 0))
+  })
+})
+
+describe("découpage des courbes", () => {
+  it("chaque période a son pas", () => {
+    assert.deepEqual(PAS_DE, { today: "heure", "7d": "jour", "30d": "semaine", "90d": "mois", all: "mois" })
+  })
+  it("jour par jour : sept tranches d'une journée", () => {
+    const T = tranches("jour", "2026-12-20", "2026-12-26")
+    assert.equal(T.length, 7)
+    assert.deepEqual(T[6], { k: "2026-12-26", de: "2026-12-26", a: "2026-12-26", court: "sam. 26", long: "samedi 26 décembre" })
+  })
+  it("semaines du lundi au dimanche, coupées aux bornes de la période", () => {
+    const T = tranches("semaine", "2026-11-27", "2026-12-26")
+    assert.deepEqual(T.map((t) => [t.de, t.a]), [["2026-11-27", "2026-11-29"], ["2026-11-30", "2026-12-06"], ["2026-12-07", "2026-12-13"], ["2026-12-14", "2026-12-20"], ["2026-12-21", "2026-12-26"]])
+    assert.deepEqual(T.map((t) => t.court), ["27–29 nov.", "30 nov.–6 déc.", "7–13 déc.", "14–20 déc.", "21–26 déc."])
+    assert.equal(T[1].long, "semaine du 30 novembre au 6 décembre")
+    assert.equal(tranches("semaine", "2026-12-28", "2026-12-28")[0].court, "28 déc.")
+  })
+  it("mois du calendrier, le premier et le dernier disent ce qu'ils couvrent", () => {
+    const T = tranches("mois", "2026-10-15", "2026-12-26")
+    assert.deepEqual(T.map((t) => [t.k, t.de, t.a]), [["2026-10", "2026-10-15", "2026-10-31"], ["2026-11", "2026-11-01", "2026-11-30"], ["2026-12", "2026-12-01", "2026-12-26"]])
+    assert.deepEqual(T.map((t) => t.long), ["octobre 2026, du 15 au 31 octobre", "novembre 2026", "décembre 2026, du 1er au 26 décembre"])
+    // d'une année à l'autre, février bissextile
+    assert.deepEqual(tranches("mois", "2027-12-31", "2028-02-29").map((t) => t.a), ["2027-12-31", "2028-01-31", "2028-02-29"])
+  })
+  it("chaque journée tombe dans une tranche et une seule", () => {
+    for (const pas of ["jour", "semaine", "mois"] as const) {
+      const T = tranches(pas, "2026-03-20", "2026-11-05")
+      for (let t = Date.parse("2026-03-20T12:00:00Z"); t <= Date.parse("2026-11-05T12:00:00Z"); t += 24 * H) {
+        const d = new Date(t).toISOString().slice(0, 10)
+        assert.equal(T.filter((x) => x.de <= d && d <= x.a).length, 1, `${pas} ${d}`)
+      }
+      assert.equal(rangDe(T, "2026-03-19"), -1)
+      assert.equal(rangDe(T, "2026-11-06"), -1)
+    }
+  })
+  it("les heures suivent le cadran de Paris, même un jour de 25 heures", () => {
+    const T = tranchesHeures(5, (i) => [0, 1, 2, 2, 3][i])
+    assert.deepEqual(T.map((t) => t.court), ["0h", "1h", "2h", "2h", "3h"])
+    assert.equal(new Set(T.map((t) => t.k)).size, 5)
+    assert.equal(tranchesHeures(1, () => 23)[0].long, "de 23h à 0h")
+  })
+  it("moyenne par journée terminée : aujourd'hui n'entre que dans le cumul", () => {
+    const T = tranches("semaine", "2026-12-14", "2026-12-26"), jours = ["2026-12-14", "2026-12-15", "2026-12-16", "2026-12-21", "2026-12-22"]
+    const v = new Map([["2026-12-14", 100], ["2026-12-15", 200], ["2026-12-21", 90], ["2026-12-26", 10]])
+    // le 16 est résumé sans message : il compte pour zéro ; du 17 au 20, aucun résumé : ces journées ne comptent pas
+    assert.deepEqual(moyennesParJour(T, v, jours, "2026-12-26"), [{ v: 100, total: 300, n: 3, enCours: false }, { v: 45, total: 100, n: 2, enCours: false }])
+  })
+  it("une tranche qui n'a qu'aujourd'hui montre la journée en cours, une tranche vide reste vide", () => {
+    const T = tranches("mois", "2026-11-20", "2026-12-01")
+    assert.deepEqual(moyennesParJour(T, new Map([["2026-12-01", 7]]), [], "2026-12-01"), [{ v: null, total: 0, n: 0, enCours: false }, { v: 7, total: 7, n: 0, enCours: true }])
+  })
+  it("une part se calcule sur le cumul de la tranche, pas en moyenne de parts", () => {
+    const T = tranches("mois", "2026-12-01", "2026-12-02")
+    assert.deepEqual(parTranche(T, [{ d: "2026-12-01", a: 1, n: 2 }, { d: "2026-12-02", a: 0, n: 98 }, { d: "2026-11-30", a: 9, n: 9 }], (l) => l.reduce((s, r) => s + r.a, 0) / l.reduce((s, r) => s + r.n, 0)), [0.01])
+    assert.deepEqual(parTranche(T, [], () => 1), [null])
   })
 })

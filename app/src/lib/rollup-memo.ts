@@ -5,8 +5,8 @@ import { useEffect, useState } from "react"
 import { nightTick } from "./periodes.ts"
 import { dayKey, hhmm } from "./time.ts"
 
-/** Fenêtres 7 jours, 30 jours et Tout (366 jours au plus) : les chiffres lisent les rollups quotidiens (jamais purgés), pas le détail brut. */
-export const ROLLUP_SPAN: Record<string, number> = { "7d": 7, "30d": 30, all: 366 }
+/** Fenêtres 7, 30 et 90 jours, et Tout (366 jours au plus) : les chiffres lisent les rollups quotidiens (jamais purgés), pas le détail brut. */
+export const ROLLUP_SPAN: Record<string, number> = { "7d": 7, "30d": 30, "90d": 90, all: 366 }
 
 export const memo = new Map<string, Promise<unknown>>()
 /** Une lecture par clé : la même demande faite deux fois partage la réponse ; une lecture en échec n'est pas gardée. */

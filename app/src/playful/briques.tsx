@@ -73,15 +73,15 @@ export const avecInfo = (titre: string, info: ReactNode) => {
 }
 
 /** L'étiquette d'un bloc dont la source ne couvre pas toute la période demandée ; rien sinon, ni sur « Aujourd'hui ». */
-export function Couvert({ source }: { source: DetailSource | undefined }) {
+export function Couvert({ source, depuis }: { source?: DetailSource; /** déjà calculée (sinceLabel, legacy.js) : « depuis le 24 déc. », ou « » ; passe devant source */ depuis?: string }) {
   const p = usePeriodInfo()
-  const texte = source && p && p.key !== "today" ? p.detail?.[source] : ""
+  const texte = depuis ?? (source && p && p.key !== "today" ? p.detail?.[source] : "")
   return texte ? <span className="pi-pastille pi-couvert" title={`Ce bloc ne couvre pas toute la période demandée : ${texte}`}>{nb(texte[0].toUpperCase() + texte.slice(1))}</span> : null
 }
 
 /** Titre d'un bloc : icône, titre, « ⓘ » éventuel, étiquette de plage (couvert), commandes à droite. */
-export const Titre = ({ icone, children, info, fin, couvert }: { icone: NomIcone; children: ReactNode; info?: ReactNode; fin?: ReactNode; couvert?: DetailSource }) => (
-  <div className="pi-bt"><Ic n={icone} vif /><h2>{children}</h2>{info}<Couvert source={couvert} />{fin && <div className="pi-fin">{fin}</div>}</div>
+export const Titre = ({ icone, children, info, fin, couvert, depuis }: { icone: NomIcone; children: ReactNode; info?: ReactNode; fin?: ReactNode; couvert?: DetailSource; depuis?: string }) => (
+  <div className="pi-bt"><Ic n={icone} vif /><h2>{children}</h2>{info}<Couvert source={couvert} depuis={depuis} />{fin && <div className="pi-fin">{fin}</div>}</div>
 )
 
 /** Ce qui manque ou ce qui n'a pas pu être lu, dit dans le bloc concerné. */

@@ -100,6 +100,29 @@ $$);
 create extension if not exists pg_net with schema extensions;
 select cron.schedule('collector-alert', '*/10 * * * *', $$ select public.check_collector_alert(30); $$);
 
+-- 26/12/2026 : APPLIQUÉ en production (jobs n° 15, 16 et 17). Prérequis : schema.sql (section « Résumés par période (26/12/2026) » et build_daily_hll) rejoué avant.
+-- Résumés par période, chaque nuit à 05:20 UTC (06:20 à Paris l'hiver, 07:20 l'été) : après les rollups (03:30, 03:40, 04:00), le ménage
+-- (04:20), les index (04:30 à 04:45) et les purges (05:00, 05:05). DEUX passages : la veille seule à 05:20, puis les 6 derniers jours à
+-- 13:20 UTC. Ce qui vient des présences ne peut se faire que pour la veille, avant minuit UTC : une nuit manquée serait perdue pour de bon,
+-- le second passage la rattrape le jour même. Un passage de trop ne change rien (jamais remplacé par moins).
+-- Le résultat est '' si tout va bien ; sinon les erreurs, aussi écrites dans daily_processing_status.last_error de la veille.
+-- cron.schedule avec le même nom met à jour le job existant : rejouable. Retirer : select cron.unschedule('daily-periodes');
+select cron.schedule('daily-periodes',   '20 5 * * *',  $$ select public.build_period_rollups(1); $$);
+select cron.schedule('daily-periodes-2', '20 13 * * *', $$ select public.build_period_rollups(6); $$);
+
+-- Retours d'un jour sur l'autre (daily_returns), à 23:30 et 23:50 UTC. Pourquoi cette heure : entre minuit à Paris et minuit UTC, presence
+-- garde encore deux journées terminées (la veille et l'avant-veille) ; le premier ménage après minuit UTC supprime la plus ancienne.
+-- Second passage 20 minutes plus tard pour les lots arrivés en retard ; une valeur n'est jamais remplacée par moins.
+-- Retirer : select cron.unschedule('daily-retours');
+select cron.schedule('daily-retours', '30,50 23 * * *', $$ select public.build_daily_returns((now() at time zone 'Europe/Paris')::date - 1); $$);
+
+-- Vérification (le lendemain) : select j.jobname, d.status, d.start_time, d.end_time - d.start_time as duree, d.return_message
+--   from cron.job_run_details d join cron.job j on j.jobid = d.jobid
+--  where j.jobname in ('daily-periodes', 'daily-periodes-2', 'daily-retours') order by d.start_time desc limit 6;
+--   select day, last_error from daily_processing_status where last_error like '%périodes : %' order by day desc limit 5;
+--   select max(d) from daily_spread; -- attendu : la veille
+-- Premier remplissage à la main, après le rejeu : select public.build_period_rollups(1); puis select public.build_period_rollups(6);
+
 -- Rattrapage unique de words (après le rejeu de schema.sql), dans le SQL Editor. Renvoie le nombre de lignes (chaîne, jour) modifiées ;
 -- un second appel de suite doit renvoyer 0 :
 -- select public.purge_rare_words(3, 1);

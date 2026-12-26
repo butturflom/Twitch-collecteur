@@ -7,9 +7,9 @@ import { useEffect, useRef, useState } from "react"
 import { addDays, useTic } from "@/lib/rollup-memo"
 import type { NetworkHistory, PeriodReach, TodayData } from "@/legacy/bridge"
 
-export type Span = 7 | 30 | 366
+export type Span = 7 | 30 | 90 | 366
 /** Fenêtre selon la Période choisie en haut de page. */
-export const SPAN_OF: Record<string, Span> = { today: 7, "7d": 7, "30d": 30, all: 366 }
+export const SPAN_OF: Record<string, Span> = { today: 7, "7d": 7, "30d": 30, "90d": 90, all: 366 }
 export type State = { s: "loading" } | { s: "none" } | { s: "error"; msg: string } | { s: "ok"; h: NetworkHistory }
 export interface Day { d: string; today?: boolean; none?: boolean; peak: number | null; peakAt: number | null; actives: number | null; msgs: number | null; chans: number | null }
 export type Mesure = "peak" | "actives" | "msgs"
