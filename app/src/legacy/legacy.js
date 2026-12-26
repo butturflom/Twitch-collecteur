@@ -268,7 +268,9 @@ function mergeRow(t,r){
   else if(t==='vods'){const a=DB.vods[r.c]=DB.vods[r.c]||[];if(!a.some(v=>v.id===r.id))a.push({id:r.id,start:+r.start})}
   else if(t==='chan_meta'){DB.meta=DB.meta||{};const a=DB.meta[r.c]=DB.meta[r.c]||[];
     if(!a.some(x=>x.t===+r.t)){a.push({t:+r.t,fol:r.fol==null?null:+r.fol,br:r.br?1:0,lab:r.lab||[],tg:r.tg||[],lg:r.lg,cs:r.cs||{}});a.sort((x,y)=>x.t-y.t)}}
-  else if(t==='clips'){DB.clips=DB.clips||{};DB.clips[r.c+'|'+r.id]={c:r.c,id:r.id,ts:+r.ts,d:+r.d,v:r.v,ti:r.ti||'',ex:r.ex}}
+  else if(t==='clips'){DB.clips=DB.clips||{};DB.clips[r.c+'|'+r.id]={c:r.c,id:r.id,ts:+r.ts,d:+r.d,v:r.v,ti:r.ti||'',ex:r.ex,
+    // chat pendant le clip, noté par la base (build_clip_scores) : seulement s'il vaut pour ce « ts » (un clip peut être recalé ensuite)
+    ...(r.cts!=null&&+r.cts===+r.ts?{cm:r.cm,cb:r.cb,cw:r.cw}:null)}}
   else if(t==='ecoute'){DB.ecoute=DB.ecoute||{};DB.ecoute[r.c+'|'+r.s]={c:r.c,s:+r.s,e:+r.e}}
   else if(t==='switches'){DB.switches=DB.switches||{};DB.switches[r.u+'|'+r.d+'|'+r.a+'|'+r.b]={u:r.u,d:r.d,a:r.a,b:r.b,n:+r.n}}
 }
@@ -320,6 +322,8 @@ async function cloudSync(){
     let ok=null;try{ok=await boardOk()}catch(e){} // lecture en échec : on continue, la suite de la synchro dira l'erreur
     if(ok===false)throw new Error(cfg.sbCode?'C'+CODE_REFUSED.slice(1)+'. Vérifie-le dans Réglages → Source des données'
       :'Code du tableau de bord manquant : colle le « codeTableau » de config.json dans Réglages → Source des données');
+    // caches d'avant la 2.21.0 : clips déjà lus sans les chiffres du chat (cm, cb, cw), une seule relecture complète (même clé, sans doublon)
+    if(!DB.clipScores){DB.revs.clips=0;DB.clipScores=1}
     let total=0;
     for(const t of CLOUD_TABLES)for(;;){
       let rows;
@@ -1081,6 +1085,9 @@ function clipStats(q,chans){
   for(const k of q.clips||[]){if(!chans.includes(k.c))continue;const a=byC[k.c]||[];
     const t0=Math.floor(k.ts/MIN)*MIN,t1=Math.floor((k.ts+k.d*1000)/MIN)*MIN;
     const during=a.filter(m=>m.t>=t0&&m.t<=t1);
+    // minutes du clip, ou des 20 min d'avant, plus gardées : les chiffres notés par la base quand elles étaient toutes là (mêmes règles)
+    if(k.cm!=null&&(!during.length||t0-20*MIN<q.tM)){const base=k.cb==null?NaN:+k.cb;
+      out.push({...k,m:k.cm,base,score:isFinite(base)?k.cm/Math.max(base,1):NaN,va:k.cw==null?NaN:+k.cw});continue}
     if(!during.length){if(k.ts<q.tM)out.push({...k,m:null,base:NaN,score:NaN,va:NaN});continue} // minutes plus gardées : listé, sans chiffre du chat
     const prev=a.filter(m=>m.t<t0&&t0-m.t<=20*MIN).map(m=>m.m),peak=during.reduce((x,m)=>m.m>x.m?m:x,during[0]);
     const base=prev.length>=5?median(prev):NaN,kn=ktot(peak.k||{});
@@ -1161,13 +1168,27 @@ function renderChat(q){
 }
 
 /* ---------- onglet Clip ---------- */
+/* ---------- Clip sur la période (2.21.0) ---------- */
+// Moments de la période : les minutes gardées, plus les 3 plus forts de chaque chaîne et de chaque jour (daily_moments) pour le reste.
+// Un moment (chaîne, minute) n'est pris qu'une fois ; le classement et l'écart de 10 min restent ceux de moments().
+// since : undefined tant que la base n'est pas lue (le bloc garde l'étiquette des minutes).
+function periodMoments(q,chans,limit){
+  const R=period==='today'?null:sumRows('daily_moments','c,t,d,m,base,g,kt,va,r,h,n,q,e',{order:'d.asc,c.asc,t.asc'});
+  if(!R||!R.first)return {list:moments(q.minsM,chans,limit)};
+  const S=new Set(chans),M=new Map();
+  for(const r of R.rows)if(S.has(r.c))M.set(r.c+'|'+r.t,{c:r.c,t:+r.t,m:r.m,g:r.g,r:r.r,h:r.h,n:r.n,q:r.q,k:{va:r.va,autres:r.kt-r.va},e:r.e?[[r.e]]:[],score:r.m/Math.max(+r.base,1)});
+  for(const p of moments(q.minsM,chans,limit*4))if(!M.has(p.c+'|'+p.t))M.set(p.c+'|'+p.t,p);
+  const list=[];for(const o of [...M.values()].sort((a,b)=>b.score-a.score)){if(list.every(s=>s.c!==o.c||Math.abs(s.t-o.t)>=10*MIN))list.push(o);if(list.length>=limit)break}
+  const m=firstMin();
+  return {list,since:sinceLabel(isFinite(m)&&dayKey(m)<R.first?dayKey(m):R.first)}}
 // Moments à clipper et clips, sortis des onglets Chat et Par chaîne (événement « legacy:clip »).
 function renderClip(q){
   const all=selClip==='*'||!cfg.chans.includes(selClip),chans=all?shown():[selClip];$('t-clip').innerHTML='';
+  const M=periodMoments(q,chans,all?12:10);
   window.dispatchEvent(new CustomEvent('legacy:clip',{detail:{
     all,ch:all?null:chHead(selClip),
     list:liveFirst(shown()).map(x=>({...who(x),live:!!(info[x]&&info[x].live)})),
-    moments:momentsData(moments(q.minsM,chans,all?12:10)),clips:clipsData(q,chans)}}));
+    moments:momentsData(M.list),momentsSince:M.since,clips:clipsData(q,chans)}}));
 }
 
 /* ---------- onglet Carte ---------- */
@@ -2511,12 +2532,23 @@ function msgTrend(mins){
   return nB>=3&&tot?{trend,label:step===HOUR?'courbe par heure':'courbe par jour'}:{trend:null,label:''}}
 function momentsData(list){return list.map(p=>{const kn=ktot(p.k);return {...who(p.c),t:p.t,when:when(p.t),game:p.g||'',m:p.m,score:p.score,
   wave:kn?(p.k.va||0)/kn:null,mood:moodOf(p)||'',emote:p.e&&p.e[0]?p.e[0][0]:'',vod:vodLink(p.c,p.t)}})}
-// null : aucun clip relevé ; sinon chiffres et les 12 clips les plus vus que le chat couvre
+// null : aucun clip relevé ; sinon chiffres et les 12 clips les plus vus que le chat couvre. Les clips sont purgés après 30 jours : sur
+// 90 jours et Tout, daily_clips complète (nombre, scores, les 3 plus vus de chaque chaîne et de chaque jour). Une journée d'une chaîne
+// n'est prise qu'à une source : le résumé seulement s'il en compte plus que les clips encore là.
 function clipsData(q,chans){
-  const all=(q.clips||[]).filter(k=>chans.includes(k.c));if(!all.length)return null;
-  const st=clipStats(q,chans),sc=st.filter(x=>isFinite(x.score)),hit=sc.filter(x=>x.score>=2.5).length;
-  return {total:all.length,exact:all.filter(k=>k.ex).length,comparable:sc.length,hitRate:sc.length?hit/sc.length:null,medianScore:sc.length?median(sc.map(x=>x.score)):null,
-    rows:[...st].sort((a,b)=>b.v-a.v).slice(0,12).map(x=>({...who(x.c),id:x.id,when:when(x.ts),exact:!!x.ex,title:x.ti||'',views:x.v,m:x.m,score:nn(x.score),wave:nn(x.va)}))}}
+  let all=(q.clips||[]).filter(k=>chans.includes(k.c));
+  const A=period==='90d'||period==='all'?sumRows('daily_clips','d,c,n,ex,scores,top'):null,old=[];let since;
+  if(A&&A.first){
+    const key=k=>k.c+'|'+dayKey(k.ts),here=new Map();for(const k of all)here.set(key(k),(here.get(key(k))||0)+1);
+    for(const r of A.rows)if(chans.includes(r.c)&&r.n>(here.get(r.c+'|'+r.d)||0))old.push(r);
+    const gone=new Set(old.map(r=>r.c+'|'+r.d));if(gone.size)all=all.filter(k=>!gone.has(key(k)));
+    since=sinceLabel(all.reduce((d,k)=>dayKey(k.ts)<d?dayKey(k.ts):d,A.first))}
+  const total=all.length+old.reduce((s,r)=>s+r.n,0);if(!total)return null;
+  const st=clipStats({...q,clips:all},chans),sc=st.map(x=>x.score).filter(isFinite).concat(...old.map(r=>r.scores||[])),hit=sc.filter(x=>x>=2.5).length;
+  const top=old.flatMap(r=>(r.top||[]).map(x=>({c:r.c,id:x.id,ts:+x.ts,ex:x.ex,ti:x.ti,v:x.v,m:x.m,score:x.s==null?NaN:x.s,va:x.w==null?NaN:x.w})));
+  return {total,exact:all.filter(k=>k.ex).length+old.reduce((s,r)=>s+r.ex,0),comparable:sc.length,hitRate:sc.length?hit/sc.length:null,medianScore:sc.length?median(sc):null,
+    since,archived:old.length>0,
+    rows:st.concat(top).sort((a,b)=>b.v-a.v).slice(0,12).map(x=>({...who(x.c),id:x.id,when:when(x.ts),exact:!!x.ex,title:x.ti||'',views:x.v,m:x.m,score:nn(x.score),wave:nn(x.va)}))}}
 // bandeau d'une chaîne (onglets Par chaîne et Chat)
 function chHead(c){const I=info[c]||{};
   return {...who(c),langs:langsOf(c),live:I.live===true?true:I.live===false?false:null,game:I.live?I.g||'':'',title:I.live?I.ti||'':'',viewers:I.live?nn(I.v):null,since:I.live&&I.since?hhmm(I.since):''}}
@@ -2741,6 +2773,81 @@ function raidRecommendations(q,pres,shown,c,info){
 function matrixData(keys,sets,photos=false){
   return {rows:keys.map(a=>{const A=sets.get(a);return {k:a,size:A.size,who:photos?who(a):null,
     cells:keys.map(b=>{if(a===b)return null;const n=sharedCount(A,sets.get(b));return {r:A.size?n/A.size:null,n}})}})}}
+/* ---------- Par jeu sur la période (2.21.0) ----------
+   Journées terminées : daily_games, daily_game_pairs et game_changes ; aujourd'hui (et la veille tant qu'elle n'est pas résumée) : le
+   détail, sous la même forme. « '*' » : toutes les chaînes ensemble ; personnes, messages par viewer et jeux communs en viennent (la base
+   y compte aussi une chaîne retirée depuis), le reste vient des lignes des chaînes affichées. */
+// Une journée du détail en lignes de daily_games ('*' compris) et en paires de daily_game_pairs.
+function dayGames(d){
+  const t0=parisMidnight(Date.parse(d+'T12:00:00Z')),t1=parisMidnight(t0+36*HOUR),S=new Set(shown()),ok=g=>g!==UNKNOWN&&g!==OFFLINE;
+  const R=new Map(),all=new Map(),by=new Map(),pairs=new Map();
+  const row=(c,g)=>{const k=c+'|'+g;let o=R.get(k);if(!o)R.set(k,o={d,c,g,uniq:0,msgs:0,snaps:0,vsum:0,sl:new Set()});return o};
+  for(const p of Object.values(DB.presence)){if(p.d!==d||!S.has(p.c)||!ok(p.g))continue;const o=row(p.c,p.g);o.uniq++;o.msgs+=p.n;
+    let a=all.get(p.g);if(!a)all.set(p.g,a=new Set());a.add(p.u);let v=by.get(p.u);if(!v)by.set(p.u,v=new Set());v.add(p.g)}
+  for(const s of DB.snaps){if(!s.live||s.t<t0||s.t>=t1||!S.has(s.c)||!ok(s.g))continue;const o=row(s.c,s.g);o.snaps++;o.vsum+=s.v;o.sl.add(Math.floor(s.t/SLOT))}
+  const rows=[],star=new Map();
+  for(const o of R.values()){const {sl,...r}=o;r.slots=sl.size;rows.push(r);
+    let x=star.get(r.g);if(!x)star.set(r.g,x={d,c:'*',g:r.g,uniq:all.has(r.g)?all.get(r.g).size:0,msgs:0,snaps:0,vsum:0,slots:0});
+    x.msgs+=r.msgs;x.snaps+=r.snaps;x.vsum+=r.vsum;x.slots+=r.slots}
+  for(const v of by.values()){const l=[...v].sort();for(let i=0;i<l.length;i++)for(let j=i+1;j<l.length;j++){const k=l[i]+'\n'+l[j];pairs.set(k,(pairs.get(k)||0)+1)}}
+  return {rows:rows.concat([...star.values()]),pairs,seen:by.size>0}}
+// Une valeur de « in.(…) » entre guillemets : un nom de jeu porte des virgules, des parenthèses et des deux-points.
+const inNames=l=>'in.('+l.map(g=>encodeURIComponent('"'+g.replace(/\\/g,'\\\\').replace(/"/g,'\\"')+'"')).join(',')+')';
+// Classement et grille des jeux sur la période ; null : « Aujourd'hui », mode « Ce navigateur », lecture en cours ou en échec.
+function periodGames(){
+  if(period==='today')return null;
+  const R=sumRows('daily_games','d,c,g,uniq,msgs,snaps,vsum,slots',{order:'d.asc,c.asc,g.asc'});
+  if(!R||!R.first)return null;
+  // crowd : journées dont la base a compté les personnes ; les viewers actifs de la période se lisent dans les esquisses « #jeu »
+  const crowd=new Set(),keys=new Set();for(const r of R.rows)if(r.c==='*'&&r.uniq!=null){crowd.add(r.d);if(r.uniq>0)keys.add('#'+r.g)}
+  const reach=sumReach([...keys].sort());
+  if(!reach||!reach.days)return null;
+  const now=Date.now(),today=dayKey(now),y=dayKey(yesterdayStart(now)),S=new Set(shown()),days=new Map(),of=d=>{let o=days.get(d);if(!o)days.set(d,o=dayGames(d));return o};
+  const G=new Map(),get=g=>{let o=G.get(g);if(!o)G.set(g,o={g,chans:new Set(),slots:null,snaps:0,vsum:0,msgs:null,u:0,um:0,done:false,tu:0,tm:0});return o};
+  for(const r of R.rows.concat(...R.days.map(d=>of(d).rows))){if(r.g===UNKNOWN||r.c==='*'||!S.has(r.c))continue;const o=get(r.g);o.chans.add(r.c);
+    if(r.slots!=null)o.slots=(o.slots||0)+r.slots;if(r.snaps!=null){o.snaps+=r.snaps;o.vsum+=+r.vsum}if(r.msgs!=null)o.msgs=(o.msgs||0)+r.msgs}
+  // personnes : journées terminées (la veille vient du détail tant que la base ne l'a pas comptée), aujourd'hui à part
+  const stars=R.rows.filter(r=>r.c==='*'&&r.uniq!=null),extra=crowd.has(y)?[]:[y];
+  for(const d of [...extra,today])stars.push(...of(d).rows.filter(r=>r.c==='*'));
+  for(const r of stars){const o=G.get(r.g);if(!o)continue;if(r.d<today){o.done=true;o.u+=r.uniq;o.um+=r.msgs||0}else{o.tu=r.uniq;o.tm=r.msgs||0}}
+  const list=[...G.values()].map(o=>{const n=reach.n.get('#'+o.g);return {...o,users:n!=null?n:o.done&&!o.u?0:null}})
+    .sort((a,b)=>(b.users??-1)-(a.users??-1)||(b.slots||0)-(a.slots||0)||(b.msgs||0)-(a.msgs||0));
+  const games=list.map(o=>({g:o.g,chans:liveFirst([...o.chans]).map(who),air:o.slots==null?'—':dur(o.slots*2*MIN),avgV:o.snaps?o.vsum/o.snaps:null,
+    users:o.users,msgs:o.msgs,perUser:o.u?o.um/o.u:o.tu?o.tm/o.tu:null}));
+  return {games,since:sinceLabel(R.first),peopleSince:sinceLabel(sumFirst('daily_games','&uniq=not.is.null')),matrix:periodGrid(games,R.rows,crowd,extra.filter(d=>of(d).seen),of)}}
+// Chevauchement « le même jour » sur les journées terminées : part = communs ÷ viewers actifs, sommes des mêmes journées ; les nombres
+// affichés sont des moyennes par jour. res : les lignes de daily_games ; extra : journées terminées à prendre dans le détail. null : pas
+// encore lu, ou moins de deux jeux.
+function periodGrid(games,res,crowd,extra,of){
+  const top=games.filter(g=>g.users>0).slice(0,8).map(g=>g.g);if(top.length<2)return null;
+  const l=inNames(top),P=sumRows('daily_game_pairs','d,a,b,shared',{filter:`&a=${l}&b=${l}`,order:'d.asc,a.asc,b.asc'});
+  const n=crowd.size+extra.length;if(!P||!n)return null;
+  const size=new Map(top.map(g=>[g,0])),both=new Map(),key=(a,b)=>a<b?a+'\n'+b:b+'\n'+a,add=(k,v)=>both.set(k,(both.get(k)||0)+v);
+  for(const r of res.concat(...extra.map(d=>of(d).rows)))if(r.c==='*'&&r.uniq!=null&&size.has(r.g))size.set(r.g,size.get(r.g)+r.uniq);
+  for(const r of P.rows)if(crowd.has(r.d))add(key(r.a,r.b),r.shared);
+  for(const d of extra)for(const [k,v] of of(d).pairs){const [a,b]=k.split('\n');add(key(a,b),v)}
+  const avg=x=>{const v=x/n;return v>=10?Math.round(v):Math.round(v*10)/10};
+  return {rows:top.map(a=>({k:a,size:avg(size.get(a)),who:null,
+    cells:top.map(b=>{if(a===b)return null;const s=both.get(key(a,b))||0;return {r:size.get(a)?s/size.get(a):null,n:avg(s)}})}))}}
+// Changements de jeu de la période : la base pour les journées terminées (game_changes), le détail pour aujourd'hui (et la veille tant
+// qu'elle n'y est pas). Un changement (chaîne, heure) ne compte qu'une fois. null : comme periodGames.
+function periodSwitches(){
+  if(period==='today'||!isCloud())return null;
+  const now=Date.now(),t1=parisMidnight(now),t0=parisMidnight(noonOf(dayBefore(dayKey(now),spanDays()))),yd=yesterdayStart(now);
+  const e=sumRead(`game_changes?select=c,t,g_from,g_to,vb,va,mb,ma&t=gte.${t0}&t=lt.${t1}&order=t.asc,c.asc`);
+  const f=sumRead('first|game_changes',()=>sbReq('game_changes?select=t&order=t.asc&limit=1'));
+  if(!e.rows||!f.rows||!f.rows.length)return null;
+  const S=new Set(shown()),num=x=>x==null?NaN:+x,M=new Map();
+  for(const r of e.rows)if(S.has(r.c))M.set(r.c+'|'+r.t,{c:r.c,t:+r.t,from:r.g_from,to:r.g_to,vB:num(r.vb),vA:num(r.va),mB:num(r.mb),mA:num(r.ma)});
+  const from=e.rows.some(r=>+r.t>=yd)?t1:yd,near=x=>x.t>=from-30*MIN;
+  const mins=Object.values(DB.minutes).filter(near);for(const c in curMin){const cm=curMin[c];if(cm)mins.push(minuteRec(c,cm))}
+  for(const x of switchesOf(DB.snaps.filter(near),mins,shown()))if(x.t>=from&&!M.has(x.c+'|'+x.t))M.set(x.c+'|'+x.t,x);
+  return {list:[...M.values()],since:sinceLabel(dayKey(+f.rows[0].t))}}
+// Par jeu d'arrivée : passages et effets médians.
+function byNewGame(sw){
+  const SG=new Map();
+  for(const x of sw){let o=SG.get(x.to);if(!o)SG.set(x.to,o={g:x.to,n:0,dv:[],dm:[]});o.n++;const a=rel(x.vA,x.vB),b=rel(x.mA,x.mB);if(isFinite(a))o.dv.push(a);if(isFinite(b))o.dm.push(b)}
+  return [...SG.values()].sort((a,b)=>b.n-a.n).map(o=>({g:o.g,n:o.n,dv:o.dv.length?median(o.dv):null,dm:o.dm.length?median(o.dm):null}))}
 // Onglet « Par jeu » : l'ancien code calcule, React affiche (événement « legacy:game », voir app/src/legacy/bridge.ts).
 function renderGame(q){
   $('t-game').innerHTML='';
@@ -2750,12 +2857,14 @@ function renderGame(q){
   for(const s of q.snaps){if(!s.live)continue;let o=G.get(s.g);if(!o)G.set(s.g,o={g:s.g,users:new Set(),msgs:0,chans:new Set(),air:0,vs:0,vn:0});o.chans.add(s.c);(o.slots||(o.slots=new Set())).add(s.c+'|'+Math.floor(s.t/SLOT));o.air=o.slots.size*2;o.vs+=s.v;o.vn++}
   const games=[...G.values()].sort((a,b)=>b.users.size-a.users.size||b.air-a.air);
   const top=games.filter(o=>o.users.size).slice(0,8),sets=new Map(top.map(o=>[o.g,o.users]));
-  const sw=switchesOf(q.snaps,q.mins,shown()),SG=new Map();
-  for(const x of sw){let o=SG.get(x.to);if(!o)SG.set(x.to,o={g:x.to,n:0,dv:[],dm:[]});o.n++;const a=rel(x.vA,x.vB),b=rel(x.mA,x.mB);if(isFinite(a))o.dv.push(a);if(isFinite(b))o.dm.push(b)}
+  // résumés lus : ils remplacent le détail, bloc par bloc ; sinon le détail, avec son étiquette
+  const P=periodGames(),C=periodSwitches();
   window.dispatchEvent(new CustomEvent('legacy:game',{detail:{hasApi:true,
-    games:games.map(o=>({g:o.g,chans:liveFirst([...o.chans]).map(who),air:dur(o.air*MIN),avgV:o.vn?o.vs/o.vn:null,users:o.users.size,msgs:o.msgs,perUser:o.users.size?o.msgs/o.users.size:null})),
-    switchGames:[...SG.values()].sort((a,b)=>b.n-a.n).map(o=>({g:o.g,n:o.n,dv:o.dv.length?median(o.dv):null,dm:o.dm.length?median(o.dm):null})),
-    matrix:top.length>=2?matrixData(top.map(o=>o.g),sets):null}}));
+    games:P?P.games:games.map(o=>({g:o.g,chans:liveFirst([...o.chans]).map(who),air:dur(o.air*MIN),avgV:o.vn?o.vs/o.vn:null,users:o.users.size,msgs:o.msgs,perUser:o.users.size?o.msgs/o.users.size:null})),
+    byDay:!!P,since:P?P.since:undefined,peopleSince:P?P.peopleSince:undefined,
+    switchGames:byNewGame(C?C.list:switchesOf(q.snaps,q.mins,shown())),switchSince:C?C.since:undefined,
+    matrix:P&&P.matrix?P.matrix:top.length>=2?matrixData(top.map(o=>o.g),sets):null,
+    matrixByDay:!!(P&&P.matrix),matrixSince:P&&P.matrix?P.peopleSince:undefined}}));
 }
 const MAX_CLOUD_CHANS=100; // limite du collecteur
 function addChans(list,done){ // done : avec la base, reçoit le résultat de cloudEditChans si quelque chose est envoyé
