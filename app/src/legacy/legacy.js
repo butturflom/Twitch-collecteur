@@ -3385,18 +3385,18 @@ function renderFlows(q){
     rows,top,today:flowsToday(),
     raids:raids.slice(0,50).map(r=>({when:when(r.t),from:r.from?{...who(String(r.from).toLowerCase()),name:String(r.from)}:null,to:who(r.c),n:r.n||0}))};
   Object.assign(detail,flowsDays(raids),flowsUniques());
+  detail.carte=flowsCarte(detail);
   if(older)detail.raidsDepuis='';
-  // Passages des journées passées (chantier C1) : champ « byDay » ajouté à l'événement. La page reçoit d'abord, sans attendre, tout le
-  // reste ; la base est interrogée à part (résultat gardé 10 min : le rollup ne change que la nuit) et l'événement est réémis avec
-  // byDay à l'arrivée. Échec ou base pas à jour : pas de byDay, aucune erreur visible, la carte garde la journée en cours.
-  // Le rollup n'a jamais le jour en cours : sur « Aujourd'hui », la carte des migrations garde toutes ses journées.
-  const fd0=dayKey((period!=='today'&&periodStart())||Date.now()-89*DAY),fd1=dayKey(Date.now()),fk=fd0+'|'+fd1,fc=flowsDayCache;
+  // Sur 7 jours seulement : passages des journées passées (chantier C1), champ « byDay » ajouté à l'événement. La page reçoit d'abord, sans
+  // attendre, tout le reste ; la base est interrogée à part (résultat gardé 10 min : le rollup ne change que la nuit) et l'événement est
+  // réémis avec byDay à l'arrivée. Échec ou base pas à jour : pas de byDay, aucune erreur visible, la carte garde la journée en cours.
+  const semaine=period==='7d',fd0=semaine?dayKey(periodStart()):'',fd1=dayKey(Date.now()),fk=fd0+'|'+fd1,fc=flowsDayCache;
   const fresh=fc.key===fk&&Date.now()-fc.at<(fc.data?600000:120000);
-  if(fresh&&fc.data)detail.byDay=flowsDayRows(fc.data);
+  if(fc.key===fk&&fc.data)detail.byDay=flowsDayRows(fc.data); // même périmé, le temps de la relecture
   fc.last={fk,detail};
   window.dispatchEvent(new CustomEvent('legacy:flows',{detail}));
-  if(!fresh&&isCloud()&&fc.pending!==fk){fc.pending=fk;
-    flowsByDay(fd0,fd1).then(rows=>{fc.pending=null;fc.key=fk;fc.at=Date.now();fc.data=rows;
+  if(semaine&&!fresh&&isCloud()&&fc.pending!==fk){fc.pending=fk;
+    flowsByDay(fd0,fd1).then(rows=>{fc.pending=null;if(rows||fc.key!==fk)fc.data=rows;fc.key=fk;fc.at=Date.now();
       const L=fc.last;if(rows&&tab==='audiences'&&L&&L.fk===fk)window.dispatchEvent(new CustomEvent('legacy:flows',{detail:{...L.detail,byDay:flowsDayRows(rows)}}))
     }).catch(()=>{fc.pending=null})}
 }
@@ -3417,8 +3417,36 @@ async function flowsByDay(d0,d1){
   try{const rows=await sbReq('rpc/flows_by_day',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:cfg.sbCode||'',d0,d1})});
     return (rows||[]).map(r=>({d:r.jour,a:who(r.source),b:who(r.cible),viewers:r.viewers,passages:r.passages,organic:r.organique,raid:r.raid}))}
   catch(e){return null}}
-// mêmes chaînes que le reste de la page (suivies et affichées) ; la journée en cours vient de flowsToday(), jamais du rollup
-function flowsDayRows(rows){const S=new Set(shown()),today=dayKey(Date.now());return rows.filter(r=>r.d!==today&&S.has(r.a.c)&&S.has(r.b.c))}
+// mêmes chaînes que le reste de la page (suivies et affichées) ; la journée en cours vient de flowsToday(), jamais du rollup. La veille
+// vient du détail tant que la nuit ne l'a pas résumée.
+function flowsDayRows(rows){const S=new Set(shown()),now=Date.now(),today=dayKey(now),y=dayKey(yesterdayStart(now));
+  return rows.filter(r=>r.d!==today&&S.has(r.a.c)&&S.has(r.b.c)).concat(rows.some(r=>r.d===y)?[]:flowsHier().slice(0,12))}
+// Les trajets de la veille d'après le détail (dayCrowd), au format de flowsByDay, du plus emprunté au moins emprunté.
+function flowsHier(){
+  const now=Date.now(),t0=yesterdayStart(now),t1=parisMidnight(now),d=dayKey(t0),S=new Set(shown());
+  const raided=new Set(DB.events.filter(e=>e.type==='raid'&&e.t>=t0&&e.t<t1&&S.has(e.c)).map(e=>`${String(e.from||'').toLowerCase()}|${e.c}`));
+  return [...dayCrowd(d).flows.values()].sort((x,y)=>y.n-x.n).map(f=>{const r=raided.has(`${f.a}|${f.b}`)?f.passages:0;
+    return {d,a:who(f.a),b:who(f.b),viewers:f.n,passages:f.passages,organic:f.passages-r,raid:r}})}
+/* Les étapes de la carte des migrations au-delà de 7 jours (demande du 26/12), 12 trajets au plus par étape :
+     30 jours : quatre semaines (lib/periodes.ts, quatreSemaines), chaque trajet en moyenne par journée terminée ;
+     90 jours et Tout : une seule carte, le condensé des trajets les plus empruntés (F.flows : personnes de chaque journée, additionnées).
+   Sommes de period_flows : tous les trajets de chaque journée, pas seulement ses 12 premiers. undefined : « Aujourd'hui », 7 jours ou mode
+   « Ce navigateur » ; null : lecture en cours ou en échec. */
+function flowsCarte(F){
+  if(!isCloud()||period==='today'||period==='7d')return undefined;
+  // base neuve : lue, mais sans journée résumée
+  if(period!=='30d'&&!F.jours){const R=rpcSum('period_flows');return R&&!R.days?{pas:'periode',etapes:[]}:null}
+  if(period!=='30d')return {pas:'periode',etapes:[{d:F.jours.dates,nom:'condensé '+F.jours.dates,routes:F.flows.slice(0,12).map(({a,b,n,raid})=>({a,b,n,raid}))}]};
+  const today=dayKey(Date.now()),y=dayBefore(today,1),T=window.periodes.quatreSemaines(today),S=new Set(shown());
+  const e=sumRead('semaines|period_flows|'+T[0].de+'|'+y,()=>Promise.all(T.map(t=>sbReq('rpc/period_flows',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({d0:t.de,d1:t.a<y?t.a:y})}))));
+  if(!e.rows)return null;
+  return {pas:'semaine',etapes:T.flatMap((t,i)=>{
+    const R=e.rows[i],M=new Map(),add=(a,b,n,raid)=>{const k=a+'|'+b,o=M.get(k);if(o){o.n+=n;o.raid=o.raid||raid}else M.set(k,{a,b,n,raid})};let j=R.days;
+    for(const [a,b,n,,,r] of R.flows)if(S.has(a)&&S.has(b))add(a,b,n,r>0);
+    // une journée ne compte que si elle a des trajets, comme dans period_flows
+    const hier=i===3&&R.to!==y?flowsHier():[];if(hier.length)j++;
+    for(const f of hier)add(f.a.c,f.b.c,f.viewers,f.raid>0);
+    return j?[{d:t.de,nom:t.long,court:t.court,jours:j,routes:[...M.values()].sort((x,z)=>z.n-x.n).slice(0,12).map(o=>({a:who(o.a),b:who(o.b),n:o.n/j,raid:o.raid}))}]:[]})}}
 // état de la connexion à l'API Twitch (aussi repris après « Générer le jeton »)
 const apiStatusLbl=()=>!apiReady()?'API non configurée.':apiState==='ok'?'API connectée.':apiState?'Erreur : '+apiState:'API configurée, test au prochain démarrage.';
 // Réglages : l'ancien code rassemble l'état, React affiche (événement « legacy:settings », voir app/src/legacy/bridge.ts)

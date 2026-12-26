@@ -699,8 +699,9 @@ a.pi-tuile:hover { filter: brightness(1.05); }
 .pi-mig-bas { position: relative; z-index: 2; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: calc(0.8 * var(--u)) calc(1.4 * var(--u)); align-items: end; margin-top: calc(0.3 * var(--u)); }
 .pi-mig-note, .pi-sens { align-self: center; font-size: max(12px, calc(0.8 * var(--u))); font-weight: 650; line-height: 1.38; }
 .pi-mig-note { max-width: calc(22 * var(--u)); }
-.pi-mig-bas[data-large] { grid-template-columns: minmax(0, 1fr) auto; }
-.pi-mig-bas[data-large] .pi-mig-note { grid-column: 1 / -1; max-width: none; }
+/* une seule étape (Aujourd'hui, 90 jours, Tout) : pas de curseur de date, la note prend la place */
+.pi-mig-bas[data-seule] { grid-template-columns: minmax(0, 1fr) auto; }
+.pi-mig-bas[data-seule] .pi-mig-note { max-width: calc(48 * var(--u)); }
 .pi-sens { justify-self: end; display: grid; gap: calc(0.3 * var(--u)); }
 .pi-sens li { display: flex; align-items: center; gap: calc(0.55 * var(--u)); }
 .pi-sens svg { width: calc(2.1 * var(--u)); flex: none; }
@@ -709,7 +710,7 @@ a.pi-tuile:hover { filter: brightness(1.05); }
 .pi-jours-c { min-width: 0; font-size: max(12px, calc(0.8 * var(--u))); font-weight: 700; color: var(--pi-ink2); }
 .pi-jours { display: flex; justify-content: center; gap: calc(0.3 * var(--u)); border-radius: calc(1.1 * var(--u)); cursor: pointer; touch-action: none; user-select: none; }
 .pi-jours > div { flex: 1 1 max(calc(5.6 * var(--u)), 96px); min-width: 0; max-width: max(calc(7 * var(--u)), 96px); height: calc(5.45 * var(--u)); display: grid; grid-template-rows: calc(1.1 * var(--u)) minmax(0, 1fr) calc(1.1 * var(--u)); justify-items: center; align-items: end; gap: calc(0.16 * var(--u)); padding: calc(0.3 * var(--u)) calc(0.3 * var(--u)) calc(0.35 * var(--u)); border-radius: var(--u); line-height: calc(1.1 * var(--u)); white-space: nowrap; font-variant-numeric: tabular-nums; }
-.pi-mig-bas:not([data-large]) .pi-jours > div { min-width: max(calc(5.6 * var(--u)), 96px); }
+.pi-mig-bas .pi-jours > div { min-width: max(calc(5.6 * var(--u)), 96px); }
 .pi-jours b { font: 800 max(12px, calc(0.92 * var(--u)))/calc(1.1 * var(--u)) var(--pi-titre); color: var(--pi-ink); }
 .pi-jours em { font-style: normal; }
 .pi-jours i { display: block; width: calc(1.7 * var(--u)); border-radius: calc(0.42 * var(--u)); background: linear-gradient(var(--pi-barre-haut), var(--pi-barre-bas)); }
@@ -1638,8 +1639,8 @@ button.pi-lim::after { content: ""; position: absolute; inset: min(0px, calc((ca
   .pi-seule .pi-obj { width: calc(5 * var(--u)); }
   .pi-seule .pi-obj img { height: calc(4.2 * var(--u)); }
   .pi-rep li { gap: calc(0.35 * var(--u)); grid-template-columns: calc(0.7 * var(--u)) minmax(0, 1fr) auto calc(2.9 * var(--u)); }
-  .pi-mig-bas:not([data-large]) { grid-template-columns: minmax(0, 1fr) auto; }
-  .pi-mig-bas:not([data-large]) .pi-sens { display: none; }
+  .pi-mig-bas { grid-template-columns: minmax(0, 1fr) auto; }
+  .pi-mig-bas:not([data-seule]) .pi-sens { display: none; }
   .pi-raids .pi-scene:not(.pi-premier) > img { right: calc(-6.4 * var(--u)); }
 }
 @media (max-width: 1270px) {
@@ -1668,10 +1669,10 @@ button.pi-lim::after { content: ""; position: absolute; inset: min(0px, calc((ca
   .pi-quatre { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .pi-seule { grid-column: 1 / -1; }
   .pi-trois, .pi-etire { grid-template-columns: minmax(0, 1fr); }
-  .pi-mig-bas, .pi-mig-bas[data-large], .pi-mig-bas:not([data-large]) { grid-template-columns: minmax(0, 1fr); }
+  .pi-mig-bas, .pi-mig-bas[data-seule] { grid-template-columns: minmax(0, 1fr); }
   .pi-mig-note { max-width: none; }
-  .pi-mig-bas:not([data-large]) .pi-sens, .pi-sens { display: grid; justify-self: center; }
-  .pi-mig-bas:not([data-large]) .pi-jours > div { min-width: 0; }
+  .pi-mig-bas:not([data-seule]) .pi-sens, .pi-sens { display: grid; justify-self: center; }
+  .pi-mig-bas .pi-jours > div { min-width: 0; }
   .pi-quatre-choix { display: grid; grid-template-columns: 1fr 1fr; width: 100%; border-radius: calc(1.6 * var(--u)); }
   .pi-mat { min-width: calc(40 * var(--u)); }
   .pi-mat th:first-child { position: sticky; left: 0; z-index: 1; background: var(--pi-c1); border-radius: calc(0.5 * var(--u)); }
@@ -1689,7 +1690,10 @@ button.pi-lim::after { content: ""; position: absolute; inset: min(0px, calc((ca
   .pi-rep { grid-template-columns: minmax(0, 1fr); gap: calc(0.3 * var(--u)); }
   .pi-jours em { display: none; }
   .pi-quatre-choix button { height: 44px; padding: 0 calc(0.5 * var(--u)); white-space: normal; line-height: 1.1; }
-  .pi-mig .pi-fin { width: 100%; justify-content: space-between; }
+  .pi-mig .pi-fin { width: 100%; justify-content: space-between; flex-wrap: nowrap; }
+  /* quatre semaines : une date à cheval sur deux mois (« 27 nov.–4 déc. ») passe sur deux lignes, après le tiret */
+  .pi-jours[data-unite="semaine"] > div { height: calc(5.45 * var(--u) + max(14px, calc(0.95 * var(--u)))); grid-template-rows: calc(1.1 * var(--u)) minmax(0, 1fr) auto; }
+  .pi-jours[data-unite="semaine"] span { min-height: calc(2 * max(14px, calc(0.95 * var(--u)))); line-height: max(14px, calc(0.95 * var(--u))); white-space: normal; text-align: center; }
   .pi-lb li { grid-template-columns: minmax(0, 1fr) auto; }
   .pi-lb li > div:first-child { grid-column: 1 / -1; }
   .pi-lb .pi-lb-v { grid-column: 2; grid-row: 2; }

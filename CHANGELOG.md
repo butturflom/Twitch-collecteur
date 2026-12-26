@@ -1354,3 +1354,13 @@ Tous les blocs suivent la période choisie (D26-6 à D26-8). La 2.20.0 disait qu
 - **Téléphone** : les cinq périodes tiennent sur une ligne à partir de 360 px.
 - **Restent au détail** : les parcours nomades d'Audiences (les garder plus longtemps demanderait de conserver des empreintes de viewers) et la Carte.
 - **Place** : 6 Mo au départ, puis de 60 à 90 Mo par an environ (estimation).
+
+## Tableau de bord 2.22.0 (26/12/2026)
+
+La carte des migrations d'Audiences suit la durée choisie (D26-9). `schema.sql` n'est pas à rejouer, collecteur inchangé.
+
+- **Aujourd'hui** : la carte du jour seulement, sans les journées passées ni le curseur de date.
+- **7 jours** : une carte par jour, les six journées passées et aujourd'hui. Entre minuit et le résumé de la nuit, la veille vient du détail ; une journée sans passage garde sa place.
+- **30 jours** : quatre semaines qui se suivent et finissent aujourd'hui (8, 8, 7 et 7 jours), au lieu de cinq semaines de calendrier dont deux coupées. Toujours en moyenne par journée terminée, et sur tous les trajets de chaque journée : avant, seuls les 12 premiers de chaque jour comptaient, ce qui sous-estimait un peu les trajets moyens.
+- **90 jours et Tout** : une seule carte, le condensé des 12 trajets les plus empruntés de toute la période, au lieu d'une carte par mois. Les personnes de chaque journée sont additionnées, comme dans « Chaîne par chaîne » ; la part de ces 12 trajets dans le total est écrite sous la carte.
+- **Téléphone** : les boutons de la carte restent à côté de la date quand elle passe sur deux lignes.
