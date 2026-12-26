@@ -62,7 +62,7 @@ function Courbe({ cols, m, pas, e }: { cols: Col[]; m: Mesure; pas: Pas; e: Couv
     vers(connus[Math.min(connus.length - 1, Math.max(0, but))])
   }
 
-  const G = 3.6 * u, D = 1.7 * u, H = 2.4 * u, B = 1.75 * u, x0 = G + (n > 14 ? 0.5 : 1.6) * u
+  const G = 3.6 * u, D = 1.7 * u, H = 3.4 * u, B = 1.75 * u, x0 = G + (n > 14 ? 0.5 : 1.6) * u
   const ecart = n > 1 ? (w - D - x0) / dernier : 0
   const X = (k: number) => (n > 1 ? x0 + k * ecart : (x0 + w - D) / 2)
   const max = hautAxe(Math.max(1, ...connus.map((k) => cols[k][m]!)))
