@@ -158,6 +158,16 @@ export function tranches(pas: Exclude<Pas, "heure">, from: string, to: string): 
   }
   return out
 }
+/** Les 30 derniers jours en quatre semaines qui se suivent et finissent aujourd'hui (8, 8, 7 et 7 jours) : les étapes de la carte des
+ *  migrations (demande de l'utilisateur, 26/12). Les courbes et les barres gardent les semaines du calendrier (tranches). */
+export function quatreSemaines(today: string): Tranche[] {
+  let de = plus(today, -29)
+  return [8, 8, 7, 7].map((n, i) => {
+    const d = de, a = plus(d, n - 1)
+    de = plus(a, 1)
+    return { k: d, de: d, a, court: plage(d, a), long: `semaine ${i + 1} sur 4, ${duAu(d, a)}` }
+  })
+}
 /** Les heures écoulées de la journée : n tranches, hourOf(i) : heure de Paris de la i-ième (un jour de changement d'heure en a 23 ou 25). */
 export const tranchesHeures = (n: number, hourOf: (i: number) => number): Tranche[] =>
   Array.from({ length: n }, (_, i) => { const h = hourOf(i); return { k: String(i), de: "", a: "", court: `${h}h`, long: `de ${h}h à ${(h + 1) % 24}h` } })

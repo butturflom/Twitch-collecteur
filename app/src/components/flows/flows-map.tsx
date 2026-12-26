@@ -1,6 +1,7 @@
-// Carte des migrations, jour par jour, ou par semaine et par mois sur une période longue (chantier C, IDEES.md), le moment illustré de l'onglet « Migrations » d'Audiences (direction Playful
+// Carte des migrations (chantier C, IDEES.md) : la journée en cours, sept journées, quatre semaines, ou un condensé de la période, le moment illustré de l'onglet « Migrations » d'Audiences (direction Playful
 // Intelligence, design/oads/REFERENCE-VISUELLE-C.md §4 bis). Les journées passées viennent de `byDay` (SQL flows_by_day), la journée en
-// cours de `today` (calculée dans legacy.js). Une semaine ou un mois porte des moyennes par journée terminée (parTranches).
+// cours de `today`, les semaines et le condensé de `carte` (calculés dans legacy.js). Une semaine porte des moyennes par journée
+// terminée, le condensé des sommes de journées. Avec une seule étape, la carte n'a ni boutons ni curseur de date.
 //
 // Les chaînes sont rangées par total des passages (arrivées + départs), décroissant : la plus active en premier. L'épaisseur d'un arc
 // suit le nombre de viewers, sur une échelle commune à toutes les journées (deux jours se comparent d'un coup d'œil) ; sa couleur est
@@ -17,16 +18,16 @@ import { Ic } from "@/playful/icones"
 import { useImages } from "@/playful/images"
 import { Planete } from "@/playful/planete"
 import { fmt, fmt1 } from "@/lib/format"
-import { rangDe, tranches, type Pas } from "@/lib/periodes"
 import { planetColor } from "@/lib/planet"
 import type { FlowsData, Who } from "@/legacy/bridge"
 
 /** Un passage de A vers B pendant une journée. `raid` : un raid a eu lieu sur ce trajet ce jour-là (on ne sait pas quels passages en viennent). `gap` : délai médian, connu pour la journée en cours seulement. */
 export interface DayRoute { a: Who; b: Who; n: number; raid: boolean; gap?: string }
-/** Une journée (`d` au format AAAA-MM-JJ, fuseau Europe/Paris). `today` : la journée en cours, encore incomplète. `nom`, `court` : ce n'est
- *  pas une journée mais une semaine ou un mois (d : sa première journée), et ses nombres sont des moyennes par jour. */
-export interface FlowDay { d: string; routes: DayRoute[]; today?: boolean; nom?: string; court?: string }
-export type Unite = Exclude<Pas, "heure">
+/** Une étape de la carte : une journée (`d` au format AAAA-MM-JJ, fuseau Europe/Paris), une semaine ou la période entière (`nom`, `court`).
+ *  `today` : la journée en cours, encore incomplète. `lecture` : ses trajets sont en train d'être lus. */
+export interface FlowDay { d: string; routes: DayRoute[]; today?: boolean; nom?: string; court?: string; lecture?: boolean }
+/** Ce que représente une étape. */
+export type Unite = "jour" | "semaine" | "periode"
 
 /**
  * Passe des lignes `byDay` (une par jour et par paire) aux journées de la carte, triées par date.
@@ -42,21 +43,6 @@ export function daysFromByDay(rows: NonNullable<FlowsData["byDay"]>): FlowDay[] 
     else by.set(r.d, [route])
   }
   return [...by.entries()].sort(([x], [y]) => (x < y ? -1 : x > y ? 1 : 0)).map(([d, routes]) => ({ d, routes }))
-}
-
-/** Les journées terminées regroupées par semaine ou par mois : chaque trajet en moyenne par journée connue de la tranche. */
-export function parTranches(jours: FlowDay[], unite: Exclude<Unite, "jour">, today: string): FlowDay[] {
-  if (!jours.length) return []
-  const T = tranches(unite, jours[0].d, today)
-  return T.flatMap((t, i): FlowDay[] => {
-    const dans = jours.filter((j) => rangDe(T, j.d) === i), by = new Map<string, DayRoute>()
-    for (const j of dans) for (const r of j.routes) {
-      const o = by.get(routeKey(r))
-      if (o) { o.n += r.n; o.raid ||= r.raid }
-      else by.set(routeKey(r), { a: r.a, b: r.b, n: r.n, raid: r.raid })
-    }
-    return dans.length ? [{ d: t.de, nom: t.long, court: t.court, routes: [...by.values()].map((r) => ({ ...r, n: r.n / dans.length })) }] : []
-  })
 }
 
 /** Ordre des chaînes : somme des passages entrants et sortants sur toutes les journées, du plus grand au plus petit. */
@@ -83,12 +69,11 @@ const majuscule = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 
 /** Une moyenne par jour sous 10 garde une décimale. */
 export const nombre = (n: number) => nb(n < 10 && !Number.isInteger(n) ? fmt1(n) : fmt(n))
-/** « Aujourd’hui, en cours », « vendredi 25 décembre », « 14–20 déc. » */
+/** « aujourd’hui, en cours », « vendredi 25 décembre », « semaine 3 sur 4, du 13 au 19 décembre », « condensé du 23 nov. au 26 déc. » */
 export const nomDe = (j: FlowDay) => (j.today ? "aujourd’hui, en cours" : j.nom ?? longDay(j.d))
 const UNITES = {
   jour: { un: "Journée", des: "Journées", les: "les journées", prec: "Journée précédente", suiv: "Journée suivante", vide: "ce jour-là" },
   semaine: { un: "Semaine", des: "Semaines", les: "les semaines", prec: "Semaine précédente", suiv: "Semaine suivante", vide: "cette semaine-là" },
-  mois: { un: "Mois", des: "Mois", les: "les mois", prec: "Mois précédent", suiv: "Mois suivant", vide: "ce mois-là" },
 }
 
 const totalOf = (day: FlowDay) => day.routes.reduce((s, r) => s + r.n, 0)
@@ -230,7 +215,7 @@ function plan(shown: DayRoute[], order: Who[], w: number, u: number, maxN: numbe
  *  `onMove` reçoit une fonction de l'index courant vers le nouveau. `hot` / `onHot` : trajet mis en avant, synchronisé avec la liste des
  *  trajets ; les autres arcs s'effacent. `note` : ce qui change la lecture des journées, sous la carte. */
 export function FlowsMap({ days, unite = "jour", order, idx, onMove, maxArcs = 12, hot = null, onHot, info, note }: {
-  days: FlowDay[]; /** ce que représente chaque élément de days */ unite?: Unite; order: Who[]; idx: number; onMove: (to: (i: number) => number) => void; maxArcs?: number
+  /** les étapes */ days: FlowDay[]; unite?: Unite; order: Who[]; idx: number; onMove: (to: (i: number) => number) => void; maxArcs?: number
   hot?: string | null; onHot: (k: string | null) => void; info: ReactNode; note?: string
 }) {
   const last = days.length - 1
@@ -294,7 +279,8 @@ export function FlowsMap({ days, unite = "jour", order, idx, onMove, maxArcs = 1
   }, [day?.d, w > 0])
 
   if (!day) return null
-  const titre = majuscule(nomDe(day)), dit = UNITES[unite]
+  // le condensé n'a qu'une étape : ni boutons ni curseur, UNITES n'y sert pas
+  const titre = majuscule(nomDe(day)), dit = UNITES[unite === "semaine" ? "semaine" : "jour"], seule = days.length === 1
 
   // fonction de l'index courant : des touches répétées avant le rendu suivant avancent bien d'une journée chacune
   const move = (to: (i: number) => number) => { setPlaying(false); onMove(to) }
@@ -310,20 +296,20 @@ export function FlowsMap({ days, unite = "jour", order, idx, onMove, maxArcs = 1
   }
   const survol = (key: string) => ({ onPointerEnter: () => onHot(key), onPointerLeave: (e: PointerEvent) => { if (e.pointerType === "mouse") onHot(null) } })
   const etat = (key: string) => (hot == null ? undefined : hot === key ? "on" : "off")
-  // au-delà de 7 journées, le curseur prend la largeur ; trop serrées pour leurs chiffres, les colonnes ne gardent que la barre
-  const large = days.length > 7, serre = days.length > 16 || (w > 0 && (w - (large && w > 900 ? 22 * u : 0)) / days.length < Math.max(48, 3.6 * u))
+  // trop serrées pour leurs chiffres (téléphone), les colonnes du curseur ne gardent que la barre
+  const serre = w > 0 && w / days.length < Math.max(48, 3.6 * u)
 
   return (
     <div role="region" aria-label="Carte des migrations" className="pi-carte pi-bloc pi-mig">
       <Titre icone="trajet" info={info} fin={
         <>
           <b className="pi-mig-jour" aria-live={playing ? "off" : "polite"}>{titre}</b>
-          <div role="group" aria-label={dit.des} className="pi-pas">
+          {!seule && <div role="group" aria-label={dit.des} className="pi-pas">
             <button type="button" className="pi-btn pi-clair pi-rond" onClick={() => move((i) => i - 1)} disabled={idx === 0} aria-label={dit.prec}><Ic n="gauche" /></button>
             <button type="button" className="pi-btn pi-clair pi-rond" disabled={last === 0} aria-pressed={playing} aria-label={playing ? "Arrêter la lecture" : `Faire défiler ${dit.les}`}
               onClick={() => { if (!playing && idx === last) onMove(() => 0); setPlaying(!playing) }}><Ic n={playing ? "pause" : "lire"} /></button>
             <button type="button" className="pi-btn pi-clair pi-rond" onClick={() => move((i) => i + 1)} disabled={idx === last} aria-label={dit.suiv}><Ic n="chevron" /></button>
-          </div>
+          </div>}
         </>
       }>Carte des migrations</Titre>
 
@@ -334,9 +320,9 @@ export function FlowsMap({ days, unite = "jour", order, idx, onMove, maxArcs = 1
         {/* arcs en SVG ; planètes, noms et nombres en HTML par-dessus, sur les mêmes coordonnées */}
         <div ref={ciel} className="pi-ciel-c">
           {!shown.length && (
-            <p className="pi-rien">{day.today
+            <p className="pi-rien">{day.lecture ? "Lecture des journées passées…" : day.today
               ? "Aucun passage entre tes chaînes suivies aujourd’hui pour l’instant. La carte se remplit dès qu’un viewer actif écrit chez une chaîne, puis chez une autre."
-              : `Aucun passage entre tes chaînes suivies ${dit.vide}.`}</p>
+              : `Aucun passage relevé entre tes chaînes suivies ${unite === "periode" ? "sur cette période" : dit.vide}.`}</p>
           )}
           {p && (
             <div ref={dessin}>
@@ -379,24 +365,24 @@ export function FlowsMap({ days, unite = "jour", order, idx, onMove, maxArcs = 1
         </div>
       </div>
 
-      <div className="pi-mig-bas" data-large={large ? "" : undefined}>
-        {note ? <p className="pi-mig-note">{nb(note)}</p> : !large && <span />}
-        <div className="pi-jours-c">
-          {/* curseur de date : une colonne par journée (total des passages), la journée en cours hachurée */}
-          <div role="slider" tabIndex={0} aria-label={`${dit.un} ${unite === "mois" ? "affiché" : "affichée"}`} aria-valuemin={0} aria-valuemax={last} aria-valuenow={idx} aria-valuetext={nomDe(day)}
-            className="pi-jours" data-serre={serre ? "" : undefined} onKeyDown={onKey}
+      <div className="pi-mig-bas" data-seule={seule ? "" : undefined}>
+        {note ? <p className="pi-mig-note">{nb(note)}</p> : <span />}
+        {!seule && <div className="pi-jours-c">
+          {/* curseur de date : une colonne par étape (total de ses trajets), la journée en cours hachurée */}
+          <div role="slider" tabIndex={0} aria-label={`${dit.un} affichée`} aria-valuemin={0} aria-valuemax={last} aria-valuenow={idx} aria-valuetext={nomDe(day)}
+            className="pi-jours" data-unite={unite} data-serre={serre ? "" : undefined} onKeyDown={onKey}
             onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); fromPointer(e) }} onPointerMove={(e) => { if (e.buttons & 1) fromPointer(e) }}>
             {days.map((j, i) => (
               <div key={j.d} data-on={i === idx ? "" : undefined} title={serre ? `${majuscule(nomDe(j))} : ${nombre(totaux[i])}` : undefined}>
                 {!serre && <b>{nombre(totaux[i])}</b>}
                 <i data-auj={j.today ? "" : undefined} style={{ height: `calc(${Math.max(totaux[i] ? 0.35 : 0.12, (totaux[i] / maxT) * (serre ? 3 : 2.3)).toFixed(2)} * var(--u))` }} />
-                {!serre && <span>{j.today ? <>auj.{!large && <em>, en cours</em>}</> : j.court ?? `${weekday(j.d)} ${dayNum(j.d)}`}</span>}
+                {!serre && <span>{j.today ? <>auj.<em>, en cours</em></> : j.court?.replace(/ /g, "\u00a0") ?? `${weekday(j.d)} ${dayNum(j.d)}`}</span>}
               </div>
             ))}
           </div>
           {/* colonnes serrées : les deux bornes seulement ; le jour choisi est écrit en tête */}
           {serre && <p className="pi-bornes"><span>{shortDay(days[0].d)}</span><span>{days[last].today ? "aujourd’hui, en cours" : shortDay(days[last].d)}</span></p>}
-        </div>
+        </div>}
         <ul className="pi-sens">
           <li><svg viewBox="0 0 44 20" aria-hidden="true"><path d="M4 17C6 2 34 2 37 12" fill="none" strokeWidth="4" strokeLinecap="round" /><path d="m32 11 5.5 6 5-6.5Z" strokeWidth="2" strokeLinejoin="round" /></svg>{p?.colonne ? "à droite : vers une chaîne plus bas" : "au-dessus : vers une chaîne plus à droite"}</li>
           <li><svg viewBox="0 0 44 20" aria-hidden="true"><path d="M40 3C38 18 10 18 7 8" fill="none" strokeWidth="4" strokeLinecap="round" /><path d="m12 9-5.5-6-5 6.5Z" strokeWidth="2" strokeLinejoin="round" /></svg>{p?.colonne ? "à gauche : vers une chaîne plus haut" : "en dessous : vers une chaîne plus à gauche"}</li>

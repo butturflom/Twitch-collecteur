@@ -409,7 +409,7 @@ export interface FlowsData {
   rows: (Who & { n: number; m: number | null; in: number; out: number; net: number })[]
   /** parcours les plus nomades (anonymes : début de l'empreinte) */
   top: { id: string; moves: number; chans: number; path: (Who & { when: string })[]; more: number; span: string }[]
-  /** journée en cours pour la carte des migrations (jamais dans byDay) : les 12 plus gros trajets */
+  /** journée en cours pour la carte des migrations (jamais dans byDay ni dans carte) : les 12 plus gros trajets */
   today: { d: string; routes: { a: Who; b: Who; n: number; gap: string; raid: boolean }[] }
   raids: { when: string; from: (Who & { name: string }) | null; to: Who; n: number }[]
   /** 2.21.0, 7 jours et plus avec la base : total, routes, medianGap, flows et rows viennent des journées (personnes de chaque
@@ -420,7 +420,11 @@ export interface FlowsData {
   uniques?: { label: string }
   /** 2.21.0 : « » quand les raids de 90 jours ou de « Tout » ont été lus en entier ; absent : la copie de 60 jours */
   raidsDepuis?: string
-  /** Passages des journées passées, par jour et par paire (SQL flows_by_day). Absent si pas de base, base pas à jour ou erreur. Les viewers sont distincts
+  /** 2.22.0, avec la base : les étapes de la carte des migrations, 12 trajets au plus chacune. 30 jours : « semaine », quatre semaines, n en
+   *  moyenne par journée terminée (jours : combien) ; 90 jours et Tout : « periode », un seul condensé, personnes de chaque journée
+   *  additionnées. null : lecture en cours ou en échec. Absent : « Aujourd'hui », 7 jours, mode « Ce navigateur » */
+  carte?: { pas: "semaine" | "periode"; etapes: { d: string; nom: string; court?: string; jours?: number; routes: { a: Who; b: Who; n: number; raid: boolean }[] }[] } | null
+  /** Sur 7 jours, passages des journées passées, par jour et par paire (SQL flows_by_day). Absent si pas de base, base pas à jour ou erreur. Les viewers sont distincts
    *  par jour et par paire : ils ne s'additionnent pas d'un jour à l'autre. `raid` est une borne haute ; organic + raid = passages. */
   byDay?: { d: string; a: Who; b: Who; viewers: number; passages: number; organic: number; raid: number }[]
 }

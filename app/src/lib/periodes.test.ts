@@ -1,7 +1,7 @@
 // Calculs des périodes (lib/periodes.ts) : étiquettes du détail, activité selon l'heure, chiffres des résumés quotidiens, tic de nuit.
 import { describe, it } from "node:test"
 import assert from "node:assert/strict"
-import { horizonLabel, hourlyAverage, moyennesParJour, nightTick, parTranche, PAS_DE, rangDe, rollChannel, sourceLabel, tranches, tranchesHeures, type DetailPart, type RollRow } from "./periodes.ts"
+import { horizonLabel, hourlyAverage, moyennesParJour, nightTick, parTranche, PAS_DE, quatreSemaines, rangDe, rollChannel, sourceLabel, tranches, tranchesHeures, type DetailPart, type RollRow } from "./periodes.ts"
 
 const H = 3600000, D = 24 * H, MIN = 60000
 const today = Date.UTC(2026, 11, 26), yesterday = today - D
@@ -123,6 +123,11 @@ describe("découpage des courbes", () => {
     assert.deepEqual(T.map((t) => t.court), ["27–29 nov.", "30 nov.–6 déc.", "7–13 déc.", "14–20 déc.", "21–26 déc."])
     assert.equal(T[1].long, "semaine du 30 novembre au 6 décembre")
     assert.equal(tranches("semaine", "2026-12-28", "2026-12-28")[0].court, "28 déc.")
+  })
+  it("carte des migrations : 30 jours en quatre semaines qui se suivent, la dernière finit aujourd'hui", () => {
+    const T = quatreSemaines("2026-12-26")
+    assert.deepEqual(T.map((t) => [t.de, t.a]), [["2026-11-27", "2026-12-04"], ["2026-12-05", "2026-12-12"], ["2026-12-13", "2026-12-19"], ["2026-12-20", "2026-12-26"]])
+    assert.deepEqual([T[0].court, T[0].long, T[3].long], ["27 nov.–4 déc.", "semaine 1 sur 4, du 27 novembre au 4 décembre", "semaine 4 sur 4, du 20 au 26 décembre"])
   })
   it("mois du calendrier, le premier et le dernier disent ce qu'ils couvrent", () => {
     const T = tranches("mois", "2026-10-15", "2026-12-26")

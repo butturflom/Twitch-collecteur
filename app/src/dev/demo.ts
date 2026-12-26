@@ -2,7 +2,7 @@
 // Remplace les données de la vue d'ensemble par un jeu fictif, pour travailler le design sans vraie base.
 // N'est jamais inclus dans le build (main.tsx ne l'importe que si import.meta.env.DEV).
 import { VITRINE } from "@/lib/mode-vitrine"
-import { PAS_DE, PAS_DIT, tranches, tranchesHeures } from "@/lib/periodes"
+import { PAS_DE, PAS_DIT, quatreSemaines, tranches, tranchesHeures } from "@/lib/periodes"
 import { dayLbl } from "@/lib/time"
 import type { PeriodInfo, ClipTabData, LiveRun, LiveToday, ChannelHistory, ChannelSticky, NetworkHistory, PeriodReach, LineSpec, RostersData, SettingsData, ChannelData, ChatData, FlowsData, GameData, OverlapData, OverviewData, StatusData, TopStreamerRow, InvestedCommunityRow, RaidExchanges, RaidPartner, RaidBilans, RaidBilanRow, RaidFactRows } from "@/legacy/bridge"
 
@@ -790,6 +790,21 @@ function byDayDemo(nDays: number): NonNullable<FlowsData["byDay"]> {
   return out
 }
 
+// La carte des migrations au-delà de 7 jours (format de FlowsData.carte) : quatre semaines en moyenne par jour, ou le condensé de la période.
+function carteDemo(d: FlowsData, nDays: number): FlowsData["carte"] {
+  if (!d.jours) return undefined
+  if (clePeriode() !== "30d") return { pas: "periode", etapes: [{ d: d.jours.dates, nom: `condensé ${d.jours.dates}`, routes: d.flows.slice(0, 12).map(({ a, b, n, raid }) => ({ a, b, n, raid: !!raid })) }] }
+  const rows = byDayDemo(nDays)
+  return { pas: "semaine", etapes: quatreSemaines(dayStr(0)).flatMap((t) => {
+    const dans = rows.filter((r) => r.d >= t.de && r.d <= t.a), jours = new Set(dans.map((r) => r.d)).size, by = new Map<string, NonNullable<FlowsData["carte"]>["etapes"][number]["routes"][number]>()
+    for (const r of dans) {
+      const k = `${r.a.c}|${r.b.c}`, o = by.get(k) ?? { a: r.a, b: r.b, n: 0, raid: false }
+      by.set(k, { ...o, n: o.n + r.viewers / jours, raid: o.raid || r.raid > 0 })
+    }
+    return jours ? [{ d: t.de, nom: t.long, court: t.court, jours, routes: [...by.values()].sort((x, y) => y.n - x.n).slice(0, 12) }] : []
+  }) }
+}
+
 // ?demo=map : la Carte a besoin de vraies présences pour que son moteur calcule la disposition. On remplit la base locale
 // EN MÉMOIRE (rien n'est enregistré) : 12 chaînes, 3 000 viewers fictifs répartis en 3 communautés qui se recoupent un peu.
 // ?demo=map&dense : beaucoup de chevauchements entre groupes, pour qu'une chaîne ait plus de 4 voisines (fiche : « Voir les N autres »)
@@ -1109,9 +1124,10 @@ export function installDemo() {
     window.renderOverlap = () => window.dispatchEvent(new CustomEvent("legacy:overlap", { detail: overlapDemo() }))
     window.setOverlapFilter = (f: string) => { overlapFilter = f; window.renderOverlap?.(null) }
     window.renderFlows = () => {
-      const q = new URLSearchParams(location.search).get("byday")
-      const d = flowsDemo()
-      if (q !== "non") d.byDay = audParam() === "vide" ? [] : byDayDemo(Math.max(0, Math.min(60, q == null ? 4 : Number(q) || 0)))
+      const q = new URLSearchParams(location.search).get("byday"), max = clePeriode() === "7d" ? 6 : 29
+      const d = flowsDemo(), n = audParam() === "vide" ? 0 : Math.max(0, Math.min(max, q == null ? max : Number(q) || 0))
+      if (clePeriode() === "7d") { if (q !== "non") d.byDay = byDayDemo(n) }
+      else if (clePeriode() !== "today") d.carte = q === "non" ? null : carteDemo(d, n)
       window.dispatchEvent(new CustomEvent("legacy:flows", { detail: d }))
     }
     // &histo=non : base pas à jour ; &histo=1 : une seule journée agrégée
