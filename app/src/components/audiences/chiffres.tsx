@@ -39,13 +39,13 @@ function UneSeule({ s, jours, period, depuis }: { s: OverlapData["spread"]; jour
             <Info titre="Une seule de tes chaînes" label="Définition : viewers actifs sur une seule chaîne">
               <p>Un <b>viewer actif</b> a écrit au moins un message ; les viewers silencieux ne sont pas comptés.</p>
               <p>Seules les chaînes suivies sont vues : quelqu’un qui écrit aussi ailleurs sur Twitch compte ici « sur une seule ».</p>
-              {jours && <p>Chaque journée est comptée à part : « une seule chaîne » veut dire une seule <b>le même jour</b>. Le pourcentage additionne les journées, une même personne revenue un autre jour compte à nouveau ; les nombres sont des moyennes par jour, sur les journées terminées.</p>}
+              {jours && <p>Chaque journée terminée est comptée à part : « une seule chaîne » veut dire une seule <b>le même jour</b>. Le pourcentage additionne les journées, une même personne revenue un autre jour compte à nouveau ; les nombres sont des moyennes par jour, sur les journées terminées.</p>}
               <p>Ce chiffre porte sur tous les viewers actifs : le filtre de viewers de l’onglet En commun ne le change pas.</p>
             </Info>
           ))}</h3>
           <p className="pi-hint">{vide
             ? `aucun viewer actif relevé ${today ? "aujourd’hui" : "sur cette période"}`
-            : jours ? <>le même jour : {f(jours.total)} {pluriel(Math.round(jours.total), "viewer actif", "viewers actifs")} en moyenne par jour sur les {f(s.chans)} chaînes suivies</>
+            : jours ? <>le même jour : {f(jours.total)} {pluriel(Math.round(jours.total), "viewer actif", "viewers actifs")} en moyenne par journée terminée sur les {f(s.chans)} chaînes suivies</>
             : <>{today ? "aujourd’hui" : "sur la période"}, {f(s.total)} {pluriel(s.total, "viewer actif", "viewers actifs")} sur les {f(s.chans)} chaînes suivies</>}
           {depuis && <> · {depuis}</>}</p>
         </div>

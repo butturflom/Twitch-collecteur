@@ -65,7 +65,7 @@ Du plus solide au plus fragile. Un chiffre vaut au mieux ce que vaut sa source l
 | Personnes distinctes sur la période (2 chats ou plus, ont changé de stream, changent souvent, viewers actifs d'un jeu) | esquisses HyperLogLog : clés `*2`, `*>`, `*3` et `#jeu` de `daily_hll`, lues par `period_reach` ; aujourd'hui exclu, ± 2,3 % |
 | Messages du top 10 % | Σ `top10_msgs` ÷ Σ `total_messages` : les 10 % les plus bavards **de chaque journée**, pas de la période |
 | « Reviennent le lendemain » | part des viewers actifs d'une journée qui réécrivent sur la même chaîne le lendemain (`daily_returns`, calculée le soir même). Remplace la part de fidèles, qui n'avait de sens que sur deux journées |
-| Répartition (1 chaîne, 2, 3 et plus ; un seul message) | Σ des journées (`daily_spread`) ; nombres en moyenne par jour |
+| Répartition (1 chaîne, 2, 3 et plus ; un seul message) | Sur plusieurs jours, mêmes journées terminées disponibles pour les deux calculs (`daily_spread`, veille complétée par le détail si nécessaire). Effectifs en moyenne par jour, parts par division des sommes avant arrondi. « Aujourd’hui » reste en direct. |
 | Par jeu | temps de stream, viewers moyens et messages : `daily_games` ; viewers actifs : esquisses ; chevauchement : `daily_game_pairs`, « le même jour » ; changements de jeu : `game_changes`, une ligne par passage, même règle qu'avant |
 | Ambiance, types de messages, pub déclarée | Σ des compteurs quotidiens (`talk_n`, `kinds`, `moods`, `ad_on` et `ad_off` de `daily_streamer_rollup`) |
 | Activité selon l'heure, courbes par heure | `daily_hours` (messages, viewers, écoute) |

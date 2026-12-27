@@ -1374,3 +1374,7 @@ Les chemins entre les planètes de la carte des migrations deviennent plus discr
 - **Nombres** plus petits, sans contour coloré.
 - **Personnages** plus petits, deux au plus par trajet au lieu de quatre.
 - **Au survol**, le trajet s'épaissit et les autres s'effacent, comme avant.
+
+## Tableau de bord 2.23.1 (27/12/2026)
+
+Dans Audiences, les pourcentages de répartition et les effectifs moyens portent désormais sur les mêmes journées terminées disponibles. La journée en cours reste visible avec « Aujourd’hui ». Le collecteur et la base restent inchangés.

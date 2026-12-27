@@ -3273,14 +3273,15 @@ function overlapPairs(f){
   const matrix={rows:top.map(a=>({k:a,size:act(a),who:who(a),cells:top.map(b=>{if(a===b)return null;const p=M.get(a<b?a+'|'+b:b+'|'+a),n=p?p[nk]:0;
     return {r:Math.min(n,act(a))/act(a),n:n?moy(p):0}})}))};
   return {matrix,chans:keys.length,pairs,jours:{label:f==='all'?P.label:P.moveLabel},since:f==='all'?P.first:P.moveFirst||today}}
-// La répartition (1 chaîne, 2, plus) des viewers actifs de chaque journée. spread : totaux des journées, aujourd'hui compris (les parts) ;
+// La répartition (1 chaîne, 2, plus) des viewers actifs de chaque journée. spread : totaux des journées terminées (les parts) ;
 // spreadJours, counts : en moyenne par journée terminée ; share : part de chaque filtre, sur les journées qui le mesurent.
 function overlapSpread(){
   const R=sumRows('daily_spread','d,actives,one,two,more,single,talk3,talk3one,movers,often',{order:'d.asc'});
   if(!R||!R.rows.length)return null;
-  const today=dayKey(Date.now()),rows=R.rows.filter(r=>!R.days.includes(r.d));
-  for(const d of R.days){const x=dayCrowd(d).spread;if(x.actives)rows.push(x)}
-  const somme=(l,k)=>l.reduce((a,r)=>a+(+r[k]||0),0),moy=(l,k)=>{const d=l.filter(r=>r.d<today);return d.length?somme(d,k)/d.length:somme(l,k)};
+  const today=dayKey(Date.now()),rows=R.rows.filter(r=>r.d<today&&!R.days.includes(r.d));
+  // Compléter la veille si le résumé manque encore, sans ajouter la journée en cours.
+  for(const d of R.days)if(d<today){const x=dayCrowd(d).spread;if(x.actives)rows.push(x)}
+  const somme=(l,k)=>l.reduce((a,r)=>a+(+r[k]||0),0),moy=(l,k)=>l.length?somme(l,k)/l.length:0;
   const tot={};for(const k of ['actives','one','two','more','single','talk3','talk3one'])tot[k]=somme(rows,k);
   if(!tot.actives)return null;
   const mv=rows.filter(r=>r.movers!=null),mvA=somme(mv,'actives');
