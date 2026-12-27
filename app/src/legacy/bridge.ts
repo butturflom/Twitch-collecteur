@@ -706,6 +706,7 @@ export function useTabWithFallback(fallback: TabId = "overview"): TabId {
 
 /** État du relevé (pilule de l'en-tête) : état court, problèmes [titre, détail], chiffres [libellé, valeur]. */
 export interface StatusData {
+  collectorVersion?: string
   head: string
   /** l'état en un ou deux mots, pour la pilule sur téléphone */
   short: string
