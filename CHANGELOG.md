@@ -1394,3 +1394,9 @@ Intégration du correctif A1 de la 2.23.1 avec la couverture d’écoute de la 2
 
 - Audiences indique le chargement des résumés de la période choisie. Les chiffres « hier et aujourd’hui » ne s’affichent plus pendant cette attente. Un message précise si les résumés sont absents ou indisponibles.
 - Les changements de période regroupent les rafraîchissements proches et réutilisent les calculs communs. Les formules restent inchangées.
+
+## Tableau de bord 2.24.3 (27/12/2026)
+
+- Le statut « Collecteur en ligne » affiche en dessous la version transmise par le collecteur, lorsqu’elle est connue.
+- La synchronisation des mots et emotes lit 250 lignes à la fois et réessaie deux fois en cas d’erreur temporaire, après 0,5 puis 1 seconde.
+- Si la lecture échoue, l’en-tête signale une synchronisation incomplète jusqu’à la reprise. Un diagnostic technique limité à la session de l’onglet aide à identifier la cause.

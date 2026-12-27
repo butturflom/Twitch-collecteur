@@ -291,6 +291,7 @@
 .pi-etat > svg { transition: transform .2s; }
 .pi-etat[data-state="open"] > svg { transform: rotate(180deg); }
 .pi-etat-txt { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.pi-etat-version { display: block; color: var(--pi-ink2); font-size: max(11px, calc(0.75 * var(--u))); font-weight: 600; line-height: 1.15; }
 .pi-etat-vu { display: none; }
 @media (max-width: 1340px) {
   .pi-tete h1 { font-size: calc(2.35 * var(--u)); }

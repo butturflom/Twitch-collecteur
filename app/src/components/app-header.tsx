@@ -31,7 +31,7 @@ function StatusPill() {
   const tab = useTabWithFallback()
   const alert = s ? alertLbl(s) : ""
   // annoncé aux lecteurs d'écran à chaque changement d'état (pas à chaque rafraîchissement des chiffres)
-  const spoken = s ? [alert, s.head].filter(Boolean).join(" · ") : ""
+  const spoken = s ? [alert, s.head, s.collectorVersion && `Version ${s.collectorVersion}`].filter(Boolean).join(" · ") : ""
   // heure du dernier relevé : déjà calculée par l'ancien code (statusOf), affichée dans la barre d'état du mobile
   const lastSeen = s?.facts.find(([k]) => k === "Dernier signal du collecteur")?.[1]
   return (
@@ -48,6 +48,7 @@ function StatusPill() {
             {alert && <b>{alert}</b>}
             {alert && s?.head && " · "}
             {s?.head}
+            {s?.collectorVersion && <small className="pi-etat-version">v{s.collectorVersion}</small>}
           </span>
           {lastSeen && <span className="pi-etat-vu">Signal {lastSeen}</span>}
           <Ic n="bas" />

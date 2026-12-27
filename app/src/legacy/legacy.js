@@ -253,7 +253,11 @@ const sbBase=()=>cfg.sbUrl.trim().replace(/\/+$/,'');
 // la clé publique, visible dans le navigateur, ne lit plus rien toute seule.
 function sbH(extra={}){const h={apikey:cfg.sbKey,...extra};if(!cfg.sbKey.startsWith('sb_'))h.Authorization='Bearer '+cfg.sbKey;if(cfg.sbCode)h['x-board-code']=cfg.sbCode;return h}
 async function sbReq(path,opts={}){const r=await fetch(sbBase()+'/rest/v1/'+path,{...opts,headers:sbH(opts.headers)});
-  if(!r.ok)throw new Error('Supabase '+r.status+' '+(await r.text()).slice(0,140));const t=await r.text();return t?JSON.parse(t):null}
+  const t=await r.text();
+  if(!r.ok){
+    let code;try{code=JSON.parse(t)?.code}catch{}
+    throw Object.assign(new Error('Supabase '+r.status+' '+t.slice(0,140)),{status:r.status,code})}
+  return t?JSON.parse(t):null}
 const CLOUD_TABLES=['presence','minutes','snaps','events','words','vods','chan_meta','clips','ecoute','switches'];
 const CLOUD_OPTIONAL=['chan_meta','clips','ecoute','switches']; // tables ajoutées par les collecteurs 1.2, 1.4 et 1.5 : une base plus ancienne peut ne pas les avoir
 // Relevés et événements n'ont pas de clé : une ligne relue s'ajouterait à celle déjà là. Pendant un « Resync depuis le début », ils
@@ -311,6 +315,34 @@ async function syncRaids(stale,syncFromMs){
   }
 }
 
+// Les dictionnaires de words sont volumineux. Toujours reprendre après la dernière
+// révision intégrée, y compris si une tentative échoue au milieu de la pagination.
+const WORDS_LIMIT=250,WORDS_DELAYS=[500,1000];
+async function readWordsPage(rev,stale){
+  const path='words?select=*'+(rev?'&rev=gt.'+rev:'')+'&order=rev.asc&limit='+WORDS_LIMIT;
+  for(let i=0;!stale();i++){
+    const start=Date.now();
+    try{
+      const rows=await sbReq(path);
+      if(!Array.isArray(rows))throw new SyntaxError('Réponse incomplète');
+      return rows
+    }catch(e){
+      if(stale())return;
+      // Liste blanche uniquement : jamais le corps, les en-têtes ou le texte de l'erreur.
+      const http=Number.isInteger(e.status)?e.status:0;
+      const code=typeof e.code==='string'&&/^(?:[0-9A-Z]{5}|PGRST[0-9]{3})$/.test(e.code)?e.code:null;
+      const retry=http?[408,429,500,502,503,504].includes(http):['TypeError','AbortError','TimeoutError','SyntaxError'].includes(e.name);
+      const diagnostic={at:Date.now(),http,code,ms:Date.now()-start,rev,limit:WORDS_LIMIT,attempt:i+1};
+      console.warn('words',diagnostic);
+      try{sessionStorage.setItem('to2-words-last-error',JSON.stringify(diagnostic))}catch{}
+      if(!retry||i===WORDS_DELAYS.length){
+        throw new Error('words : '+(http?'HTTP '+http:'lecture impossible')+(code?' ('+code+')':'')+
+          ', après révision '+rev+', tentative '+(i+1)+', '+diagnostic.ms+' ms')}
+      await new Promise(resolve=>setTimeout(resolve,WORDS_DELAYS[i]))
+    }
+  }
+}
+
 async function cloudSync(){
   if(!isCloud()||cloud.syncing)return;
   const gen=cloud.gen,stale=()=>gen!==cloud.gen;cloud.syncing=true;
@@ -331,7 +363,8 @@ async function cloudSync(){
       // Pour le premier sync (rev=0), utiliser un filtre temporel sur les tables volumineuses
       // pour éviter le timeout 57014
       try{
-        if(rev===0){
+        if(t==='words')rows=await readWordsPage(rev,stale);
+        else if(rev===0){
           if(t==='presence'||t==='events'||t==='minutes'||t==='snaps'){
             const col = (t==='presence')?'f':'t';
             rows = await sbReq(`${t}?select=*&${col}=gte.${syncFromMs}&order=rev.asc&limit=1000`);
@@ -346,7 +379,7 @@ async function cloudSync(){
         throw e}
       if(stale())return;
       for(const r of rows)mergeRow(t,r);total+=rows.length;if(rows.length)DB.revs[t]=+rows[rows.length-1].rev;
-      if(rows.length<1000)break;cloud.progress=total;pushStatus();
+      if(rows.length<(t==='words'?WORDS_LIMIT:1000))break;cloud.progress=total;pushStatus();
     }
     if(resync)applyResync();
     total+=await syncRaids(stale,syncFromMs);if(stale())return;
@@ -359,7 +392,7 @@ async function cloudSync(){
     const ch=await sbReq('channels?select=c&order=added.asc');if(stale())return;cfg.chans=ch.map(r=>r.c);saveCfg();buildChanSel();
     cloud.err='';cloud.last=Date.now();if(total)dirty=true;await persist();
   }catch(e){if(!stale())cloud.err=e.message}
-  finally{if(!stale()){cloud.syncing=false;cloud.progress=0}}
+  finally{if(!stale()){cloud.syncing=false;cloud.progress=0;pushStatus()}}
 }
 const collectorOnline=()=>!!(cloud.status&&cloud.status.last_seen&&Date.now()-cloud.status.last_seen<3*MIN);
 
@@ -3541,7 +3574,8 @@ function explainErr(src,raw,fallbackTitle){const m=String(raw==null?'':raw);let 
     else if(net){t='Twitch injoignable';x='Ce navigateur n\'arrive pas à joindre Twitch. Vérifie ta connexion : le relevé reprend tout seul.'}
     else{t='API Twitch en erreur';x='Le relevé des viewers et des lives est interrompu. Vérifie la clé et le jeton dans Réglages, section API Twitch.';g='settings'}
   }else{
-    if(/code du tableau de bord/i.test(m)){t='Code du tableau refusé';x='La base ne l\'accepte pas. S\'il manque ou diffère de « codeTableau » dans config.json, colle-le dans Réglages, section Source des données. S\'il est juste, ton adresse est peut-être bloquée 30 minutes après trop d\'essais ratés : attends.';g='settings'}
+    if(m.startsWith('words : ')){t='Synchronisation incomplète';x='La lecture des mots et des emotes a échoué. Ces données et les tables suivantes peuvent être incomplètes. Le tableau réessaiera au prochain cycle.';g='settings'}
+    else if(/code du tableau de bord/i.test(m)){t='Code du tableau refusé';x='La base ne l\'accepte pas. S\'il manque ou diffère de « codeTableau » dans config.json, colle-le dans Réglages, section Source des données. S\'il est juste, ton adresse est peut-être bloquée 30 minutes après trop d\'essais ratés : attends.';g='settings'}
     else if(/base pas à jour/i.test(m)){t='Base à mettre à jour';x='La base n\'a pas la dernière version du schéma. Exécute schema.sql dans Supabase (éditeur SQL), puis recharge.'}
     else if(/supabase (401|403)/i.test(m)){t='Accès à la base refusé';x='Supabase refuse la clé. Vérifie l\'URL et la clé dans Réglages, section Source des données.';g='settings'}
     else if(/supabase 5\d\d/i.test(m)){t='Base indisponible';x='Supabase ne répond pas pour le moment. Réessaie dans quelques minutes, les données déjà reçues restent affichées.'}
@@ -3559,8 +3593,10 @@ function statusOf(){
     const s=cloud.status;
     if(!isCloud()){o.head='Collecteur à configurer';o.short='À configurer';o.note='Le collecteur 24h/24 n\'est pas encore relié : colle l\'URL et la clé Supabase dans Réglages.';o.action={label:'Ouvrir les Réglages',goto:'settings'}}
     else if(cloud.syncing&&cloud.progress){o.head=`Synchronisation… ${fmt(cloud.progress)} lignes`;o.short='Synchro…'}
+    else if(!s&&cloud.err.startsWith('words : ')){o.head='';o.short='Synchro incomplète'}
     else if(!s||!s.last_seen){o.head='Collecteur jamais vu';o.short='Jamais vu';o.note='Lance le collecteur sur ton PC : il apparaîtra ici dès son premier envoi.'}
     else{
+      if(collectorOnline()&&s.version)o.collectorVersion=s.version;
       o.head=collectorOnline()?'Collecteur en ligne':'Collecteur hors ligne depuis '+ago(s.last_seen);o.short=collectorOnline()?'En ligne':'Hors ligne';
       facts.push(['Dernier signal du collecteur','il y a '+ago(s.last_seen)]);
       if(s.api&&s.api!=='ok')alerts.push(explainErr('api',s.api));
