@@ -9,7 +9,7 @@ export const COUV_LACUNAIRE = 0.8
 /** Journées citées dans une phrase, les plus basses d'abord. */
 const CITEES = 6
 
-export interface CoverageRows { rows: { d: string; c: string; listened_s: number }[]; /** chaînes suivies aujourd'hui, et leur date d'ajout (ms) */ chans: { c: string; added: number }[] }
+export interface CoverageRows { rows: { d: string; c: string; listened_s: number; /** pause voulue, chaîne hors ligne (s) ; absente d'une base pas à jour */ paused_s?: number }[]; /** chaînes suivies aujourd'hui, et leur date d'ajout (ms) */ chans: { c: string; added: number }[] }
 /** Part écoutée (0 à 1) de chaque journée terminée ; une journée absente est inconnue, jamais zéro. */
 export type Couvertures = ReadonlyMap<string, number>
 export type Niveau = "complete" | "partielle" | "lacunaire"
@@ -32,19 +32,25 @@ export function dureeJour(d: string, added = 0): number {
  * Σ secondes écoutées ÷ Σ durées, sur les chaînes suivies ce jour-là : celles d'aujourd'hui déjà ajoutées, plus celles qui ont une ligne
  * (retirées depuis). Une chaîne suivie sans ligne n'a pas été écoutée : elle compte zéro. Limite : une chaîne retirée depuis et jamais
  * écoutée ce jour-là n'est plus connue, la part peut alors être un peu haute.
+ * Une pause voulue (chaîne hors ligne, place donnée à une autre) sort de la durée : ce n'est pas une panne. Une chaîne en pause toute la
+ * journée ne compte donc pas ; si toutes le sont, la journée reste inconnue.
  */
 export function couverture(q: CoverageRows | null): Couvertures {
   const out = new Map<string, number>()
   if (!q) return out
-  const parJour = new Map<string, Map<string, number>>()
-  for (const r of q.rows) { const m = parJour.get(r.d) ?? new Map<string, number>(); m.set(r.c, r.listened_s); parJour.set(r.d, m) }
+  const parJour = new Map<string, Map<string, { lu: number; pause: number }>>()
+  for (const r of q.rows) {
+    const m = parJour.get(r.d) ?? new Map<string, { lu: number; pause: number }>()
+    m.set(r.c, { lu: r.listened_s, pause: r.paused_s ?? 0 }); parJour.set(r.d, m)
+  }
   const added = new Map(q.chans.map((x) => [x.c, x.added]))
   for (const [d, lues] of parJour) {
     const pleine = dureeJour(d)
     let s = 0, total = 0
     for (const c of new Set([...lues.keys(), ...added.keys()])) {
       // retirée puis remise : la date d'ajout est la dernière, l'écoute d'avant compte quand même
-      const duree = dureeJour(d, added.get(c)), lu = lues.get(c) ?? 0, base = lu > 0 && !duree ? pleine : duree
+      const duree = dureeJour(d, added.get(c)), { lu, pause } = lues.get(c) ?? { lu: 0, pause: 0 }
+      const base = Math.max(0, (lu > 0 && !duree ? pleine : duree) - pause)
       total += base
       s += Math.min(lu, base)
     }

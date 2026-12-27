@@ -111,6 +111,16 @@ create table if not exists ecoute (        -- périodes où le collecteur écout
 );
 create index if not exists ecoute_rev on ecoute (rev);
 
+-- 26/12/2026 (D26-11, ticket 3) : périodes où le collecteur marchait mais n'écoutait PAS cette chaîne exprès, parce qu'elle était hors
+-- ligne et que sa place servait à une autre. Une chaîne en direct sans place n'y est jamais notée : son chat manque vraiment. Un collecteur
+-- arrêté n'écrit rien : la panne reste visible. Vide tant que le collecteur ne fait pas tourner les places.
+create table if not exists ecoute_pause (
+  c text not null,
+  s bigint not null,                        -- début (ms)
+  e bigint not null,                        -- fin, prolongée tant que la pause continue (ms)
+  primary key (c, s)
+);
+
 create table if not exists switches (      -- changements de stream (1.5) : la même personne écrit chez a, puis son message suivant chez b, moins de 3 h après
   u text not null,                          -- empreinte du pseudo
   d text not null,                          -- jour (heure de Paris)
@@ -127,6 +137,11 @@ create table if not exists channels (      -- liste des chaînes suivies, modifi
   c text primary key check (c ~ '^[a-z0-9_]{2,25}$'),
   added bigint not null default (extract(epoch from now())*1000)::bigint
 );
+-- 26/12/2026 (passage à 1 000 chaînes, D26-11) : niveau de suivi. « coeur » : suivi complet, 100 au plus. « peripherie » : viewers, jeux et
+-- lives, chat seulement selon les places d'écoute libres. actif = false : en pause, la chaîne reste dans la liste. Les chaînes déjà là
+-- deviennent « coeur », actives. Rien ne lit encore ces colonnes : le collecteur et le tableau de bord suivent dans d'autres lots.
+alter table channels add column if not exists niveau text not null default 'coeur' check (niveau in ('coeur', 'peripherie'));
+alter table channels add column if not exists actif boolean not null default true;
 
 create table if not exists collector_status (
   id int primary key default 1 check (id = 1),
@@ -401,6 +416,10 @@ begin
   on conflict (c, s) do update set e = excluded.e, rev = nextval('rev_seq')
     where excluded.e > ecoute.e;
 
+  insert into ecoute_pause (c, s, e) -- pauses voulues ; un collecteur d'avant les places tournantes n'envoie pas cette clé
+    select x.c, x.s, x.e from jsonb_to_recordset(coalesce(p->'pauses', '[]')) as x(c text, s bigint, e bigint)
+  on conflict (c, s) do update set e = excluded.e where excluded.e > ecoute_pause.e;
+
   insert into switches (u, d, a, b, n)
     select x.u, x.d, x.a, x.b, x.n from jsonb_to_recordset(coalesce(p->'switches', '[]')) as x(u text, d text, a text, b text, n int)
   on conflict (u, d, a, b) do update set n = switches.n + excluded.n, rev = nextval('rev_seq');
@@ -552,6 +571,7 @@ begin
   with x as (delete from chan_meta where ctid in (select ctid from chan_meta where t < now_ms - 60::bigint*86400000 limit max_rows) returning 1) select count(*) into k from x; total := total + k;
   with x as (delete from clips where ctid in (select ctid from clips where ts < now_ms - 30::bigint*86400000 limit max_rows) returning 1) select count(*) into k from x; total := total + k;
   with x as (delete from ecoute where ctid in (select ctid from ecoute where e < now_ms - 60::bigint*86400000 limit max_rows) returning 1) select count(*) into k from x; total := total + k;
+  with x as (delete from ecoute_pause where ctid in (select ctid from ecoute_pause where e < now_ms - 60::bigint*86400000 limit max_rows) returning 1) select count(*) into k from x; total := total + k;
   with x as (delete from ingested_batches where ctid in (select ctid from ingested_batches where at < now_ms - 3::bigint*86400000 limit max_rows) returning 1) select count(*) into k from x; total := total + k;
   -- Index *_rev gonflés : voir rebuild_bloated_rev_indexes(). Pas de reconstruction si cette passe a supprimé des lignes : le
   -- collecteur va rappeler cleanup() et l'index serait reconstruit avant la fin du ménage.
@@ -674,13 +694,73 @@ language sql stable security definer set search_path = public, pg_catalog as $$ 
 revoke all on function board_ok() from public, authenticated;
 grant execute on function board_ok() to anon, service_role;
 
--- Ajout / retrait de chaînes depuis le tableau de bord : seulement avec le code (100 chaînes au maximum).
+-- Ajout / retrait de chaînes depuis le tableau de bord : seulement avec le code (100 chaînes « coeur » au maximum depuis le 26/12/2026 ;
+-- la périphérie a son propre plafond, plus bas).
 -- Mauvais code ou adresse bloquée : renvoie 0 SANS erreur (une erreur annulerait le comptage de l'échec). Liste de plus de 100 : erreur 22023.
 create or replace function add_channels(code text, list text[]) returns int
-language plpgsql security definer set search_path = public, pg_catalog as $$ DECLARE n int; BEGIN IF NOT public.record_board_code_attempt(code) THEN RETURN 0; END IF; IF list IS NULL THEN RETURN 0; END IF; IF cardinality(list)>100 THEN RAISE EXCEPTION 'liste trop longue (100 maximum)' USING errcode='22023'; END IF; INSERT INTO public.channels(c) SELECT s.x FROM (SELECT DISTINCT lower(trim(x)) AS x FROM unnest(list) AS x) s WHERE s.x~'^[a-z0-9_]{2,25}$' AND NOT EXISTS(SELECT 1 FROM public.channels WHERE channels.c=s.x) LIMIT greatest(0,100-(SELECT count(*) FROM public.channels)) ON CONFLICT DO NOTHING; GET DIAGNOSTICS n=row_count; RETURN n; END; $$;
+language plpgsql security definer set search_path = public, pg_catalog as $$ DECLARE n int; BEGIN IF NOT public.record_board_code_attempt(code) THEN RETURN 0; END IF; IF list IS NULL THEN RETURN 0; END IF; IF cardinality(list)>100 THEN RAISE EXCEPTION 'liste trop longue (100 maximum)' USING errcode='22023'; END IF; INSERT INTO public.channels(c) SELECT s.x FROM (SELECT DISTINCT lower(trim(x)) AS x FROM unnest(list) AS x) s WHERE s.x~'^[a-z0-9_]{2,25}$' AND NOT EXISTS(SELECT 1 FROM public.channels WHERE channels.c=s.x) LIMIT greatest(0,100-(SELECT count(*) FROM public.channels WHERE niveau='coeur')) ON CONFLICT DO NOTHING; GET DIAGNOSTICS n=row_count; RETURN n; END; $$;
 
 create or replace function remove_channels(code text, list text[]) returns int
 language plpgsql security definer set search_path = public, pg_catalog as $$ DECLARE n int; BEGIN IF NOT public.record_board_code_attempt(code) THEN RETURN 0; END IF; IF list IS NULL THEN RETURN 0; END IF; IF cardinality(list)>100 THEN RAISE EXCEPTION 'liste trop longue (100 maximum)' USING errcode='22023'; END IF; DELETE FROM public.channels WHERE c=ANY(SELECT lower(trim(x)) FROM unnest(list) AS x WHERE x~'^[a-z0-9_]{2,25}$'); GET DIAGNOSTICS n=row_count; RETURN n; END; $$;
+
+-- Périphérie (26/12/2026, D26-11) : mêmes règles que ci-dessus (code du tableau, 0 sans erreur sur un mauvais code, 100 noms par envoi).
+-- Plafond : clé « peripherie_max » de private_settings, 900 au plus. Absente ou illisible : 0, donc aucune chaîne de périphérie possible
+-- tant que ce réglage n'est pas posé à la main dans le SQL Editor. Le baisser ne retire aucune chaîne déjà là.
+create or replace function periphery_max() returns int
+language sql stable security definer set search_path = public, pg_catalog as $$
+  select coalesce((select least(v::int, 900) from private_settings where k = 'peripherie_max' and v ~ '^[0-9]{1,4}$'), 0)
+$$;
+
+-- Chaînes de périphérie, aujourd'hui (26/12/2026, D26-11, ticket 4). « Le réseau » reste le cœur : les calculs de nuit qui additionnent
+-- toutes les chaînes ('*', pic du réseau, répartition des viewers) les laissent de côté, sinon les courbes monteraient le jour où l'on
+-- suit plus de chaînes. Tableau vide sans périphérie : résultats inchangés. Une chaîne non écoutée garde ses viewers et ses lives (lives,
+-- daily_games) ; son chat n'a pas de ligne ou reste null, jamais un zéro.
+create or replace function peripherie() returns text[]
+language sql stable set search_path = public, pg_catalog as $$
+  select coalesce(array_agg(c), '{}') from channels where niveau = 'peripherie'
+$$;
+
+-- Ajoute des chaînes en périphérie, dans la limite des places. Une chaîne déjà suivie, quel que soit son niveau, n'est pas touchée.
+create or replace function add_periphery_channels(code text, list text[]) returns int
+language plpgsql security definer set search_path = public, pg_catalog as $$
+declare n int;
+begin
+  if not record_board_code_attempt(code) then return 0; end if;
+  if list is null then return 0; end if;
+  if cardinality(list) > 100 then raise exception 'liste trop longue (100 maximum)' using errcode = '22023'; end if;
+  perform pg_advisory_xact_lock(hashtext('channels:niveau')); -- deux envois en même temps ne dépassent pas le plafond
+  insert into channels (c, niveau)
+    select s.x, 'peripherie' from (select distinct lower(trim(x)) as x from unnest(list) as x) s
+    where s.x ~ '^[a-z0-9_]{2,25}$' and not exists (select 1 from channels where channels.c = s.x)
+    order by s.x
+    limit greatest(0, periphery_max() - (select count(*) from channels where niveau = 'peripherie'))
+  on conflict do nothing;
+  get diagnostics n = row_count;
+  return n;
+end $$;
+
+-- Change le niveau (new_level) ou la pause (new_active) de chaînes déjà suivies ; null : inchangé. Renvoie le nombre de lignes changées.
+-- Un changement de niveau qui dépasserait un plafond est refusé en entier (erreur 22023, rien n'est écrit).
+create or replace function set_channels_level(code text, list text[], new_level text default null, new_active boolean default null) returns int
+language plpgsql security definer set search_path = public, pg_catalog as $$
+declare n int; k int; places int;
+begin
+  if not record_board_code_attempt(code) then return 0; end if;
+  if list is null then return 0; end if;
+  if cardinality(list) > 100 then raise exception 'liste trop longue (100 maximum)' using errcode = '22023'; end if;
+  if new_level is not null and new_level not in ('coeur', 'peripherie') then raise exception 'niveau inconnu' using errcode = '22023'; end if;
+  perform pg_advisory_xact_lock(hashtext('channels:niveau'));
+  update channels set niveau = coalesce(new_level, niveau), actif = coalesce(new_active, actif)
+   where c in (select lower(trim(x)) from unnest(list) as x)
+     and (niveau, actif) is distinct from (coalesce(new_level, niveau), coalesce(new_active, actif));
+  get diagnostics n = row_count;
+  if new_level is not null and n > 0 then
+    places := case new_level when 'coeur' then 100 else periphery_max() end;
+    select count(*) into k from channels where niveau = new_level;
+    if k > places then raise exception 'plus assez de places (% au maximum)', places using errcode = '22023'; end if;
+  end if;
+  return n;
+end $$;
 
 -- ============================================================
 -- PROCÉDURE DE ROLLUP QUOTIDIENNE
@@ -699,12 +779,13 @@ declare
   t0 bigint := (extract(epoch from (target_date::timestamp at time zone 'Europe/Paris'))*1000)::bigint;
   t1 bigint := (extract(epoch from ((target_date + 1)::timestamp at time zone 'Europe/Paris'))*1000)::bigint;
   keep numeric := (select (retention->>'snaps')::numeric from collector_status where id = 1);
+  peri text[] := peripherie();
 begin
   if target_date >= (now() at time zone 'Europe/Paris')::date then return; end if; -- journée pas terminée
   if keep is not null and t0 < extract(epoch from now())*1000 - keep*86400000 then return; end if;
   if not exists (select 1 from snaps where t < t0) then return; end if;
   insert into daily_network_rollup (d, peak_viewers, peak_at)
-  select to_char(target_date, 'YYYY-MM-DD'), sum(v), t from snaps where t >= t0 and t < t1 and live = 1
+  select to_char(target_date, 'YYYY-MM-DD'), sum(v), t from snaps where t >= t0 and t < t1 and live = 1 and c <> all (peri)
   group by t order by sum(v) desc, t limit 1
   on conflict (d) do update set peak_viewers = excluded.peak_viewers, peak_at = excluded.peak_at
     where excluded.peak_viewers > daily_network_rollup.peak_viewers;
@@ -1354,6 +1435,9 @@ select backfill_daily_events();
 -- écoutée du tout ce jour-là (ou ses périodes étaient déjà purgées) : « pas de ligne » veut dire « zéro seconde connue », jamais un
 -- zéro écrit. Une journée n'est écrite que terminée (jour de Paris), et une valeur n'est jamais remplacée par une plus petite : la
 -- purge d'« ecoute » peut raccourcir ce qu'on relit, pas ce qu'on a déjà résumé.
+-- 26/12/2026 (D26-11) : paused_s = secondes non écoutées exprès, chaîne hors ligne (union d'« ecoute_pause » MOINS le temps écouté). La
+-- durée à écouter ce jour-là est donc : durée du jour - paused_s. Une chaîne en pause toute la journée a une ligne à 0 s écoutée et
+-- paused_s = la journée : elle n'est pas une panne. Sans aucune pause, listened_s, periods et les lignes écrites sont inchangés.
 -- ≈ 100 lignes par jour, soit environ 5 Mo par an index compris.
 create table if not exists daily_coverage (
   d text not null,                          -- jour (AAAA-MM-JJ, heure de Paris)
@@ -1362,6 +1446,11 @@ create table if not exists daily_coverage (
   periods int not null,                     -- périodes d'écoute qui touchent ce jour
   primary key (d, c)
 );
+alter table daily_coverage add column if not exists paused_s int not null default 0; -- secondes de pause voulue (26/12/2026)
+-- « ecoute_pause » ne sert qu'au calcul ci-dessous : ni la clé publique ni le tableau de bord ne la lisent.
+alter table ecoute_pause enable row level security;
+revoke all on ecoute_pause from anon, authenticated;
+grant all on ecoute_pause to service_role;
 -- Sécurité (même motif que les autres tables daily_*) : lecture par le code du tableau seulement, aucune écriture pour la clé publique.
 alter table daily_coverage enable row level security;
 drop policy if exists read_all on daily_coverage; create policy read_all on daily_coverage for select to anon, authenticated using ((select public.board_ok()));
@@ -1385,11 +1474,21 @@ begin
          from ecoute h
          where h.s < t1 and h.e > t0 and h.e > h.s      -- période non vide qui touche le jour
          group by h.c),
-       l as (select u.c, u.n, (select coalesce(sum(upper(x) - lower(x)), 0) from unnest(u.r) x) as ms from u),
-       w as (insert into daily_coverage (d, c, listened_s, periods)
-             select jour, l.c, least(round(l.ms / 1000.0)::int, ((t1 - t0) / 1000)::int), l.n from l where l.ms > 0
-             on conflict (d, c) do update set listened_s = excluded.listened_s, periods = excluded.periods
+       p as (
+         select h.c, range_agg(int8range(greatest(h.s, t0), least(h.e, t1))) as r
+         from ecoute_pause h
+         where h.s < t1 and h.e > t0 and h.e > h.s
+         group by h.c),
+       l as (select c, coalesce(u.n, 0) as n, (select coalesce(sum(upper(x) - lower(x)), 0) from unnest(u.r) x) as ms,
+                    -- le temps écouté gagne sur une pause qui le chevauche
+                    (select coalesce(sum(upper(x) - lower(x)), 0) from unnest(p.r - coalesce(u.r, '{}'::int8multirange)) x) as pms
+             from u full join p using (c)),
+       w as (insert into daily_coverage (d, c, listened_s, periods, paused_s)
+             select jour, l.c, least(round(l.ms / 1000.0)::int, ((t1 - t0) / 1000)::int), l.n, floor(l.pms / 1000.0)::int
+             from l where l.ms > 0 or l.pms >= 1000
+             on conflict (d, c) do update set listened_s = excluded.listened_s, periods = excluded.periods, paused_s = excluded.paused_s
                where excluded.listened_s > daily_coverage.listened_s
+                  or (excluded.listened_s = daily_coverage.listened_s and excluded.paused_s > daily_coverage.paused_s)
              returning 1)
   select count(*) into k from w;
   return k;
@@ -1404,7 +1503,7 @@ declare
   today date := (now() at time zone 'Europe/Paris')::date;
 begin
   select (to_timestamp(min(s) / 1000.0) at time zone 'Europe/Paris')::date, (to_timestamp(max(e) / 1000.0) at time zone 'Europe/Paris')::date
-    into d0, d1 from ecoute;
+    into d0, d1 from (select s, e from ecoute union all select s, e from ecoute_pause) t;
   if d0 is null then return 0; end if;
   for j in select g::date from generate_series(d0, least(d1, today - 1), interval '1 day') g loop
     k := k + build_daily_coverage(j);
@@ -1607,6 +1706,7 @@ $$;
 -- Lancée chaque nuit par pg_cron (scripts/cron_rollup.sql), après le rollup, pour la veille.
 create or replace function build_daily_hll(jour text) returns void
 language plpgsql set search_path = public, pg_catalog as $$
+declare peri text[] := peripherie();
 begin
   if not exists (select 1 from presence where presence.d = jour) then return; end if;
   delete from daily_hll where daily_hll.d = jour and daily_hll.c !~ '^[*#].'; -- 26/12 : garde « *2 », « *> », « *3 », « #jeu » (build_daily_crowd)
@@ -1632,7 +1732,7 @@ begin
   select jour, '*', decode(string_agg(lpad(to_hex(x.m), 2, '0'), '' order by x.j), 'hex')
   from (select s.j, max(get_byte(h.regs, s.j)) as m
         from daily_hll h cross join generate_series(0, 2047) as s(j)
-        where h.d = jour and h.c !~ '^[*#]' group by s.j) x; -- vraies chaînes seulement
+        where h.d = jour and h.c !~ '^[*#]' and h.c <> all (peri) group by s.j) x; -- vraies chaînes seulement, sans la périphérie
 end $$;
 
 -- ============================================================
@@ -2099,22 +2199,23 @@ declare
   jour text := to_char(target_date, 'YYYY-MM-DD');
   t0 bigint := (extract(epoch from (target_date::timestamp at time zone 'Europe/Paris'))*1000)::bigint;
   t1 bigint := (extract(epoch from ((target_date + 1)::timestamp at time zone 'Europe/Paris'))*1000)::bigint;
+  peri text[] := peripherie();
 begin
   if target_date >= (now() at time zone 'Europe/Paris')::date then return; end if;
   if not jour_entier('snaps', t0) then return; end if;
   with x as (select c, g, count(*)::int as n, sum(v)::bigint as vs, count(distinct t / 120000)::int as sl
              from snaps where t >= t0 and t < t1 and live = 1 and g <> 'Hors ligne' group by c, g),
        y as (select c, g, n, vs, sl from x
-             union all select '*', g, sum(n)::int, sum(vs)::bigint, sum(sl)::int from x group by g)
+             union all select '*', g, sum(n)::int, sum(vs)::bigint, sum(sl)::int from x where c <> all (peri) group by g)
   insert into daily_games as o (d, c, g, snaps, vsum, slots)
   select jour, y.c, y.g, y.n, y.vs, y.sl from y
   on conflict (d, c, g) do update set
     snaps = greatest(o.snaps, excluded.snaps), vsum = greatest(o.vsum, excluded.vsum), slots = greatest(o.slots, excluded.slots);
   -- jeux où l'on a écrit sans relevé live : mesuré à zéro
   update daily_games set snaps = 0, vsum = 0, slots = 0 where d = jour and snaps is null;
-  -- de même pour les personnes, si les présences du jour ont déjà été résumées
+  -- de même pour les personnes, si les présences du jour ont déjà été résumées (périphérie : pas mesuré, reste null)
   if exists (select 1 from daily_spread where d = jour) then
-    update daily_games set uniq = 0, msgs = 0 where d = jour and uniq is null and g <> '?';
+    update daily_games set uniq = 0, msgs = 0 where d = jour and uniq is null and g <> '?' and c <> all (peri);
   end if;
 end $$;
 
@@ -2258,13 +2359,15 @@ end $$;
 -- Tout ce qui vient des présences et de « switches » : répartition des viewers, concentration et mobilité par chaîne, viewers communs
 -- qui changent de stream, délai des passages, personnes par jeu et jeux communs, esquisses supplémentaires de daily_hll. Les présences
 -- ne sont gardées qu'un jour après la journée : le calcul de nuit ne peut traiter que la veille. Passe APRÈS run_daily_overlap_rollup,
--- qui supprime et réinsère daily_overlap_matrix et daily_switches_rollup.
+-- qui supprime et réinsère daily_overlap_matrix et daily_switches_rollup. Cœur seulement (26/12/2026) : « sur 2 chaînes ou plus » n'a pas le
+-- même sens avec dix fois plus de chaînes. Pour une chaîne de périphérie, ces colonnes restent null.
 create or replace function build_daily_crowd(target_date date) returns void
 language plpgsql set search_path = public, pg_catalog as $$
 declare
   jour text := to_char(target_date, 'YYYY-MM-DD');
   t0 bigint := (extract(epoch from (target_date::timestamp at time zone 'Europe/Paris'))*1000)::bigint;
   passages boolean;                         -- « switches » a des lignes ce jour-là ; sinon les passages sont inconnus (null)
+  peri text[] := peripherie();
 begin
   if target_date >= (now() at time zone 'Europe/Paris')::date then return; end if;
   if not jour_entier('presence', t0) then return; end if;
@@ -2272,13 +2375,13 @@ begin
 
   -- tables de travail, avec leurs statistiques (≈ 80 000 lignes de présence par jour : pas de jointure à l'aveugle)
   create temporary table crowd_uc on commit drop as          -- un viewer sur une chaîne
-    select u, c, sum(n)::bigint as n from presence where d = jour group by u, c;
+    select u, c, sum(n)::bigint as n from presence where d = jour and c <> all (peri) group by u, c;
   create temporary table crowd_v on commit drop as           -- un viewer
     select x.u, count(*)::int as k, sum(x.n)::bigint as msgs, coalesce(max(s.moves), 0)::bigint as moves
-    from crowd_uc x left join (select u, sum(n) as moves from switches where d = jour group by u) s on s.u = x.u
+    from crowd_uc x left join (select u, sum(n) as moves from switches where d = jour and a <> all (peri) and b <> all (peri) group by u) s on s.u = x.u
     group by x.u;
   create temporary table crowd_ug on commit drop as          -- un viewer sur un jeu connu d'une chaîne
-    select u, c, g, sum(n)::bigint as n from presence where d = jour and g not in ('?', 'Hors ligne') group by u, c, g;
+    select u, c, g, sum(n)::bigint as n from presence where d = jour and c <> all (peri) and g not in ('?', 'Hors ligne') group by u, c, g;
   analyze crowd_uc; analyze crowd_v; analyze crowd_ug;
 
   -- répartition (spreadOf). La ligne n'est remplacée que si rien de ce qui ne peut que monter n'a baissé (viewers, viewers sur 2 chaînes
@@ -2310,13 +2413,13 @@ begin
          p as (select x.c as a, y.c as b, count(*)::int as n, (count(*) filter (where x.moves >= 3))::int as f
                from mv x join mv y on y.u = x.u and y.c <> x.c group by x.c, y.c),
          nv as (select o.a, o.b, coalesce(p.n, 0) as n, coalesce(p.f, 0) as f
-                from daily_overlap_matrix o left join p on p.a = o.a and p.b = o.b where o.d = jour)
+                from daily_overlap_matrix o left join p on p.a = o.a and p.b = o.b where o.d = jour and o.a <> all (peri) and o.b <> all (peri))
     update daily_overlap_matrix m set shared_move = greatest(m.shared_move, nv.n), shared_often = greatest(m.shared_often, nv.f)
     from nv where m.d = jour and m.a = nv.a and m.b = nv.b;
   end if;
 
   -- délai médian des passages (flowsOf) : présences voisines d'un viewer sur deux chaînes, écart entre -10 min et 3 h, plancher 0
-  with p as (select c, f, lag(c) over o as pc, lag(l) over o as pl from presence where d = jour window o as (partition by u order by f, l, c, g)),
+  with p as (select c, f, lag(c) over o as pc, lag(l) over o as pl from presence where d = jour and c <> all (peri) window o as (partition by u order by f, l, c, g)),
        x as (select pc as a, c as b, percentile_cont(0.5) within group (order by greatest(f - pl, 0)) / 60000.0 as gap
              from p where pc <> c and f - pl >= -600000 and f - pl <= 10800000 group by pc, c)
   update daily_switches_rollup s set gap_min = x.gap from x where s.d = jour and s.a = x.a and s.b = x.b;
@@ -2328,7 +2431,7 @@ begin
   select jour, y.c, y.g, y.uniq, y.msgs from y
   on conflict (d, c, g) do update set uniq = greatest(o.uniq, excluded.uniq), msgs = greatest(o.msgs, excluded.msgs);
   -- jeux diffusés sans un message : mesuré à zéro. Jeux sans relevé, si le temps d'antenne du jour est déjà calculé : de même.
-  update daily_games set uniq = 0, msgs = 0 where d = jour and uniq is null and g <> '?';
+  update daily_games set uniq = 0, msgs = 0 where d = jour and uniq is null and g <> '?' and c <> all (peri);
   if exists (select 1 from daily_games where d = jour and snaps is not null) and jour_entier('snaps', t0) then
     update daily_games set snaps = 0, vsum = 0, slots = 0 where d = jour and snaps is null;
   end if;
@@ -2372,6 +2475,7 @@ declare
   veille text := to_char(target_date - 1, 'YYYY-MM-DD');
   t0 bigint := (extract(epoch from (target_date::timestamp at time zone 'Europe/Paris'))*1000)::bigint;
   t0v bigint := (extract(epoch from ((target_date - 1)::timestamp at time zone 'Europe/Paris'))*1000)::bigint;
+  peri text[] := peripherie();
 begin
   if target_date >= (now() at time zone 'Europe/Paris')::date then return; end if;
   if not (jour_entier('presence', t0v) and jour_entier('presence', t0)) then return; end if;
@@ -2381,7 +2485,7 @@ begin
              from x group by c having bool_or(hier) and bool_or(ce_jour)     -- chaînes qui ont des présences les deux jours
              union all
              select '*', (count(*) filter (where hier))::int, (count(*) filter (where hier and ce_jour))::int
-             from (select u, bool_or(hier) as hier, bool_or(ce_jour) as ce_jour from x group by u) y
+             from (select u, bool_or(hier) as hier, bool_or(ce_jour) as ce_jour from x where c <> all (peri) group by u) y
              having count(*) filter (where hier) > 0)
   insert into daily_returns as o (d, c, base, back)
   select jour, z.c, z.base, z.back from z
@@ -2701,6 +2805,10 @@ revoke all on function purge_rare_words(int, int) from public, anon, authenticat
 revoke all on function purge_board_code_attempts(int) from public, anon, authenticated, service_role;
 revoke all on function add_channels(text, text[]) from public, authenticated;
 revoke all on function remove_channels(text, text[]) from public, authenticated;
+revoke all on function periphery_max() from public, anon, authenticated; -- appel interne ; service_role : pour le collecteur
+revoke all on function peripherie() from public, anon, authenticated;
+revoke all on function add_periphery_channels(text, text[]) from public, authenticated;
+revoke all on function set_channels_level(text, text[], text, boolean) from public, authenticated;
 revoke all on function run_daily_overlap_rollup(date) from public, anon, authenticated;
 revoke all on function backfill_daily_rollup(int) from public, anon, authenticated;
 grant execute on function ingest(jsonb) to service_role;
@@ -2742,6 +2850,10 @@ revoke all on raid_bilan from anon, authenticated;
 grant select on raid_bilan to anon, authenticated;
 grant execute on function add_channels(text, text[]) to anon, service_role;
 grant execute on function remove_channels(text, text[]) to anon, service_role;
+grant execute on function periphery_max() to service_role;
+grant execute on function peripherie() to service_role;
+grant execute on function add_periphery_channels(text, text[]) to anon, service_role;
+grant execute on function set_channels_level(text, text[], text, boolean) to anon, service_role;
 
 -- Droits explicites (Supabase en donne déjà par défaut ; on les resserre)
 revoke insert, update, delete on presence, minutes, snaps, events, words, vods, chan_meta, clips, ecoute, switches, collector_status, channels from anon, authenticated;

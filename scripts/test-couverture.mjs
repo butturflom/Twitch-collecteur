@@ -287,5 +287,51 @@ const niveau = (pct) => (pct >= SEUIL_COMPLETE ? 'complète' : pct >= SEUIL_PART
   await db.close()
 }
 
+// =====================================================================================================================================
+// Pauses voulues (26/12/2026, D26-11) : une chaîne hors ligne qu'on n'écoute pas exprès n'est pas une panne ; une vraie panne reste visible
+// =====================================================================================================================================
+{
+  const db = await nouvelleBase()
+  const jour = '2026-12-10', t0 = await ms(db, `${jour} 00:00:00`)
+  const envoyer = (p) => db.query(`select ingest($1::jsonb)`, [JSON.stringify(p)])
+  const pc = async (c) => (await lignes(db, `select listened_s, periods, paused_s from daily_coverage where d = $1 and c = $2`, [jour, c]))[0]
+  await envoyer({
+    batch: 'p1',
+    ecoute: [{ c: 'tourne', s: t0 + 18 * H, e: t0 + 22 * H }, { c: 'panne', s: t0 + 18 * H, e: t0 + 20 * H }, { c: 'chevauche', s: t0, e: t0 + 12 * H }, { c: 'temoin', s: t0, e: t0 + 6 * H }],
+    pauses: [
+      { c: 'tourne', s: t0 - 5 * H, e: t0 + 18 * H }, { c: 'tourne', s: t0 + 22 * H, e: t0 + 30 * H }, // hors ligne hors du live, déborde des deux côtés
+      { c: 'panne', s: t0, e: t0 + 18 * H },                                                          // collecteur arrêté de 20 h à minuit
+      { c: 'chevauche', s: t0 + 10 * H, e: t0 + 24 * H },                                             // 2 h de chevauchement avec l'écoute
+      { c: 'absente', s: t0, e: t0 + 24 * H }, { c: 'vide', s: t0, e: t0 },
+    ],
+  })
+  await envoyer({ batch: 'p2', pauses: [{ c: 'absente', s: t0, e: t0 + 2 * H }] }) // une fin plus courte ne raccourcit rien
+  await db.query(`select backfill_daily_coverage()`)
+  egal(await pc('tourne'), { listened_s: 4 * 3600, periods: 1, paused_s: 20 * 3600 }, 'live entièrement écouté : 4 h écoutées, 20 h de pause')
+  egal(await pc('panne'), { listened_s: 2 * 3600, periods: 1, paused_s: 18 * 3600 }, 'panne pendant le live : 4 h restent dues et manquantes')
+  egal(await pc('chevauche'), { listened_s: 12 * 3600, periods: 1, paused_s: 12 * 3600 }, 'le temps écouté gagne sur la pause')
+  egal(await pc('temoin'), { listened_s: 6 * 3600, periods: 1, paused_s: 0 }, 'sans pause : comme avant')
+  egal(await pc('absente'), { listened_s: 0, periods: 0, paused_s: 24 * 3600 }, 'en pause toute la journée : une ligne à 0 s')
+  egal(await pc('vide'), undefined, 'pause vide : aucune ligne')
+  egal((await lignes(db, `select backfill_daily_coverage() as n`))[0].n, 0, 'pauses : rattrapage rejoué, rien de réécrit')
+  // une pause arrivée après coup complète la ligne ; une purge ne la réduit pas
+  await envoyer({ batch: 'p3', pauses: [{ c: 'temoin', s: t0 + 6 * H, e: t0 + 24 * H }] })
+  await db.query(`select build_daily_coverage($1::date)`, [jour])
+  egal((await pc('temoin')).paused_s, 18 * 3600, 'pause arrivée en retard : ajoutée')
+  await db.query(`truncate ecoute_pause`)
+  await db.query(`select build_daily_coverage($1::date)`, [jour])
+  egal((await pc('temoin')).paused_s, 18 * 3600, 'pauses purgées : le résumé ne baisse pas')
+  // droits : table interne
+  for (const r of ['anon', 'authenticated']) for (const p of ['SELECT', 'INSERT', 'UPDATE', 'DELETE'])
+    egal((await lignes(db, `select has_table_privilege($1, 'ecoute_pause', $2) as v`, [r, p]))[0].v, false, `ecoute_pause, ${r} : pas de ${p}`)
+  egal((await lignes(db, `select relrowsecurity as v from pg_class where relname = 'ecoute_pause'`))[0].v, true, 'ecoute_pause : RLS activée')
+  // ménage : 60 jours, comme ecoute
+  const vieux = Date.now() - 61 * 24 * H
+  await db.query(`insert into ecoute_pause values ('x', $1, $1::bigint + 1000), ('y', $2, $2::bigint + 1000)`, [vieux, Date.now() - 24 * H])
+  await db.query(`select cleanup(7, 1, 3, 3, 20000)`)
+  egal((await lignes(db, `select c from ecoute_pause`)).map((x) => x.c), ['y'], 'cleanup : pauses de plus de 60 jours effacées')
+  await db.close()
+}
+
 console.log(`${total - echecs}/${total} vérifications réussies${echecs ? `, ${echecs} ÉCHEC(S)` : ''}`)
 process.exit(echecs ? 1 : 0)
