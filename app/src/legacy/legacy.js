@@ -521,25 +521,26 @@ function periodStart(){const d0=parisMidnight(Date.now()),back=n=>parisMidnight(
   return period==='today'?d0:period==='7d'?back(6):period==='30d'?back(29):period==='90d'?back(89):0}
 // Les tables n'ont pas la même durée de conservation : sans borne, « Tout » couvrait par exemple deux jours de viewers actifs et six
 // jours de messages sous un même titre. Début commun = le plus tardif des premiers relevés (présences, minutes, viewers).
-function commonStart(){
+function dataBounds(){
   let d='',m=Infinity,s=Infinity;
   for(const p of Object.values(DB.presence))if(!d||p.d<d)d=p.d;
   for(const x of Object.values(DB.minutes))if(x.t<m)m=x.t;
   for(const x of DB.snaps)if(x.t<s)s=x.t;
   const starts=[d?parisMidnight(Date.parse(d+'T12:00:00Z')):NaN,m,s].filter(isFinite);
-  return starts.length?Math.max(...starts):0;
+  return {first:d,minutes:m,snaps:s,common:starts.length?Math.max(...starts):0};
 }
+const commonStart=()=>dataBounds().common;
 const dataStart=()=>Math.max(periodStart(),commonStart());
 // Débuts par source (2.20.0). Les présences sont gardées moins longtemps que les minutes, les mots ou les raids : chaque bloc lit sa
 // propre fenêtre depuis le début demandé. Infinity : aucune ligne.
 const firstMin=()=>{let m=Infinity;for(const k in DB.minutes)if(DB.minutes[k].t<m)m=DB.minutes[k].t;return m};
 const firstSnap=()=>{let m=Infinity;for(const x of DB.snaps)if(x.t<m)m=x.t;return m};
 const laterOf=(...l)=>Math.max(...l.filter(isFinite));
-function Q(all){ // instantané filtré de la période ; all : tout le détail disponible (la Carte, qui n'a pas de période)
+function Q(all,bounds=dataBounds()){ // instantané filtré de la période ; all : tout le détail disponible (la Carte, qui n'a pas de période)
   // t0 : début commun du détail (tout ce qui compte des viewers) ; p0 : début demandé ; tM : minutes ; tS : minutes et viewers
   // « Ce navigateur » : pas de résumés ni de durées différentes à rattraper, tout reste sur la fenêtre t0
-  const t0=all?commonStart():dataStart(),d0=t0?dayKey(t0):'',p0=all||!isCloud()?t0:periodStart();
-  const tM=laterOf(p0,firstMin()),tS=laterOf(tM,firstSnap());
+  const t0=all?bounds.common:Math.max(periodStart(),bounds.common),d0=t0?dayKey(t0):'',p0=all||!isCloud()?t0:periodStart();
+  const tM=laterOf(p0,bounds.minutes),tS=laterOf(tM,bounds.snaps);
   const pres=Object.values(DB.presence).filter(p=>p.d>=d0);
   const all_=Object.values(DB.minutes);
   for(const c in curMin){const cm=curMin[c];if(cm)all_.push(minuteRec(c,cm))}
@@ -569,7 +570,7 @@ function rollFirst(){
   const h=rollHead;
   if(!h.day&&!h.busy&&(!h.at||Date.now()-h.at>=ROLL_RETRY)){h.busy=true;
     sbReq('daily_streamer_rollup?select=d&order=d.asc&limit=1').then(r=>{h.day=r&&r.length?r[0].d:''},()=>{})
-      .then(()=>{h.busy=false;h.at=Date.now();if(h.day&&cloud.gen===gen)autoRender()})}
+      .then(()=>{h.busy=false;h.at=Date.now();if(cloud.gen===gen)scheduleSummaryRender()})}
   return h.day}
 async function readRoll(span,chans,today){
   const n=span===366?366:span-1;
@@ -596,15 +597,16 @@ async function readRoll(span,chans,today){
 // La lecture de la période affichée, gardée par connexion, jour, période et chaînes jusqu'au lendemain. Relue toutes les 10 min tant
 // qu'une lecture a échoué, ou que la veille n'est pas complète et qu'il n'est pas 8 h (les jobs de nuit sont alors tous passés, été
 // comme hiver ; sumRead relit à la même heure).
-function rollData(){
+function rollData(){return rollEntry()?.data??null}
+function rollEntry(){
   const span=ROLL_SPAN[period];if(!span||!isCloud()||!cfg.chans.length)return null;
   const gen=cloud.gen,today=dayKey(Date.now()),scope=gen+'|'+today,chans=[...cfg.chans].sort(),key=period+'|'+chans.join();
   if(rollCache.scope!==scope)rollCache={scope,m:{}};
   const e=rollCache.m[key]||(rollCache.m[key]={at:0,data:null,busy:false});
   if(!e.busy&&(!e.at||((!e.data||e.data.failed||(e.data.late&&e.at<parisMidnight(Date.now())+8*HOUR))&&Date.now()-e.at>=ROLL_RETRY))){e.busy=true;
     readRoll(span,chans,today).then(d=>{const o=e.data;if(d)e.data=o?{...d,uniq:d.uniq||o.uniq,net:d.net||o.net}:d},()=>{}) // une relecture ne perd rien
-      .then(()=>{e.busy=false;e.at=Date.now();if(e.data&&cloud.gen===gen)autoRender()})}
-  return e.data}
+      .then(()=>{e.busy=false;e.at=Date.now();if(cloud.gen===gen)scheduleSummaryRender()})}
+  return e}
 // La part du détail depuis « from » (minuit), par chaîne : aujourd'hui, et hier tant qu'il n'est pas résumé. Mêmes définitions que
 // les résumés (build_daily_participation, schema.sql).
 function detailParts(from,to=Infinity){
@@ -697,20 +699,28 @@ function dayRows(){
 // Une lecture gardée par chemin, jusqu'au lendemain : { rows } (null tant qu'elle n'est pas arrivée). Un échec est retenté après
 // 10 min ; tout est relu une fois passé 8 h, quand les résumés de la nuit sont écrits, sans rien vider en attendant.
 let sumCache={scope:'',m:new Map()};
+// Plusieurs lectures finissent souvent ensemble. Le rendu relit toujours la période active.
+let summaryTimer=null;
+function scheduleSummaryRender(){
+  if(summaryTimer!==null)return;
+  summaryTimer=setTimeout(()=>{summaryTimer=null;autoRender()},60)}
+
 function sumRead(path,read=()=>allRows(path)){
   const now=Date.now(),gen=cloud.gen,scope=gen+'|'+dayKey(now),phase=hourOf(now)<8?'nuit':'jour';
   if(sumCache.scope!==scope)sumCache={scope,m:new Map()};
   const M=sumCache.m;let e=M.get(path);
   if(!e){if(M.size>=120)M.delete(M.keys().next().value);M.set(path,e={at:0,phase:'',rows:null,failed:false,busy:false})}
   if(!e.busy&&(!e.at||(e.failed?now-e.at>=ROLL_RETRY:e.phase!==phase))){e.busy=true;
-    read().then(x=>{e.rows=x;e.failed=false},()=>{e.failed=true}).then(()=>{e.busy=false;e.at=Date.now();e.phase=phase;if(cloud.gen===gen)autoRender()})}
+    read().then(x=>{e.rows=x;e.failed=false},()=>{e.failed=true}).then(()=>{e.busy=false;e.at=Date.now();e.phase=phase;if(cloud.gen===gen)scheduleSummaryRender()})}
   return e}
 // Journées terminées demandées par la période : 6, 29, 89, ou 366 au plus.
 const spanDays=()=>ROLL_SPAN[period]===366?366:ROLL_SPAN[period]-1;
 // Première journée d'une table de résumés (« » : pas encore lue, ou table vide). filter : « &c=eq.*2 », « &top10_msgs=not.is.null »…
+function firstEntry(table,filter=''){
+  return sumRead('first|'+table+filter,()=>sbReq(`${table}?select=d${filter}&order=d.asc&limit=1`))}
 function sumFirst(table,filter=''){
   if(!isCloud())return '';
-  const e=sumRead('first|'+table+filter,()=>sbReq(`${table}?select=d${filter}&order=d.asc&limit=1`));
+  const e=firstEntry(table,filter);
   return e.rows&&e.rows.length?e.rows[0].d:''}
 // Les lignes d'une table de résumés sur les journées terminées de la période ; null : « Aujourd'hui », mode « Ce navigateur », lecture
 // en cours ou en échec. filter : filtre PostgREST en plus ; order : sans doublon possible (allRows avance par pages) ; since : filtre
@@ -718,10 +728,12 @@ function sumFirst(table,filter=''){
 //   rows  : lignes, sans aujourd'hui            days  : journées à prendre dans le détail, de la plus ancienne à aujourd'hui (la veille
 //   from  : minuit de la première de ces journées        y est tant que la nuit ne l'a pas résumée)
 //   first : première journée de la table        label : « » si la période est couverte, sinon « depuis le 24 déc. »
+function rowsEntry(table,cols,filter,order,today){
+  return sumRead(`${table}?select=${cols}&d=gte.${dayBefore(today,spanDays())}&d=lt.${today}${filter}&order=${order}`)}
 function sumRows(table,cols,{filter='',order='d.asc,c.asc',since=''}={}){
   if(!isCloud()||period==='today')return null;
   const now=Date.now(),today=dayKey(now),y=dayKey(yesterdayStart(now));
-  const first=sumFirst(table,since),e=sumRead(`${table}?select=${cols}&d=gte.${dayBefore(today,spanDays())}&d=lt.${today}${filter}&order=${order}`);
+  const first=sumFirst(table,since),e=rowsEntry(table,cols,filter,order,today);
   if(!e.rows)return null;
   const days=e.rows.some(r=>r.d===y)?[today]:[y,today];
   return {rows:e.rows,days,from:days.length>1?yesterdayStart(now):parisMidnight(now),first,label:sinceLabel(first)}}
@@ -736,8 +748,9 @@ function sinceLabel(first){
 const colFirst=(rows,col)=>rows.reduce((a,r)=>r[col]!=null&&(!a||r.d<a)?r.d:a,'');
 // Journées à prendre dans le détail à la suite d'une lecture (to : sa dernière journée) : aujourd'hui, et hier tant que la nuit ne l'a pas résumé.
 const lastDays=R=>{const now=Date.now(),y=dayKey(yesterdayStart(now));return R&&R.to!==y?[y,dayKey(now)]:[dayKey(now)]};
-const rpcSum=name=>{const today=dayKey(Date.now()),d0=dayBefore(today,spanDays()),d1=dayBefore(today,1);
-  return sumRead(`rpc/${name}|${d0}|${d1}`,()=>sbReq('rpc/'+name,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({d0,d1})})).rows};
+const rpcSum=name=>rpcEntry(name).rows;
+const rpcEntry=name=>{const today=dayKey(Date.now()),d0=dayBefore(today,spanDays()),d1=dayBefore(today,1);
+  return sumRead(`rpc/${name}|${d0}|${d1}`,()=>sbReq('rpc/'+name,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({d0,d1})}))};
 /* Deux chaînes ensemble sur la période : sommes des journées (une même personne vue deux jours compte deux fois), journées terminées par
    la base (period_pairs, period_flows), aujourd'hui par le détail. null : lecture en cours ou en échec, le bloc garde le détail.
    Pour une part, diviser par la même somme de journées : pairDays().act (viewers actifs de la chaîne, jour par jour).
@@ -777,16 +790,18 @@ function flowDays(){
 // Personnes distinctes sur les journées terminées de la période, par esquisse (period_reach, ± 2,3 %) : chaînes, « * » (toutes), « *2 »
 // (deux chats ou plus le même jour), « *> » (ont changé de stream), « *3 » (3 fois ou plus), « #jeu ». since : première journée à prendre,
 // pour comparer deux esquisses sur les mêmes journées. null : pas (encore) lu ; days : journées réellement prises.
+function reachDays(since){
+  const today=dayKey(Date.now());return since?Math.max(1,Math.min(spanDays(),Math.round((noonOf(today)-noonOf(since))/DAY))):spanDays()}
 function sumReach(keys,since=''){
   if(!isCloud()||period==='today'||!keys.length)return null;
-  const today=dayKey(Date.now()),n=since?Math.max(1,Math.min(spanDays(),Math.round((noonOf(today)-noonOf(since))/DAY))):spanDays();
-  const e=sumRead('reach|'+n+'|'+keys.join('\n'),async()=>{
+  return reachEntry(keys,reachDays(since)).rows}
+function reachEntry(keys,n){
+  return sumRead('reach|'+n+'|'+keys.join('\n'),async()=>{
     const lots=[],out={n:new Map(),net:0,days:0,from:'',to:''};for(let i=0;i<keys.length;i+=REACH_LOT)lots.push(keys.slice(i,i+REACH_LOT));
     let next=0;const worker=async()=>{while(next<lots.length){const p=await periodReach(lots[next++],n);if(!p)throw new Error('period_reach absente');
       for(const x of p.chans)out.n.set(x.c,x.n);if(lots.length===1)out.net=p.net; // réunion : seulement si toutes les clés tiennent dans une demande
       if(p.days>out.days)out.days=p.days;if(p.from&&(!out.from||p.from<out.from))out.from=p.from;if(p.to&&p.to>out.to)out.to=p.to}};
-    await Promise.all([worker(),worker()]);return out});
-  return e.rows}
+    await Promise.all([worker(),worker()]);return out})}
 /* Axe des courbes et des barres au pas de la période (lib/periodes.ts, PAS_DE). first : première journée connue. Sur 7 jours, toujours les
    sept journées ; au-delà, l'axe commence à la première journée connue. at : rang de la tranche d'un instant (heures seulement). */
 function stepAxis(first){
@@ -3237,7 +3252,28 @@ const ovKeep=(v,f)=>f==='multi'?v.chans.size>=2:f==='move'?v.moves>=1:f==='often
 // Onglet « Audiences » : l'ancien code calcule, React affiche (événements « legacy:overlap » et « legacy:flows », voir
 // app/src/legacy/bridge.ts). Le filtre de viewers ne s'applique qu'à « En commun » ; il passe par setOverlapFilter() (gardé dans ce navigateur).
 function setOverlapFilter(f){cfg.ovFilter=f;saveCfg();render()}
-function renderAudiences(q){$('t-audiences').innerHTML='';renderOverlap(q);renderFlows(q)}
+const SPREAD_COLS='d,actives,one,two,more,single,talk3,talk3one,movers,often';
+const MOVE_FILTER='&c=eq.'+encodeURIComponent('*>'),MOVE_KEYS=['*','*>','*3'];
+// Lancer les lectures avant de parcourir la copie locale. Ne jamais présenter le détail
+// des dernières heures à la place des résumés d'une période encore en chargement.
+function audienceState(){
+  if(period==='today'||!isCloud()||!cfg.chans.length)return 'ready';
+  const roll=rollEntry(),spread=rowsEntry('daily_spread',SPREAD_COLS,'','d.asc',dayKey(Date.now()));
+  const first=firstEntry('daily_hll',MOVE_FILTER);
+  const reads=[spread,firstEntry('daily_spread'),first,rpcEntry('period_pairs'),rpcEntry('period_flows')];
+  if(first.rows?.length)reads.push(reachEntry(MOVE_KEYS,reachDays(first.rows[0].d)));
+  if(period==='30d')reads.push(weeksEntry());
+  if(period==='90d'||period==='all')reads.push(raidsEntry());
+  if(roll?.busy||rollHead.busy||reads.some(e=>e.busy))return 'loading';
+  if(!roll?.data||reads.some(e=>e.failed))return 'error';
+  return spread.rows?.length?'ready':'empty'}
+function renderAudiences(q){
+  $('t-audiences').innerHTML='';
+  const daily=isCloud()&&period!=='today'?dayRows():null;
+  const {V}=moversOf(q.pres,q.sw);
+  renderOverlap(q,V,daily);renderFlows(q,{V,daily});
+  window.dispatchEvent(new CustomEvent('legacy:audienceState',{detail:'ready'}))}
+
 const AUD_PAIRS=7,AUD_MATRIX=7,AUD_MIN_ROW=20; // paires montrées, côté de la matrice, actifs minimum pour une part « ont changé »
 // Répartition des viewers actifs selon le nombre de chaînes où ils écrivent, sans le filtre. msgs : messages de chacun sur la période
 // (somme de presence.n), pour la part « un seul message » et la part parmi ceux qui ont écrit au moins 3 messages.
@@ -3257,9 +3293,9 @@ const OV_KEY={all:['n','uniq'],multi:['multi','multi'],move:['move','movers'],of
 const OV_NOTE_JOUR={multi:'écrivent sur au moins 2 chaînes suivies le même jour',move:'ont changé de stream dans la journée',often:`ont changé de stream ${OV_OFTEN} fois ou plus le même jour`};
 const OV_TIPS_JOUR={all:'Ont écrit au moins un message',multi:'Ont écrit sur au moins 2 chaînes suivies le même jour',
   move:'Ont changé de stream au moins une fois dans la journée (message suivant chez une autre chaîne, moins de 3 h après)',often:`Ont changé de stream ${OV_OFTEN} fois ou plus dans la journée`};
-function overlapPairs(f){
+function overlapPairs(f,R){
   if(!isCloud()||period==='today')return null;
-  const P=pairDays(),R=dayRows();if(!P||!P.first||!R.full)return null;
+  const P=pairDays();if(!P||!P.first||!R.full)return null;
   const S=new Set(shown()),today=dayKey(Date.now()),[nk,ak]=OV_KEY[f]||OV_KEY.all;
   // journées terminées de la moyenne ; avec un filtre, seulement celles où les passages sont connus
   const done=new Set();for(const r of R.rows)if(r.d<today&&S.has(r.c)&&(f==='all'||(r.movers!=null&&P.moveFirst&&r.d>=P.moveFirst)))done.add(r.d);
@@ -3276,7 +3312,7 @@ function overlapPairs(f){
 // La répartition (1 chaîne, 2, plus) des viewers actifs de chaque journée. spread : totaux des journées terminées (les parts) ;
 // spreadJours, counts : en moyenne par journée terminée ; share : part de chaque filtre, sur les journées qui le mesurent.
 function overlapSpread(){
-  const R=sumRows('daily_spread','d,actives,one,two,more,single,talk3,talk3one,movers,often',{order:'d.asc'});
+  const R=sumRows('daily_spread',SPREAD_COLS,{order:'d.asc'});
   if(!R||!R.rows.length)return null;
   const today=dayKey(Date.now()),rows=R.rows.filter(r=>r.d<today&&!R.days.includes(r.d));
   // Compléter la veille si le résumé manque encore, sans ajouter la journée en cours.
@@ -3290,8 +3326,20 @@ function overlapSpread(){
     counts:{all:moy(rows,'actives'),multi:moy(rows,'two')+moy(rows,'more'),move:mvA?moy(mv,'movers'):null,often:mvA?moy(mv,'often'):null},
     share:{multi:(tot.two+tot.more)/tot.actives,move:mvA?somme(mv,'movers')/mvA:null,often:mvA?somme(mv,'often')/mvA:null}}}
 // « En commun ». Paires : les AUD_PAIRS qui se ressemblent le plus (pairsOf), puis rangées sur le pourcentage affiché.
-function renderOverlap(q){
-  const f=cfg.ovFilter||'all',{V}=moversOf(q.pres,q.sw),vs=[...V.values()],N=vs.length;
+function renderOverlap(q,V,daily){
+  const f=cfg.ovFilter||'all',L=overlapPairs(f,daily),E=overlapSpread();
+  const ctx={raids:raidTickerData(q),since:q.t0?dayKey(q.t0):''};
+  if(L){
+    const {since,...paires}=L;
+    const detail={...paires,ctx:{...ctx,since},filter:f,
+      spread:E?.spread??spreadOf(q.pres,V),spreadJours:E?.spreadJours,
+      filters:OV_FILTERS.map(([key,label])=>({key,label,tip:OV_TIPS_JOUR[key],count:E?E.counts[key]:null})),
+      filterNote:f==='all'?null:{count:E?E.counts[f]:null,desc:OV_NOTE_JOUR[f],share:E?E.share[f]:null,total:E?E.counts.all:null},
+      filtersLabel:E?E.spreadJours.label:''};
+    window.dispatchEvent(new CustomEvent('legacy:overlap',{detail}));
+    return
+  }
+  const vs=[...V.values()],N=vs.length;
   const cnt={all:N,multi:0,move:0,often:0};for(const v of vs)for(const k of ['multi','move','often'])if(ovKeep(v,k))cnt[k]++;
   const pres=f==='all'?q.pres:q.pres.filter(p=>ovKeep(V.get(p.u),f));
   const by=usersBy(pres,p=>p.c),keys=shown().filter(c=>by.get(c)&&by.get(c).size);
@@ -3302,15 +3350,8 @@ function renderOverlap(q){
     filter:f,filters:OV_FILTERS.map(([k,l])=>({key:k,label:l,tip:OV_TIPS[k],count:cnt[k]})),
     filterNote:f!=='all'?{count:cnt[f],desc:OV_NOTE[f],share:cnt[f]/(N||1),total:N}:null,
     spread:spreadOf(q.pres,V),matrix:matrixData(top,by,true),chans:keys.length,pairs,
-    // ce que la page lit en plus : bandeau des raids de la période et première journée montrée (chat partagé probable)
-    ctx:{raids:raidTickerData(q),since:q.t0?dayKey(q.t0):''}};
-  const L=overlapPairs(f),E=overlapSpread();
+    ctx};
   if(E){detail.spread=E.spread;detail.spreadJours=E.spreadJours}
-  // paires et grille des résumés : les compteurs et la note doivent compter de la même façon, sinon aucun chiffre
-  if(L){const{since,...paires}=L;Object.assign(detail,paires);detail.ctx.since=since;
-    detail.filters=detail.filters.map(x=>({...x,tip:OV_TIPS_JOUR[x.key],count:E?E.counts[x.key]:null}));
-    detail.filterNote=f==='all'?null:{count:E?E.counts[f]:null,desc:OV_NOTE_JOUR[f],share:E?E.share[f]:null,total:E?E.counts.all:null};
-    detail.filtersLabel=E?E.spreadJours.label:''}
   window.dispatchEvent(new CustomEvent('legacy:overlap',{detail}));
 }
 const OV_TIPS={all:'Ont écrit au moins un message sur la période',multi:'Ont écrit sur au moins 2 chaînes suivies',
@@ -3318,17 +3359,19 @@ const OV_TIPS={all:'Ont écrit au moins un message sur la période',multi:'Ont �
 
 // Raids de 90 jours et de « Tout » : la copie du navigateur n'en garde que 60 jours, les plus anciens se lisent dans raid_events (gardés
 // à vie). null : période plus courte, pas de base ou lecture pas (encore) arrivée : les raids de la copie, avec leur étiquette.
+function raidsEntry(cut=parisMidnight(Date.now()-58*DAY)){
+  return sumRead(`raid_events?select=ts,from_channel,to_channel,viewers&ts=gte.${periodStart()}&ts=lt.${cut}&order=ts.asc,id.asc`)}
 function periodRaids(q){
   if(!isCloud()||(period!=='90d'&&period!=='all'))return null;
-  const cut=parisMidnight(Date.now()-58*DAY),e=sumRead(`raid_events?select=ts,from_channel,to_channel,viewers&ts=gte.${periodStart()}&ts=lt.${cut}&order=ts.asc,id.asc`);
+  const cut=parisMidnight(Date.now()-58*DAY),e=raidsEntry(cut);
   if(!e.rows)return null;
   const S=new Set(shown());
   return distinctRaids(e.rows).filter(r=>S.has(r.to)).map(r=>({t:r.ts,c:r.to,from:r.from,n:r.viewers})).concat(q.raids.filter(x=>x.t>=cut))}
 // Trajets et tableau chaîne par chaîne sur 7 jours et plus (2.21.0) : journées terminées des résumés et jour en cours (flowDays, dayRows).
 // Des sommes de journées : une même personne revenue un autre jour compte à nouveau. null : « Aujourd'hui » ou résumés pas lus (détail).
-function flowsDays(raids){
+function flowsDays(raids,R){
   if(!isCloud()||period==='today')return null;
-  const F=flowDays(),R=dayRows();if(!F||!F.first||!R.full)return null;
+  const F=flowDays();if(!F||!F.first||!R.full)return null;
   const S=new Set(shown()),today=dayKey(Date.now()),raided=new Set(raids.map(r=>`${String(r.from||'').toLowerCase()}|${r.c}`));
   const bal=new Map(),of=c=>{let o=bal.get(c);if(!o)bal.set(c,o={in:0,out:0});return o};
   for(const f of F.flows){of(f.a).out+=f.n;of(f.b).in+=f.n}
@@ -3348,11 +3391,14 @@ function flowsDays(raids){
 // « Ont changé de stream » et « Changent souvent » : des personnes différentes sur la période, journées terminées (esquisses de
 // period_reach, ± 2,3 %), toutes sur les mêmes journées (celles où les passages sont connus). null : « Aujourd'hui » ou pas lu.
 function flowsUniques(){
-  const first=sumFirst('daily_hll','&c=eq.'+encodeURIComponent('*>'));if(!first)return null;
-  const U=sumReach(['*','*>','*3'],first);if(!U||!U.n.get('*')||!U.n.has('*>'))return null;
+  const first=sumFirst('daily_hll',MOVE_FILTER);if(!first)return null;
+  const U=sumReach(MOVE_KEYS,first);if(!U||!U.n.get('*')||!U.n.has('*>'))return null;
   return {actives:U.n.get('*'),move:U.n.get('*>'),often:U.n.get('*3')||0,uniques:{label:sinceLabel(U.from)}}}
 // « Qui va où ». Sert aussi au rapport général et au CSV (lib/export-utils.ts).
-function renderFlows(q){
+function renderFlows(q,shared){
+  // Le rapport appelle aussi renderFlows directement, sans les calculs partagés de la page.
+  const V=shared?.V??moversOf(q.pres,q.sw).V;
+  const daily=shared?.daily??(isCloud()&&period!=='today'?dayRows():null);
   const {flows}=flowsOf(q.pres,q.sw);
   const bal=new Map();for(const f of flows){bal.set(f.a,(bal.get(f.a)||{in:0,out:0}));bal.set(f.b,(bal.get(f.b)||{in:0,out:0}));bal.get(f.a).out+=f.n;bal.get(f.b).in+=f.n}
   const older=periodRaids(q),raids=[...(older||q.raids)].sort((a,b)=>b.t-a.t);
@@ -3362,7 +3408,7 @@ function renderFlows(q){
   // le signe « raid » d'un trajet reste borné à la fenêtre des trajets (q.events), pas aux 60 jours des raids
   const raidPairs=new Set(q.events.filter(e=>e.type==='raid').map(r=>`${String(r.from||'').toLowerCase()}|${r.c}`));
   // viewers actifs qui changent de stream
-  const {V}=moversOf(q.pres,q.sw),mv=[...V.values()].filter(v=>v.moves>=1);
+  const mv=[...V.values()].filter(v=>v.moves>=1);
   // depuis quand les changements sont comptés exactement (premier jour présent dans la table switches)
   const swDays=Object.values(DB.switches||{}).map(s=>s.d),swStart=swDays.length?swDays.reduce((a,b)=>a<b?a:b):'';
   // chaîne par chaîne : part de ses viewers actifs qui ont changé de stream, arrivées et départs (personnes distinctes, une fois par trajet)
@@ -3385,7 +3431,7 @@ function renderFlows(q){
     flows:flows.slice(0,20).map(f=>({a:who(f.a),b:who(f.b),n:f.n,gap:f.gaps.length?dur(median(f.gaps)):'',raid:raidPairs.has(`${f.a}|${f.b}`)})),
     rows,top,today:flowsToday(),
     raids:raids.slice(0,50).map(r=>({when:when(r.t),from:r.from?{...who(String(r.from).toLowerCase()),name:String(r.from)}:null,to:who(r.c),n:r.n||0}))};
-  Object.assign(detail,flowsDays(raids),flowsUniques());
+  Object.assign(detail,flowsDays(raids,daily),flowsUniques());
   detail.carte=flowsCarte(detail);
   if(older)detail.raidsDepuis='';
   // Sur 7 jours seulement : passages des journées passées (chantier C1), champ « byDay » ajouté à l'événement. La page reçoit d'abord, sans
@@ -3433,13 +3479,16 @@ function flowsHier(){
      90 jours et Tout : une seule carte, le condensé des trajets les plus empruntés (F.flows : personnes de chaque journée, additionnées).
    Sommes de period_flows : tous les trajets de chaque journée, pas seulement ses 12 premiers. undefined : « Aujourd'hui », 7 jours ou mode
    « Ce navigateur » ; null : lecture en cours ou en échec. */
+function weeksEntry(today=dayKey(Date.now()),T=window.periodes.quatreSemaines(today)){
+  const y=dayBefore(today,1);
+  return sumRead('semaines|period_flows|'+T[0].de+'|'+y,()=>Promise.all(T.map(t=>sbReq('rpc/period_flows',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({d0:t.de,d1:t.a<y?t.a:y})}))))}
 function flowsCarte(F){
   if(!isCloud()||period==='today'||period==='7d')return undefined;
   // base neuve : lue, mais sans journée résumée
   if(period!=='30d'&&!F.jours){const R=rpcSum('period_flows');return R&&!R.days?{pas:'periode',etapes:[]}:null}
   if(period!=='30d')return {pas:'periode',etapes:[{d:F.jours.dates,nom:'condensé '+F.jours.dates,routes:F.flows.slice(0,12).map(({a,b,n,raid})=>({a,b,n,raid}))}]};
   const today=dayKey(Date.now()),y=dayBefore(today,1),T=window.periodes.quatreSemaines(today),S=new Set(shown());
-  const e=sumRead('semaines|period_flows|'+T[0].de+'|'+y,()=>Promise.all(T.map(t=>sbReq('rpc/period_flows',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({d0:t.de,d1:t.a<y?t.a:y})}))));
+  const e=weeksEntry(today,T);
   if(!e.rows)return null;
   return {pas:'semaine',etapes:T.flatMap((t,i)=>{
     const R=e.rows[i],M=new Map(),add=(a,b,n,raid)=>{const k=a+'|'+b,o=M.get(k);if(o){o.n+=n;o.raid=o.raid||raid}else M.set(k,{a,b,n,raid})};let j=R.days;
@@ -3530,9 +3579,8 @@ function statusOf(){
 // certains blocs de la Vue d'ensemble lisent les résumés quotidiens et remontent plus loin que cette plage ; React le dit sous le titre.
 // Envoyée à React à chaque rendu.
 const PERIOD_LBL={all:'Tout',today:'Aujourd\'hui','7d':'7 jours','30d':'30 jours','90d':'90 jours'};
-function periodInfo(){
-  const today=dayKey(Date.now()),t0=dataStart();let first='';
-  for(const k in DB.presence){const d=DB.presence[k].d;if(d&&(!first||d<first))first=d}
+function periodInfo(bounds=dataBounds()){
+  const today=dayKey(Date.now()),t0=Math.max(periodStart(),bounds.common),first=bounds.first;
   const dm=d=>new Date(d+'T12:00:00').toLocaleDateString('fr-FR',{day:'numeric',month:'short'}),from0=t0?dayKey(t0):'';
   let range;
   if(!first)range='Pas encore de relevé';
@@ -3547,27 +3595,38 @@ function periodInfo(){
     const from=Math.max(p,firstRoll)||(first?noon(first):0);
     if(from){days=Math.round((Date.parse(today)-Date.parse(dayKey(from)))/DAY)+1;asked=days<=1?`Aujourd'hui, ${dm(today)}`:`Du ${dm(dayKey(from))} au ${dm(today)} (${days} jours)`}
     {
-      const P=window.periodes,d0=parisMidnight(Date.now()),mStart=firstMin(),sStart=firstSnap();
+      const P=window.periodes,d0=parisMidnight(Date.now()),mStart=bounds.minutes,sStart=bounds.snaps;
       const base={asked:p,firstRoll,today:d0,yesterday:yesterdayStart(Date.now()),label:t=>dm(dayKey(t))};
       const lbl=start=>P.sourceLabel({...base,start:isFinite(start)?start:0});
       let w='';for(const k in DB.words){const d=DB.words[k].d;if(!w||d<w)w=d}
-      detail.pres=lbl(commonStart());detail.mins=lbl(mStart);detail.snaps=lbl(laterOf(mStart,sStart));
+      detail.pres=lbl(bounds.common);detail.mins=lbl(mStart);detail.snaps=lbl(laterOf(mStart,sStart));
       detail.textes=P.horizonLabel(p,firstRoll,noon(dayBefore(today,29)),30)||lbl(w?noon(w):0);
       detail.raids=P.horizonLabel(p,firstRoll,Date.now()-60*DAY,60);
     }
   }
   return {key:period,label:PERIOD_LBL[period]||'',range,asked,days,detail,rollups:period!=='today'&&isCloud(),show:tab!=='settings'&&tab!=='map'}}
 function render(){
+  if(summaryTimer!==null){clearTimeout(summaryTimer);summaryTimer=null}
+  // Sur Audiences, les réponses intermédiaires ne déclenchent aucun calcul lourd.
+  document.querySelectorAll('#period button').forEach(b=>b.setAttribute('aria-pressed',String(b.classList.contains('on'))));
+  if(tab==='audiences'){
+    if(isCloud()&&period!=='today')rollFirst();
+    const state=audienceState();
+    if(state!=='ready'){
+      window.dispatchEvent(new CustomEvent('legacy:audienceState',{detail:state}));
+      return
+    }
+  }
   loadAvatars();
   pushStatus();
   // Émettre l'onglet actuel au premier rendu pour que React puisse l'obtenir
   if(!window.__tabBroadcasted){window.dispatchEvent(new CustomEvent('legacy:tab',{detail:tab}));window.__tabBroadcasted=true}
-  document.querySelectorAll('#period button').forEach(b=>b.setAttribute('aria-pressed',String(b.classList.contains('on')))); // le bouton de la période choisie est annoncé comme enfoncé
-  window.dispatchEvent(new CustomEvent('legacy:period',{detail:periodInfo()}));
+  const bounds=dataBounds();
+  window.dispatchEvent(new CustomEvent('legacy:period',{detail:periodInfo(bounds)}));
   if(cfg.mode==='cloud'){const s=cloud.status;$('dot').className='dot'+(isCloud()&&collectorOnline()&&!cloud.err?' on':isCloud()&&(cloud.err||(s&&s.last_seen))?' err':'')}
   else $('dot').className='dot'+(running&&ws&&ws.readyState===1?' on':apiState&&apiState!=='ok'&&running?' err':'');
   if(tab==='settings'){renderSettings();return}
-  const q=Q(tab==='map');
+  const q=Q(tab==='map',bounds);
   if(tab==='overview'||tab==='channel')q.roll=rollView();
   // Anneau des planètes (lib/planet.ts) : les 3 chaînes qui ont le plus de viewers actifs dans la vue en cours ; sans anneau
   // quand il y a 3 chaînes ou moins (toutes en auraient un, il ne distinguerait plus rien). Calculé avant l'événement de l'onglet.
