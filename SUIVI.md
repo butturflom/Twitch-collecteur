@@ -1,6 +1,6 @@
 # Suivi du projet Overlap
 
-État au **27/12/2026** (§0 réécrit court le 20/12, raccourci le 26/12 ; les textes complets sont archivés). Ce fichier est la référence de suivi : la mémoire de Claude y renvoie. À mettre à jour après chaque chantier, fusion de PR ou décision. Préciser ce qui a changé, les vérifications faites, ce qui reste à confirmer et la prochaine étape. Distinguer la version du dépôt de celle observée sur le PC.
+État au **28/12/2026** (§0 réécrit court le 20/12, raccourci le 26/12 ; les textes complets sont archivés). Ce fichier est la référence de suivi : la mémoire de Claude y renvoie. À mettre à jour après chaque chantier, fusion de PR ou décision. Préciser ce qui a changé, les vérifications faites, ce qui reste à confirmer et la prochaine étape. Distinguer la version du dépôt de celle observée sur le PC.
 
 
 ## Décision du 17/12/2026 — « Playful Intelligence » remplace progressivement « Deep Space »
@@ -18,9 +18,9 @@
 
 La décision du 30/11 (Y2K DREAMSCAPE) et `PLAN-REFONTE-V2.md` sont remplacés (§5). Les fonctionnalités, la collecte, Supabase, les calculs et les modèles de données restent préservés ; aucun changement de données pour des raisons esthétiques.
 
-## 0. Pour reprendre (mis à jour le 27/12)
+## 0. Pour reprendre (mis à jour le 28/12)
 
-### ▶ Reprise (état au 27/12)
+### ▶ Reprise (état au 28/12)
 
 Version courte, à lire avec `grep`. Le §0 complet tel qu'il était le 20/12 (relevés chiffrés, PR, détail de chaque chantier) est dans `archives/suivi-historique.md`, section « §0 au 20/12/2026, avant le ménage du contexte » : rien n'y a été retiré.
 
@@ -39,6 +39,8 @@ Version courte, à lire avec `grep`. Le §0 complet tel qu'il était le 20/12 (r
 
 - **Contrôle du 27/12 à 19 h 36 UTC** — Collecteur 1.6.20 actif, 100/100 chaînes à jour. Depuis le 25 à minuit (Paris), seule interruption générale observée dans ecoute ≈ 7 s le 26 à 1 h 24. Le 26, 20 chaînes remplacées expliquent les 120 lignes de couverture. Les 100 chaînes actuelles dépassent 95 % chacune. Le 27 reste partiel. Prochain contrôle après clôture du 27, avant réévaluation S4.
 - **Trous de collecte** (audit du 25/12) : 26/11 (52 % écoutés), 09/12 (73 %), puis du 16 au 24/12 (19 à 71 % par jour, environ 95 h manquées sur 197). Cause probable, non prouvée : PC éteint ou en veille. Les comparaisons entre jours en sont faussées ; le rejugement S4 doit écarter ces journées.
+
+**Validation GitHub de la 2.24.3 (28/12, Paris)** — PR #306 fusionnée (7755bb5), fichier du PC reconstruit à l’identique. Deux hypothèses horaires des tests SQL corrigées après la fusion. Les deux versions de period_reach sont comparées au même instant. Le test de volume vérifie les dates exactes des présences selon la rétention UTC et les six dates des moments forts. Aucun changement de calcul, de schéma ni de données en production.
 
 **Diagnostic words du 27/12 (23 h 35–23 h 40, Paris) — cause exacte ouverte**
 - Les deux HTTP 500 précédents concernaient la lecture REST. Le corps d’erreur n’a pas été conservé. Pas de nouvel échec reproduit dans Chrome ni lors des lectures directes. Pas de consultation des journaux Supabase. Hypothèse principale à confirmer : dépassement du délai SQL de 3 s du rôle anon lors de la sérialisation des gros lots. Deux réponses de 1 000 lignes proches de 8 Mo chacune, contre 61 ko pour 1 000 lignes sans les dictionnaires. Les temps côté client incluent le réseau et ne prouvent pas un dépassement SQL.

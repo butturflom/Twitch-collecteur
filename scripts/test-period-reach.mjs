@@ -90,8 +90,11 @@ const normaliser = (j) => ({ ...j, chans: [...j.chans].sort((a, b) => b.n - a.n 
 
 let total = 0, exacts = 0, egalites = 0, ecarts = 0
 async function comparer(db, chans, days, libelle) {
-  const q = (f) => db.query(`select ${f}($1::text[], $2::int)::text as j`, [chans, days])
-  const [a, b] = [(await q('period_reach_old')).rows[0].j, (await q('period_reach')).rows[0].j]
+  // Les deux appels doivent voir le même now(), même si minuit à Paris tombe pendant le calcul.
+  const { rows: [{ a, b }] } = await db.query(
+    `select period_reach_old($1::text[], $2::int)::text as a, period_reach($1::text[], $2::int)::text as b`,
+    [chans, days],
+  )
   total++
   if (a === b) { exacts++; return }
   if (JSON.stringify(normaliser(JSON.parse(a))) === JSON.stringify(normaliser(JSON.parse(b)))) { egalites++; return }

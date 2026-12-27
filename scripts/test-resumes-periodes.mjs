@@ -703,10 +703,15 @@ for (const graine of [1, 42, 2026]) {
   await chrono('build_daily_clips (un jour)', `select build_daily_clips($1::date)`, [J[28]])
   await chrono('build_monthly_words (premier passage)', `select build_monthly_words()`)
   await db.exec(`delete from monthly_words; update clips set cts = null`)
-  const nuit = await chrono('build_period_rollups(6)', `select build_period_rollups(6) as e`)
+  const nuit = await chrono('build_period_rollups(6)', `select build_period_rollups(6) as e, to_char((now() at time zone 'UTC')::date - 1, 'YYYY-MM-DD') as limite_utc`)
   egal(nuit.r.rows[0].e, '', 'volume : la nuit entière sans erreur')
   verifier(nuit.ms < 60000, 'volume : la nuit entière en moins de 60 s', nuit.ms)
-  verifier(await compte(`select count(*)::int as n from daily_spread`) === 1 && await compte(`select count(distinct d)::int as n from daily_moments`) === 6, 'volume : présences pour la veille, moments sur 6 jours')
+  // Les deux jours injectés sont datés à Paris. La rétention de présence (1 jour) part de minuit UTC.
+  // Avant minuit UTC, l'avant-veille parisienne est donc encore entière.
+  const attendus = [J[1], J[2]].filter(d => d >= nuit.r.rows[0].limite_utc)
+  const dates = async sql => (await db.query(sql)).rows.map(r => r.d)
+  egal(await dates('select d from daily_spread order by d desc'), attendus, 'volume : dates des présences selon la rétention UTC')
+  egal(await dates('select distinct d from daily_moments order by d desc'), J.slice(1, 7), 'volume : moments sur les six jours attendus')
   // estimation d'une esquisse contre le compte exact
   const exact = await compte(`select count(*)::int as n from (select u from presence where d = $1 group by u having count(distinct c) >= 2) x`, [J[1]])
   const est = (await une(db, `select period_reach(array['*2'], 1) as r`)).r.net
