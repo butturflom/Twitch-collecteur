@@ -5,7 +5,7 @@
 import { useEffect } from "react"
 import { behavior, scrollUnderHeader } from "@/components/shared/jump-nav"
 import { PageTabs, selectPageTab } from "@/components/ui/page-tabs"
-import { onGotoPart, useFlowsData, useOverlapData, usePeriodInfo } from "@/legacy/bridge"
+import { onGotoPart, useAudienceState, useFlowsData, useOverlapData, usePeriodInfo } from "@/legacy/bridge"
 import { Attente, Forme } from "@/playful/attente"
 import { Plage } from "@/playful/plage"
 import { Indicateurs } from "./chiffres"
@@ -35,7 +35,8 @@ export function Audiences() {
   const f = useFlowsData()
   const info = usePeriodInfo()
   const period = info?.key ?? "today"
-  const ready = !!o && !!f
+  const state = useAudienceState()
+  const ready = !!o && !!f && (!state || state === "ready")
 
   // lien venu d'une autre page vers une partie précise (data-goto="audiences" data-part="raids|trajets|commun|haut")
   useEffect(() => {
@@ -43,6 +44,18 @@ export function Audiences() {
     return onGotoPart((part) => requestAnimationFrame(() => goTo(part)))
   }, [ready])
 
+  if (state === "loading") return (
+    <div role="status" aria-busy="true" className="pi-section" data-aud-status>
+      <p className="pi-src">Chargement des audiences de la période…</p>
+      <div className="pi-kpis pi-aud"><Forme h={15.5} /><Forme h={15.5} /></div>
+      <Forme h={25.4} />
+    </div>
+  )
+  if (state === "error" || state === "empty") return (
+    <div role="status" className="pi-carte pi-souci" data-aud-status>
+      <p>{state === "empty" ? "Aucune journée résumée sur cette période." : "Les résumés de cette période sont indisponibles."} Tu peux consulter « Aujourd’hui » pour voir le direct.</p>
+    </div>
+  )
   if (!o || !f) return (
     <Attente>
       <div className="pi-kpis pi-aud"><Forme h={15.5} /><Forme h={15.5} /></div>

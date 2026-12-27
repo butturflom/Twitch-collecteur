@@ -1389,3 +1389,8 @@ Prépare les places d'écoute tournantes (D26-11, ticket 3). Rien ne change à l
 ## Tableau de bord 2.24.1 (27/12/2026)
 
 Intégration du correctif A1 de la 2.23.1 avec la couverture d’écoute de la 2.24.0. Aucun changement de schéma.
+
+## Tableau de bord 2.24.2 (27/12/2026)
+
+- Audiences indique le chargement des résumés de la période choisie. Les chiffres « hier et aujourd’hui » ne s’affichent plus pendant cette attente. Un message précise si les résumés sont absents ou indisponibles.
+- Les changements de période regroupent les rafraîchissements proches et réutilisent les calculs communs. Les formules restent inchangées.
