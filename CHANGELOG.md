@@ -1400,3 +1400,7 @@ Intégration du correctif A1 de la 2.23.1 avec la couverture d’écoute de la 2
 - Le statut « Collecteur en ligne » affiche en dessous la version transmise par le collecteur, lorsqu’elle est connue.
 - La synchronisation des mots et emotes lit 250 lignes à la fois et réessaie deux fois en cas d’erreur temporaire, après 0,5 puis 1 seconde.
 - Si la lecture échoue, l’en-tête signale une synchronisation incomplète jusqu’à la reprise. Un diagnostic technique limité à la session de l’onglet aide à identifier la cause.
+
+## Tableau de bord 2.24.4 (28/12/2026)
+
+- Dans Par chaîne, Chat et Clip, le sélecteur montre la chaîne active dès sa réouverture, même en bas de liste. La sélection reste attachée à la chaîne quand l’ordre des directs change.

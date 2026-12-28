@@ -30,7 +30,7 @@ export function ChannelSwitcher({ list, current, className, attr = "data-open", 
 }) {
   const [open, setOpen] = useState(false)
   const [q, setQ] = useState("")
-  const [active, setActive] = useState(0)
+  const [activeChannel, setActiveChannel] = useState<string | null>(null)
   const base = useId()
   const optId = (i: number) => `${base}-o${i}`
 
@@ -40,6 +40,23 @@ export function ChannelSwitcher({ list, current, className, attr = "data-open", 
     return f ? list.filter((x) => fold(x.c).includes(f)) : [...all, ...list]
   }, [list, q, withAll])
   const live = list.filter((x) => x.live).length
+
+  // Le classement des directs peut changer en cours de recherche. Garder la chaîne, pas son rang.
+  const active = Math.max(0, rows.findIndex((x) => x.c === activeChannel))
+  const activeId = rows.length ? optId(active) : undefined
+  useEffect(() => {
+    if (!open || !activeId) return
+    // Le portail est positionné après son montage. Ne faire défiler que la liste, jamais la page.
+    const frame = requestAnimationFrame(() => {
+      const row = document.getElementById(activeId)
+      const listbox = row?.parentElement
+      if (!row || !listbox) return
+      const r = row.getBoundingClientRect(), l = listbox.getBoundingClientRect()
+      if (r.top < l.top) listbox.scrollTop += r.top - l.top
+      else if (r.bottom > l.bottom) listbox.scrollTop += r.bottom - l.bottom
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [open, activeId, q])
 
   const bouton = useRef<HTMLButtonElement>(null)
   useEffect(() => {
@@ -52,14 +69,13 @@ export function ChannelSwitcher({ list, current, className, attr = "data-open", 
     setOpen(o)
     if (o) {
       setQ("")
-      setActive(Math.max(0, (withAll && current !== ALL ? 1 : 0) + list.findIndex((x) => x.c === current)))
+      setActiveChannel(current)
     }
   }
   const move = (i: number) => {
     if (!rows.length) return
     const n = (i + rows.length) % rows.length
-    setActive(n)
-    document.getElementById(optId(n))?.scrollIntoView({ block: "nearest" })
+    setActiveChannel(rows[n].c)
   }
   const onKey = (e: KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "ArrowDown") { e.preventDefault(); move(active + 1) }
@@ -69,18 +85,18 @@ export function ChannelSwitcher({ list, current, className, attr = "data-open", 
     else if (e.key === "Enter") {
       e.preventDefault()
       // même chemin que la souris : le clic remonte jusqu'à l'ancien code (data-open)
-      document.getElementById(optId(active))?.click()
+      if (activeId) document.getElementById(activeId)?.click()
     }
   }
 
   const nom = `${current === ALL ? "Choisir une chaîne" : "Changer de chaîne"} (${current === ALL ? "toutes les chaînes affichées" : `chaîne affichée : ${current}`})`
   const champ = {
     type: "text", role: "combobox", "aria-label": "Chercher une chaîne suivie", "aria-expanded": true, "aria-controls": `${base}-list`, "aria-autocomplete": "list",
-    "aria-activedescendant": rows.length ? optId(Math.min(active, rows.length - 1)) : undefined, placeholder: "Chercher une chaîne…", value: q,
-    onChange: (e: ChangeEvent<HTMLInputElement>) => { setQ(e.target.value); setActive(0) }, onKeyDown: onKey, autoComplete: "off", spellCheck: false,
+    "aria-activedescendant": activeId, placeholder: "Chercher une chaîne…", value: q,
+    onChange: (e: ChangeEvent<HTMLInputElement>) => { setQ(e.target.value); setActiveChannel(null) }, onKeyDown: onKey, autoComplete: "off", spellCheck: false,
   } as const
   const compte = q ? `${fmt(rows.length)} sur ${fmt(list.length)}` : `${fmt(list.length)} chaîne${list.length > 1 ? "s" : ""} suivie${list.length > 1 ? "s" : ""}${live ? ` · ${fmt(live)} en direct` : ""}`
-  const option = (x: (typeof rows)[number], i: number) => ({ id: optId(i), role: "option", "aria-selected": i === active, [attr]: x.c, onMouseMove: () => { if (i !== active) setActive(i) }, onClick: () => { setOpen(false); reprendre = attr === "data-open" && x.c !== current } })
+  const option = (x: (typeof rows)[number], i: number) => ({ id: optId(i), role: "option", "aria-selected": i === active, [attr]: x.c, onMouseMove: () => { if (i !== active) setActiveChannel(x.c) }, onClick: () => { setOpen(false); reprendre = attr === "data-open" && x.c !== current } })
   const ajouter = () => { setOpen(false); window.openAddStreamer?.() }
 
   return (
