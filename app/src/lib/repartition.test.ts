@@ -69,6 +69,7 @@ it("Les lectures rapprochées déclenchent un seul rendu de la période courante
   const rappels: Array<() => void> = []
   let rendus = 0
   const lancer = vm.runInNewContext(code + "\nscheduleSummaryRender", {
+    tab: "audiences",
     setTimeout: (f: () => void) => rappels.push(f), autoRender: () => rendus++,
   })
   lancer()

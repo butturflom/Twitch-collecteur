@@ -29,6 +29,49 @@ function ligne(src: string, debut: string): string {
 
 // ---- copies extraites ----
 const legacy = lire("../legacy/legacy.js")
+describe("A6 — journées de la Vue d’ensemble", () => {
+  it("attend le premier résumé et la portée, puis libère le repli en cas d’échec", () => {
+    const pending = new Function("roll", "days", "reach", `
+      const period="7d", rollEntry=()=>roll, twoChatDays=()=>days,
+            reachEntry=()=>reach, reachDays=()=>6
+      ${entre(legacy, "function overviewPending(", "function renderOverview(")}
+      return overviewPending()
+    `)
+    const busy = { busy: true }, failed = { busy: false, failed: true }
+    const done = { rows: [{ d: "2026-12-25" }] }
+    assert.equal(pending(null), false)
+    assert.equal(pending(busy, done, done), true)
+    assert.equal(pending(failed, busy), true)
+    assert.equal(pending(failed, done, busy), true)
+    assert.equal(pending(failed, failed), false)
+    assert.equal(pending(failed, done, failed), false)
+    assert.equal(pending({ busy: true, data: {} }, done, done), false)
+  })
+  for (const [iso, hours] of [["2026-03-28T23:00Z", 23], ["2026-10-24T22:00Z", 25]] as const) {
+    it(`conserve le détail par chaîne sur une journée de ${hours} h et à minuit`, () => {
+      const start = Date.parse(iso), next = start + hours * 3600000
+      const compare = new Function("from", "next", "assert", `
+        const MIN=60000,HOUR=60*MIN,pad=n=>String(n).padStart(2,'0')
+        ${entre(legacy, "const TZ=", "const dur=")}
+        ${entre(legacy, "function detailParts(", "const shortDay=")}
+        ${entre(legacy, "function dailyBuckets(", "function detailRows(").replace("Date.now()", "next+MIN")}
+        const times=[from-1,from,next-1,next,next+MIN]
+        const DB={
+          minutes:times.map(t=>({t,c:'a',m:2,u:1})),
+          snaps:times.map(t=>({t,c:'a',live:true,v:100})),
+          presence:times.map(t=>({d:dayKey(t),c:'a',u:t})),
+          events:times.map(t=>({t,c:'b',type:'gift',n:1}))
+        }
+        const curMin={b:{t:next,c:'b',m:3,u:2}},minuteRec=(_,x)=>x,liveSlots=l=>new Set(l)
+        const days=dailyBuckets(from)
+        assert.equal(days.length,2)
+        assert.equal(days[0].to,next)
+        for(const b of days)assert.deepEqual(detailParts(b.from,b.to,b),detailParts(b.from,b.to))
+      `)
+      compare(start, next, assert)
+    })
+  }
+})
 type Legacy = { median: (a: number[]) => number; pct: (x: number) => string }
 const L = new Function(`${ligne(legacy, "const median=")}\n${ligne(legacy, "const pct=")}\nreturn { median, pct }`)() as Legacy
 

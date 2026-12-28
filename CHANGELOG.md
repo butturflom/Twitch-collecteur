@@ -1404,3 +1404,8 @@ Intégration du correctif A1 de la 2.23.1 avec la couverture d’écoute de la 2
 ## Tableau de bord 2.24.4 (28/12/2026)
 
 - Dans Par chaîne, Chat et Clip, le sélecteur montre la chaîne active dès sa réouverture, même en bas de liste. La sélection reste attachée à la chaîne quand l’ordre des directs change.
+
+## Tableau de bord 2.24.5 (28/12/2026)
+
+- Vue d’ensemble — les changements de période réutilisent les calculs journaliers et regroupent les mises à jour. Trafic et Hall of Fame effectuent leurs calculs à l’ouverture.
+- Un état de chargement remplace les anciennes valeurs pendant le calcul. Un message signale les chiffres provisoires ou un historique incomplet.

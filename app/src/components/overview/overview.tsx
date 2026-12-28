@@ -4,7 +4,7 @@
 import { useEffect, useState, type ReactNode } from "react"
 import { fmt, pct } from "@/lib/format"
 import { ROLLUP_SPAN, addDays, once, useTic } from "@/lib/rollup-memo"
-import { useOverviewData, usePeriodInfo, type FollowerRow, type Kpi, type OverviewData, type TodayData } from "@/legacy/bridge"
+import { useOverviewData, useOverviewPending, usePeriodInfo, type FollowerRow, type Kpi, type OverviewData, type TodayData } from "@/legacy/bridge"
 import { PageTabs } from "@/components/ui/page-tabs"
 import { ShareButton } from "@/components/share"
 import { Attente, Forme } from "@/playful/attente"
@@ -141,14 +141,25 @@ const SansApi = () => (
   </p>
 )
 
+function Hall({ d }: { d: OverviewData }) {
+  return <>
+    <BandeDirect now={d.now} raids={d.raids} />
+    <Classements d={d} />
+    <RhythmBlock />
+    <Extra count={d.followers.length > 0 ? 1 : 0}>{d.followers.length > 0 && <Followers rows={d.followers} />}</Extra>
+  </>
+}
+
 export function Overview() {
   const d = useOverviewData()
+  const pending = useOverviewPending()
   const period = usePeriodInfo()
   const rollKey = period?.key && ROLLUP_SPAN[period.key] ? period.key : undefined
   const roll = useRollupTotals(rollKey, d?.today.d)
   const jours = useJours(d?.today, period?.key, d?.heures, d?.hier)
-  if (!d || !jours) return (
+  if (pending || !d || !jours) return (
     <Attente>
+      {pending && <p role="status">Calcul de la période en cours…</p>}
       <div className="pi-kpis"><Forme h={14.6} /><Forme h={14.6} /></div>
       <div className="pi-r2"><Forme h={15.9} /><Forme h={15.9} /></div>
       <div className="pi-r3"><Forme h={14.3} /><Forme h={14.3} /><Forme h={14.3} /></div>
@@ -161,9 +172,13 @@ export function Overview() {
   const communs = { a: d.activity, period, hasApi: d.hasApi, rolled }
   return (
     // trois onglets internes (DESIGN.md §5), lien direct ?ensemble=… ; toutes les sections restent montées
-    <PageTabs param={OVERVIEW_TABS} aliases={OVERVIEW_ALIASES} label="Sections de la Vue d'ensemble"
+    <PageTabs defer param={OVERVIEW_TABS} aliases={OVERVIEW_ALIASES} label="Sections de la Vue d'ensemble"
       aCote={<Plage {...communs} />}
-      entete={<><Chiffres {...communs} kpis={kpis} jours={jours} />{!d.hasApi && <SansApi />}</>}
+      entete={<>
+        {(d.provisional || (rollKey && roll === undefined)) && <p role="status" className="pi-note">Chiffres provisoires · mise à jour en cours</p>}
+        {rollKey && roll !== undefined && (!d.roll || !d.activity.rolled || !roll) && <p className="pi-note">Historique incomplet · certains chiffres reposent sur les relevés détaillés disponibles.</p>}
+        <Chiffres {...communs} kpis={kpis} jours={jours} />{!d.hasApi && <SansApi />}
+      </>}
       tabs={[
         { id: "radar", label: "Radar", content: (
           <>
@@ -173,14 +188,7 @@ export function Overview() {
           </>
         ) },
         { id: "trafic", label: "Trafic", content: <><BandeDirect now={d.now} raids={d.raids} image /><Trafic d={d} /></> },
-        { id: "hall-of-fame", label: "Hall of Fame", content: (
-          <>
-            <BandeDirect now={d.now} raids={d.raids} />
-            <Classements d={d} />
-            <RhythmBlock />
-            <Extra count={d.followers.length > 0 ? 1 : 0}>{d.followers.length > 0 && <Followers rows={d.followers} />}</Extra>
-          </>
-        ) },
+        { id: "hall-of-fame", label: "Hall of Fame", content: <Hall d={d} /> },
       ]} />
   )
 }

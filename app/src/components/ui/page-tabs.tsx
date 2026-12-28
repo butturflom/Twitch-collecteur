@@ -2,7 +2,7 @@
 // Gauche / Droite, Début / Fin), et un lien direct pour chacun : le paramètre d'adresse `?<param>=<id>` (ex. `?ensemble=courbes`).
 // Tous les panneaux restent montés (forceMount) et l'inactif est seulement masqué : les blocs gardent leurs calculs et leurs lectures
 // en cours, et rien de ce qui est lu par id ou par région (sauts, retour depuis « En direct ») ne disparaît de la page.
-import { useEffect, useState, type ReactNode } from "react"
+import { memo, useEffect, useState, type ReactNode } from "react"
 import { Tabs } from "radix-ui"
 
 export interface PageTab { id: string; label: string; content: ReactNode; /** ce que montre l'onglet, à côté de la liste quand il est ouvert */ note?: string }
@@ -21,7 +21,13 @@ export function selectPageTab(param: string, id: string) {
   window.dispatchEvent(new CustomEvent(EVENT, { detail: { param, id } }))
 }
 
-export function PageTabs({ param, label, tabs, aliases = {}, className, aCote, entete }: {
+// Garder l'état des contrôles déjà visités, sans recalculer le contenu masqué.
+const DeferredPanel = memo(function DeferredPanel({ active, children }: { active: boolean; children: ReactNode }) {
+  return active ? children : null
+}, (_, next) => !next.active)
+
+export function PageTabs({ param, label, tabs, aliases = {}, className, aCote, entete, defer }: {
+  defer?: boolean
   /** Nom du paramètre d'adresse qui porte l'onglet ouvert. */
   param: string
   /** Anciennes valeurs du paramètre → onglet actuel (liens d'avant un renommage). */
@@ -68,7 +74,9 @@ export function PageTabs({ param, label, tabs, aliases = {}, className, aCote, e
         {note && <p className="pi-ti-note">{note}</p>}
       </div>
       {entete}
-      {tabs.map((t) => <Tabs.Content key={t.id} value={t.id} forceMount className="pi-panneau">{t.content}</Tabs.Content>)}
+      {tabs.map((t) => <Tabs.Content key={t.id} value={t.id} forceMount className="pi-panneau">
+        {defer ? <DeferredPanel active={t.id === value}>{t.content}</DeferredPanel> : t.content}
+      </Tabs.Content>)}
     </Tabs.Root>
   )
 }
