@@ -149,6 +149,7 @@ export interface LiveNowData {
 export interface OverviewHour { k: string; court: string; long: string; deaf: boolean; peak: number | null; msgs: number | null; actives: number | null; chans: number | null }
 
 export interface OverviewData {
+  provisional?: boolean
   activity: ActivityData
   today: TodayData
   /** la journée d'hier d'après le détail (7 jours et plus) : sert seulement tant que la nuit ne l'a pas résumée */
@@ -683,6 +684,7 @@ function legacyStore<T>(event: string) {
 export const useChannelData = legacyStore<ChannelData | null>("legacy:channel")
 
 export const useOverviewData = legacyStore<OverviewData>("legacy:overview")
+export const useOverviewPending = legacyStore<boolean>("legacy:overviewPending")
 /** La période choisie : son nom, la plage réelle couverte par les relevés détaillés, et si les filtres sont affichés (ni Réglages ni
  *  Carte). rollups : avec une base, hors « Aujourd'hui », certains blocs de la Vue d'ensemble remontent plus loin que cette plage. */
 export type DetailSource = "pres" | "mins" | "snaps" | "textes" | "raids"
