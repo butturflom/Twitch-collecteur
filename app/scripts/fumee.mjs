@@ -186,6 +186,38 @@ async function audiences(base) {
   await page.context().close()
 }
 
+/** Changer de chaîne via la ligne visible, puis au clavier. Le select historique reste caché. */
+async function changerChaine(page) {
+  const bouton = page.getByRole("button", { name: /^Changer de chaîne/ })
+  const champ = page.getByRole("combobox", { name: "Chercher une chaîne suivie" })
+  const liste = page.getByRole("listbox", { name: "Chaînes suivies" })
+  const options = liste.getByRole("option")
+  const profil = (c) => page.getByRole("region", { name: "Chaîne " + c, exact: true })
+  await bouton.click()
+  const cible = await options.last().getAttribute("data-open")
+  await champ.fill(cible.toUpperCase())
+  await liste.locator('[data-open="' + cible + '"]').click()
+  await profil(cible).waitFor()
+  await bouton.click()
+  await champ.waitFor()
+  await quelquesImages(page)
+  const visible = await liste.evaluate((el) => {
+    const ligne = el.querySelector('[aria-selected="true"]')
+    const r = ligne?.getBoundingClientRect(), l = el.getBoundingClientRect()
+    return r && r.top >= l.top - 1 && r.bottom <= l.bottom + 1
+  })
+  if (!visible) echecs.push("Par chaîne : option active hors du cadre à la réouverture")
+  const premiere = await options.first().getAttribute("data-open")
+  await champ.press("Home")
+  await champ.press("Enter")
+  await profil(premiere).waitFor()
+  await bouton.click()
+  await champ.fill("introuvable_000000")
+  await champ.press("Escape")
+  await champ.waitFor({ state: "hidden" })
+  await profil(premiere).waitFor()
+}
+
 /** Les autres pages : titre affiché, chaque onglet interne s'ouvre avec du contenu, aucune erreur ni valeur non finie. */
 const AUTRES = [["Vue d'ensemble", "?demo&ensemble=radar", 3], ["Par chaîne", "?demo=channel", 3], ["Par jeu", "?demo=game", 3], ["Rosters", "?demo=rosters", 2], ["Chat", "?demo=chat", 3], ["Clip", "?demo=clip", 0], ["Réglages", "?demo=settings", 3]]
 const simple = (nom, requete, onglets) => async (base) => {
@@ -193,6 +225,7 @@ const simple = (nom, requete, onglets) => async (base) => {
   await page.locator("h1:visible").first().waitFor().catch(() => { throw new Error(`${nom} : aucun titre affiché en ${DELAI / 1000} s`) })
   const tabs = page.locator('[role="tab"]:visible')
   if (onglets) await tabs.first().waitFor().catch(() => {})
+  if (nom === "Par chaîne") await changerChaine(page)
   const n = await tabs.count()
   if (n !== onglets) echecs.push(`${nom} : ${n} onglet(s) interne(s) au lieu de ${onglets}`)
   for (let i = 0; i < Math.max(1, n); i++) {
